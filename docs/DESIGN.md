@@ -1791,8 +1791,12 @@ Common conventions:
   `ubuntu-24.04-arm` job, or equivalent native arm64 runner), macOS arm64/x86_64,
   Windows x86_64; runs unit tests, race detector where supported, parser/RBS/HLSL/
   formatter golden tests, fuzzing smoke, CLI output contract tests, and LSP
-  end-to-end tests with Neovim and VS Code. Platforms are promised only when
-  native CI verifies them; cross-compile/QEMU-only checks do not count.
+  end-to-end tests with Neovim and VS Code. Pull-request CI runs Linux amd64/arm64
+  only for speed (the codebase has few OS-specific APIs); the full macOS
+  (`macos-15`/`macos-15-intel`) and Windows (`windows-2022`) native matrix runs on
+  pushes to `main` and is required by release preflight on release commits.
+  Platforms are promised only when native CI verifies them; cross-compile/QEMU-only
+  checks do not count.
 - Shared benchmark suite tracks parser, lint, format, and LSP latency against section
   1 budgets; performance regressions gate releases once validated feature baselines
   exist (default reviewed threshold >20% median ns/op or bytes/allocs on critical

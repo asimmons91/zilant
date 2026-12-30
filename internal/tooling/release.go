@@ -709,8 +709,8 @@ func ValidateRequiredCIJSON(data []byte, commit string) error {
 		"bench-smoke",
 		"test (ubuntu-24.04 amd64)",
 		"test (ubuntu-24.04-arm arm64)",
-		"test (macos-14 arm64)",
-		"test (macos-13 amd64)",
+		"test (macos-15 arm64)",
+		"test (macos-15-intel amd64)",
 		"test (windows-2022 amd64)",
 	}
 	matchesCommit := func(cr checkRun) bool {

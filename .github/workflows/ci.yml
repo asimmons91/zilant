@@ -57,11 +57,38 @@ jobs:
             goos: linux
             goarch: arm64
             race: true
-          - os: macos-14
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: "1.27.5"
+          cache: true
+      - name: Unit tests (native)
+        run: go test ./...
+      - name: Race tests (native, where supported)
+        if: matrix.race
+        run: go test -race ./...
+      - name: Build and version smoke (native)
+        run: go run ./cmd/zilant --version
+      - name: Build native binary
+        run: go run ./cmd/zilant-tool build --target ${{ matrix.goos }}/${{ matrix.goarch }} --out dist/zilant --version 0.0.0-dev --commit ci --build-date 2026-01-01T00:00:00Z
+
+  test-other:
+    name: test (${{ matrix.os }} ${{ matrix.goarch }})
+    # macOS/Windows native verification runs on main pushes (required by release
+    # preflight); pull requests keep CI fast with Linux amd64 + arm64 tests.
+    if: github.event_name == 'push'
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: macos-15
             goos: darwin
             goarch: arm64
             race: true
-          - os: macos-13
+          - os: macos-15-intel
             goos: darwin
             goarch: amd64
             race: true

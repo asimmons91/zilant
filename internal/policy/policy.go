@@ -328,7 +328,8 @@ func ValidateCIWorkflow(text string) error {
 	}
 	required := []string{
 		"pull_request:", "push:", "contents: read", "cancel-in-progress: true",
-		"ubuntu-24.04-arm", "ubuntu-24.04", "macos-14", "macos-13", "windows-2022",
+		"ubuntu-24.04-arm", "ubuntu-24.04", "macos-15", "macos-15-intel", "windows-2022",
+		"if: github.event_name == 'push'",
 		"timeout-minutes:", `go-version: "1.27.5"`, "fmt-check", "go vet ./...",
 		"go test ./...", "go test -race ./...", "fuzz-smoke", "bench-smoke",
 		"release snapshot", "verify-policy", "licenses",

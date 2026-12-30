@@ -10,14 +10,18 @@ concurrency cancels superseded runs, and every job has `timeout-minutes`.
 | Job | Purpose |
 |---|---|
 | `format-vet-policy` | `gofmt` check, `go vet`, `go mod tidy -diff` (no vendor), fixture/license/workflow/repo policy checks, dependency license inventory, pinned GoReleaser config validation (`goreleaser check`, v2.20.7). |
-| `test` matrix | Native `go test ./...`, race tests where supported, native `--version` smoke, and native build on: `ubuntu-24.04` (linux/amd64), `ubuntu-24.04-arm` (linux/arm64, required native job), `macos-14` (darwin/arm64), `macos-13` (darwin/amd64), `windows-2022` (windows/amd64). `ubuntu-latest` is intentionally not used. |
+| `test` matrix (PR + main) | Native `go test ./...`, race tests where supported, native `--version` smoke, and native build on Linux: `ubuntu-24.04` (linux/amd64), `ubuntu-24.04-arm` (linux/arm64, required native job). Pull requests run only this Linux matrix to keep PR CI fast; `ubuntu-latest` is intentionally not used. |
+| `test-other` matrix (push to `main` only) | Full native verification for the remaining promised platforms using supported hosted labels: `macos-15` (darwin/arm64), `macos-15-intel` (darwin/amd64), `windows-2022` (windows/amd64). Skipped on pull requests; release preflight requires these checks on the release commit from `main`. |
 | `release-snapshot` | Builds all five targets reproducibly, deterministic archives/checksums, verifies reproducibility of at least one target, uploads only sanitized snapshot artifacts (binary archives + checksums, 7-day retention). |
 | `fuzz-smoke` | Linux amd64, 5-minute job timeout; runs every discovered `Fuzz*` target for `5s`; uploads a sanitized failing input artifact only on failure. |
 | `bench-smoke` | Linux amd64; runs report-only provisional benchmark smoke JSON (`-benchtime=1x`) and uploads the sanitized report. |
 
 Formatting/vet/tests/policy/fuzz/benchmark jobs run through `cmd/zilant-tool`
 so local and CI behavior share the same Go implementation. Required checks must
-not be marked allow-failure; only CI-verified platforms are advertised.
+not be marked allow-failure; only CI-verified platforms are advertised. Pull
+request CI stays Linux-only (amd64 + arm64) because the codebase rarely depends
+on OS-specific APIs; the full macOS/Windows native matrix is verified on pushes
+to `main` and required by release preflight before any tag publication.
 
 Linux arm64 uses the GitHub-hosted `ubuntu-24.04-arm` image label (explicitly
 pinned; review image updates rather than switching to `ubuntu-latest`). Cost is

@@ -241,8 +241,8 @@ func TestValidateRequiredCIJSON(t *testing.T) {
 		{"name":"bench-smoke","status":"completed","conclusion":"success","head_sha":"abc"},
 		{"name":"test (ubuntu-24.04 amd64)","status":"completed","conclusion":"success","head_sha":"abc"},
 		{"name":"test (ubuntu-24.04-arm arm64)","status":"completed","conclusion":"success","head_sha":"abc"},
-		{"name":"test (macos-14 arm64)","status":"completed","conclusion":"success","head_sha":"abc"},
-		{"name":"test (macos-13 amd64)","status":"completed","conclusion":"success","head_sha":"abc"},
+		{"name":"test (macos-15 arm64)","status":"completed","conclusion":"success","head_sha":"abc"},
+		{"name":"test (macos-15-intel amd64)","status":"completed","conclusion":"success","head_sha":"abc"},
 		{"name":"test (windows-2022 amd64)","status":"completed","conclusion":"success","head_sha":"abc"}
 	]}`
 	if err := ValidateRequiredCIJSON([]byte(good), "abc"); err != nil {
