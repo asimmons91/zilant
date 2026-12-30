@@ -1,0 +1,75 @@
+version: 2
+
+project_name: zilant
+dist: dist
+
+builds:
+  - id: zilant
+    main: ./cmd/zilant
+    binary: zilant
+    env:
+      - CGO_ENABLED=0
+      - GOTOOLCHAIN=local
+    flags:
+      - -trimpath
+      - -buildvcs=false
+    ldflags:
+      - >-
+        -s -w
+        -X github.com/asimmons91/zilant/internal/buildinfo.Version={{ .Version }}
+        -X github.com/asimmons91/zilant/internal/buildinfo.Commit={{ .Commit }}
+        -X github.com/asimmons91/zilant/internal/buildinfo.BuildDate={{ .CommitDate }}
+        -X github.com/asimmons91/zilant/internal/buildinfo.Marker=zilant-buildmeta:{{ .Version }}|{{ .Commit }}|{{ .CommitDate }}
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ignore:
+      - goos: windows
+        goarch: arm64
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: zilant
+    ids:
+      - zilant
+    name_template: "zilant_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    wrap_in_directory: false
+    files:
+      - LICENSE
+      - NOTICE
+    builds_info:
+      mode: 0755
+
+checksum:
+  name_template: "zilant_{{ .Version }}_checksums.txt"
+  algorithm: sha256
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^chore:"
+
+release:
+  draft: true
+  prerelease: false
+  make_latest: false
+  github:
+    owner: asimmons91
+    name: zilant
+  footer: |
+    **UNSIGNED RELEASE**: artifacts are published unsigned. Verify the mandatory SHA-256 checksums before use.
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"

@@ -1,0 +1,16 @@
+schema-version: 1
+fixtures:
+  - path: workspace/app/main.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F06; synthetic minimal game entry."
+    purpose: "Workspace/game-root discovery fixture."
+  - path: workspace/metadata/game_metadata.txt
+    kind: config
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F06; synthetic required metadata fields."
+    purpose: "Game metadata discovery fixture."

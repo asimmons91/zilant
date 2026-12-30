@@ -1,0 +1,848 @@
+package metadata
+
+import (
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+
+	"github.com/asimmons91/zilant/internal/version"
+)
+
+var (
+	apiIDRe          = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*[#.][A-Za-z_][A-Za-z0-9_!?=]*$`)
+	tierIDRe         = regexp.MustCompile(`^[a-z][a-z0-9_-]*(\.[a-z0-9_-]+)+$`)
+	schemaIDRe       = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+	configKeyRe      = regexp.MustCompile(`^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$`)
+	assetKindRe      = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
+	extensionRe      = regexp.MustCompile(`^\.[a-z0-9]+$`)
+	ruleIDRe         = regexp.MustCompile(`^[a-z][a-z0-9-]*/[a-z0-9][a-z0-9-]*$`)
+	docRefRe         = regexp.MustCompile(`^[A-Za-z0-9_./#:-]+$`)
+	sha256HexRe      = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	featureNameRe    = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
+	gapIDRe          = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
+	signalIDRe       = regexp.MustCompile(`^[a-z][a-z0-9_.-]*$`)
+	tierValues       = map[string]bool{"standard": true, "indie": true, "pro": true}
+	tierAvailability = map[string]bool{"allowed": true, "denied": true, "uncertain": true}
+	severities       = map[string]bool{"error": true, "warning": true, "info": true, "hint": true}
+	confidences      = map[string]bool{"oss-verified": true, "doc-only-curated": true, "inferred-gap": true}
+	contractStatuses = map[string]bool{"exact": true, "curated": true, "partial": true, "unknown": true}
+	mappingStatuses  = map[string]bool{"mapped": true, "partial": true, "concept": true, "stale": true, "unmapped": true}
+	assetStatuses    = map[string]bool{"confirmed": true, "observed": true, "documented-unverified": true, "unknown": true}
+	hlslStatuses     = map[string]bool{"confirmed": true, "observed": true, "uncertain": true, "denied": true}
+	configTypes      = map[string]bool{"string": true, "bool": true, "int": true, "number": true, "enum": true, "comma-list": true, "path": true, "list": true}
+	optionTypes      = map[string]bool{"bool": true, "int": true, "string": true, "enum": true, "number": true, "string-list": true}
+)
+
+// IsValidEntityID reports whether id matches the canonical API ID grammar.
+func IsValidEntityID(id string) bool { return apiIDRe.MatchString(id) }
+
+func ValidatePack(p *Pack) error {
+	if p == nil {
+		return fmt.Errorf("nil metadata pack")
+	}
+	if p.MetadataSchemaVersion != SchemaVersion {
+		return fmt.Errorf("unsupported metadataSchemaVersion %d (supported: %d)", p.MetadataSchemaVersion, SchemaVersion)
+	}
+	rv, err := version.Parse(p.ReleaseVersion)
+	if err != nil {
+		return fmt.Errorf("invalid releaseVersion %q: %w", p.ReleaseVersion, err)
+	}
+	_ = rv
+	if p.ProfileID == "" || p.ProfileID != "dragonruby-"+p.ReleaseVersion {
+		return fmt.Errorf("profileId %q does not match releaseVersion %q", p.ProfileID, p.ReleaseVersion)
+	}
+	if p.Build.ReleaseVersion != p.ReleaseVersion {
+		return fmt.Errorf("build.releaseVersion %q does not match releaseVersion %q", p.Build.ReleaseVersion, p.ReleaseVersion)
+	}
+	if strings.TrimSpace(p.Build.Provenance) == "" {
+		return fmt.Errorf("build.provenance is required")
+	}
+	if err := validateTiers(p.Tiers); err != nil {
+		return err
+	}
+	if err := validateConfigSchemas(p.ConfigSchemas); err != nil {
+		return err
+	}
+	if err := validateAssets(&p.AssetRegistry); err != nil {
+		return err
+	}
+	if err := validateHLSL(&p.HLSL); err != nil {
+		return err
+	}
+	if err := validateLayout(&p.Layout); err != nil {
+		return err
+	}
+	if err := validateAPI(&p.API, p.AssetRegistry); err != nil {
+		return err
+	}
+	if err := validateRBS(&p.RBS); err != nil {
+		return err
+	}
+	if err := validateRules(p.Rules); err != nil {
+		return err
+	}
+	if err := validateTierSignals(p.TierSignals); err != nil {
+		return err
+	}
+	if err := validateCoverage(p); err != nil {
+		return err
+	}
+	if err := ValidateContent(p); err != nil {
+		return err
+	}
+	if !sha256HexRe.MatchString(p.ContentSHA256) {
+		return fmt.Errorf("invalid contentSha256 %q", p.ContentSHA256)
+	}
+	want, err := ComputeContentHash(*p)
+	if err != nil {
+		return fmt.Errorf("compute content hash: %w", err)
+	}
+	if p.ContentSHA256 != want {
+		return fmt.Errorf("contentSha256 mismatch: got %s want %s", p.ContentSHA256, want)
+	}
+	return nil
+}
+
+func validateTiers(tiers []TierCapability) error {
+	if len(tiers) == 0 {
+		return fmt.Errorf("tiers section must not be empty")
+	}
+	seen := map[string]bool{}
+	for _, t := range tiers {
+		if !tierIDRe.MatchString(t.ID) {
+			return fmt.Errorf("invalid tier capability id %q", t.ID)
+		}
+		if seen[t.ID] {
+			return fmt.Errorf("duplicate tier capability id %q", t.ID)
+		}
+		seen[t.ID] = true
+		if strings.TrimSpace(t.Kind) == "" {
+			return fmt.Errorf("tier capability %q missing kind", t.ID)
+		}
+		if len(t.Availability) != 3 {
+			return fmt.Errorf("tier capability %q must define standard, indie, pro availability", t.ID)
+		}
+		for tier := range tierValues {
+			v, ok := t.Availability[tier]
+			if !ok || !tierAvailability[v] {
+				return fmt.Errorf("tier capability %q has invalid %s availability", t.ID, tier)
+			}
+		}
+		if strings.TrimSpace(t.Provenance) == "" {
+			return fmt.Errorf("tier capability %q missing provenance", t.ID)
+		}
+		if strings.TrimSpace(t.Reviewer) == "" {
+			return fmt.Errorf("tier capability %q missing reviewer", t.ID)
+		}
+	}
+	return nil
+}
+
+func validateConfigSchemas(schemas []ConfigSchema) error {
+	if len(schemas) == 0 {
+		return fmt.Errorf("configSchemas section must not be empty")
+	}
+	byID := map[string]bool{}
+	byFile := map[string]bool{}
+	required := map[string]string{"cvars": "metadata/cvars.txt", "game_metadata": "metadata/game_metadata.txt", "ios_metadata": "metadata/ios_metadata.txt", "steam_metadata": "metadata/steam_metadata.txt"}
+	for _, cs := range schemas {
+		if !schemaIDRe.MatchString(cs.ID) {
+			return fmt.Errorf("invalid config schema id %q", cs.ID)
+		}
+		if byID[cs.ID] {
+			return fmt.Errorf("duplicate config schema id %q", cs.ID)
+		}
+		byID[cs.ID] = true
+		if !strings.HasPrefix(cs.File, "metadata/") || !strings.HasSuffix(cs.File, ".txt") || strings.Contains(cs.File, "..") {
+			return fmt.Errorf("config schema %q has invalid file %q", cs.ID, cs.File)
+		}
+		if byFile[cs.File] {
+			return fmt.Errorf("duplicate config schema file %q", cs.File)
+		}
+		byFile[cs.File] = true
+		if cs.Coverage != "complete" && cs.Coverage != "partial" {
+			return fmt.Errorf("config schema %q invalid coverage %q", cs.ID, cs.Coverage)
+		}
+		if len(cs.Provenance) == 0 {
+			return fmt.Errorf("config schema %q missing provenance", cs.ID)
+		}
+		for _, p := range cs.Provenance {
+			if strings.TrimSpace(p) == "" {
+				return fmt.Errorf("config schema %q has empty provenance", cs.ID)
+			}
+		}
+		if strings.TrimSpace(cs.Reviewer) == "" {
+			return fmt.Errorf("config schema %q missing reviewer", cs.ID)
+		}
+		if len(cs.Keys) == 0 {
+			return fmt.Errorf("config schema %q has no keys", cs.ID)
+		}
+		seenKey := map[string]bool{}
+		for _, k := range cs.Keys {
+			if !configKeyRe.MatchString(k.Name) {
+				return fmt.Errorf("config schema %q invalid key %q", cs.ID, k.Name)
+			}
+			if seenKey[k.Name] {
+				return fmt.Errorf("config schema %q duplicate key %q", cs.ID, k.Name)
+			}
+			seenKey[k.Name] = true
+			if !configTypes[k.Type] {
+				return fmt.Errorf("config schema %q key %q has invalid type %q", cs.ID, k.Name, k.Type)
+			}
+			if k.Type == "enum" && len(k.Allowed) == 0 {
+				return fmt.Errorf("config schema %q key %q enum missing allowed values", cs.ID, k.Name)
+			}
+			if k.Default != nil && !matchesConfigType(k.Type, k.Default, k.Allowed) {
+				return fmt.Errorf("config schema %q key %q default does not match type %q", cs.ID, k.Name, k.Type)
+			}
+			for tier, avail := range k.Tier {
+				if !tierValues[tier] || !tierAvailability[avail] {
+					return fmt.Errorf("config schema %q key %q has invalid tier map", cs.ID, k.Name)
+				}
+			}
+			if len(k.Provenance) == 0 {
+				return fmt.Errorf("config schema %q key %q missing provenance", cs.ID, k.Name)
+			}
+			for _, p := range k.Provenance {
+				if strings.TrimSpace(p) == "" {
+					return fmt.Errorf("config schema %q key %q has empty provenance", cs.ID, k.Name)
+				}
+			}
+		}
+	}
+	for id, file := range required {
+		if !byID[id] {
+			return fmt.Errorf("missing required config schema %q", id)
+		}
+		found := false
+		for _, cs := range schemas {
+			if cs.ID == id && cs.File == file {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return fmt.Errorf("config schema %q must use file %q", id, file)
+		}
+	}
+	return nil
+}
+
+func matchesConfigType(typ string, val any, allowed []string) bool {
+	switch typ {
+	case "string", "path":
+		_, ok := val.(string)
+		return ok
+	case "bool":
+		_, ok := val.(bool)
+		return ok
+	case "int":
+		switch n := val.(type) {
+		case float64:
+			return n == float64(int64(n))
+		case int, int64:
+			return true
+		default:
+			return false
+		}
+	case "number":
+		switch val.(type) {
+		case float64, int, int64:
+			return true
+		default:
+			return false
+		}
+	case "enum":
+		s, ok := val.(string)
+		if !ok {
+			return false
+		}
+		for _, a := range allowed {
+			if s == a {
+				return true
+			}
+		}
+		return false
+	case "comma-list":
+		_, ok := val.(string)
+		return ok
+	case "list":
+		_, ok := val.([]any)
+		return ok
+	default:
+		return false
+	}
+}
+
+func validateAssets(a *AssetRegistry) error {
+	if len(a.Kinds) == 0 {
+		return fmt.Errorf("assetRegistry.kinds must not be empty")
+	}
+	if a.DataPolicy != "open-set" {
+		return fmt.Errorf("assetRegistry.dataPolicy must be open-set")
+	}
+	if len(a.Provenance) == 0 {
+		return fmt.Errorf("assetRegistry missing provenance")
+	}
+	if strings.TrimSpace(a.Reviewer) == "" {
+		return fmt.Errorf("assetRegistry missing reviewer")
+	}
+	seen := map[string]bool{}
+	for _, k := range a.Kinds {
+		if !assetKindRe.MatchString(k.Kind) {
+			return fmt.Errorf("invalid asset kind %q", k.Kind)
+		}
+		if !assetStatuses[k.Status] {
+			return fmt.Errorf("asset rule %q invalid status %q", k.Kind, k.Status)
+		}
+		if len(k.Extensions) == 0 {
+			return fmt.Errorf("asset rule %q has no extensions", k.Kind)
+		}
+		if len(k.Provenance) == 0 {
+			return fmt.Errorf("asset rule %q missing provenance", k.Kind)
+		}
+		if strings.TrimSpace(k.Reviewer) == "" {
+			return fmt.Errorf("asset rule %q missing reviewer", k.Kind)
+		}
+		for _, ext := range k.Extensions {
+			if !extensionRe.MatchString(ext) {
+				return fmt.Errorf("asset rule %q invalid extension %q", k.Kind, ext)
+			}
+			key := k.Kind + ":" + ext
+			if seen[key] {
+				return fmt.Errorf("duplicate asset rule %q", key)
+			}
+			seen[key] = true
+		}
+	}
+	return nil
+}
+
+func validateHLSL(h *HLSLProfile) error {
+	if len(h.Stages) == 0 {
+		return fmt.Errorf("hlsl.stages must not be empty")
+	}
+	seenStage := map[string]bool{}
+	fragmentConfirmed := false
+	for _, s := range h.Stages {
+		if !featureNameRe.MatchString(s.Name) {
+			return fmt.Errorf("invalid hlsl stage %q", s.Name)
+		}
+		if seenStage[s.Name] {
+			return fmt.Errorf("duplicate hlsl stage %q", s.Name)
+		}
+		seenStage[s.Name] = true
+		if !hlslStatuses[s.Status] {
+			return fmt.Errorf("hlsl stage %q invalid status %q", s.Name, s.Status)
+		}
+		if s.Name == "fragment" && s.Status == "confirmed" {
+			fragmentConfirmed = true
+		}
+	}
+	if !fragmentConfirmed {
+		return fmt.Errorf("hlsl profile must mark fragment stage confirmed")
+	}
+	if strings.TrimSpace(h.EntryPoint) == "" {
+		return fmt.Errorf("hlsl.entryPoint is required")
+	}
+	if len(h.FixedInterface) == 0 || len(h.Uniforms) == 0 || len(h.Textures) == 0 {
+		return fmt.Errorf("hlsl fixed interface/uniforms/textures are required")
+	}
+	if len(h.Features) == 0 {
+		return fmt.Errorf("hlsl.features must not be empty")
+	}
+	for _, f := range append(append([]FeatureStatus{}, h.Features...), append(append([]FeatureStatus{}, h.Builtins...), h.Parity...)...) {
+		if !featureNameRe.MatchString(f.Name) {
+			return fmt.Errorf("invalid hlsl feature name %q", f.Name)
+		}
+		if !hlslStatuses[f.Status] {
+			return fmt.Errorf("hlsl feature %q invalid status %q", f.Name, f.Status)
+		}
+	}
+	if strings.TrimSpace(h.Toolchain.ShadercrossVersion) == "" {
+		return fmt.Errorf("hlsl.toolchain.shadercrossVersion is required")
+	}
+	if strings.TrimSpace(h.Toolchain.DXCVersion) == "" || strings.TrimSpace(h.Toolchain.SPIRVCross) == "" {
+		return fmt.Errorf("hlsl.toolchain dxcVersion/spirvCross fields are required")
+	}
+	if strings.TrimSpace(h.Toolchain.Provenance) == "" {
+		return fmt.Errorf("hlsl.toolchain missing provenance")
+	}
+	if len(h.Provenance) == 0 {
+		return fmt.Errorf("hlsl section missing provenance")
+	}
+	if strings.TrimSpace(h.Reviewer) == "" {
+		return fmt.Errorf("hlsl section missing reviewer")
+	}
+	return nil
+}
+
+func validateLayout(l *LayoutProfile) error {
+	if len(l.Layouts) == 0 {
+		return fmt.Errorf("layout.layouts must not be empty")
+	}
+	if len(l.GameRootMarkers) != 2 || l.GameRootMarkers[0] != "app/main.rb" || l.GameRootMarkers[1] != "app/main.rbc" {
+		// Order-insensitive check after normalization; require exact set.
+		hasRB, hasRBC := false, false
+		for _, m := range l.GameRootMarkers {
+			if m == "app/main.rb" {
+				hasRB = true
+			}
+			if m == "app/main.rbc" {
+				hasRBC = true
+			}
+		}
+		if !hasRB || !hasRBC || len(l.GameRootMarkers) != 2 {
+			return fmt.Errorf("layout.gameRootMarkers must be app/main.rb and app/main.rbc")
+		}
+	}
+	hasCandidate := false
+	for _, m := range l.CandidateMarkers {
+		if m == "app/+metadata/game_metadata.txt" {
+			hasCandidate = true
+		}
+	}
+	if !hasCandidate {
+		return fmt.Errorf("layout.candidateMarkers must include app/+metadata/game_metadata.txt")
+	}
+	requiredExcludes := []string{".git", ".dragonruby", "build", "builds", "dist", "out", "tmp", "logs", "vendor", "node_modules", ".cache", "native", "app-native"}
+	ex := map[string]bool{}
+	for _, e := range l.BuiltinExclusions {
+		ex[e] = true
+	}
+	for _, req := range requiredExcludes {
+		if !ex[req] {
+			return fmt.Errorf("layout.builtinExclusions missing %q", req)
+		}
+	}
+	for _, role := range []string{"boot-entry", "conditional-special", "auto-discovered-test", "config", "project-config", "config-example", "marker", "native-extension"} {
+		if strings.TrimSpace(l.FileRoles[role]) == "" {
+			return fmt.Errorf("layout.fileRoles missing %q", role)
+		}
+	}
+	for _, ext := range []string{".c", ".h", ".so", ".dylib", ".dll", ".wasm"} {
+		found := false
+		for _, e := range l.NativeExtensions {
+			if e == ext {
+				found = true
+			}
+		}
+		if !found {
+			return fmt.Errorf("layout.nativeExtensions missing %q", ext)
+		}
+	}
+	if len(l.LanguageExtensions) == 0 {
+		return fmt.Errorf("layout.languageExtensions must not be empty")
+	}
+	for _, lang := range []string{"ruby", "rbs", "hlsl"} {
+		if len(l.LanguageExtensions[lang]) == 0 {
+			return fmt.Errorf("layout.languageExtensions missing %q", lang)
+		}
+	}
+	if len(l.ConfigPlacement) == 0 {
+		return fmt.Errorf("layout.configPlacement is required")
+	}
+	if len(l.Provenance) == 0 {
+		return fmt.Errorf("layout missing provenance")
+	}
+	if strings.TrimSpace(l.Reviewer) == "" {
+		return fmt.Errorf("layout missing reviewer")
+	}
+	return nil
+}
+
+func validateAPI(a *APICatalog, assets AssetRegistry) error {
+	if len(a.Entities) == 0 {
+		return fmt.Errorf("api.entities must not be empty")
+	}
+	entityIDs := map[string]bool{}
+	aliasOwner := map[string]string{}
+	assetKinds := map[string]bool{"any-file": true}
+	for _, k := range assets.Kinds {
+		assetKinds[k.Kind] = true
+	}
+	for _, e := range a.Entities {
+		if !apiIDRe.MatchString(e.ID) {
+			return fmt.Errorf("invalid API entity id %q", e.ID)
+		}
+		if entityIDs[e.ID] {
+			return fmt.Errorf("duplicate API entity id %q", e.ID)
+		}
+		entityIDs[e.ID] = true
+		if strings.TrimSpace(e.Kind) == "" {
+			return fmt.Errorf("API entity %q missing kind", e.ID)
+		}
+		if !confidences[e.Confidence] {
+			return fmt.Errorf("API entity %q invalid confidence %q", e.ID, e.Confidence)
+		}
+		if strings.TrimSpace(e.Provider) == "" {
+			return fmt.Errorf("API entity %q missing provider", e.ID)
+		}
+		if len(e.Provenance) == 0 {
+			return fmt.Errorf("API entity %q missing provenance", e.ID)
+		}
+		if strings.TrimSpace(e.Reviewer) == "" {
+			return fmt.Errorf("API entity %q missing reviewer", e.ID)
+		}
+		if len(e.Summary) > 280 || strings.ContainsAny(e.Summary, "\r\n") {
+			return fmt.Errorf("API entity %q summary exceeds concise original-summary limit", e.ID)
+		}
+		if len(e.Contract) > 0 {
+			if st, ok := e.Contract["status"]; ok {
+				s, ok := st.(string)
+				if !ok || !contractStatuses[s] {
+					return fmt.Errorf("API entity %q invalid contract status", e.ID)
+				}
+			}
+			if ar, ok := e.Contract["arity"]; ok {
+				am, ok := ar.(map[string]any)
+				if !ok {
+					return fmt.Errorf("API entity %q invalid arity contract", e.ID)
+				}
+				minF, minOK := numberAsInt(am["min"])
+				maxF, maxOK := numberAsInt(am["max"])
+				if (am["min"] != nil && !minOK) || (am["max"] != nil && !maxOK) || (minOK && maxOK && minF > maxF) || (minOK && minF < 0) || (maxOK && maxF < 0) {
+					return fmt.Errorf("API entity %q invalid arity range", e.ID)
+				}
+			}
+		}
+		for _, ann := range e.Annotations {
+			if err := validateAnnotationMap(e.ID, ann, assetKinds); err != nil {
+				return err
+			}
+		}
+		for tier, avail := range e.Tier {
+			if !tierValues[tier] || !tierAvailability[avail] {
+				return fmt.Errorf("API entity %q invalid tier map", e.ID)
+			}
+		}
+		for _, alias := range e.Aliases {
+			if !apiIDRe.MatchString(alias) {
+				return fmt.Errorf("API entity %q invalid alias %q", e.ID, alias)
+			}
+			if owner, exists := aliasOwner[alias]; exists && owner != e.ID {
+				return fmt.Errorf("API alias collision %q between %q and %q", alias, owner, e.ID)
+			}
+			if alias == e.ID {
+				return fmt.Errorf("API entity %q aliases itself", e.ID)
+			}
+			aliasOwner[alias] = e.ID
+		}
+	}
+	for alias, owner := range aliasOwner {
+		if entityIDs[alias] {
+			return fmt.Errorf("API alias %q collides with canonical entity id (owner %q)", alias, owner)
+		}
+	}
+	seenRef := map[string]bool{}
+	for _, m := range a.Mappings {
+		if !docRefRe.MatchString(m.Ref) || !strings.Contains(m.Ref, "/") {
+			return fmt.Errorf("invalid docs mapping ref %q", m.Ref)
+		}
+		if !mappingStatuses[m.Status] {
+			return fmt.Errorf("docs mapping %q invalid status %q", m.Ref, m.Status)
+		}
+		if strings.TrimSpace(m.Provenance) == "" {
+			return fmt.Errorf("docs mapping %q missing provenance", m.Ref)
+		}
+		if strings.TrimSpace(m.Reviewer) == "" {
+			return fmt.Errorf("docs mapping %q missing reviewer", m.Ref)
+		}
+		key := m.Ref + "|" + strings.Join(m.Targets, ",")
+		if seenRef[key] {
+			return fmt.Errorf("duplicate docs mapping %q", m.Ref)
+		}
+		seenRef[key] = true
+		if len(m.Targets) == 0 && m.Status != "unmapped" && m.Status != "stale" {
+			return fmt.Errorf("docs mapping %q requires targets for status %s", m.Ref, m.Status)
+		}
+		for _, target := range m.Targets {
+			if !entityIDs[target] {
+				return fmt.Errorf("docs mapping %q references dangling entity %q", m.Ref, target)
+			}
+		}
+	}
+	seenOverlay := map[string]bool{}
+	for _, n := range a.NativeOverlays {
+		if !entityIDs[n.EntityID] {
+			return fmt.Errorf("native overlay references dangling entity %q", n.EntityID)
+		}
+		if seenOverlay[n.EntityID] {
+			return fmt.Errorf("duplicate native overlay for %q", n.EntityID)
+		}
+		seenOverlay[n.EntityID] = true
+		if len(n.Sources) == 0 || strings.TrimSpace(n.Status) == "" || strings.TrimSpace(n.Reviewer) == "" || len(n.Provenance) == 0 || !confidences[n.Confidence] {
+			return fmt.Errorf("native overlay %q missing required provenance/status/reviewer/sources", n.EntityID)
+		}
+	}
+	seenAnn := map[string]bool{}
+	for _, ann := range a.AssetAnnotations {
+		if !entityIDs[ann.EntityID] {
+			return fmt.Errorf("asset annotation references dangling entity %q", ann.EntityID)
+		}
+		if strings.TrimSpace(ann.Target) == "" || !assetKinds[ann.AssetKind] {
+			return fmt.Errorf("asset annotation %q has invalid target/assetKind", ann.EntityID)
+		}
+		if ann.Direction != "input" && ann.Direction != "output" && ann.Direction != "both" {
+			return fmt.Errorf("asset annotation %q invalid direction %q", ann.EntityID, ann.Direction)
+		}
+		if strings.TrimSpace(ann.Resolver) == "" || strings.TrimSpace(ann.Status) == "" || len(ann.Provenance) == 0 || strings.TrimSpace(ann.Reviewer) == "" {
+			return fmt.Errorf("asset annotation %q missing required fields", ann.EntityID)
+		}
+		key := ann.EntityID + "|" + ann.Target
+		if seenAnn[key] {
+			return fmt.Errorf("duplicate asset annotation %q", key)
+		}
+		seenAnn[key] = true
+	}
+	seenGap := map[string]bool{}
+	for _, g := range a.Gaps {
+		if !gapIDRe.MatchString(g.ID) {
+			return fmt.Errorf("invalid gap id %q", g.ID)
+		}
+		if seenGap[g.ID] {
+			return fmt.Errorf("duplicate gap id %q", g.ID)
+		}
+		seenGap[g.ID] = true
+		if strings.TrimSpace(g.Area) == "" || strings.TrimSpace(g.Status) == "" {
+			return fmt.Errorf("gap %q missing area/status", g.ID)
+		}
+	}
+	return nil
+}
+
+func validateAnnotationMap(entityID string, ann map[string]any, assetKinds map[string]bool) error {
+	for _, k := range []string{"target", "assetKind", "direction", "resolver"} {
+		s, ok := ann[k].(string)
+		if !ok || strings.TrimSpace(s) == "" {
+			return fmt.Errorf("API entity %q annotation missing %s", entityID, k)
+		}
+	}
+	ak, _ := ann["assetKind"].(string)
+	if ak != "any-file" && !assetKinds[ak] {
+		return fmt.Errorf("API entity %q annotation references unknown assetKind %q", entityID, ak)
+	}
+	dir, _ := ann["direction"].(string)
+	if dir != "input" && dir != "output" && dir != "both" {
+		return fmt.Errorf("API entity %q annotation invalid direction", entityID)
+	}
+	return nil
+}
+
+func numberAsInt(v any) (int, bool) {
+	switch n := v.(type) {
+	case float64:
+		if n != float64(int(n)) {
+			return 0, false
+		}
+		return int(n), true
+	case int:
+		return n, true
+	case int64:
+		return int(n), true
+	default:
+		return 0, false
+	}
+}
+
+func validateRBS(r *RBSCatalog) error {
+	if r.InlineRBS == nil || len(r.InlineRBS) == 0 {
+		return fmt.Errorf("rbs.inlineRbs is required")
+	}
+	enabled, ok := r.InlineRBS["enabled"].(bool)
+	if !ok || !enabled {
+		return fmt.Errorf("rbs.inlineRbs.enabled must be true")
+	}
+	if v, _ := r.InlineRBS["version"].(string); strings.TrimSpace(v) == "" {
+		return fmt.Errorf("rbs.inlineRbs.version is required")
+	}
+	if r.CoreProfile == nil {
+		return fmt.Errorf("rbs.coreProfile.status is required")
+	}
+	status, ok := r.CoreProfile["status"].(string)
+	if !ok || strings.TrimSpace(status) == "" {
+		return fmt.Errorf("rbs.coreProfile.status is required")
+	}
+	if len(r.Provenance) == 0 {
+		return fmt.Errorf("rbs section missing provenance")
+	}
+	if strings.TrimSpace(r.Reviewer) == "" {
+		return fmt.Errorf("rbs section missing reviewer")
+	}
+	return nil
+}
+
+func validateRules(rules []RuleMetadata) error {
+	if len(rules) == 0 {
+		return fmt.Errorf("rules section must not be empty")
+	}
+	seen := map[string]bool{}
+	for _, r := range rules {
+		if !ruleIDRe.MatchString(r.ID) {
+			return fmt.Errorf("invalid rule id %q", r.ID)
+		}
+		if seen[r.ID] {
+			return fmt.Errorf("duplicate rule id %q", r.ID)
+		}
+		seen[r.ID] = true
+		if strings.TrimSpace(r.Title) == "" || strings.TrimSpace(r.Provider) == "" {
+			return fmt.Errorf("rule %q missing title/provider", r.ID)
+		}
+		if !severities[r.DefaultSeverity] {
+			return fmt.Errorf("rule %q invalid defaultSeverity %q", r.ID, r.DefaultSeverity)
+		}
+		if r.Preset != "" && r.Preset != "recommended" && r.Preset != "none" {
+			return fmt.Errorf("rule %q invalid preset %q", r.ID, r.Preset)
+		}
+		for opt, schema := range r.OptionSchemas {
+			if strings.TrimSpace(opt) == "" || !optionTypes[schema.Type] {
+				return fmt.Errorf("rule %q invalid option schema %q", r.ID, opt)
+			}
+			if schema.Type == "enum" && len(schema.Allowed) == 0 {
+				return fmt.Errorf("rule %q option %q enum missing allowed", r.ID, opt)
+			}
+			if schema.Minimum != nil && schema.Maximum != nil && *schema.Minimum > *schema.Maximum {
+				return fmt.Errorf("rule %q option %q invalid min/max", r.ID, opt)
+			}
+		}
+		if len(r.Provenance) == 0 || strings.TrimSpace(r.Reviewer) == "" {
+			return fmt.Errorf("rule %q missing provenance/reviewer", r.ID)
+		}
+	}
+	return nil
+}
+
+func validateTierSignals(signals []TierSignalDescriptor) error {
+	seen := map[string]bool{}
+	for _, s := range signals {
+		if !signalIDRe.MatchString(s.ID) {
+			return fmt.Errorf("invalid tier signal id %q", s.ID)
+		}
+		if seen[s.ID] {
+			return fmt.Errorf("duplicate tier signal id %q", s.ID)
+		}
+		seen[s.ID] = true
+		if s.Path == "" || strings.HasPrefix(s.Path, "/") || strings.Contains(s.Path, "..") {
+			return fmt.Errorf("tier signal %q invalid path", s.ID)
+		}
+		if s.Format != "json" && s.Format != "toml" && s.Format != "text" && s.Format != "key-value" {
+			return fmt.Errorf("tier signal %q invalid format %q", s.ID, s.Format)
+		}
+		if strings.TrimSpace(s.Key) == "" || len(s.Values) == 0 {
+			return fmt.Errorf("tier signal %q missing key/values", s.ID)
+		}
+		for raw, tier := range s.Values {
+			if strings.TrimSpace(raw) == "" || !tierValues[tier] {
+				return fmt.Errorf("tier signal %q invalid tier mapping", s.ID)
+			}
+		}
+		if s.Status != "unavailable" && s.Status != "verified" && s.Status != "experimental" {
+			return fmt.Errorf("tier signal %q invalid status %q", s.ID, s.Status)
+		}
+		if strings.TrimSpace(s.Provenance) == "" || strings.TrimSpace(s.Reviewer) == "" {
+			return fmt.Errorf("tier signal %q missing provenance/reviewer", s.ID)
+		}
+	}
+	return nil
+}
+
+func validateCoverage(p *Pack) error {
+	if len(p.Coverage) == 0 {
+		return fmt.Errorf("coverage section must not be empty")
+	}
+	seen := map[string]bool{}
+	for _, c := range p.Coverage {
+		if strings.TrimSpace(c.Area) == "" {
+			return fmt.Errorf("coverage report missing area")
+		}
+		if seen[c.Area] {
+			return fmt.Errorf("duplicate coverage area %q", c.Area)
+		}
+		seen[c.Area] = true
+		if len(c.Counts) == 0 {
+			return fmt.Errorf("coverage area %q missing counts", c.Area)
+		}
+	}
+	for _, required := range []string{"api", "tiers", "configSchemas", "assets", "hlsl", "layout", "rbs"} {
+		if !seen[required] {
+			return fmt.Errorf("coverage missing area %q", required)
+		}
+	}
+	return nil
+}
+
+// ValidateContent rejects copied SDK prose/examples and missing summary
+// provenance using conservative structural heuristics.
+func ValidateContent(p *Pack) error {
+	check := func(field, s string, max int) error {
+		if len([]rune(s)) > max {
+			return fmt.Errorf("%s exceeds concise content limit (%d characters)", field, max)
+		}
+		if strings.Contains(s, "```") {
+			return fmt.Errorf("%s contains embedded fenced code content", field)
+		}
+		lower := strings.ToLower(s)
+		for _, marker := range []string{"eula", "license key", "end user license"} {
+			if strings.Contains(lower, marker) && field != "build.provenance" {
+				return fmt.Errorf("%s contains forbidden licensing text reference", field)
+			}
+		}
+		return nil
+	}
+	for _, e := range p.API.Entities {
+		if err := check("api entity "+e.ID+" summary", e.Summary, 280); err != nil {
+			return err
+		}
+		if strings.Contains(e.Summary, "\n") {
+			return fmt.Errorf("api entity %s summary must be single-line original text", e.ID)
+		}
+	}
+	for _, r := range p.Rules {
+		if err := check("rule "+r.ID+" summary", r.Summary, 280); err != nil {
+			return err
+		}
+		if err := check("rule "+r.ID+" title", r.Title, 120); err != nil {
+			return err
+		}
+	}
+	for _, t := range p.Tiers {
+		if strings.ContainsAny(t.ID, "\r\n") {
+			return fmt.Errorf("tier id contains newline")
+		}
+	}
+	// Deterministic traversal of provenance/citations: reject absurdly long
+	// strings that likely indicate copied prose or payloads.
+	for i := range p.ConfigSchemas {
+		for _, pr := range p.ConfigSchemas[i].Provenance {
+			if err := check("config schema provenance", pr, 400); err != nil {
+				return err
+			}
+		}
+		for j := range p.ConfigSchemas[i].Keys {
+			k := p.ConfigSchemas[i].Keys[j]
+			if err := check("config key description", k.Description, 280); err != nil {
+				return err
+			}
+			for _, pr := range k.Provenance {
+				if err := check("config key provenance", pr, 400); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	// Ensure deterministic sorted iteration for map-ish checks.
+	var labels []string
+	for area := range p.API.Coverage {
+		labels = append(labels, area)
+	}
+	sort.Strings(labels)
+	for _, area := range labels {
+		if s, ok := p.API.Coverage[area].(string); ok {
+			if err := check("api coverage note", s, 400); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}

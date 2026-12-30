@@ -198,16 +198,19 @@ discovery (F06), engine resolution (F07), or language analyzers.
 ### F02-R5 Required/public CI workflow
 
 - Required CI runs on pull requests, pushes to main/protected branches, and release
-  validation (or equivalent), with a required native matrix covering all promised
-  platforms/arches: Linux x86_64, Linux arm64, macOS arm64/x86_64, Windows x86_64.
+  validation (or equivalent). Pull requests run the native Linux matrix
+  (x86_64 on `ubuntu-24.04`, arm64 on `ubuntu-24.04-arm`) to keep PR CI fast;
+  pushes to `main` additionally run the native macOS arm64/x86_64
+  (`macos-15`/`macos-15-intel`) and Windows x86_64 (`windows-2022`) matrix, and
+  release preflight requires those main-push native checks on the release commit.
   The Linux arm64 job runs on GitHub-hosted `ubuntu-24.04-arm` (explicit pinned
   image label; review image updates rather than using `ubuntu-latest`) with native
   unit tests, formatting/vet checks, build, and `--version`/metadata smoke test
-  (race tests where supported on that runner). It is required, not allow-failure;
-  cost/free-tier behavior is documented. If the runner becomes unavailable/cost-
-  unacceptable, remove Linux arm64 from promised/release support in a reviewed
-  change or provision a native self-hosted runner; never substitute QEMU/cross-
-  compile-only validation.
+  (race tests where supported on that runner). It is required on PR/main/release,
+  not allow-failure; cost/free-tier behavior is documented. If the runner becomes
+  unavailable/cost-unacceptable, remove Linux arm64 from promised/release support
+  in a reviewed change or provision a native self-hosted runner; never substitute
+  QEMU/cross-compile-only validation.
 - Jobs include at minimum:
   - format check (`gofmt` or equivalent) and `go vet`/static checks;
   - unit tests (`go test ./...`) on each native platform;
@@ -644,6 +647,12 @@ requirements/runbook without blocking F02 approval.
   checklist with accurate OS-warning guidance and mandatory SHA-256 checksums;
   no signing credentials/secrets/hooks/certificate provisioning are part of F02.
   Any future signing adoption requires a new explicit approved requirement/policy.
+- **PR CI scope (2026-12-31):** keep pull-request CI Linux-only (`ubuntu-24.04`
+  amd64 + required native `ubuntu-24.04-arm` arm64) to avoid macOS/Windows runner
+  overhead for code with few OS-specific APIs; run the full native macOS
+  (`macos-15` arm64, `macos-15-intel` amd64) and Windows (`windows-2022` amd64)
+  matrix on pushes to `main` and require those check-runs in release preflight
+  before publication. Update `docs/ci.md` and DESIGN §7.7 accordingly.
 - **Linux arm64 v1 support (2026-12-30):** add `linux/arm64` to promised v1
   platforms and release artifacts (`zilant_<version>_linux_arm64.tar.gz`); require
   native GitHub-hosted `ubuntu-24.04-arm` CI job (pinned image label; tests/build/

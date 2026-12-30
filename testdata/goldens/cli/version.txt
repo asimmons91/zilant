@@ -1,0 +1,6 @@
+zilant 1.2.3
+commit: 0123456789abcdef0123456789abcdef01234567
+build date: 2026-12-30T00:00:00Z
+go: go1.27.5
+metadata pack: schema 1; profile dragonruby-7.25 (release 7.25)
+dragonruby profiles: dragonruby-7.25

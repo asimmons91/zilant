@@ -1,0 +1,88 @@
+{
+  "layer": "rules",
+  "reviewer": "zilant-f01-curation",
+  "source": "docs/research/f01/* + docs/requirements/f05-metadata-pack-core-metadata.md (maintainer-curated baseline)",
+  "rules": [
+    {
+      "id": "correctness/duplicate-hash-key",
+      "title": "Duplicate hash key",
+      "provider": "lint",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F05-R1 initial rule catalog baseline; F01/F27 curation"
+      ]
+    },
+    {
+      "id": "correctness/duplicate-method-definition",
+      "title": "Duplicate method definition",
+      "provider": "lint",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F05-R1 initial rule catalog baseline; F01/F27 curation"
+      ]
+    },
+    {
+      "id": "correctness/unused-local",
+      "title": "Unused local variable",
+      "provider": "lint",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "provenance": [
+        "F05-R1 initial rule catalog baseline; F01/F27 curation"
+      ]
+    },
+    {
+      "id": "mruby/unsupported-syntax",
+      "title": "Unsupported mRuby syntax",
+      "provider": "lint",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F05-R1 initial rule catalog baseline; F01/F27 curation"
+      ]
+    },
+    {
+      "id": "mruby/missing-stdlib-api",
+      "title": "CRuby stdlib API absent from mRuby",
+      "provider": "lint",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F05-R1 initial rule catalog baseline; F01/F27 curation"
+      ]
+    },
+    {
+      "id": "dragonruby/tier-restricted-api",
+      "title": "Tier-restricted API",
+      "provider": "lint",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "provenance": [
+        "F05-R1 initial rule catalog baseline; F01/F27 curation"
+      ]
+    },
+    {
+      "id": "dragonruby/deprecated-api",
+      "title": "Deprecated or removed API",
+      "provider": "lint",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "provenance": [
+        "F05-R1 initial rule catalog baseline; F01/F27 curation"
+      ]
+    },
+    {
+      "id": "syntax/invalid-utf8",
+      "title": "Invalid UTF-8 source encoding",
+      "provider": "syntax",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F03-R6; shared encoding rules"
+      ],
+      "summary": "Source file is not valid UTF-8 text."
+    }
+  ]
+}

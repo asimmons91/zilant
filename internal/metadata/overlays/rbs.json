@@ -1,0 +1,28 @@
+{
+  "layer": "rbs",
+  "reviewer": "zilant-f01-curation",
+  "source": "docs/research/f01/* + docs/requirements/f05-metadata-pack-core-metadata.md (maintainer-curated baseline)",
+  "rbs": {
+    "inlineRbs": {
+      "enabled": true,
+      "version": "v1",
+      "sources": [
+        "F01-GAP-33; Zilant Inline RBS v1"
+      ]
+    },
+    "coreProfile": {
+      "status": "reserved",
+      "provenance": "F01-GAP-11/34/35; populated by F13-F15"
+    },
+    "joinHooks": [
+      {
+        "id": "rbs.core.join",
+        "status": "reserved",
+        "description": "F13-F15 core-profile availability and signature join hook"
+      }
+    ],
+    "provenance": [
+      "F05-R1 additive RBS join/core-profile hooks; F05-R7"
+    ]
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "layer": "tiers",
+  "reviewer": "zilant-f01-curation",
+  "source": "docs/research/f01/* + docs/requirements/f05-metadata-pack-core-metadata.md (maintainer-curated baseline)",
+  "tiers": [
+    {
+      "id": "feature.shaders",
+      "kind": "feature",
+      "availability": {
+        "standard": "denied",
+        "indie": "allowed",
+        "pro": "allowed"
+      },
+      "provenance": "F01-TIER-03/08; runtime version_pro? gate",
+      "status": "decided"
+    },
+    {
+      "id": "config.game_metadata.hd",
+      "kind": "config-key",
+      "availability": {
+        "standard": "uncertain",
+        "indie": "uncertain",
+        "pro": "allowed"
+      },
+      "provenance": "F01-TIER-04/08; template/docs conflict",
+      "status": "decided"
+    },
+    {
+      "id": "config.game_metadata.highdpi",
+      "kind": "config-key",
+      "availability": {
+        "standard": "denied",
+        "indie": "denied",
+        "pro": "allowed"
+      },
+      "provenance": "F01-TIER-08; game_metadata Pro section",
+      "status": "decided"
+    },
+    {
+      "id": "config.game_metadata.packageid",
+      "kind": "config-key",
+      "availability": {
+        "standard": "denied",
+        "indie": "denied",
+        "pro": "allowed"
+      },
+      "provenance": "F01-TIER-08; game_metadata Pro section",
+      "status": "decided"
+    },
+    {
+      "id": "config.game_metadata.sprites_directory",
+      "kind": "config-key",
+      "availability": {
+        "standard": "denied",
+        "indie": "denied",
+        "pro": "allowed"
+      },
+      "provenance": "F01-TIER-08; game_metadata Pro section",
+      "status": "decided"
+    },
+    {
+      "id": "feature.c_extensions",
+      "kind": "feature",
+      "availability": {
+        "standard": "denied",
+        "indie": "allowed",
+        "pro": "allowed"
+      },
+      "provenance": "F01-TIER-10; Standard dev-only nuance documented in metadata",
+      "status": "decided"
+    },
+    {
+      "id": "feature.steam_publish",
+      "kind": "feature",
+      "availability": {
+        "standard": "denied",
+        "indie": "allowed",
+        "pro": "allowed"
+      },
+      "provenance": "F01 release/tier research; deploying-to-steam.md",
+      "status": "decided"
+    }
+  ]
+}

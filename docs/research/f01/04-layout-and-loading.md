@@ -108,22 +108,31 @@ No zilant-specific marker exists in DragonRuby. Based on observed layouts:
       lies inside a game root/packaged path; docs recommend placing `zilant.toml`
       at repo root beside `mygame/` (outside packaged game dir). Never auto-edit
       `game_metadata.txt` or assume unknown files are excluded.
-    - **Packaging verification spike (requires explicit approval; F06/F07
-      prerequisite):** maintainer-only, licensed environment, isolated temp copy
-      outside repo; add root `zilant.toml` (and metadata/config-dir variants), run
-      `dragonruby-publish --only-package` (no publish/upload/network deployment and
-      no game execution required), inspect generated artifact listing for config
-      files. Record exact command/version/build/layout/outcome in this fact sheet/
-      `source-manifest.yaml`; clean up temp artifacts; never commit SDK or built
-      packages.
-    - **By result:** if `zilant.toml` is NOT packaged → game-root config is safe,
-      remove/avoid warning, update F06/F07/docs and close verification; if IS
-      packaged → keep game-root config supported with doctor warning + docs guidance
-      outside game dir; optional documented user workaround (e.g. config directory
-      listed in `ignore_directories`) only if evidence supports it, not required in
-      v1. If spike is not approved/unavailable → conservative warning/guidance
-      policy remains final for v1 (verification recorded as future work only).
-    - Tests cover doctor/config warning behavior; no SDK files/packages committed.
+    - **Packaging verification spike (completed 2026-12-30 with explicit
+      maintainer approval):** maintainer-only, licensed environment, isolated temp
+      copy outside repo; marker `zilant.toml` files were placed at the temp SDK
+      root, `mygame/`, `mygame/config/`, and `mygame/metadata/`, then
+      `dragonruby-publish --only-package` was run from the temp SDK root (no
+      upload/publish/deployment and no game execution). The first attempt exited 1
+      before packaging because the temp copy's `mygame/metadata/game_metadata.txt`
+      lacked required fields; synthetic required fields (`devid`, `devtitle`,
+      `gameid`, `gametitle`, `version`, `icon`) were added to the temp copy only.
+      The second attempt exited 0 and generated per-platform `builds/` packages.
+      Package listings showed the game-root, `config/`, and `metadata/` markers
+      copied into every inspected platform package (for example
+      `linux-amd64/zilant.toml`, `linux-amd64/config/zilant.toml`,
+      `linux-amd64/metadata/zilant.toml`; android/googleplay under
+      `assets/...`, html5 under `gamedata/...`, mac under `.app/Contents/Resources/`).
+      The marker at the SDK root outside `mygame/` was not present in package
+      trees. Outcome: unknown top-level files such as `zilant.toml` **inside the
+      game root are packaged**; a config outside the packaged game directory (for
+      example repo root beside `mygame/`) is not. Temp artifacts and the temp copy
+      were removed; no SDK files or packages were committed.
+    - **By result:** since `zilant.toml` inside the packaged game directory IS
+      packaged, keep game-root config supported with the conservative `doctor`
+      warning + docs guidance to place it outside the game directory; no
+      `ignore_directories` workaround is assumed/required in v1. Tests cover
+      doctor/config warning behavior; no SDK files/packages committed.
 
 ## 3. Packaging and ignore facts
 
@@ -142,9 +151,16 @@ No zilant-specific marker exists in DragonRuby. Based on observed layouts:
   describes metadata values consumed for publishing. Docs recommend keeping
   engine/tooling out of public game repos (`starting-a-new-project.md:23-44`) and
   give `.gitignore` guidance for private repos (`:46-60`).
-- **F01-LAY-09 (`confirmed-source`)** — `dragonruby-publish --only-package` is a
-  documented package-only command (`docs/guides/deploying-to-steam.md:18`), but was
-  not run in F01 (no packaging artifacts were generated).
+- **F01-LAY-09 (`confirmed-source`, spike-verified 2026-12-30)** —
+  `dragonruby-publish --only-package` is a documented package-only command
+  (`docs/guides/deploying-to-steam.md:18`). It was not run during F01; an
+  explicitly approved maintainer-only packaging spike ran it on an isolated temp
+  copy of the local Pro 7.25 SDK on 2026-12-30 (see §2 packaging spike record and
+  `source-manifest.yaml` `packaging_spike`). It exited 0 after synthetic metadata
+  fields were added to the temp copy and copied files from `mygame/` into
+  per-platform package trees, including root/config/metadata `zilant.toml`
+  markers inside `mygame/`. C-extension packaging inclusion was not exercised by
+  this spike; F01-LAY-14..16 policy remains as documented.
 
 ## 4. File discovery and path conventions (inputs for F06)
 
@@ -232,12 +248,15 @@ No zilant-specific marker exists in DragonRuby. Based on observed layouts:
   artifacts/production allowed; `native-extension` file classification; optional
   packaging spike verification (Pro/Standard if available), otherwise documented
   policy final.
-- **F01-GAP-12 (resolved policy 2026-12-30):** Config placement/packaging policy
-  recorded above (F01-LAY-04 decision): conservative doctor warning + outside-game
-  docs guidance until approved maintainer-only `dragonruby-publish --only-package`
-  verification spike confirms whether unknown top-level files like `zilant.toml`
-  are packaged; outcome updates warning/docs accordingly. Verification spike owned
-  by F06/F07; no general ignore-file mechanism documented.
+- **F01-GAP-12 (resolved and spike-verified 2026-12-30):** Config
+  placement/packaging policy recorded above (F01-LAY-04 decision): conservative
+  doctor warning + outside-game docs guidance. The approved maintainer-only
+  `dragonruby-publish --only-package` spike completed 2026-12-30 on an isolated
+  temp copy and confirmed `zilant.toml` inside `mygame/` (root, `config/`,
+  `metadata/`) is packaged across platform packages, while a marker outside
+  `mygame/` is not; the conservative warning/guidance policy is retained and
+  verified. F06/F07 continue to expose warning metadata without running packaging;
+  no general ignore-file mechanism documented.
 - **F01-GAP-13 (resolved 2026-12-30):** Special-file role/load classification
   recorded in F01-LAY-11..13 and design §3.6: boot-entry vs conditional-special/
   auto-discovered-test/explicit-test/ordinary; index all project Ruby but load graph

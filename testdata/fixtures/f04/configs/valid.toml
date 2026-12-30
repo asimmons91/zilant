@@ -1,0 +1,24 @@
+schema-version = 1
+
+[engine]
+version = "7.25"
+tier = "pro"
+
+[lint]
+preset = "recommended"
+fail-on = "warning"
+
+[formatter]
+print-width = 100
+line-ending = "lf"
+quote-style = "single"
+
+[rbs]
+paths = ["sig/**/*.rbs"]
+type-diagnostics = "off"
+
+[assets]
+exclude = ["sprites/generated/**"]
+
+[files]
+exclude = ["vendor/**"]

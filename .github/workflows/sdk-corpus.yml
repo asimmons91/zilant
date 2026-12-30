@@ -1,0 +1,42 @@
+name: Optional Licensed SDK Corpus (Maintainer)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sdk-corpus
+  cancel-in-progress: false
+
+jobs:
+  sdk-corpus:
+    if: github.ref_protected == true
+    runs-on: [self-hosted, linux, x64, dragonruby-sdk]
+    environment: sdk-corpus
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: "1.27.5"
+          cache: false
+      - name: Verify licensed SDK corpus on temporary derived output (no auto-commit)
+        env:
+          ZILANT_DRAGONRUBY_PATH: ${{ vars.ZILANT_DRAGONRUBY_PATH }}
+        run: |
+          go run ./cmd/zilant-tool sdk-verify --out "$RUNNER_TEMP/zilant-sdk-summary.json"
+      - name: Upload allowlisted sanitized summary only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sdk-corpus-summary
+          path: ${{ runner.temp }}/zilant-sdk-summary.json
+          retention-days: 1
+      - name: Cleanup temporary derived artifacts
+        if: always()
+        run: rm -rf "$RUNNER_TEMP"/zilant-sdk-* "$RUNNER_TEMP/zilant-sdk-summary.json"
+      - name: Verify repository and worktree are SDK-free
+        if: always()
+        run: go run ./cmd/zilant-tool verify-policy --sdk-free

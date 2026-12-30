@@ -1,0 +1,502 @@
+{
+  "layer": "config-schemas",
+  "reviewer": "zilant-f01-curation",
+  "source": "docs/research/f01/* + docs/requirements/f05-metadata-pack-core-metadata.md (maintainer-curated baseline)",
+  "configSchemas": [
+    {
+      "id": "cvars",
+      "file": "metadata/cvars.txt",
+      "coverage": "complete",
+      "keys": [
+        {
+          "name": "webserver.enabled",
+          "type": "bool",
+          "default": false,
+          "provenance": [
+            "F01-CFG schema draft"
+          ]
+        },
+        {
+          "name": "webserver.port",
+          "type": "int",
+          "default": 9001,
+          "provenance": [
+            "F01-CFG schema draft"
+          ]
+        },
+        {
+          "name": "webserver.remote_clients",
+          "type": "bool",
+          "default": false,
+          "provenance": [
+            "F01-CFG schema draft"
+          ]
+        },
+        {
+          "name": "log.level",
+          "type": "enum",
+          "allowed": [
+            "spam",
+            "debug",
+            "info",
+            "warn",
+            "error",
+            "unfiltered",
+            "nothing"
+          ],
+          "default": "debug",
+          "provenance": [
+            "F01-CFG schema draft"
+          ]
+        },
+        {
+          "name": "log.level_char",
+          "type": "bool",
+          "default": true,
+          "provenance": [
+            "F01-CFG-09..14; docs/api/cvars.md; docs/oss/dragon/config.rb"
+          ]
+        },
+        {
+          "name": "log.timing",
+          "type": "bool",
+          "default": false,
+          "provenance": [
+            "F01-CFG-09..14; docs/api/cvars.md; docs/oss/dragon/config.rb"
+          ]
+        },
+        {
+          "name": "log.subsystem",
+          "type": "bool",
+          "default": true,
+          "provenance": [
+            "F01-CFG-09..14; docs/api/cvars.md; docs/oss/dragon/config.rb"
+          ]
+        },
+        {
+          "name": "log.filter_subsystems",
+          "type": "comma-list",
+          "allowed": [
+            "Engine",
+            "Game",
+            "Render",
+            "HTTP",
+            "HTTPServer"
+          ],
+          "provenance": [
+            "F01-CFG-09..14; docs/api/cvars.md; docs/oss/dragon/config.rb"
+          ]
+        },
+        {
+          "name": "renderer.fullscreen",
+          "type": "bool",
+          "default": false,
+          "provenance": [
+            "F01-CFG-09..14; docs/api/cvars.md; docs/oss/dragon/config.rb"
+          ]
+        },
+        {
+          "name": "renderer.background_sleep",
+          "type": "int",
+          "default": 50,
+          "provenance": [
+            "F01-CFG-09..14; docs/api/cvars.md; docs/oss/dragon/config.rb"
+          ]
+        },
+        {
+          "name": "renderer.borderless",
+          "type": "bool",
+          "default": false,
+          "provenance": [
+            "F01-CFG-09..14; docs/api/cvars.md; docs/oss/dragon/config.rb"
+          ]
+        }
+      ],
+      "provenance": [
+        "F01-CFG-09..14; docs/api/cvars.md; docs/oss/dragon/config.rb"
+      ]
+    },
+    {
+      "id": "game_metadata",
+      "file": "metadata/game_metadata.txt",
+      "coverage": "complete",
+      "keys": [
+        {
+          "name": "devid",
+          "type": "string",
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "devtitle",
+          "type": "string",
+          "provenance": [
+            "F01-CFG-10 canonical devtitle"
+          ]
+        },
+        {
+          "name": "gameid",
+          "type": "string",
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "gametitle",
+          "type": "string",
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "version",
+          "type": "string",
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "icon",
+          "type": "path",
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "orientation",
+          "type": "enum",
+          "allowed": [
+            "landscape",
+            "portrait",
+            "landscape,portrait",
+            "portrait,landscape"
+          ],
+          "default": "landscape",
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "aspect_mode",
+          "type": "enum",
+          "allowed": [
+            "0",
+            "1"
+          ],
+          "default": "0",
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "aspect_size",
+          "type": "int",
+          "default": 720,
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "scale_quality",
+          "type": "enum",
+          "allowed": [
+            "0",
+            "1",
+            "2",
+            "3"
+          ],
+          "default": "0",
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "hd",
+          "type": "bool",
+          "default": false,
+          "tier": {
+            "standard": "uncertain",
+            "indie": "uncertain",
+            "pro": "allowed"
+          },
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "ignore_directories",
+          "type": "comma-list",
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "ignore_directories_recursively",
+          "type": "bool",
+          "default": false,
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "shaders",
+          "type": "bool",
+          "default": false,
+          "tier": {
+            "standard": "denied",
+            "indie": "allowed",
+            "pro": "allowed"
+          },
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "origin",
+          "type": "enum",
+          "allowed": [
+            "bottom_left",
+            "center"
+          ],
+          "default": "bottom_left",
+          "status": "documented-only-verification-needed",
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "highdpi",
+          "type": "bool",
+          "default": false,
+          "tier": {
+            "standard": "denied",
+            "indie": "denied",
+            "pro": "allowed"
+          },
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "packageid",
+          "type": "string",
+          "tier": {
+            "standard": "denied",
+            "indie": "denied",
+            "pro": "allowed"
+          },
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "orientation_android",
+          "type": "enum",
+          "allowed": [
+            "inherit",
+            "landscape",
+            "portrait"
+          ],
+          "default": "inherit",
+          "tier": {
+            "standard": "denied",
+            "indie": "denied",
+            "pro": "allowed"
+          },
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "orientation_ios",
+          "type": "enum",
+          "allowed": [
+            "inherit",
+            "landscape",
+            "portrait"
+          ],
+          "default": "inherit",
+          "tier": {
+            "standard": "denied",
+            "indie": "denied",
+            "pro": "allowed"
+          },
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "sprites_directory",
+          "type": "path",
+          "tier": {
+            "standard": "denied",
+            "indie": "denied",
+            "pro": "allowed"
+          },
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "hd_letterbox",
+          "type": "bool",
+          "default": true,
+          "tier": {
+            "standard": "denied",
+            "indie": "denied",
+            "pro": "allowed"
+          },
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "compile_ruby",
+          "type": "bool",
+          "default": false,
+          "tier": {
+            "standard": "denied",
+            "indie": "denied",
+            "pro": "allowed"
+          },
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        },
+        {
+          "name": "hd_max_scale",
+          "type": "enum",
+          "allowed": [
+            "0",
+            "100",
+            "125",
+            "150",
+            "175",
+            "200",
+            "250",
+            "300",
+            "400"
+          ],
+          "default": "0",
+          "tier": {
+            "standard": "denied",
+            "indie": "denied",
+            "pro": "allowed"
+          },
+          "provenance": [
+            "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+          ]
+        }
+      ],
+      "provenance": [
+        "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+      ]
+    },
+    {
+      "id": "ios_metadata",
+      "file": "metadata/ios_metadata.txt",
+      "coverage": "complete",
+      "keys": [
+        {
+          "name": "teamid",
+          "type": "string",
+          "provenance": [
+            "F01-CFG-22..26; mygame/metadata/ios_metadata.txt"
+          ]
+        },
+        {
+          "name": "appid",
+          "type": "string",
+          "provenance": [
+            "F01-CFG-22..26; mygame/metadata/ios_metadata.txt"
+          ]
+        },
+        {
+          "name": "appname",
+          "type": "string",
+          "provenance": [
+            "F01-CFG-22..26; mygame/metadata/ios_metadata.txt"
+          ]
+        },
+        {
+          "name": "devcert",
+          "type": "string",
+          "provenance": [
+            "F01-CFG-22..26; mygame/metadata/ios_metadata.txt"
+          ]
+        },
+        {
+          "name": "prodcert",
+          "type": "string",
+          "provenance": [
+            "F01-CFG-22..26; mygame/metadata/ios_metadata.txt"
+          ]
+        }
+      ],
+      "provenance": [
+        "F01-CFG-22..26; mygame/metadata/ios_metadata.txt"
+      ]
+    },
+    {
+      "id": "steam_metadata",
+      "file": "metadata/steam_metadata.txt",
+      "coverage": "partial",
+      "keys": [
+        {
+          "name": "steam.publish",
+          "type": "bool",
+          "default": false,
+          "provenance": [
+            "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
+          ]
+        },
+        {
+          "name": "steam.branch",
+          "type": "string",
+          "provenance": [
+            "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
+          ]
+        },
+        {
+          "name": "steam.username",
+          "type": "string",
+          "provenance": [
+            "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
+          ]
+        },
+        {
+          "name": "steam.appid",
+          "type": "string",
+          "provenance": [
+            "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
+          ]
+        },
+        {
+          "name": "steam.linux_depotid",
+          "type": "string",
+          "provenance": [
+            "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
+          ]
+        },
+        {
+          "name": "steam.windows_depotid",
+          "type": "string",
+          "provenance": [
+            "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
+          ]
+        },
+        {
+          "name": "steam.mac_depotid",
+          "type": "string",
+          "provenance": [
+            "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
+          ]
+        }
+      ],
+      "provenance": [
+        "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
+      ]
+    }
+  ]
+}

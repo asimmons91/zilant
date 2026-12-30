@@ -1,0 +1,7 @@
+schema-version = 1
+
+[engine]
+tier = "invalid-tier"
+
+[formatter]
+print-width = -1

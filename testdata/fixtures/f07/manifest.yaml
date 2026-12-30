@@ -1,0 +1,37 @@
+schema-version: 1
+fixtures:
+  - path: sdk-valid/docs/version.txt
+    kind: fake-sdk
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F07; synthetic SDK identity file (not a real SDK)."
+    purpose: "SDK inspection valid identity fixture."
+  - path: sdk-valid/CHANGELOG-CURR.txt
+    kind: fake-sdk
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F07; synthetic top changelog version."
+    purpose: "SDK inspection version-agreement fixture."
+  - path: sdk-valid/VERSION.txt
+    kind: fake-sdk
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F07; synthetic build provenance."
+    purpose: "SDK optional build provenance fixture."
+  - path: sdk-mismatch/docs/version.txt
+    kind: fake-sdk
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F07; synthetic mismatched version fixture."
+    purpose: "SDK version mismatch negative fixture."
+  - path: sdk-mismatch/CHANGELOG-CURR.txt
+    kind: fake-sdk
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F07; synthetic mismatched changelog fixture."
+    purpose: "SDK version mismatch negative fixture."

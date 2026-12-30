@@ -49,8 +49,11 @@ features), or write/modify files.
   UNC/separator conventions; invalid-UTF-8 filenames handled without panic/write.
 - **No packaging execution:** F06 never runs `dragonruby-publish` or packaging
   verification spikes; it exposes conservative config-inside-game-root warning
-  metadata for F03/F04 doctor. Any approved spike remains optional/future external
-  maintainer action per F01.
+  metadata for F03/F04 doctor. The optional F01-GAP-12 spike was completed by an
+  explicitly approved maintainer action on 2026-12-30 (recorded in
+  `docs/research/f01/04-layout-and-loading.md` / `source-manifest.yaml`); it
+  confirmed `zilant.toml` inside `mygame/` is packaged, so the warning metadata
+  remains required.
 - **No hidden roots/config:** `zilant.toml` is never a game-root marker; no user-
   global config/env overrides; explicit LSP workspace folders/CLI cwd/VCS boundary
   determine workspace context; unowned files use explicit single-file/fallback
@@ -482,7 +485,7 @@ features), or write/modify files.
 | ID | Decision |
 |---|---|
 | F06-Q1 | F06 owns workspace/game-root/config-scope discovery, canonical ScopeID/FileID, file roles/languages/classification, traversal/inventory, shared glob/gitignore matcher, symlink/case/path safety, snapshots/change notifications; no content parsing/AST/semantic indexing/config parsing/engine resolution; read-only, no execution/network/SDK. |
-| F06-Q2 | Confirmed game root = `app/main.rb`/`.rbc`; candidate = `app/` + `metadata/game_metadata.txt` with missing-entry status; full-SDK root maps to `<sdk>/mygame` and auto-discovery excludes SDK tooling/docs/samples; `zilant.toml` never a game-root marker (only config scope); packaging spike not executed, warning metadata only. |
+| F06-Q2 | Confirmed game root = `app/main.rb`/`.rbc`; candidate = `app/` + `metadata/game_metadata.txt` with missing-entry status; full-SDK root maps to `<sdk>/mygame` and auto-discovery excludes SDK tooling/docs/samples; `zilant.toml` never a game-root marker (only config scope); F06 never executes packaging spikes, warning metadata only (approved F01-GAP-12 spike completed externally 2026-12-30 confirmed game-root config is packaged). |
 | F06-Q3 | LSP workspace folders = workspace roots (multi-root); CLI cwd + nearest enclosing VCS root (`.git` dir/file); explicit targets resolve nearest VCS/game-root context; workspace/config scope distinct; nested roots independent; game-only root can be both; fallback workspace/single-file contexts explicit; no global/ancestor leakage. |
 | F06-Q4 | F05 metadata-driven layout profiles/built-in exclusions (baseline VCS/SDK/build/cache/vendor/native-extension lists; layout-aware docs/samples; not global); native-extension dirs skipped by default scans; metadata/role markers/config placement handled; no blanket hidden-file skip; built-ins not re-includable. |
 | F06-Q5 | Typed FileRecord with canonical/raw path/scope/role/language/category/asset/skip/symlink/size metadata; roles boot-or-rbc/conditional-special/auto/explicit-test/ordinary/rbs/hlsl/config/project-config/config-example/marker/native/asset/data/unknown; filename/path+metadata extension rules first (case-insensitive classification, exact-case paths); bounded unambiguous LSP content-sniff fallback; unknown not guessed; open asset/data set. |

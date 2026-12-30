@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/asimmons91/zilant/docs/schemas/lint-json-v1.schema.json",
+  "title": "Zilant lint JSON output schemaVersion 1",
+  "type": "object",
+  "required": ["schemaVersion", "diagnostics", "summary"],
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "range", "severity", "code", "message", "provider"],
+        "additionalProperties": true,
+        "properties": {
+          "path": {"type": "string"},
+          "range": {
+            "type": "object",
+            "required": ["start", "end"],
+            "additionalProperties": false,
+            "properties": {
+              "start": {"$ref": "#/$defs/position"},
+              "end": {"$ref": "#/$defs/position"}
+            }
+          },
+          "severity": {"enum": ["error", "warning", "info", "hint"]},
+          "code": {"type": "string"},
+          "message": {"type": "string"},
+          "provider": {"type": "string"},
+          "fix": {
+            "type": "object",
+            "required": ["applicability", "title", "edits"],
+            "additionalProperties": false,
+            "properties": {
+              "applicability": {"enum": ["safe", "unsafe"]},
+              "title": {"type": "string"},
+              "edits": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["path", "range", "newText"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "path": {"type": "string"},
+                    "range": {"$ref": "#/$defs/range"},
+                    "newText": {"type": "string"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["files", "diagnostics", "bySeverity", "fixable", "fixesApplied"],
+      "additionalProperties": false,
+      "properties": {
+        "files": {"type": "integer", "minimum": 0},
+        "diagnostics": {"type": "integer", "minimum": 0},
+        "bySeverity": {
+          "type": "object",
+          "required": ["error", "warning", "info", "hint"],
+          "additionalProperties": false,
+          "properties": {
+            "error": {"type": "integer", "minimum": 0},
+            "warning": {"type": "integer", "minimum": 0},
+            "info": {"type": "integer", "minimum": 0},
+            "hint": {"type": "integer", "minimum": 0}
+          }
+        },
+        "fixable": {"type": "integer", "minimum": 0},
+        "fixesApplied": {"type": "integer", "minimum": 0}
+      }
+    }
+  },
+  "$defs": {
+    "position": {
+      "type": "object",
+      "required": ["line", "column"],
+      "additionalProperties": false,
+      "properties": {
+        "line": {"type": "integer", "minimum": 1},
+        "column": {"type": "integer", "minimum": 1}
+      }
+    },
+    "range": {
+      "type": "object",
+      "required": ["start", "end"],
+      "additionalProperties": false,
+      "properties": {
+        "start": {"$ref": "#/$defs/position"},
+        "end": {"$ref": "#/$defs/position"}
+      }
+    }
+  }
+}

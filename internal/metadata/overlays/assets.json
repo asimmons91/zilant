@@ -1,0 +1,120 @@
+{
+  "layer": "assets",
+  "reviewer": "zilant-f01-curation",
+  "source": "docs/research/f01/* + docs/requirements/f05-metadata-pack-core-metadata.md (maintainer-curated baseline)",
+  "assetRegistry": {
+    "kinds": [
+      {
+        "kind": "sprite",
+        "extensions": [
+          ".png"
+        ],
+        "status": "confirmed",
+        "provenance": [
+          "F01-AST-12"
+        ]
+      },
+      {
+        "kind": "sprite",
+        "extensions": [
+          ".gif"
+        ],
+        "status": "observed",
+        "provenance": [
+          "F01-AST-12"
+        ]
+      },
+      {
+        "kind": "sprite",
+        "extensions": [
+          ".svg"
+        ],
+        "status": "documented-unverified",
+        "provenance": [
+          "F01-AST-12"
+        ]
+      },
+      {
+        "kind": "audio",
+        "extensions": [
+          ".ogg"
+        ],
+        "status": "confirmed",
+        "provenance": [
+          "F01-AST-12"
+        ]
+      },
+      {
+        "kind": "audio",
+        "extensions": [
+          ".wav"
+        ],
+        "status": "confirmed",
+        "provenance": [
+          "F01-AST-12"
+        ]
+      },
+      {
+        "kind": "audio",
+        "extensions": [
+          ".mp3"
+        ],
+        "status": "observed",
+        "provenance": [
+          "F01-AST-12"
+        ]
+      },
+      {
+        "kind": "font",
+        "extensions": [
+          ".ttf"
+        ],
+        "status": "confirmed",
+        "provenance": [
+          "F01-AST-12"
+        ]
+      },
+      {
+        "kind": "font",
+        "extensions": [
+          ".otf"
+        ],
+        "status": "documented-unverified",
+        "provenance": [
+          "F01-AST-12"
+        ]
+      },
+      {
+        "kind": "shader",
+        "extensions": [
+          ".hlsl"
+        ],
+        "status": "confirmed",
+        "provenance": [
+          "F01-AST-12"
+        ]
+      },
+      {
+        "kind": "shader",
+        "extensions": [
+          ".glsl"
+        ],
+        "status": "documented-unverified",
+        "provenance": [
+          "F01-AST-12"
+        ]
+      }
+    ],
+    "dataPolicy": "open-set",
+    "provenance": [
+      "F01-AST-11..32; docs/research/f01/06-assets.md"
+    ],
+    "pathPolicy": {
+      "canonicalPaths": "portable / keys, exact-case matching independent of host filesystem, raw paths preserved",
+      "dataOverlay": "file APIs data-first confirmed; render/audio/font/shader game root primary with unverified data overlay (status aware, no false missing diagnostics)",
+      "casePolicy": "exact-case canonical matching; mismatch/ambiguity statuses; no auto case folding",
+      "backslashPolicy": "portability warning plus conservative candidates; canonical / separators",
+      "outOfRootPolicy": "out-of-root classification with no silent resolution"
+    }
+  }
+}
