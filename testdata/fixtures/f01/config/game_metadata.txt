@@ -1,0 +1,11 @@
+# Original synthetic fixture authored for zilant F01 tests (MIT).
+devid=example
+devtitle=Example Developer
+gameid=example-game
+gametitle=Example Game
+version=0.1
+icon=metadata/icon.png
+orientation=landscape
+aspect_mode=0
+aspect_size=720
+shaders=true

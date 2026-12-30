@@ -1,0 +1,44 @@
+schema-version: 1
+fixtures:
+  - path: ruby/basic.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F01; synthetic DragonRuby-style game code."
+    purpose: "Parser, linter, formatter, asset-reference, and inline-RBS-comment smoke fixture."
+  - path: ruby/player.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F01; synthetic class/require target."
+    purpose: "Cross-file require/symbol-index fixture."
+  - path: config/cvars.txt
+    kind: config
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F01; synthetic cvars config."
+    purpose: "Config parser/diagnostics fixture."
+  - path: config/game_metadata.txt
+    kind: config
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F01; synthetic game metadata."
+    purpose: "Config parser/diagnostics fixture including shaders flag."
+  - path: rbs/basic.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F01; synthetic RBS declarations."
+    purpose: "RBS parser/type-model/formatter fixture."
+  - path: hlsl/minimal.frag.hlsl
+    kind: hlsl
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F01; synthetic fragment shader following observed SDK conventions."
+    purpose: "HLSL parser/semantic/formatter smoke fixture."
