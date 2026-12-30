@@ -35,6 +35,30 @@ func TestVerifySDKFreeDetectsUntrackedGitWorktreeAndLargeBinary(t *testing.T) {
 	if err := VerifySDKFree(dir2); err == nil || !strings.Contains(err.Error(), "binary executable") {
 		t.Fatalf("large ELF err = %v", err)
 	}
+	// Generated-named directories are still checked for leaked SDK files.
+	dir3 := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir3, "tmp", "dragonruby-pro-linux"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir3, "tmp", "dragonruby-pro-linux", "eula.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := VerifySDKFree(dir3); err == nil {
+		t.Fatal("leaked SDK file under tmp/ was not detected")
+	}
+	// Mach-O variants (little-endian 64 and universal/fat) are detected.
+	for name, magic := range map[string][]byte{
+		"macho-le64.dat": {0xcf, 0xfa, 0xed, 0xfe, 0, 0, 0, 0},
+		"macho-fat.dat":  {0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 0},
+	} {
+		d := t.TempDir()
+		if err := os.WriteFile(filepath.Join(d, name), magic, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := VerifySDKFree(d); err == nil || !strings.Contains(err.Error(), "binary executable") {
+			t.Fatalf("%s magic not detected: %v", name, err)
+		}
+	}
 }
 
 func TestReleaseWorkflowRejectsClobberAndRequiresDraftCheck(t *testing.T) {

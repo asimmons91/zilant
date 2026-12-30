@@ -108,7 +108,7 @@ func VerifyRequiredFiles(repoRoot string) error {
 // files anywhere in the worktree, including untracked/ignored files (used by
 // the optional SDK workflow post-run checks).
 func VerifySDKFree(repoRoot string) error {
-	return verifySDKFreeWorktree(repoRoot, true)
+	return verifySDKFreeWorktree(repoRoot)
 }
 
 // verifyTrackedSDKFree checks tracked repository content (or the whole tree
@@ -128,17 +128,17 @@ func verifyTrackedSDKFree(repoRoot string) error {
 		sort.Strings(files)
 		return verifySDKFreeFiles(repoRoot, files)
 	}
-	return verifySDKFreeWorktree(repoRoot, true)
+	return verifySDKFreeWorktree(repoRoot)
 }
 
-func verifySDKFreeWorktree(repoRoot string, skipGenerated bool) error {
+func verifySDKFreeWorktree(repoRoot string) error {
 	err := filepath.WalkDir(repoRoot, func(path string, d os.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
 		if d.IsDir() {
 			name := d.Name()
-			if path != repoRoot && (name == ".git" || (skipGenerated && (name == "dist" || name == "tmp" || name == "logs"))) {
+			if path != repoRoot && name == ".git" {
 				return filepath.SkipDir
 			}
 		}
@@ -175,7 +175,7 @@ func verifySDKFreeWorktree(repoRoot string, skipGenerated bool) error {
 		}
 		if d.IsDir() {
 			name := d.Name()
-			if path != repoRoot && (name == ".git" || (skipGenerated && (name == "dist" || name == "tmp" || name == "logs"))) {
+			if path != repoRoot && name == ".git" {
 				return filepath.SkipDir
 			}
 			return nil
@@ -206,17 +206,41 @@ func verifySDKFreeFiles(repoRoot string, files []string) error {
 				var magic [4]byte
 				n, _ := f.Read(magic[:])
 				f.Close()
-				if n >= 4 {
-					if magic[0] == 0x7f && magic[1] == 'E' && magic[2] == 'L' && magic[3] == 'F' ||
-						(magic[0] == 'M' && magic[1] == 'Z') ||
-						(magic[0] == 0xfe && magic[1] == 0xed) {
-						return fmt.Errorf("binary executable tracked at %s", rel)
-					}
+				if n >= 4 && isBinaryMagic(magic[:]) {
+					return fmt.Errorf("binary executable tracked at %s", rel)
 				}
 			}
 		}
 	}
 	return nil
+}
+
+func isBinaryMagic(b []byte) bool {
+	if len(b) < 4 {
+		return false
+	}
+	// ELF, PE/MZ, Mach-O 32/64 both endiannesses, and fat/universal Mach-O.
+	if b[0] == 0x7f && b[1] == 'E' && b[2] == 'L' && b[3] == 'F' {
+		return true
+	}
+	if b[0] == 'M' && b[1] == 'Z' {
+		return true
+	}
+	switch {
+	case b[0] == 0xfe && b[1] == 0xed && b[2] == 0xfa && (b[3] == 0xce || b[3] == 0xcf):
+		return true
+	case b[0] == 0xce && b[1] == 0xfa && b[2] == 0xed && b[3] == 0xfe:
+		return true
+	case b[0] == 0xcf && b[1] == 0xfa && b[2] == 0xed && b[3] == 0xfe:
+		return true
+	case b[0] == 0xca && b[1] == 0xfe && b[2] == 0xba && (b[3] == 0xbe || b[3] == 0xbf):
+		return true
+	case b[0] == 0xbe && b[1] == 0xba && b[2] == 0xfe && (b[3] == 0xca || b[3] == 0xcf):
+		return true
+	case b[0] == 0xbf && b[1] == 0xba && b[2] == 0xfe && b[3] == 0xca:
+		return true
+	}
+	return false
 }
 
 func validateTrackedPath(rel string) error {

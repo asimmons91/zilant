@@ -137,10 +137,6 @@ func Apply(ctx context.Context, paths []string, provider Provider, opts Options)
 		if len(candidates) == 0 {
 			break
 		}
-		if passes >= maxPasses {
-			return Result{}, fmt.Errorf("%w: maximum passes (%d) exceeded", ErrFixLoop, maxPasses)
-		}
-		passes++
 		sort.SliceStable(candidates, func(i, j int) bool {
 			a, b := candidates[i], candidates[j]
 			if a.primaryPath != b.primaryPath {
@@ -337,37 +333,38 @@ func Apply(ctx context.Context, paths []string, provider Provider, opts Options)
 					}
 					batchNew[p] = next
 				}
-				if len(acceptedFixes) > 0 {
-					for p, next := range batchNew {
-						contents[p] = next
-					}
-				}
-			}
-		} else {
-			for p, next := range batchNew {
-				contents[p] = next
 			}
 		}
 		if len(acceptedFixes) == 0 {
 			break
 		}
-		// Loop detection against previously seen content hashes.
+		// Loop detection against previously seen content hashes; only actual
+		// surviving fixes count toward the max-pass limit.
 		anyChanged := false
 		for _, p := range changedSorted {
 			if _, changed := batchNew[p]; !changed {
 				continue
 			}
-			h := hashBytes(contents[p])
+			h := hashBytes(batchNew[p])
 			if seenHashes[p][h] {
 				return Result{}, fmt.Errorf("%w: %s", ErrFixLoop, p)
 			}
-			seenHashes[p][h] = true
 			anyChanged = true
 		}
 		if !anyChanged {
 			break
 		}
+		if passes >= maxPasses {
+			return Result{}, fmt.Errorf("%w: maximum passes (%d) exceeded", ErrFixLoop, maxPasses)
+		}
+		for _, p := range changedSorted {
+			if next, changed := batchNew[p]; changed {
+				seenHashes[p][hashBytes(next)] = true
+				contents[p] = next
+			}
+		}
 		applied += len(acceptedFixes)
+		passes++
 	}
 	// Re-analyze final contents for remaining diagnostics.
 	var remaining []diag.Diagnostic

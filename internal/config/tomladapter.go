@@ -47,8 +47,15 @@ func decodeTOML(data []byte) (*document, *adapterError) {
 			Range:   diag.Range{Start: diag.Pos{Line: 1, Column: 1}, End: diag.Pos{Line: 1, Column: 1}},
 		}
 	}
-	if line, col, off, ok := zencoding.FirstInvalidUTF8(data); !ok {
-		endOff := off + 1
+	bom := 0
+	parseData := data
+	if bytes.HasPrefix(data, []byte{0xEF, 0xBB, 0xBF}) {
+		bom = 3
+		parseData = data[3:]
+	}
+	if line, col, off, ok := zencoding.FirstInvalidUTF8(parseData); !ok {
+		physicalOff := off + bom
+		endOff := physicalOff + 1
 		if endOff > len(data) {
 			endOff = len(data)
 		}
@@ -57,16 +64,10 @@ func decodeTOML(data []byte) (*document, *adapterError) {
 			Range: diag.Range{
 				Start:       diag.Pos{Line: line, Column: col},
 				End:         diag.Pos{Line: line, Column: col + 1},
-				StartOffset: off,
+				StartOffset: physicalOff,
 				EndOffset:   endOff,
 			},
 		}
-	}
-	bom := 0
-	parseData := data
-	if bytes.HasPrefix(data, []byte{0xEF, 0xBB, 0xBF}) {
-		bom = 3
-		parseData = data[3:]
 	}
 	var root map[string]any
 	if err := toml.Unmarshal(parseData, &root); err != nil {

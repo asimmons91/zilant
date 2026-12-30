@@ -104,3 +104,19 @@ func TestConfigManagerConcurrentRefreshFallbackAndRoots(t *testing.T) {
 		t.Fatal("missing snapshot for /ws/g1")
 	}
 }
+
+func TestTOMLInvalidUTF8BOMDoesNotShiftColumn(t *testing.T) {
+	plain := []byte("schema-version = 1 \xff\n")
+	withBOM := append([]byte{0xEF, 0xBB, 0xBF}, plain...)
+	a := decodeError(plain)
+	b := decodeError(withBOM)
+	if a == nil || b == nil {
+		t.Fatalf("expected invalid UTF-8 errors: %+v %+v", a, b)
+	}
+	if b.Range.Start.Line != a.Range.Start.Line || b.Range.Start.Column != a.Range.Start.Column {
+		t.Fatalf("BOM shifted UTF-8 position: plain=%+v bom=%+v", a.Range, b.Range)
+	}
+	if b.Range.StartOffset != a.Range.StartOffset+3 {
+		t.Fatalf("BOM UTF-8 offset = %d, want %d", b.Range.StartOffset, a.Range.StartOffset+3)
+	}
+}

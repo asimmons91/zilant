@@ -130,3 +130,57 @@ func TestSymlinkWritesExternalRefusedInScopePreserved(t *testing.T) {
 		t.Fatalf("lint --fix modified external target: %q", b)
 	}
 }
+
+func TestSymlinkedAncestorsBlockedForTargetsGlobsAndWrites(t *testing.T) {
+	root := t.TempDir()
+	writeOSFile(t, root, "app/main.rb", "puts 1\n", 0o644)
+	outside := t.TempDir()
+	writeOSFile(t, outside, "sub/leak.rb", "old\n", 0o644)
+	if err := os.Symlink(outside, filepath.Join(root, "alias")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	if r := runOS(t, root, []string{"lint", "--format", "json", "alias/sub"}, "", nil); r.code != 2 || !strings.Contains(r.stderr, "directory symlink") {
+		t.Fatalf("lint through symlinked ancestor = %+v", r)
+	}
+	if r := runOS(t, root, []string{"lint", "--format", "json", "alias/sub/*.rb"}, "", nil); r.code != 2 || !strings.Contains(r.stderr, "directory symlink") {
+		t.Fatalf("glob through symlinked ancestor = %+v", r)
+	}
+	r := runOS(t, root, []string{"fmt", "alias/sub/leak.rb"}, "", func(o *RunOptions) { o.Formatter = appendXFormatter{} })
+	if r.code != 2 || !strings.Contains(r.stderr, "directory symlink") {
+		t.Fatalf("fmt through symlinked ancestor = %+v", r)
+	}
+	if b, _ := os.ReadFile(filepath.Join(outside, "sub", "leak.rb")); string(b) != "old\n" {
+		t.Fatalf("write escaped scope through symlinked ancestor: %q", b)
+	}
+}
+
+func TestRootNamedBuiltinExcludedDirectoryIsAllowed(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "build")
+	writeOSFile(t, root, "app/main.rb", "puts 1\n", 0o644)
+	if r := runOS(t, root, []string{"lint", "--format", "json"}, "", nil); r.code != 0 || !strings.Contains(r.stdout, `"files":1`) {
+		t.Fatalf("no-operand root named build = %+v", r)
+	}
+	if r := runOS(t, root, []string{"lint", "--format", "json", "."}, "", nil); r.code != 0 || !strings.Contains(r.stdout, `"files":1`) {
+		t.Fatalf("explicit . root named build = %+v", r)
+	}
+}
+
+func TestSymlinkedProjectRootAncestorKeepsInScopeConfigValid(t *testing.T) {
+	realRoot := t.TempDir()
+	writeOSFile(t, realRoot, "mygame/app/main.rb", "puts 1\n", 0o644)
+	writeOSFile(t, realRoot, "shared.toml", "schema-version = 1\n", 0o644)
+	if err := os.Symlink(filepath.Join(realRoot, "shared.toml"), filepath.Join(realRoot, "zilant.toml")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	alias := filepath.Join(t.TempDir(), "alias")
+	if err := os.Symlink(realRoot, alias); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	r := runOS(t, alias, []string{"doctor"}, "", nil)
+	if r.code != 0 || !strings.Contains(r.stdout, "config: zilant.toml") || !strings.Contains(r.stdout, "status: ok") {
+		t.Fatalf("symlinked project root doctor = %+v\n%s", r, r.stdout)
+	}
+	if r := runOS(t, alias, []string{"lint", "--format", "json"}, "", nil); r.code != 0 || !strings.Contains(r.stdout, `"files":1`) {
+		t.Fatalf("symlinked project root lint = %+v", r)
+	}
+}

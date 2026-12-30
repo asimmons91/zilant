@@ -236,3 +236,23 @@ func TestApplyAllowsFixesOnFinalMaxPass(t *testing.T) {
 		t.Fatalf("insufficient passes err = %v, want ErrFixLoop", err)
 	}
 }
+
+func TestApplyIgnoresRejectedPersistentFixesAtMaxPasses(t *testing.T) {
+	provider := ProviderFunc(func(path string, content []byte) ([]diag.Diagnostic, error) {
+		s := string(content)
+		var out []diag.Diagnostic
+		// Persistent invalid no-op fix that can never be accepted.
+		out = append(out, makeDiag(path, "fix/persistent-noop", 1, 2, s[:1], "safe"))
+		if len(s) == 1 && s[0] >= '0' && s[0] < '5' {
+			out = append(out, makeDiag(path, "fix/step", 1, 2, string([]byte{s[0] + 1}), "safe"))
+		}
+		return out, nil
+	})
+	res, err := Apply(context.Background(), []string{"a"}, provider, Options{
+		MaxPasses: 5,
+		ReadFile:  func(string) ([]byte, error) { return []byte("0"), nil },
+	})
+	if err != nil || string(res.Contents["a"]) != "5" || res.Applied != 5 || len(res.Remaining) != 1 {
+		t.Fatalf("persistent rejected fix at max passes = %+v err=%v", res, err)
+	}
+}

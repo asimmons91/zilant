@@ -976,7 +976,7 @@ func exactVisibleFile(fsys workspace.FileSystem, dir, name, scopeRoot string) bo
 		p := workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(dir), name))
 		if li, lerr := fsys.Lstat(p); lerr == nil && li.Mode()&os.ModeSymlink != 0 {
 			real, rerr := fsys.RealPath(p)
-			if rerr != nil || !workspace.IsWithin(scopeRoot, real) {
+			if rerr != nil || !workspace.IsWithinResolved(fsys, scopeRoot, real) {
 				return false
 			}
 		}

@@ -270,6 +270,77 @@ func CanonicalAbsolute(p string) string {
 
 func fromSlash(p string) string { return filepath.FromSlash(p) }
 
+// resolvedPath resolves symlinks for scope comparisons when the FS supports it.
+// On real filesystems this also resolves symlinked ancestors (e.g. macOS
+// /var -> /private/var); fake FS values remain lexical when unavailable.
+func resolvedPath(fsys FileSystem, p string) string {
+	p = CanonicalAbsolute(p)
+	if fsys == nil || p == "" {
+		return p
+	}
+	if real, err := fsys.RealPath(p); err == nil && real != "" {
+		return CanonicalAbsolute(real)
+	}
+	return p
+}
+
+// IsWithinResolved reports whether target is within root after resolving
+// symlinks in both paths (scope roots may themselves have symlinked ancestors).
+func IsWithinResolved(fsys FileSystem, root, target string) bool {
+	return IsWithin(resolvedPath(fsys, root), resolvedPath(fsys, target))
+}
+
+// ContainmentBoundary chooses the longest ancestor of target among candidates,
+// ignoring candidates equal to target (a project root's own symlinked ancestor
+// is allowed; symlinks below the boundary are rejected).
+func ContainmentBoundary(target string, candidates ...string) string {
+	target = CanonicalAbsolute(target)
+	best := ""
+	for _, c := range candidates {
+		if c == "" {
+			continue
+		}
+		cc := CanonicalAbsolute(c)
+		if cc == target || !IsWithin(cc, target) {
+			continue
+		}
+		if best == "" || len(cc) > len(best) {
+			best = cc
+		}
+	}
+	return best
+}
+
+// SymlinkDirectoryInPath reports the first symlink component of target below
+// the containment boundary among boundaries (inclusive of target itself; use
+// path.Dir for explicit files so explicit file symlinks remain permitted).
+func SymlinkDirectoryInPath(fsys FileSystem, target string, boundaries ...string) (string, bool) {
+	if fsys == nil {
+		return "", false
+	}
+	target = CanonicalAbsolute(target)
+	boundary := ContainmentBoundary(target, boundaries...)
+	if boundary == "" {
+		return "", false
+	}
+	rel, ok := RelUnder(boundary, target)
+	if !ok || rel == "" {
+		return "", false
+	}
+	cur := boundary
+	for _, part := range strings.Split(rel, "/") {
+		cur = CanonicalAbsolute(path.Join(cur, part))
+		li, err := fsys.Lstat(cur)
+		if err != nil {
+			return "", false
+		}
+		if li.Mode()&os.ModeSymlink != 0 {
+			return cur, true
+		}
+	}
+	return "", false
+}
+
 // IsWithin reports whether target is inside root (or equal) using lexical paths.
 func IsWithin(root, target string) bool {
 	r := CanonicalRootIdentity(root)
@@ -605,7 +676,7 @@ func exactPathExists(fsys FileSystem, base, rel string, wantDir bool) bool {
 		}
 		if isLink {
 			real, err := fsys.RealPath(cur)
-			if err != nil || !IsWithin(CanonicalAbsolute(base), real) {
+			if err != nil || !IsWithinResolved(fsys, base, real) {
 				return false
 			}
 		}

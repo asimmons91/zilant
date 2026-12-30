@@ -76,7 +76,7 @@ func loadGitignore(fsys FileSystem, dir, base, ignoreRoot string) []IgnoreRule {
 	}
 	if li.Mode()&os.ModeSymlink != 0 {
 		real, rerr := fsys.RealPath(gi)
-		if rerr != nil || !IsWithin(ignoreRoot, real) {
+		if rerr != nil || !IsWithinResolved(fsys, ignoreRoot, real) {
 			return nil
 		}
 		ti, terr := fsys.Stat(gi)
@@ -125,6 +125,9 @@ func Discover(fsys FileSystem, root string, opts DiscoveryOptions) ([]FileRecord
 		startDir = CanonicalAbsolute(path.Join(root, prefix))
 		if !IsWithin(root, startDir) {
 			return nil, nil, &TargetError{Message: "scan prefix escapes scope root"}
+		}
+		if link, ok := SymlinkDirectoryInPath(fsys, startDir, root); ok {
+			return nil, nil, &TargetError{Message: "directory symlink is not traversed: " + link}
 		}
 	}
 	excludes := compilePatterns(opts.ExcludePatterns)
@@ -259,7 +262,7 @@ func Discover(fsys FileSystem, root string, opts DiscoveryOptions) ([]FileRecord
 					continue
 				}
 				real, rerr := fsys.RealPath(full)
-				if rerr != nil || !IsWithin(root, real) {
+				if rerr != nil || !IsWithinResolved(fsys, root, real) {
 					skipped = append(skipped, Skipped{Path: rel, Reason: "symlink-out-of-scope"})
 					continue
 				}
@@ -419,6 +422,9 @@ func ResolveTargets(fsys FileSystem, cwd string, operands []string, opts Discove
 	var out []Target
 	addFile := func(abs string, explicit bool, strictExcluded bool, strictUnsupported bool) error {
 		abs = CanonicalAbsolute(abs)
+		if link, ok := SymlinkDirectoryInPath(fsys, path.Dir(abs), opts.IgnoreRoot, opts.ScopeRoot, opts.PatternRoot, cwd); ok {
+			return &TargetError{Message: "directory symlink is not traversed: " + link}
+		}
 		linfo, lerr := fsys.Lstat(abs)
 		if lerr != nil {
 			return &TargetError{Message: "path does not exist or is unreadable: " + abs}
@@ -438,9 +444,9 @@ func ResolveTargets(fsys FileSystem, cwd string, operands []string, opts Discove
 				return &TargetError{Message: "unresolvable symlink: " + abs}
 			}
 			if gr, _ := FindGameRoot(fsys, abs); gr != nil {
-				explicitExternal = !IsWithin(gr.Root, real)
+				explicitExternal = !IsWithinResolved(fsys, gr.Root, real)
 			} else {
-				explicitExternal = !IsWithin(cwd, real)
+				explicitExternal = !IsWithinResolved(fsys, cwd, real)
 			}
 		}
 		info, err := fsys.Stat(abs)
@@ -528,6 +534,9 @@ func ResolveTargets(fsys FileSystem, cwd string, operands []string, opts Discove
 	}
 	addDir := func(absDir string, explicit bool) error {
 		absDir = CanonicalAbsolute(absDir)
+		if link, ok := SymlinkDirectoryInPath(fsys, absDir, opts.IgnoreRoot, opts.ScopeRoot, opts.PatternRoot, cwd); ok {
+			return &TargetError{Message: "directory symlink is not traversed: " + link}
+		}
 		if linfo, err := fsys.Lstat(absDir); err == nil && linfo.Mode()&os.ModeSymlink != 0 {
 			if info, serr := fsys.Stat(absDir); serr == nil && info.IsDir() {
 				return &TargetError{Message: "directory symlink is not traversed: " + absDir}
@@ -555,7 +564,7 @@ func ResolveTargets(fsys FileSystem, cwd string, operands []string, opts Discove
 		if _, ok := LooksLikeSDKRoot(fsys, scopeRoot); ok {
 			sdkRoot = true
 		}
-		if BuiltinExcludedWithLayout(prefix, true, sdkRoot, layout) || (prefix == "" && BuiltinExcludedWithLayout(path.Base(scopeRoot), true, sdkRoot, layout)) {
+		if BuiltinExcludedWithLayout(prefix, true, sdkRoot, layout) {
 			return &TargetError{Message: "path is excluded by built-in rules: " + absDir}
 		}
 		patternRootDir := patternRoot
@@ -601,6 +610,9 @@ func ResolveTargets(fsys FileSystem, cwd string, operands []string, opts Discove
 	}
 	for _, op := range operands {
 		abs := CanonicalAbsolute(joinPathFor(cwd, op, platform))
+		if link, ok := SymlinkDirectoryInPath(fsys, path.Dir(abs), opts.IgnoreRoot, opts.ScopeRoot, opts.PatternRoot, cwd); ok {
+			return nil, &TargetError{Message: "directory symlink is not traversed: " + link}
+		}
 		if _, err := fsys.Stat(abs); err == nil {
 			info, _ := fsys.Stat(abs)
 			if info.IsDir() {
@@ -615,7 +627,7 @@ func ResolveTargets(fsys FileSystem, cwd string, operands []string, opts Discove
 			continue
 		}
 		if hasGlobMeta(op) {
-			matches, err := expandGlob(fsys, cwd, op, platform)
+			matches, err := expandGlob(fsys, cwd, op, platform, opts.IgnoreRoot, opts.ScopeRoot, opts.PatternRoot)
 			if err != nil {
 				return nil, &TargetError{Message: "glob error: " + err.Error()}
 			}
@@ -655,7 +667,7 @@ func hasGlobMeta(p string) bool {
 }
 
 // expandGlob expands F03 glob patterns relative to cwd without invoking a shell.
-func expandGlob(fsys FileSystem, cwd, pattern, platform string) ([]string, error) {
+func expandGlob(fsys FileSystem, cwd, pattern, platform string, boundaries ...string) ([]string, error) {
 	pattern = ResolveOperandPathFor(cwd, pattern, platform)
 	parts := strings.Split(pattern, "/")
 	baseParts := []string{}
@@ -670,6 +682,10 @@ func expandGlob(fsys FileSystem, cwd, pattern, platform string) ([]string, error
 		base = "/"
 	}
 	base = CanonicalAbsolute(base)
+	allBoundaries := append(append([]string(nil), boundaries...), cwd)
+	if link, ok := SymlinkDirectoryInPath(fsys, base, allBoundaries...); ok {
+		return nil, &TargetError{Message: "directory symlink is not traversed: " + link}
+	}
 	patParts := parts[len(baseParts):]
 	var matches []string
 	var walk func(dir string, patParts []string, depth int)

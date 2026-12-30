@@ -122,7 +122,7 @@ func buildSnapshotForRoots(fsys FileSystem, workspaceRoots []string, opts Discov
 		cfg := CanonicalAbsolute(filepath.Join(fromSlash(root), "zilant.toml"))
 		if li, lerr := fsys.Lstat(cfg); lerr == nil && li.Mode()&os.ModeSymlink != 0 {
 			real, rerr := fsys.RealPath(cfg)
-			if rerr != nil || !IsWithin(root, real) {
+			if rerr != nil || !IsWithinResolved(fsys, root, real) {
 				continue
 			}
 		}
