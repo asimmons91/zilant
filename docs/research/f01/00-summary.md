@@ -578,11 +578,12 @@
      official RBS 4.4.1 inline syntax plus selected legacy `rbs-inline` v0.14.0
      extensions (see `08-rbs-and-types.md`). No external RBS/Steep compatibility
      promise.
-  2. **Config marker/game-root naming (pending F06 requirements):** design §2.4
-     mentions “explicit project config marker” for game root; F06 should define
-     actual game-root markers (`app/main.rb`/`.rbc`) and treat `zilant.toml` as
-     project config scope resolved per game root walking upward (locked
-     config-scope decision), not necessarily a game-root marker.
+  2. **Config marker/game-root naming (resolved by F06, 2026-12-30):** design
+     §2.4 previously mentioned “explicit project config marker” for game root; F06
+     defines actual game-root markers (`app/main.rb`/`app/main.rbc`; candidate
+     `app/` + `metadata/game_metadata.txt`) and treats `zilant.toml` as project
+     config scope resolved per game root walking upward, never as a game-root
+     marker.
   3. **Version grammar/fallback (§2.3/§2.6/§2.7, recorded 2026-12-30):** strict
      dotted numeric grammar, numeric padded ordering, profile-id preservation,
      generator source-agreement validation/duplicate rejection, exact→floor→
