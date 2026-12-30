@@ -69,7 +69,7 @@ func (s IgnoreSet) matchConfig(rel string) bool {
 // loadGitignore reads dir/.gitignore applying implicit symlink scope safety;
 // base is the rule base relative to the ignore root.
 func loadGitignore(fsys FileSystem, dir, base, ignoreRoot string) []IgnoreRule {
-	gi := CanonicalAbsolute(path.Join(dir, ".gitignore"))
+	gi := joinCanonicalPath(dir, ".gitignore")
 	li, err := fsys.Lstat(gi)
 	if err != nil || li.IsDir() {
 		return nil
@@ -122,7 +122,7 @@ func Discover(fsys FileSystem, root string, opts DiscoveryOptions) ([]FileRecord
 	prefix := CanonicalizeRelative(opts.StartPrefix)
 	startDir := root
 	if prefix != "" {
-		startDir = CanonicalAbsolute(path.Join(root, prefix))
+		startDir = joinCanonicalPath(root, prefix)
 		if !IsWithin(root, startDir) {
 			return nil, nil, &TargetError{Message: "scan prefix escapes scope root"}
 		}
@@ -183,7 +183,7 @@ func Discover(fsys FileSystem, root string, opts DiscoveryOptions) ([]FileRecord
 			preloaded = append(preloaded, loadGitignore(fsys, dir, ignoreBaseFor(dir), ignoreRoot)...)
 			segs := strings.Split(relStart, "/")
 			for i := 0; i < len(segs)-1; i++ {
-				dir = CanonicalAbsolute(path.Join(dir, segs[i]))
+				dir = joinCanonicalPath(dir, segs[i])
 				preloaded = append(preloaded, loadGitignore(fsys, dir, ignoreBaseFor(dir), ignoreRoot)...)
 			}
 		}
@@ -212,7 +212,7 @@ func Discover(fsys FileSystem, root string, opts DiscoveryOptions) ([]FileRecord
 				return err
 			}
 			name := entry.Name()
-			full := CanonicalAbsolute(path.Join(dir, name))
+			full := joinCanonicalPath(dir, name)
 			rel := name
 			if relDir != "" {
 				rel = relDir + "/" + name
@@ -333,14 +333,14 @@ func Discover(fsys FileSystem, root string, opts DiscoveryOptions) ([]FileRecord
 	realFiles := map[string]bool{}
 	for _, r := range records {
 		if r.Symlink == "" {
-			realFiles[resolvedPath(fsys, r.AbsPath)] = true
+			realFiles[pathComparisonKey(resolvedPath(fsys, r.AbsPath))] = true
 		}
 	}
 	seenReal := map[string]bool{}
 	kept := make([]FileRecord, 0, len(records))
 	for _, r := range records {
 		if r.Symlink != "" {
-			key := CanonicalAbsolute(r.Symlink)
+			key := pathComparisonKey(r.Symlink)
 			if realFiles[key] || seenReal[key] {
 				skipped = append(skipped, Skipped{Path: r.RawPath, Reason: "symlink-duplicate"})
 				continue
@@ -713,7 +713,7 @@ func expandGlob(fsys FileSystem, cwd, pattern, platform string, boundaries ...st
 				if e.Type()&os.ModeSymlink != 0 || !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
 					continue
 				}
-				full := CanonicalAbsolute(path.Join(dir, e.Name()))
+				full := joinCanonicalPath(dir, e.Name())
 				walk(full, patParts, depth+1)
 			}
 			return
@@ -726,7 +726,7 @@ func expandGlob(fsys FileSystem, cwd, pattern, platform string, boundaries ...st
 			if !matchGlobSegment(seg, e.Name()) {
 				continue
 			}
-			full := CanonicalAbsolute(path.Join(dir, e.Name()))
+			full := joinCanonicalPath(dir, e.Name())
 			if len(patParts) == 1 {
 				matches = append(matches, full)
 			} else if e.IsDir() && e.Type()&os.ModeSymlink == 0 {

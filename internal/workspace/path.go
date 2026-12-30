@@ -284,10 +284,41 @@ func resolvedPath(fsys FileSystem, p string) string {
 	return p
 }
 
+// pathComparisonKeyFor normalizes canonical paths for same-file/scope
+// comparisons on case-insensitive host filesystems without changing exact-case
+// IDs or matching semantics elsewhere.
+func pathComparisonKeyFor(p, goos string) string {
+	p = CanonicalAbsolute(p)
+	if goos == "windows" || goos == "darwin" {
+		return strings.ToLower(p)
+	}
+	return p
+}
+
+func pathComparisonKey(p string) string { return pathComparisonKeyFor(p, runtime.GOOS) }
+
 // IsWithinResolved reports whether target is within root after resolving
 // symlinks in both paths (scope roots may themselves have symlinked ancestors).
 func IsWithinResolved(fsys FileSystem, root, target string) bool {
-	return IsWithin(resolvedPath(fsys, root), resolvedPath(fsys, target))
+	return IsWithin(pathComparisonKey(resolvedPath(fsys, root)), pathComparisonKey(resolvedPath(fsys, target)))
+}
+
+// joinCanonicalPath joins base and a relative path without collapsing a UNC
+// prefix ("//server/share"), then lexically canonicalizes the result.
+func joinCanonicalPath(base, rel string) string {
+	base = CanonicalAbsolute(base)
+	rel = strings.ReplaceAll(rel, "\\", "/")
+	if rel == "" {
+		return base
+	}
+	if base == "" {
+		return CanonicalAbsolute(rel)
+	}
+	rel = strings.TrimPrefix(rel, "/")
+	if strings.HasSuffix(base, "/") {
+		return CanonicalAbsolute(base + rel)
+	}
+	return CanonicalAbsolute(base + "/" + rel)
 }
 
 // ContainmentBoundary chooses the longest ancestor of target among candidates,
@@ -370,7 +401,8 @@ func SymlinkDirectoryInPath(fsys FileSystem, target string, allowedRoots []strin
 				continue
 			}
 			rr := CanonicalAbsolute(r)
-			if cur == rr || IsWithin(cur, rr) {
+			ck, rk := pathComparisonKey(cur), pathComparisonKey(rr)
+			if ck == rk || IsWithin(ck, rk) {
 				return true
 			}
 		}
@@ -381,7 +413,7 @@ func SymlinkDirectoryInPath(fsys FileSystem, target string, allowedRoots []strin
 		if ok && rel != "" {
 			cur := boundary
 			for _, part := range strings.Split(rel, "/") {
-				cur = CanonicalAbsolute(path.Join(cur, part))
+				cur = joinCanonicalPath(cur, part)
 				li, err := fsys.Lstat(cur)
 				if err != nil {
 					break
@@ -682,7 +714,7 @@ func FindGameRoot(fsys FileSystem, start string) (*GameRoot, error) {
 
 func checkGameRoot(fsys FileSystem, dir string) (GameRoot, bool) {
 	if sdk, ok := LooksLikeSDKRoot(fsys, dir); ok {
-		game := CanonicalAbsolute(filepath.Join(fromSlash(dir), "mygame"))
+		game := joinCanonicalPath(dir, "mygame")
 		if gr, ok2 := checkGameRootAt(fsys, game); ok2 {
 			gr.SDKRoot = sdk
 			return gr, true
@@ -728,7 +760,7 @@ func exactPathExists(fsys FileSystem, base, rel string, wantDir bool) bool {
 		if !found {
 			return false
 		}
-		cur = CanonicalAbsolute(path.Join(cur, part))
+		cur = joinCanonicalPath(cur, part)
 		if i < len(parts)-1 {
 			if !isDir {
 				return false
@@ -800,7 +832,7 @@ func FindWorkspaceRoot(fsys FileSystem, start string) string {
 	}
 	cur := abs
 	for {
-		if _, err := fsys.Stat(CanonicalAbsolute(filepath.Join(fromSlash(cur), ".git"))); err == nil {
+		if _, err := fsys.Stat(joinCanonicalPath(cur, ".git")); err == nil {
 			return cur
 		}
 		parent := CanonicalAbsolute(filepath.Dir(fromSlash(cur)))
@@ -861,7 +893,7 @@ func walkRoots(fsys FileSystem, sdkRoot, dir string, depth int, visit func(strin
 		if !e.IsDir() && e.Type()&os.ModeSymlink == 0 {
 			continue
 		}
-		full := CanonicalAbsolute(filepath.Join(fromSlash(dir), name))
+		full := joinCanonicalPath(dir, name)
 		if e.Type()&os.ModeSymlink != 0 {
 			continue // never traverse directory symlinks
 		}
@@ -872,7 +904,7 @@ func walkRoots(fsys FileSystem, sdkRoot, dir string, depth int, visit func(strin
 			continue
 		}
 		// Do not descend into nested VCS repositories during auto-discovery.
-		if _, err := fsys.Stat(CanonicalAbsolute(filepath.Join(fromSlash(full), ".git"))); err == nil {
+		if _, err := fsys.Stat(joinCanonicalPath(full, ".git")); err == nil {
 			continue
 		}
 		visit(full)
@@ -939,7 +971,7 @@ func ResolveOperandPathFor(cwd, p, platform string) string {
 	if isSlashAbsolute(p) {
 		return CanonicalAbsolute(p)
 	}
-	return CanonicalAbsolute(path.Join(cwdCanon, p))
+	return joinCanonicalPath(cwdCanon, p)
 }
 
 func displayPath(cwd, abs string) string {

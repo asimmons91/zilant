@@ -157,3 +157,34 @@ func TestDiscoverSkipsSymlinkedGitignoreOutsideScope(t *testing.T) {
 		t.Fatalf("out-of-scope .gitignore symlink was followed: %+v", recs)
 	}
 }
+
+func TestUNCJoinsPreserveSharePrefixAndRejectSymlinkDirs(t *testing.T) {
+	if got := ResolveOperandPathFor("//server/share/ws", "app/main.rb", "windows"); got != "//server/share/ws/app/main.rb" {
+		t.Fatalf("UNC relative join = %q", got)
+	}
+	if got := joinCanonicalPath("//server/share/ws", "app"); got != "//server/share/ws/app" {
+		t.Fatalf("UNC canonical join = %q", got)
+	}
+	fsys := NewMapFS()
+	fsys.AddSymlink("//server/share/ws/linkdir", "//server/share/outside")
+	if link, ok := SymlinkDirectoryInPath(fsys, "//server/share/ws/linkdir", []string{"//server/share/ws"}, "//server/share/ws"); !ok || link != "//server/share/ws/linkdir" {
+		t.Fatalf("UNC symlink dir check = %q %v", link, ok)
+	}
+	if link, ok := SymlinkDirectoryInPath(fsys, "//server/share/ws/app", []string{"//server/share/ws"}, "//server/share/ws"); ok {
+		t.Fatalf("UNC clean path flagged: %q", link)
+	}
+}
+
+func TestPathComparisonKeyCaseInsensitiveHosts(t *testing.T) {
+	a := "/Users/me/Proj/app/REAL.rb"
+	b := "/Users/me/proj/app/real.rb"
+	if pathComparisonKeyFor(a, "darwin") != pathComparisonKeyFor(b, "darwin") {
+		t.Fatal("darwin comparison keys should fold case")
+	}
+	if pathComparisonKeyFor(a, "windows") != pathComparisonKeyFor(b, "windows") {
+		t.Fatal("windows comparison keys should fold case")
+	}
+	if pathComparisonKeyFor(a, "linux") == pathComparisonKeyFor(b, "linux") {
+		t.Fatal("linux comparison keys must stay exact-case")
+	}
+}
