@@ -1,0 +1,44 @@
+# AGENTS.md
+
+## Current state
+
+- Repository is in the planning/requirements phase: no Go module, production code, CI workflows, or build/test commands exist yet.
+- Milestone 0 requirements `docs/requirements/f01-domain-research.md` through `f07-engine-profile-sdk-resolution.md` are approved (user sign-off 2026-12-30) and are the implementation contract.
+- Go is pinned to `1.27.5` in `mise.toml`; approved module path is `github.com/asimmons91/zilant`, matching origin `git@github.com:asimmons91/zilant.git`.
+- Do not assume build/test commands exist. When adding them, follow F02 (pure Go, `CGO_ENABLED=0`, no vendoring, pinned toolchain, GoReleaser OSS release engine).
+
+## Authoritative sources
+
+- `docs/DESIGN.md` — high-level design and accepted cross-cutting decisions.
+- `docs/requirements/f01…f07` — approved detailed requirements, acceptance criteria, and resolved decision tables. Treat these as specifications; do not silently re-litigate locked choices.
+- `docs/research/f01/` — source-cited DragonRuby `7.25` facts (`00-summary.md`, `01`–`09`), `source-manifest.yaml` hashes/revisions, and external source provenance.
+- `testdata/fixtures/f01/manifest.yaml` — committed fixture metadata (path/kind/source/revision/license/origin/purpose).
+- If an accepted decision changes, update the relevant requirement doc and `docs/DESIGN.md` (and research summary when applicable) rather than diverging in code/tests.
+
+## Non-negotiable product constraints
+
+- **Static-only:** Zilant must never execute project code, DragonRuby, the SDK, or external tools; no runtime network, telemetry, crash uploads, or self-updater. Analysis only inspects files.
+- **Single pure-Go binary:** no cgo, native libraries, Ruby/Node runtime, WASM parser runtime, or translated C; language parsers/analyzers are owned by Zilant.
+- **SDK/licensing boundary:** local `dragonruby-pro-*` directories/zips are licensed, gitignored, read-only research input. Never commit, copy, cache in CI, upload, or embed SDK files/docs/samples/assets/binaries/EULA/license keys. Do not run `dragonruby-publish`/engine probes without explicit approval.
+- **Committed fixtures:** synthetic MIT fixtures or verified permissive upstream fixtures with attribution and manifest provenance only; never copy SDK samples/assets/docs. Existing fixtures live under `testdata/fixtures/f01/`; keep fixture metadata/licensing valid.
+- **CI policy:** required/public CI must work with no SDK, secrets, self-hosted runner, or network access to licensed material. SDK-dependent tests skip cleanly when absent and fail only when explicitly misconfigured; optional SDK workflows are maintainer-controlled, protected, read-only, no caching/uploads, sanitized outputs only.
+- **Dependencies:** modern Go modules via `go.mod`/`go.sum`; no `vendor/` directory. Stdlib-first, explicit permissive license allowlist, no cgo/runtime-network deps (F02).
+- **Release policy:** Linux amd64/arm64 + macOS arm64/amd64 + Windows amd64 (Linux arm64 requires native CI); macOS/Windows signing/notarization is deferred indefinitely; releases are unsigned, clearly labeled, and carry mandatory SHA-256 checksums.
+
+## Locked implementation choices to honor
+
+- **CLI (F03):** Kong (`github.com/alecthomas/kong`, pinned version); fixed commands `lsp`, `lint`, `fmt`, `doctor`, `version`, `help`; no extra commands/aliases/completion. Exact exit codes, JSON schemaVersion 1, SARIF 2.1.0, human/color/diff/help/doctor/LSP contracts are in F03.
+- **Project config (F04):** `zilant.toml` schema version 1 is strict/read-only; `pelletier/go-toml/v2` behind an internal adapter; no user-global config or env config overrides; `--config` replaces discovery; invalid config is fatal for CLI but LSP keeps last-known-good/default with diagnostics.
+- **Metadata (F05):** profile `dragonruby-7.25`, metadata schema version 1; canonical JSON packs and overlays only — **no YAML parser/dependency for metadata** (`zilant.toml` stays TOML). Generator is maintainer-only/non-shipped; canonical packs are committed and embedded with `go:embed`; runtime never scans SDK/network/loads external packs.
+- **Workspace discovery (F06):** game roots via `app/main.rb`/`app/main.rbc` (candidate `app/` + `metadata/game_metadata.txt`); `zilant.toml` is never a game-root marker. Canonical `ScopeID`/`FileID` exact-case `/` paths; shared pure-Go glob/gitignore matcher; precedence built-ins > config excludes > nested project `.gitignore` > config includes; no external `git` process; directory symlinks never traversed.
+- **Engine resolution (F07):** target precedence CLI `--engine-version` > config `[engine] version` > valid detected SDK version > newest bundled inferred; version-sensitive diagnostics only for exact profile match; no-SDK zero-config is normal/quiet. Tier precedence CLI `--tier` > config `[engine] tier` > verified static SDK signal > unknown; never infer Indie/Pro from a Pro SDK, source manifest, binaries, samples, or execution. SDK discovery is bounded read-only file inspection (`docs/version.txt` + top `CHANGELOG-CURR.txt` agreement; optional `VERSION.txt` provenance).
+
+## Working conventions
+
+- Use **Conventional Commits** for commit messages: `<type>[(scope)][!]: <imperative summary>` (e.g. `feat(cli): add lint command`, `fix(metadata): reject duplicate profiles`, `docs(requirements): finalize f07`). Allowed types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`. Use lowercase types, concise imperative subjects, and `!` or a `BREAKING CHANGE:` footer for breaking changes; add a body/footer only when useful.
+- Name branches `<type>/<kebab-case-summary>` using the same Conventional Commit type as the primary work (e.g. `feat/cli-shell`, `fix/config-reload`, `docs/f07-requirements`); lowercase ASCII, hyphens only, no spaces/underscores.
+- After creating a pull request, run the repo's code-review skill (`.opencode/skills/code-review/SKILL.md`) on the PR branch/diff. Fix every finding, commit with Conventional Commits, and push to the same PR; repeat the review/fix cycle until the review comes back clean. A PR is mergeable only after a clean review.
+- Cap the automated review/fix loop at **5 review rounds**. If findings remain after round 5, post the final findings as a comment on the PR for manual review and do not mark the PR mergeable or merge it.
+- Keep research claims citation-backed using `$SDK/...` paths/lines or public URL + revision/access date; record provenance in research/manifest files.
+- Tests/commands should be deterministic, cross-platform-safe (UTF-8/LF CLI output, exact-case canonical paths, Windows path handling), and free of SDK/network/engine execution; add synthetic fixtures + manifest entries rather than copying licensed material.
+- `.opencode/skills/code-review/SKILL.md` defines the repo's code-review skill; no existing `AGENTS.md`/`CLAUDE.md`/`opencode.json` instructions were present before this file.

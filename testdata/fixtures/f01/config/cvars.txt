@@ -1,0 +1,5 @@
+# Original synthetic fixture authored for zilant F01 tests (MIT).
+webserver.enabled=false
+webserver.port=9001
+log.level=info
+log.filter_subsystems=HTTP

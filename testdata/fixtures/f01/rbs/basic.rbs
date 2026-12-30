@@ -1,0 +1,10 @@
+# Original synthetic fixture authored for zilant F01 tests (MIT).
+module Demo
+  class Player
+    attr_reader x: Integer
+    attr_reader y: Integer
+
+    def initialize: (x: Integer, y: Integer) -> void
+    def move: (dx: Integer, dy: Integer) -> void
+  end
+end

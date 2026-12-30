@@ -1,0 +1,45 @@
+schema-version: 1
+captured: 2026-12-30
+source:
+  kind: local-dragonruby-sdk
+  sdk_root: dragonruby-pro-linux-amd64/dragonruby-linux-amd64
+  gitignored: true
+  release_version: "7.25"
+  build:
+    date: "Sun Oct 25 14:58:00 CDT 2026"
+    git_sha: "3b429fe123106ef067a09ff7823ce346ef2061f7a"
+  platform: linux-amd64
+  license_tier_observed: pro
+# SHA-256 of individual files (relative to SDK root).
+file_hashes:
+  VERSION.txt: 993182485a11c2df76d960c15de3788c8018c5f56d4211659ef3ea3ab5ba3eef
+  docs/version.txt: d9d26f1e432945d33e0fc2d9fe6f4e14661555869c5a4c3ffb9a0b32e172896f
+  CHANGELOG-CURR.txt: 07ba4322042fbdecec44f1993d32324860f73b28fa75b9a42b519a90cb6fe62b
+  docs/oss/README.txt: 67ea0417bd93eccdc6228e874db473ee854d4978bd85da0ce2bfe08d33a458b7
+  eula.txt: d8a471cc954b2befcfa81607a42474c90303b9cd73587b884830594196c7ba00
+  open-source-licenses.txt: c34084fa338b300f44d384a971447e8b444b1555f02cc3e20ed3977bab06a9cf
+# SHA-256 over `find <dir> -type f | sort | xargs sha256sum | sha256sum` (paths captured as SDK-relative for reproducibility of this manifest; see research files for commands).
+directory_hashes:
+  docs/api: 12ca4adaea4a126b90e178b2f52511c3c117ef10d243f9a25264be45086a971c
+  docs/oss/dragon: ed2a620251c9f8c609d019410e82199cd9cf272cf3ac1c41e0fae6423f7e1420
+  docs/oss/mruby: 49cde10db9d9bf249b92fc06a5aed54603e247ec32d099c26eb1aacb940a5836
+  docs/samples: fe1484534aaecd612a2c2bbd2bf89329f172d7bd5dc101339c16764d96b2ac2f
+  samples: a9a08bdaa9f5966d3e6e5f41603c7fff822163dd105311979ca9f6ca6c7bd5a6
+  mygame: 9dc842fc902240181aad10f8d660ee8e323a2f997f234026bf80bb00f98473f0
+external_sources:
+  - url: "https://github.com/ruby/rbs/releases/tag/v4.4.1"
+    revision: "v4.4.1"
+    accessed: 2026-12-30
+  - url: "https://github.com/soutaro/rbs-inline/releases/tag/v0.14.0"
+    revision: "v0.14.0"
+    accessed: 2026-12-30
+  - url: "https://github.com/mruby/mruby"
+    revision: "3.0.0 (referenced by SDK patch readme; upstream latest 4.1.1 at access time)"
+    accessed: 2026-12-30
+  - url: "https://github.com/dragonruby/dragonruby-game-toolkit-contrib"
+    revision: "upstream reference named in SDK docs/oss/README.txt"
+    accessed: 2026-12-30
+  - url: "https://github.com/DragonRuby/SDL"
+    revision: "main @ 67097705a79bf411cec03667f6d41dffbe699d12 (2026-10-06); hard fork of libSDL used by DragonRuby; provider-contract evidence for SDL_GPU 2D renderer shader stages"
+    license: "Zlib (LICENSE.txt)"
+    accessed: 2026-12-30
