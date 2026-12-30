@@ -311,30 +311,94 @@ func ContainmentBoundary(target string, candidates ...string) string {
 	return best
 }
 
-// SymlinkDirectoryInPath reports the first symlink component of target below
-// the containment boundary among boundaries (inclusive of target itself; use
-// path.Dir for explicit files so explicit file symlinks remain permitted).
-func SymlinkDirectoryInPath(fsys FileSystem, target string, boundaries ...string) (string, bool) {
+// ancestorDirectories returns absolute directory components from the volume
+// root down to target (inclusive).
+func ancestorDirectories(target string) []string {
+	target = CanonicalAbsolute(target)
+	var out []string
+	if strings.HasPrefix(target, "//") {
+		parts := strings.Split(strings.TrimPrefix(target, "//"), "/")
+		if len(parts) >= 2 {
+			cur := "//" + parts[0] + "/" + parts[1]
+			out = append(out, cur)
+			for _, part := range parts[2:] {
+				if part == "" {
+					continue
+				}
+				cur = CanonicalAbsolute(cur + "/" + part)
+				out = append(out, cur)
+			}
+		}
+		return out
+	}
+	if len(target) >= 3 && target[1] == ':' && target[2] == '/' {
+		cur := target[:2] + "/"
+		out = append(out, cur)
+		for _, part := range strings.Split(target[3:], "/") {
+			if part == "" {
+				continue
+			}
+			cur = CanonicalAbsolute(strings.TrimSuffix(cur, "/") + "/" + part)
+			out = append(out, cur)
+		}
+		return out
+	}
+	cur := "/"
+	for _, part := range strings.Split(strings.TrimPrefix(target, "/"), "/") {
+		if part == "" {
+			continue
+		}
+		cur = CanonicalAbsolute(strings.TrimSuffix(cur, "/") + "/" + part)
+		out = append(out, cur)
+	}
+	return out
+}
+
+// SymlinkDirectoryInPath reports the first non-allowed symlink component of
+// target. Components below a containment boundary are checked; when no
+// boundary encloses target, absolute ancestors are checked as well. Symlinks
+// that are ancestors of (or equal to) an allowed project root are permitted so
+// a project whose own path has a symlinked ancestor continues to work.
+func SymlinkDirectoryInPath(fsys FileSystem, target string, allowedRoots []string, boundaries ...string) (string, bool) {
 	if fsys == nil {
 		return "", false
 	}
 	target = CanonicalAbsolute(target)
-	boundary := ContainmentBoundary(target, boundaries...)
-	if boundary == "" {
-		return "", false
+	allowed := func(cur string) bool {
+		for _, r := range allowedRoots {
+			if r == "" {
+				continue
+			}
+			rr := CanonicalAbsolute(r)
+			if cur == rr || IsWithin(cur, rr) {
+				return true
+			}
+		}
+		return false
 	}
-	rel, ok := RelUnder(boundary, target)
-	if !ok || rel == "" {
-		return "", false
-	}
-	cur := boundary
-	for _, part := range strings.Split(rel, "/") {
-		cur = CanonicalAbsolute(path.Join(cur, part))
-		li, err := fsys.Lstat(cur)
-		if err != nil {
+	if boundary := ContainmentBoundary(target, boundaries...); boundary != "" {
+		rel, ok := RelUnder(boundary, target)
+		if ok && rel != "" {
+			cur := boundary
+			for _, part := range strings.Split(rel, "/") {
+				cur = CanonicalAbsolute(path.Join(cur, part))
+				li, err := fsys.Lstat(cur)
+				if err != nil {
+					break
+				}
+				if li.Mode()&os.ModeSymlink != 0 && !allowed(cur) {
+					return cur, true
+				}
+			}
 			return "", false
 		}
-		if li.Mode()&os.ModeSymlink != 0 {
+	}
+	for _, cur := range ancestorDirectories(target) {
+		li, err := fsys.Lstat(cur)
+		if err != nil {
+			continue
+		}
+		if li.Mode()&os.ModeSymlink != 0 && !allowed(cur) {
 			return cur, true
 		}
 	}

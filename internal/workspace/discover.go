@@ -126,7 +126,7 @@ func Discover(fsys FileSystem, root string, opts DiscoveryOptions) ([]FileRecord
 		if !IsWithin(root, startDir) {
 			return nil, nil, &TargetError{Message: "scan prefix escapes scope root"}
 		}
-		if link, ok := SymlinkDirectoryInPath(fsys, startDir, root); ok {
+		if link, ok := SymlinkDirectoryInPath(fsys, startDir, []string{root}, root); ok {
 			return nil, nil, &TargetError{Message: "directory symlink is not traversed: " + link}
 		}
 	}
@@ -333,18 +333,19 @@ func Discover(fsys FileSystem, root string, opts DiscoveryOptions) ([]FileRecord
 	realFiles := map[string]bool{}
 	for _, r := range records {
 		if r.Symlink == "" {
-			realFiles[r.AbsPath] = true
+			realFiles[resolvedPath(fsys, r.AbsPath)] = true
 		}
 	}
 	seenReal := map[string]bool{}
 	kept := make([]FileRecord, 0, len(records))
 	for _, r := range records {
 		if r.Symlink != "" {
-			if realFiles[r.Symlink] || seenReal[r.Symlink] {
+			key := CanonicalAbsolute(r.Symlink)
+			if realFiles[key] || seenReal[key] {
 				skipped = append(skipped, Skipped{Path: r.RawPath, Reason: "symlink-duplicate"})
 				continue
 			}
-			seenReal[r.Symlink] = true
+			seenReal[key] = true
 		}
 		kept = append(kept, r)
 	}
@@ -422,7 +423,7 @@ func ResolveTargets(fsys FileSystem, cwd string, operands []string, opts Discove
 	var out []Target
 	addFile := func(abs string, explicit bool, strictExcluded bool, strictUnsupported bool) error {
 		abs = CanonicalAbsolute(abs)
-		if link, ok := SymlinkDirectoryInPath(fsys, path.Dir(abs), opts.IgnoreRoot, opts.ScopeRoot, opts.PatternRoot, cwd); ok {
+		if link, ok := SymlinkDirectoryInPath(fsys, path.Dir(abs), []string{cwd}, opts.IgnoreRoot, opts.ScopeRoot, opts.PatternRoot, cwd); ok {
 			return &TargetError{Message: "directory symlink is not traversed: " + link}
 		}
 		linfo, lerr := fsys.Lstat(abs)
@@ -534,12 +535,14 @@ func ResolveTargets(fsys FileSystem, cwd string, operands []string, opts Discove
 	}
 	addDir := func(absDir string, explicit bool) error {
 		absDir = CanonicalAbsolute(absDir)
-		if link, ok := SymlinkDirectoryInPath(fsys, absDir, opts.IgnoreRoot, opts.ScopeRoot, opts.PatternRoot, cwd); ok {
+		if link, ok := SymlinkDirectoryInPath(fsys, absDir, []string{cwd}, opts.IgnoreRoot, opts.ScopeRoot, opts.PatternRoot, cwd); ok {
 			return &TargetError{Message: "directory symlink is not traversed: " + link}
 		}
 		if linfo, err := fsys.Lstat(absDir); err == nil && linfo.Mode()&os.ModeSymlink != 0 {
 			if info, serr := fsys.Stat(absDir); serr == nil && info.IsDir() {
-				return &TargetError{Message: "directory symlink is not traversed: " + absDir}
+				if absDir != cwd && !IsWithin(absDir, cwd) {
+					return &TargetError{Message: "directory symlink is not traversed: " + absDir}
+				}
 			}
 		}
 		if _, rerr := fsys.ReadDir(absDir); rerr != nil {
@@ -610,7 +613,7 @@ func ResolveTargets(fsys FileSystem, cwd string, operands []string, opts Discove
 	}
 	for _, op := range operands {
 		abs := CanonicalAbsolute(joinPathFor(cwd, op, platform))
-		if link, ok := SymlinkDirectoryInPath(fsys, path.Dir(abs), opts.IgnoreRoot, opts.ScopeRoot, opts.PatternRoot, cwd); ok {
+		if link, ok := SymlinkDirectoryInPath(fsys, path.Dir(abs), []string{cwd}, opts.IgnoreRoot, opts.ScopeRoot, opts.PatternRoot, cwd); ok {
 			return nil, &TargetError{Message: "directory symlink is not traversed: " + link}
 		}
 		if _, err := fsys.Stat(abs); err == nil {
@@ -683,7 +686,7 @@ func expandGlob(fsys FileSystem, cwd, pattern, platform string, boundaries ...st
 	}
 	base = CanonicalAbsolute(base)
 	allBoundaries := append(append([]string(nil), boundaries...), cwd)
-	if link, ok := SymlinkDirectoryInPath(fsys, base, allBoundaries...); ok {
+	if link, ok := SymlinkDirectoryInPath(fsys, base, []string{cwd}, allBoundaries...); ok {
 		return nil, &TargetError{Message: "directory symlink is not traversed: " + link}
 	}
 	patParts := parts[len(baseParts):]

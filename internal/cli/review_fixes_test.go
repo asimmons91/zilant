@@ -183,4 +183,59 @@ func TestSymlinkedProjectRootAncestorKeepsInScopeConfigValid(t *testing.T) {
 	if r := runOS(t, alias, []string{"lint", "--format", "json"}, "", nil); r.code != 0 || !strings.Contains(r.stdout, `"files":1`) {
 		t.Fatalf("symlinked project root lint = %+v", r)
 	}
+	for _, args := range [][]string{
+		{"lint", "--format", "json", "."},
+		{"lint", "--format", "json", "**/*.rb"},
+		{"fmt", "--check", "."},
+	} {
+		if r := runOS(t, alias, args, "", nil); r.code != 0 {
+			t.Fatalf("symlinked project root %v = %+v", args, r)
+		}
+	}
+	if r := runOS(t, filepath.Join(alias, "mygame"), []string{"lint", "--format", "json", ".."}, "", nil); r.code != 0 || !strings.Contains(r.stdout, `"files":1`) {
+		t.Fatalf("symlinked project root parent operand = %+v", r)
+	}
+}
+
+func TestImplicitSymlinkDedupeUnderSymlinkedProjectRoot(t *testing.T) {
+	realRoot := t.TempDir()
+	writeOSFile(t, realRoot, "app/main.rb", "puts 1\n", 0o644)
+	writeOSFile(t, realRoot, "app/real.rb", "puts 2\n", 0o644)
+	if err := os.Symlink(filepath.Join(realRoot, "app", "real.rb"), filepath.Join(realRoot, "app", "link.rb")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	alias := filepath.Join(t.TempDir(), "alias")
+	if err := os.Symlink(realRoot, alias); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	r := runOS(t, alias, []string{"lint", "--format", "json"}, "", nil)
+	if r.code != 0 || !strings.Contains(r.stdout, `"files":2`) {
+		t.Fatalf("symlink dedupe under symlinked root = %+v", r)
+	}
+}
+
+func TestOutOfCwdSymlinkedAncestorTargetsRejected(t *testing.T) {
+	base := t.TempDir()
+	cwd := filepath.Join(base, "sub")
+	if err := os.MkdirAll(cwd, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	outside := t.TempDir()
+	writeOSFile(t, outside, "sub/leak.rb", "old\n", 0o644)
+	if err := os.Symlink(outside, filepath.Join(base, "alias")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	if r := runOS(t, cwd, []string{"lint", "--format", "json", "../alias/sub"}, "", nil); r.code != 2 || !strings.Contains(r.stderr, "directory symlink") {
+		t.Fatalf("out-of-cwd dir target = %+v", r)
+	}
+	if r := runOS(t, cwd, []string{"lint", "--format", "json", "../alias/sub/*.rb"}, "", nil); r.code != 2 || !strings.Contains(r.stderr, "directory symlink") {
+		t.Fatalf("out-of-cwd glob target = %+v", r)
+	}
+	r := runOS(t, cwd, []string{"fmt", "../alias/sub/leak.rb"}, "", func(o *RunOptions) { o.Formatter = appendXFormatter{} })
+	if r.code != 2 || !strings.Contains(r.stderr, "directory symlink") {
+		t.Fatalf("out-of-cwd fmt target = %+v", r)
+	}
+	if b, _ := os.ReadFile(filepath.Join(outside, "sub", "leak.rb")); string(b) != "old\n" {
+		t.Fatalf("out-of-cwd write escaped scope: %q", b)
+	}
 }

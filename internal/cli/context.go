@@ -406,11 +406,11 @@ func (rt *cmdRuntime) resolveTargets(parsed *parsedCLI, stdinOperand *stdinOpera
 			return nil, nil, err
 		}
 		abs := workspace.ResolveOperandPathFor(rt.cwd, op, rt.opts.Platform)
-		if link, ok := workspace.SymlinkDirectoryInPath(rt.opts.FS, filepath.Dir(filepath.FromSlash(abs)), rt.cwd); ok {
+		if link, ok := workspace.SymlinkDirectoryInPath(rt.opts.FS, filepath.Dir(filepath.FromSlash(abs)), []string{rt.cwd}, rt.cwd); ok {
 			return nil, nil, &targetFailure{msg: "directory symlink is not traversed: " + link}
 		}
 		if li, lerr := rt.opts.FS.Lstat(abs); lerr == nil && li.Mode()&os.ModeSymlink != 0 {
-			if ti, terr := rt.opts.FS.Stat(abs); terr == nil && ti.IsDir() {
+			if ti, terr := rt.opts.FS.Stat(abs); terr == nil && ti.IsDir() && abs != rt.cwd && !workspace.IsWithin(abs, rt.cwd) {
 				return nil, nil, &targetFailure{msg: "directory symlink is not traversed: " + abs}
 			}
 		}
@@ -491,11 +491,11 @@ func (rt *cmdRuntime) resolveTargets(parsed *parsedCLI, stdinOperand *stdinOpera
 				base = parent
 			}
 		}
-		if link, ok := workspace.SymlinkDirectoryInPath(rt.opts.FS, base, rt.cwd); ok {
+		if link, ok := workspace.SymlinkDirectoryInPath(rt.opts.FS, base, []string{rt.cwd}, rt.cwd); ok {
 			return nil, nil, &targetFailure{msg: "directory symlink is not traversed: " + link}
 		}
 		if li, lerr := rt.opts.FS.Lstat(base); lerr == nil && li.Mode()&os.ModeSymlink != 0 {
-			if ti, terr := rt.opts.FS.Stat(base); terr == nil && ti.IsDir() {
+			if ti, terr := rt.opts.FS.Stat(base); terr == nil && ti.IsDir() && base != rt.cwd && !workspace.IsWithin(base, rt.cwd) {
 				return nil, nil, &targetFailure{msg: "directory symlink is not traversed: " + base}
 			}
 		}
