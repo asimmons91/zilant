@@ -26,6 +26,33 @@ directory_hashes:
   docs/samples: fe1484534aaecd612a2c2bbd2bf89329f172d7bd5dc101339c16764d96b2ac2f
   samples: a9a08bdaa9f5966d3e6e5f41603c7fff822163dd105311979ca9f6ca6c7bd5a6
   mygame: 9dc842fc902240181aad10f8d660ee8e323a2f997f234026bf80bb00f98473f0
+packaging_spike:
+  date: 2026-12-30
+  approval: explicit maintainer approval (optional F01-GAP-12 verification)
+  command: "./dragonruby-publish --only-package"
+  cwd: "isolated temp copy of SDK outside repository (removed after spike)"
+  sdk:
+    release_version: "7.25"
+    tier: "pro"
+    platform: linux-amd64
+    git_sha: "3b429fe123106ef067a09ff7823ce346ef2061f7a"
+    build_date: "Oct 25 2026 14:56:30"
+  layout:
+    markers:
+      - "/zilant.toml (temp SDK root, outside mygame)"
+      - "mygame/zilant.toml"
+      - "mygame/config/zilant.toml"
+      - "mygame/metadata/zilant.toml"
+    temp_metadata_fields_added: "devid, devtitle, gameid, gametitle, version, icon (temp copy only; original SDK untouched)"
+  attempts:
+    - exit: 1
+      reason: "temp mygame/metadata/game_metadata.txt required fields were commented; failed before packaging, no builds generated"
+    - exit: 0
+      result: "generated per-platform builds/ package trees; markers inside mygame copied to each inspected platform package (root, config/, metadata/); mygame/ wrapper uses assets/ for android/googleplay, gamedata/ for html5, Contents/Resources/ for mac .app; SDK-root marker outside mygame not packaged"
+  outcome: "zilant.toml inside game root is packaged; config outside packaged game dir (e.g. repo root beside mygame/) is not"
+  policy_result: "retain game-root config support with doctor packaging-risk warning and docs guidance to keep zilant.toml outside the game directory"
+  cleanup: "temp SDK copy, markers, logs, and generated packages removed; no SDK files/packages committed"
+  not_tested: "C-extension directory packaging inclusion (F01-LAY-14..16 policy remains documented)"
 external_sources:
   - url: "https://github.com/ruby/rbs/releases/tag/v4.4.1"
     revision: "v4.4.1"

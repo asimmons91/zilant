@@ -215,23 +215,24 @@
      packaging-aware previews exclude for Standard/include for Indie/Pro without
      zilant performing packaging; platform extension names not treated as missing
      assets.
-   - **Config placement/packaging policy decided (2026-12-30, F01-GAP-12):** in
-     full layout put `zilant.toml` at repo root beside `mygame/` (outside packaged
-     game dir). Game-root config in game-only repos remains supported (locked
-     discovery) with conservative interim policy: `doctor` warns when config sits
-     inside a game root/packaged path; docs recommend repo root beside `mygame/`;
-     never auto-edit `game_metadata.txt` or assume unknown files are ignored.
-     Packaging verification spike (requires explicit F06/F07 approval): maintainer-
-     only licensed env, isolated temp copy outside repo, root/config-dir variants,
-     run `dragonruby-publish --only-package` (no upload/publish/network/game
-     execution), inspect artifact listing for `zilant.toml`, record exact command/
-     version/build/layout/outcome in `04-layout-and-loading.md`/source manifest,
-     clean up temp artifacts, never commit SDK or packages. Result: if not packaged
-     → remove warning/update docs; if packaged → keep warning/docs (optional
-     documented `ignore_directories` workaround only if evidence supports; not
-     required v1); if spike unavailable/unapproved → conservative warning/guidance
-     is final v1 policy with verification as future work. Tests cover doctor/config
-     warning behavior. F01-GAP-12 policy resolved; spike follow-up F06/F07.
+   - **Config placement/packaging policy decided and verified (2026-12-30,
+     F01-GAP-12):** in full layout put `zilant.toml` at repo root beside `mygame/`
+     (outside packaged game dir). Game-root config in game-only repos remains
+     supported (locked discovery) with conservative policy: `doctor` warns when
+     config sits inside a game root/packaged path; docs recommend repo root beside
+     `mygame/`; never auto-edit `game_metadata.txt` or assume unknown files are
+     ignored. The explicitly approved maintainer-only `dragonruby-publish
+     --only-package` spike ran 2026-12-30 on an isolated temp copy of Pro 7.25
+     SDK (temp metadata completed with synthetic fields after first attempt failed
+     before packaging); second attempt exited 0 and confirmed `mygame/zilant.toml`,
+     `mygame/config/zilant.toml`, and `mygame/metadata/zilant.toml` are copied into
+     inspected platform packages while an SDK-root marker outside `mygame/` is not.
+     Result: retain game-root config support + doctor warning/outside-game docs
+     guidance; no `ignore_directories` workaround assumed. Exact command/version/
+     layout/outcome recorded in `04-layout-and-loading.md` and
+     `source-manifest.yaml`; temp artifacts cleaned, no SDK/packages committed.
+     Tests cover doctor/config warning behavior. F01-GAP-12 resolved/verified; F06/
+     F07 expose warning metadata without running packaging.
 7. **Config schemas:**
    - Files: `metadata/cvars.txt`, `metadata/game_metadata.txt` (actual name; not
      `metadata.txt`), `metadata/ios_metadata.txt`, plus publish/runtime markers
@@ -626,11 +627,12 @@
       reconstructed patched-mRuby; curated RBS core subset with upstream RBS as
       reference + attribution; availability semantics, validation/coverage,
       deliverables for F14/F15/F27; F01-GAP-11 resolved.
-  13. **Config placement/packaging (§2.4/§7.2, recorded 2026-12-30):** conservative
-      doctor warning + outside-game docs guidance until approved maintainer-only
-      `dragonruby-publish --only-package` verification spike; result updates
-      warning/docs; no auto-edit/unknown-file assumptions; F01-GAP-12 policy
-      resolved, spike follow-up in F06/F07.
+  13. **Config placement/packaging (§2.4/§7.2, recorded and spike-verified
+      2026-12-30):** maintainer-only `dragonruby-publish --only-package` spike on
+      isolated temp Pro 7.25 SDK copy confirmed `zilant.toml` inside `mygame/` is
+      packaged (root/config/metadata) while outside-game marker is not; conservative
+      doctor warning + outside-game docs guidance retained, no auto-edit/unknown-
+      file assumptions; F01-GAP-12 resolved/verified.
   14. **Special-file role/load graph (§3.6, recorded 2026-12-30):** boot-entry vs
       conditional-special/auto-discovered-test/explicit-test/ordinary; index all
       project Ruby but load graph from confirmed edges only; no unloaded/unused
@@ -745,7 +747,7 @@
 | F01-GAP-09 | Engine syntax-checker CI feasibility unresolved | **Resolved 2026-12-30:** engine syntax checker excluded from required CI/conformance/release gates (F01-LANG-21, design §3.1/§3.7); reconstructed patched-mRuby reference+corpus authoritative; optional maintainer-only probe requires explicit approval/confirmed headless mode |
 | F01-GAP-10 | Source encodings/magic comments undocumented | **Resolved 2026-12-30:** encoding/magic-comment policy F01-LANG-22..24 recorded (`03-language-and-parser.md`, design §3.3/§3.7/§6.4): UTF-8 canonical, BOM preserved, invalid-UTF-8 diagnostics, magic comments preserved/no switch; verification fixtures in patched-mRuby workstream |
 | F01-GAP-11 | mRuby core/stdlib surface after patches needs extraction | **Resolved 2026-12-30:** core/stdlib profile/curation policy F01-LANG-25..29 recorded (`03-language-and-parser.md`, `08-rbs-and-types.md`, design §3.4/§3.5/§3.7): reconstructed-reference inventory available/absent/uncertain + provenance, curated RBS subset, availability semantics, coverage/tests, F14/F15/F27 deliverables |
-| F01-GAP-12 | Unknown-file packaging behavior (`zilant.toml` in game-only repo) unverified | **Resolved policy 2026-12-30:** conservative doctor warning + outside-game docs guidance until explicitly approved maintainer-only `dragonruby-publish --only-package` verification spike records whether `zilant.toml` is packaged; outcome updates warning/docs; F06/F07 owns spike/final behavior |
+| F01-GAP-12 | Unknown-file packaging behavior (`zilant.toml` in game-only repo) unverified | **Resolved and spike-verified 2026-12-30:** approved maintainer-only `dragonruby-publish --only-package` spike on isolated temp Pro 7.25 SDK copy confirmed `zilant.toml` inside `mygame/` (root/config/metadata) is packaged; marker outside `mygame/` is not. Retain conservative doctor warning + outside-game docs guidance; record in `04-layout-and-loading.md`/`source-manifest.yaml`; F06/F07 expose warning metadata without running packaging |
 | F01-GAP-13 | Special `app/repl.rb`/tests/stdin load timing unclear | **Resolved 2026-12-30:** special-file/load-graph policy F01-LANG-30 / F01-LAY-11..13 recorded (`03-language-and-parser.md`, `04-layout-and-loading.md`, design §3.6): role classification, index all Ruby but load graph from confirmed edges only, no unloaded/unused diagnostics from assumptions; timing-detail verification in F06/F08 static inspection |
 | F01-GAP-14 | C-extension dirs packaging skip scope ambiguous (Standard vs all tiers) | **Resolved 2026-12-30:** policy F01-LAY-14..16 / F01-TIER-10 recorded (`04-layout-and-loading.md`, `01-release-and-tiers.md`, design §2.5): Standard dev-only/production throw/packaging ignores dirs; Indie/Pro allowed/included; `native-extension` classification; optional packaging spike verification |
 | F01-GAP-15..20 | Config doc discrepancies: `devtitle`/`devname`, `shaders` undocumented, `scale_quality`, `hd` tier, orientation values, `origin`/`orientation_both` | **Resolved 2026-12-30:** GAP-18 (`hd` tier policy) and GAP-15..17,19,20 via canonical schema decisions F01-CFG-09..16 (`05-config-schemas.md`, design §2.1): `devtitle`/`shaders`/`scale_quality`/`orientation*`/`origin`/`orientation_both` + reconciliation policy |
@@ -787,7 +789,10 @@
       recorded (F01-GAP-01/02/03/04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20/
       21/22/23/24/25/26/27/28/29/30/31/32/34/35/36/37/38 resolved; all F01 gaps
       resolved);
-      F06/F07 own the optional packaging verification spike.
+      The optional packaging verification spike was completed by maintainer
+      approval on 2026-12-30 and is recorded in `04-layout-and-loading.md` /
+      `source-manifest.yaml`; F06/F07 expose warning metadata without running
+      packaging.
 - [x] User review/sign-off recorded (2026-12-30; all gaps resolved; F01 approved
       to feed Milestone 0 requirements).
 

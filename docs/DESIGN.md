@@ -1668,17 +1668,17 @@ Facts to confirm:
   traversed. Snapshots/change events feed F04/F20+ without F06 parsing contents or
   building semantic indexes.
 - **Config placement/packaging:** `zilant.toml` inside a game root (game-only repo)
-  may be packaged into published builds. Until a maintainer-only, explicitly
-  approved `dragonruby-publish --only-package` verification spike (isolated temp
-  copy, no upload/publish/game execution, inspect artifact file list, record
-  version/outcome) confirms behavior, `doctor` warns when a config file lies inside
-  a game root/packaged path and docs recommend repo root beside `mygame/`; never
-  auto-edit `game_metadata.txt` or assume unknown files are ignored. If the spike
-  shows config is not packaged, remove the warning; if packaged, retain
-  warning/docs guidance (optional documented `ignore_directories` workaround only
-  if supported by evidence). If the spike is unavailable/unapproved, the
-  conservative warning/guidance policy remains final for v1; verification is
-  recorded as future work. Tests cover doctor/config warning behavior.
+  is copied into packaged builds. A maintainer-only, explicitly approved
+  `dragonruby-publish --only-package` verification spike (isolated temp copy, no
+  upload/publish/game execution) completed 2026-12-30 on Pro 7.25: markers at
+  `mygame/zilant.toml`, `mygame/config/zilant.toml`, and
+  `mygame/metadata/zilant.toml` appeared in inspected platform packages, while a
+  marker outside `mygame/` did not. `doctor` warns when a config file lies inside a
+  game root/packaged path and docs recommend repo root beside `mygame/`; never
+  auto-edit `game_metadata.txt` or assume unknown files are ignored. No
+  `ignore_directories` workaround is assumed in v1. Verification details are in
+  `docs/research/f01/04-layout-and-loading.md` and `source-manifest.yaml`; tests
+  cover doctor/config warning behavior.
 - Include/exclude patterns are gitignore-style path patterns relative to the config
   scope root. Built-in layout exclusions (SDK/build/generated/vendor) always apply.
   Full nested `.gitignore` semantics apply within project scope for CLI directory
