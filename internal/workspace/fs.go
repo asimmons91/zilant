@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -28,6 +29,13 @@ type FileSystem interface {
 
 // OSFS implements FileSystem against the host filesystem.
 type OSFS struct{}
+
+// CaseInsensitive reports whether the host filesystem is normally treated as
+// case-insensitive for same-file/scope comparisons.
+func (OSFS) CaseInsensitive() bool { return runtime.GOOS == "windows" || runtime.GOOS == "darwin" }
+
+// CaseInsensitive keeps MapFS exact-case and deterministic on every host.
+func (*MapFS) CaseInsensitive() bool { return false }
 
 func (OSFS) Lstat(name string) (os.FileInfo, error) { return os.Lstat(name) }
 func (OSFS) Stat(name string) (os.FileInfo, error)  { return os.Stat(name) }
@@ -164,13 +172,13 @@ func (m *MapFS) AddSymlink(pathArg, target string) {
 }
 
 func (m *MapFS) addParents(p string) {
-	dir := path.Dir(p)
+	dir := parentCanonical(p)
 	for {
 		m.Dirs[dir] = true
 		if _, ok := m.Mtimes[dir]; !ok {
 			m.Mtimes[dir] = m.nextTime()
 		}
-		parent := path.Dir(dir)
+		parent := parentCanonical(dir)
 		if parent == dir {
 			break
 		}
@@ -290,7 +298,7 @@ func (m *MapFS) statLocked(pathArg string) (os.FileInfo, error) {
 		}
 		target := m.Symlinks[cur]
 		if !isSlashAbsolute(target) {
-			target = path.Join(path.Dir(cur), target)
+			target = joinCanonicalPath(parentCanonical(cur), target)
 		}
 		cur = normMapPath(target)
 	}
@@ -317,17 +325,17 @@ func (m *MapFS) ReadDir(pathArg string) ([]os.DirEntry, error) {
 	links := map[string]bool{}
 	linkDirs := map[string]bool{}
 	for f := range m.Files {
-		if path.Dir(f) == p {
+		if parentCanonical(f) == p {
 			children[path.Base(f)] = false
 		}
 	}
 	for d := range m.Dirs {
-		if d != p && path.Dir(d) == p {
+		if d != p && parentCanonical(d) == p {
 			children[path.Base(d)] = true
 		}
 	}
 	for l := range m.Symlinks {
-		if path.Dir(l) == p {
+		if parentCanonical(l) == p {
 			children[path.Base(l)] = true
 			links[path.Base(l)] = true
 			if target := m.Symlinks[l]; target != "" {
@@ -344,7 +352,7 @@ func (m *MapFS) ReadDir(pathArg string) ([]os.DirEntry, error) {
 	sort.Strings(names)
 	out := make([]os.DirEntry, 0, len(names))
 	for _, n := range names {
-		full := path.Join(p, n)
+		full := joinCanonicalPath(p, n)
 		if links[n] {
 			out = append(out, mapDirEntry{name: n, path: full, dir: linkDirs[n], link: true, info: mapFileInfo{name: full, link: true, mod: m.Mtimes[full]}})
 			continue
@@ -422,7 +430,7 @@ func (m *MapFS) realPathLocked(pathArg string) (string, error) {
 			return cur, nil
 		}
 		if !isSlashAbsolute(target) {
-			target = path.Join(path.Dir(cur), target)
+			target = joinCanonicalPath(parentCanonical(cur), target)
 		}
 		cur = normMapPath(target)
 	}

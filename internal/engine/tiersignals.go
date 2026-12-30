@@ -80,7 +80,7 @@ func evaluateSignal(fsys workspace.FileSystem, sdkRoot string, d metadata.TierSi
 	if d.Path == "" || strings.HasPrefix(d.Path, "/") || strings.Contains(d.Path, "..") || filepath.IsAbs(filepath.FromSlash(d.Path)) {
 		return "", fmt.Errorf("invalid signal path")
 	}
-	p := workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(sdkRoot), filepath.FromSlash(d.Path)))
+	p := workspace.JoinCanonical(sdkRoot, d.Path)
 	if !workspace.IsWithin(sdkRoot, p) {
 		return "", fmt.Errorf("signal path escapes SDK root")
 	}

@@ -8,7 +8,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 
@@ -943,11 +942,11 @@ func Discover(fsys workspace.FileSystem, gameRoot, workspaceRoot string) (string
 	}
 	cur := start
 	for {
-		candidate := workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(cur), "zilant.toml"))
+		candidate := workspace.JoinCanonical(cur, "zilant.toml")
 		if exactVisibleFile(fsys, cur, "zilant.toml", scopeRoot) {
 			return candidate, nil
 		}
-		parent := workspace.CanonicalAbsolute(filepath.Dir(filepath.FromSlash(cur)))
+		parent := workspace.ParentCanonical(cur)
 		if parent == cur {
 			break
 		}
@@ -973,7 +972,7 @@ func exactVisibleFile(fsys workspace.FileSystem, dir, name, scopeRoot string) bo
 		if e.Name() != name || e.IsDir() {
 			continue
 		}
-		p := workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(dir), name))
+		p := workspace.JoinCanonical(dir, name)
 		if li, lerr := fsys.Lstat(p); lerr == nil && li.Mode()&os.ModeSymlink != 0 {
 			real, rerr := fsys.RealPath(p)
 			if rerr != nil || !workspace.IsWithinResolved(fsys, scopeRoot, real) {

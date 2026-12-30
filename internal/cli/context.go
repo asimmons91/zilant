@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 
@@ -192,14 +191,14 @@ func findVCSRoot(fsys workspace.FileSystem, start string) (string, bool) {
 	abs := workspace.CanonicalAbsolute(start)
 	info, err := fsys.Stat(abs)
 	if err == nil && !info.IsDir() {
-		abs = workspace.CanonicalAbsolute(filepath.Dir(filepath.FromSlash(abs)))
+		abs = workspace.ParentCanonical(abs)
 	}
 	cur := abs
 	for {
-		if _, err := fsys.Stat(workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(cur), ".git"))); err == nil {
+		if _, err := fsys.Stat(workspace.JoinCanonical(cur, ".git")); err == nil {
 			return cur, true
 		}
-		parent := workspace.CanonicalAbsolute(filepath.Dir(filepath.FromSlash(cur)))
+		parent := workspace.ParentCanonical(cur)
 		if parent == cur {
 			return "", false
 		}
@@ -213,7 +212,7 @@ func findEnclosingSDKRoot(fsys workspace.FileSystem, start string) (string, bool
 		if sdk, ok := workspace.LooksLikeSDKRoot(fsys, cur); ok {
 			return sdk, true
 		}
-		parent := workspace.CanonicalAbsolute(filepath.Dir(filepath.FromSlash(cur)))
+		parent := workspace.ParentCanonical(cur)
 		if parent == cur {
 			return "", false
 		}
@@ -224,13 +223,13 @@ func findEnclosingSDKRoot(fsys workspace.FileSystem, start string) (string, bool
 func (rt *cmdRuntime) rootsForPath(path string, virtual bool) (gameRoot, workspaceRoot string) {
 	start := path
 	if virtual {
-		start = filepath.Dir(filepath.FromSlash(path))
+		start = workspace.ParentCanonical(path)
 	} else if info, err := rt.opts.FS.Stat(path); err == nil {
 		if !info.IsDir() {
-			start = filepath.Dir(filepath.FromSlash(path))
+			start = workspace.ParentCanonical(path)
 		}
 	} else {
-		start = filepath.Dir(filepath.FromSlash(path))
+		start = workspace.ParentCanonical(path)
 	}
 	start = workspace.CanonicalAbsolute(start)
 	if gr, err := workspace.FindGameRoot(rt.opts.FS, start); err == nil && gr != nil {
@@ -253,7 +252,7 @@ func (rt *cmdRuntime) rootsForPath(path string, virtual bool) (gameRoot, workspa
 		// Inside an SDK root but outside mygame (docs/tooling), do not inherit
 		// the SDK's mygame game-root/config context.
 		if sdkRoot, ok := findEnclosingSDKRoot(rt.opts.FS, start); ok {
-			mygame := workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(sdkRoot), "mygame"))
+			mygame := workspace.JoinCanonical(sdkRoot, "mygame")
 			if !workspace.IsWithin(mygame, start) {
 				gameRoot = start
 			}
@@ -406,7 +405,7 @@ func (rt *cmdRuntime) resolveTargets(parsed *parsedCLI, stdinOperand *stdinOpera
 			return nil, nil, err
 		}
 		abs := workspace.ResolveOperandPathFor(rt.cwd, op, rt.opts.Platform)
-		if link, ok := workspace.SymlinkDirectoryInPath(rt.opts.FS, filepath.Dir(filepath.FromSlash(abs)), []string{rt.cwd}, rt.cwd); ok {
+		if link, ok := workspace.SymlinkDirectoryInPath(rt.opts.FS, workspace.ParentCanonical(abs), []string{rt.cwd}, rt.cwd); ok {
 			return nil, nil, &targetFailure{msg: "directory symlink is not traversed: " + link}
 		}
 		if li, lerr := rt.opts.FS.Lstat(abs); lerr == nil && li.Mode()&os.ModeSymlink != 0 {
@@ -484,7 +483,7 @@ func (rt *cmdRuntime) resolveTargets(parsed *parsedCLI, stdinOperand *stdinOpera
 				if _, err := rt.opts.FS.Stat(base); err == nil {
 					break
 				}
-				parent := workspace.CanonicalAbsolute(filepath.Dir(filepath.FromSlash(base)))
+				parent := workspace.ParentCanonical(base)
 				if parent == base {
 					break
 				}

@@ -285,23 +285,77 @@ func resolvedPath(fsys FileSystem, p string) string {
 }
 
 // pathComparisonKeyFor normalizes canonical paths for same-file/scope
-// comparisons on case-insensitive host filesystems without changing exact-case
-// IDs or matching semantics elsewhere.
-func pathComparisonKeyFor(p, goos string) string {
+// comparisons when the underlying filesystem is case-insensitive, without
+// changing exact-case IDs or matching semantics elsewhere.
+func pathComparisonKeyFor(p string, foldCase bool) string {
 	p = CanonicalAbsolute(p)
-	if goos == "windows" || goos == "darwin" {
+	if foldCase {
 		return strings.ToLower(p)
 	}
 	return p
 }
 
-func pathComparisonKey(p string) string { return pathComparisonKeyFor(p, runtime.GOOS) }
+// fsIsCaseInsensitive reports whether fsys is a case-insensitive filesystem.
+// Fake/exact-case filesystems remain exact-case regardless of host OS.
+func fsIsCaseInsensitive(fsys FileSystem) bool {
+	if fsys == nil {
+		fsys = OSFS{}
+	}
+	if c, ok := fsys.(interface{ CaseInsensitive() bool }); ok {
+		return c.CaseInsensitive()
+	}
+	return false
+}
+
+func pathComparisonKey(fsys FileSystem, p string) string {
+	return pathComparisonKeyFor(p, fsIsCaseInsensitive(fsys))
+}
 
 // IsWithinResolved reports whether target is within root after resolving
 // symlinks in both paths (scope roots may themselves have symlinked ancestors).
 func IsWithinResolved(fsys FileSystem, root, target string) bool {
-	return IsWithin(pathComparisonKey(resolvedPath(fsys, root)), pathComparisonKey(resolvedPath(fsys, target)))
+	return IsWithin(pathComparisonKey(fsys, resolvedPath(fsys, root)), pathComparisonKey(fsys, resolvedPath(fsys, target)))
 }
+
+// parentCanonical returns the lexical parent of a canonical path while
+// preserving Windows drive and UNC ("//server/share") root prefixes.
+func parentCanonical(p string) string {
+	p = CanonicalAbsolute(p)
+	if p == "" || p == "/" {
+		return p
+	}
+	if strings.HasPrefix(p, "//") {
+		parts := strings.Split(strings.TrimPrefix(p, "//"), "/")
+		if len(parts) <= 2 {
+			return p
+		}
+		return "//" + strings.Join(parts[:len(parts)-1], "/")
+	}
+	if len(p) >= 3 && p[1] == ':' && p[2] == '/' {
+		rest := p[3:]
+		if rest == "" {
+			return p
+		}
+		idx := strings.LastIndex(rest, "/")
+		if idx < 0 {
+			return p[:3]
+		}
+		return CanonicalAbsolute(p[:3] + rest[:idx])
+	}
+	idx := strings.LastIndex(p, "/")
+	if idx <= 0 {
+		return "/"
+	}
+	return p[:idx]
+}
+
+// ParentCanonical returns the lexical parent of a canonical path while
+// preserving Windows drive and UNC root prefixes.
+func ParentCanonical(p string) string { return parentCanonical(p) }
+
+// JoinCanonical joins base and a relative path without collapsing a UNC
+// prefix, then lexically canonicalizes the result.
+func JoinCanonical(base, rel string) string { return joinCanonicalPath(base, rel) }
 
 // joinCanonicalPath joins base and a relative path without collapsing a UNC
 // prefix ("//server/share"), then lexically canonicalizes the result.
@@ -401,7 +455,7 @@ func SymlinkDirectoryInPath(fsys FileSystem, target string, allowedRoots []strin
 				continue
 			}
 			rr := CanonicalAbsolute(r)
-			ck, rk := pathComparisonKey(cur), pathComparisonKey(rr)
+			ck, rk := pathComparisonKey(fsys, cur), pathComparisonKey(fsys, rr)
 			if ck == rk || IsWithin(ck, rk) {
 				return true
 			}
@@ -687,7 +741,7 @@ func FindGameRoot(fsys FileSystem, start string) (*GameRoot, error) {
 	startPath := abs
 	info, err := fsys.Stat(abs)
 	if err == nil && !info.IsDir() {
-		abs = CanonicalAbsolute(filepath.Dir(fromSlash(abs)))
+		abs = parentCanonical(abs)
 	}
 	cur := abs
 	for {
@@ -704,7 +758,7 @@ func FindGameRoot(fsys FileSystem, start string) (*GameRoot, error) {
 				return &root, nil
 			}
 		}
-		parent := CanonicalAbsolute(filepath.Dir(fromSlash(cur)))
+		parent := parentCanonical(cur)
 		if parent == cur {
 			return nil, nil
 		}
@@ -721,7 +775,7 @@ func checkGameRoot(fsys FileSystem, dir string) (GameRoot, bool) {
 		}
 	}
 	if filepath.Base(fromSlash(dir)) == "mygame" {
-		parent := CanonicalAbsolute(filepath.Dir(fromSlash(dir)))
+		parent := parentCanonical(dir)
 		if sdk, ok := LooksLikeSDKRoot(fsys, parent); ok {
 			if gr, ok2 := checkGameRootAt(fsys, dir); ok2 {
 				gr.SDKRoot = sdk
@@ -828,14 +882,14 @@ func LooksLikeSDKRoot(fsys FileSystem, dir string) (string, bool) {
 func FindWorkspaceRoot(fsys FileSystem, start string) string {
 	abs := CanonicalAbsolute(start)
 	if info, err := fsys.Stat(abs); err == nil && !info.IsDir() {
-		abs = CanonicalAbsolute(filepath.Dir(fromSlash(abs)))
+		abs = parentCanonical(abs)
 	}
 	cur := abs
 	for {
 		if _, err := fsys.Stat(joinCanonicalPath(cur, ".git")); err == nil {
 			return cur
 		}
-		parent := CanonicalAbsolute(filepath.Dir(fromSlash(cur)))
+		parent := parentCanonical(cur)
 		if parent == cur {
 			return abs
 		}
@@ -915,7 +969,7 @@ func walkRoots(fsys FileSystem, sdkRoot, dir string, depth int, visit func(strin
 
 // ConfigScopeRoot returns the directory containing configPath.
 func ConfigScopeRoot(configPath string) string {
-	return CanonicalAbsolute(filepath.Dir(fromSlash(CanonicalAbsolute(configPath))))
+	return parentCanonical(configPath)
 }
 
 // GameRootDisplay returns path display relative to cwd when possible.

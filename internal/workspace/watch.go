@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"path"
-	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -119,7 +118,7 @@ func buildSnapshotForRoots(fsys FileSystem, workspaceRoots []string, opts Discov
 	// Track workspace-root config files (e.g. repo-root zilant.toml beside
 	// mygame/) so config change notifications and snapshots include them.
 	for _, root := range roots {
-		cfg := CanonicalAbsolute(filepath.Join(fromSlash(root), "zilant.toml"))
+		cfg := JoinCanonical(root, "zilant.toml")
 		if li, lerr := fsys.Lstat(cfg); lerr == nil && li.Mode()&os.ModeSymlink != 0 {
 			real, rerr := fsys.RealPath(cfg)
 			if rerr != nil || !IsWithinResolved(fsys, root, real) {

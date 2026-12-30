@@ -333,14 +333,14 @@ func Discover(fsys FileSystem, root string, opts DiscoveryOptions) ([]FileRecord
 	realFiles := map[string]bool{}
 	for _, r := range records {
 		if r.Symlink == "" {
-			realFiles[pathComparisonKey(resolvedPath(fsys, r.AbsPath))] = true
+			realFiles[pathComparisonKey(fsys, resolvedPath(fsys, r.AbsPath))] = true
 		}
 	}
 	seenReal := map[string]bool{}
 	kept := make([]FileRecord, 0, len(records))
 	for _, r := range records {
 		if r.Symlink != "" {
-			key := pathComparisonKey(r.Symlink)
+			key := pathComparisonKey(fsys, r.Symlink)
 			if realFiles[key] || seenReal[key] {
 				skipped = append(skipped, Skipped{Path: r.RawPath, Reason: "symlink-duplicate"})
 				continue
@@ -423,7 +423,7 @@ func ResolveTargets(fsys FileSystem, cwd string, operands []string, opts Discove
 	var out []Target
 	addFile := func(abs string, explicit bool, strictExcluded bool, strictUnsupported bool) error {
 		abs = CanonicalAbsolute(abs)
-		if link, ok := SymlinkDirectoryInPath(fsys, path.Dir(abs), []string{cwd}, opts.IgnoreRoot, opts.ScopeRoot, opts.PatternRoot, cwd); ok {
+		if link, ok := SymlinkDirectoryInPath(fsys, parentCanonical(abs), []string{cwd}, opts.IgnoreRoot, opts.ScopeRoot, opts.PatternRoot, cwd); ok {
 			return &TargetError{Message: "directory symlink is not traversed: " + link}
 		}
 		linfo, lerr := fsys.Lstat(abs)
@@ -462,16 +462,16 @@ func ResolveTargets(fsys FileSystem, cwd string, operands []string, opts Discove
 		if gr, ferr := FindGameRoot(fsys, abs); ferr == nil && gr != nil {
 			root = gr.Root
 			scopeKind = ScopeGameRoot
-		} else if wr := FindWorkspaceRoot(fsys, abs); wr != "" && wr != CanonicalAbsolute(path.Dir(abs)) {
+		} else if wr := FindWorkspaceRoot(fsys, abs); wr != "" && wr != parentCanonical(abs) {
 			root = wr
 			scopeKind = ScopeWorkspace
 		} else {
-			root = CanonicalAbsolute(path.Dir(abs))
+			root = parentCanonical(abs)
 			scopeKind = ScopeSingleFile
 		}
 		rel, ok := RelUnder(root, abs)
 		if !ok {
-			root = CanonicalAbsolute(path.Dir(abs))
+			root = parentCanonical(abs)
 			rel = path.Base(abs)
 			scopeKind = ScopeSingleFile
 		}
@@ -613,7 +613,7 @@ func ResolveTargets(fsys FileSystem, cwd string, operands []string, opts Discove
 	}
 	for _, op := range operands {
 		abs := CanonicalAbsolute(joinPathFor(cwd, op, platform))
-		if link, ok := SymlinkDirectoryInPath(fsys, path.Dir(abs), []string{cwd}, opts.IgnoreRoot, opts.ScopeRoot, opts.PatternRoot, cwd); ok {
+		if link, ok := SymlinkDirectoryInPath(fsys, parentCanonical(abs), []string{cwd}, opts.IgnoreRoot, opts.ScopeRoot, opts.PatternRoot, cwd); ok {
 			return nil, &TargetError{Message: "directory symlink is not traversed: " + link}
 		}
 		if _, err := fsys.Stat(abs); err == nil {
@@ -773,7 +773,7 @@ func ResolveStdinVirtualPathForPlatform(cwd, raw, platform string) (FileRecord, 
 		return FileRecord{}, &TargetError{Message: "invalid --stdin-filepath: directory-like path"}
 	}
 	display := cleanAbs
-	scopeRoot := CanonicalAbsolute(path.Dir(cleanAbs))
+	scopeRoot := parentCanonical(cleanAbs)
 	idPath := base
 	if rel, ok := RelUnder(cwd, cleanAbs); ok && rel != "" {
 		display = rel

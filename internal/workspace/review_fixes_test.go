@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"runtime"
 	"sync"
 	"testing"
 )
@@ -165,26 +166,66 @@ func TestUNCJoinsPreserveSharePrefixAndRejectSymlinkDirs(t *testing.T) {
 	if got := joinCanonicalPath("//server/share/ws", "app"); got != "//server/share/ws/app" {
 		t.Fatalf("UNC canonical join = %q", got)
 	}
+	if got := parentCanonical("//server/share/ws/app"); got != "//server/share/ws" {
+		t.Fatalf("UNC parent = %q", got)
+	}
+	if got := parentCanonical("//server/share"); got != "//server/share" {
+		t.Fatalf("UNC share parent = %q", got)
+	}
 	fsys := NewMapFS()
+	fsys.AddFile("//server/share/ws/app/main.rb", "")
+	fsys.AddFile("//server/share/ws/ignored/foo.rb", "")
+	fsys.AddFile("//server/share/ws/.gitignore", "ignored/\n")
+	fsys.AddFile("//server/share/outside/leak.rb", "")
 	fsys.AddSymlink("//server/share/ws/linkdir", "//server/share/outside")
+	fsys.AddSymlink("//server/share/ws/app/rel-link.rb", "main.rb")
+	recs, skipped, err := Discover(fsys, "//server/share/ws", DiscoveryOptions{StartPrefix: "app"})
+	if err != nil || len(recs) != 1 || recs[0].RawPath != "app/main.rb" {
+		t.Fatalf("UNC Discover StartPrefix = %+v %+v %v", recs, skipped, err)
+	}
+	dupSkipped := false
+	for _, s := range skipped {
+		if s.Path == "app/rel-link.rb" && s.Reason == "symlink-duplicate" {
+			dupSkipped = true
+		}
+	}
+	if !dupSkipped {
+		t.Fatalf("UNC relative symlink duplicate not recorded: %+v", skipped)
+	}
+	recs, skipped, err = Discover(fsys, "//server/share/ws", DiscoveryOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range recs {
+		if r.RawPath == "ignored/foo.rb" || r.RawPath == "app/rel-link.rb" {
+			t.Fatalf("UNC discover included excluded/duplicate %q: %+v", r.RawPath, recs)
+		}
+	}
 	if link, ok := SymlinkDirectoryInPath(fsys, "//server/share/ws/linkdir", []string{"//server/share/ws"}, "//server/share/ws"); !ok || link != "//server/share/ws/linkdir" {
 		t.Fatalf("UNC symlink dir check = %q %v", link, ok)
 	}
 	if link, ok := SymlinkDirectoryInPath(fsys, "//server/share/ws/app", []string{"//server/share/ws"}, "//server/share/ws"); ok {
 		t.Fatalf("UNC clean path flagged: %q", link)
 	}
+	rec, err := ResolveStdinVirtualPathForPlatform("C:/repo", `\\server\share\app\main.rb`, "windows")
+	if err != nil || rec.ID.Scope.Root != "//server/share/app" {
+		t.Fatalf("UNC stdin virtual scope = %+v err=%v", rec, err)
+	}
 }
 
 func TestPathComparisonKeyCaseInsensitiveHosts(t *testing.T) {
 	a := "/Users/me/Proj/app/REAL.rb"
 	b := "/Users/me/proj/app/real.rb"
-	if pathComparisonKeyFor(a, "darwin") != pathComparisonKeyFor(b, "darwin") {
-		t.Fatal("darwin comparison keys should fold case")
+	if pathComparisonKeyFor(a, true) != pathComparisonKeyFor(b, true) {
+		t.Fatal("case-insensitive comparison keys should fold case")
 	}
-	if pathComparisonKeyFor(a, "windows") != pathComparisonKeyFor(b, "windows") {
-		t.Fatal("windows comparison keys should fold case")
+	if pathComparisonKeyFor(a, false) == pathComparisonKeyFor(b, false) {
+		t.Fatal("exact-case comparison keys must stay exact-case")
 	}
-	if pathComparisonKeyFor(a, "linux") == pathComparisonKeyFor(b, "linux") {
-		t.Fatal("linux comparison keys must stay exact-case")
+	if fsIsCaseInsensitive(NewMapFS()) {
+		t.Fatal("MapFS must remain case-sensitive on every host")
+	}
+	if fsIsCaseInsensitive(OSFS{}) != (runtime.GOOS == "windows" || runtime.GOOS == "darwin") {
+		t.Fatal("OSFS case-sensitivity capability mismatch")
 	}
 }

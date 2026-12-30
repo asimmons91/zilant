@@ -2,7 +2,6 @@ package config
 
 import (
 	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 
@@ -66,7 +65,7 @@ func findMisplacedConfigs(fsys workspace.FileSystem, gameRoot string) []string {
 		sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
 		for _, e := range entries {
 			name := e.Name()
-			full := workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(dir), name))
+			full := workspace.JoinCanonical(dir, name)
 			rel := name
 			if relDir != "" {
 				rel = relDir + "/" + name

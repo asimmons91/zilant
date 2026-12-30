@@ -51,7 +51,7 @@ func InspectSDK(fsys workspace.FileSystem, root string) SDKInfo {
 		info.Reason = "SDK root is not a readable directory"
 		return info
 	}
-	versionBytes, err := readPrefix(fsys, workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(root), "docs", "version.txt")), maxVersionFileBytes)
+	versionBytes, err := readPrefix(fsys, workspace.JoinCanonical(workspace.JoinCanonical(root, "docs"), "version.txt"), maxVersionFileBytes)
 	if err != nil {
 		info.Reason = "docs/version.txt missing or unreadable"
 		return info
@@ -66,7 +66,7 @@ func InspectSDK(fsys workspace.FileSystem, root string) SDKInfo {
 		info.Reason = "docs/version.txt: " + verr.Error()
 		return info
 	}
-	changelogBytes, err := readPrefix(fsys, workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(root), "CHANGELOG-CURR.txt")), maxChangelogBytes)
+	changelogBytes, err := readPrefix(fsys, workspace.JoinCanonical(root, "CHANGELOG-CURR.txt"), maxChangelogBytes)
 	if err != nil {
 		info.Reason = "CHANGELOG-CURR.txt missing or unreadable"
 		return info
@@ -91,7 +91,7 @@ func InspectSDK(fsys workspace.FileSystem, root string) SDKInfo {
 	vcopy := v
 	info.Version = &vcopy
 	info.ProvenanceStatus = ProvisionStatus("provenance-unavailable")
-	if provBytes, err := readPrefix(fsys, workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(root), "VERSION.txt")), maxProvenanceBytes); err == nil {
+	if provBytes, err := readPrefix(fsys, workspace.JoinCanonical(root, "VERSION.txt"), maxProvenanceBytes); err == nil {
 		date, git := parseBuildProvenance(string(provBytes))
 		if date != "" || git != "" {
 			info.BuildDate = date
@@ -292,7 +292,7 @@ func DiscoverSDK(opts SDKSearchOptions) SDKSearchResult {
 		for _, rel := range []string{"", ".dragonruby-sdk", "sdk/dragonruby", "vendor/dragonruby", "dragonruby"} {
 			p := wsRoot
 			if rel != "" {
-				p = workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(wsRoot), filepath.FromSlash(rel)))
+				p = workspace.JoinCanonical(wsRoot, rel)
 			}
 			localPaths = append(localPaths, p)
 		}
@@ -333,7 +333,7 @@ func DiscoverSDK(opts SDKSearchOptions) SDKSearchResult {
 			continue
 		}
 		for _, name := range exeNames {
-			exe := workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(dir), name))
+			exe := workspace.JoinCanonical(dir, name)
 			st, err := fsys.Stat(exe)
 			if err != nil || st.IsDir() {
 				continue
@@ -343,7 +343,7 @@ func DiscoverSDK(opts SDKSearchOptions) SDKSearchResult {
 				real = exe
 			}
 			real = workspace.CanonicalAbsolute(real)
-			parent := workspace.CanonicalAbsolute(filepath.Dir(filepath.FromSlash(real)))
+			parent := workspace.ParentCanonical(real)
 			if seenPathRoot[parent] {
 				continue
 			}
