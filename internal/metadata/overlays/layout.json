@@ -1,0 +1,102 @@
+{
+  "layer": "layout",
+  "reviewer": "zilant-f01-curation",
+  "source": "docs/research/f01/* + docs/requirements/f05-metadata-pack-core-metadata.md (maintainer-curated baseline)",
+  "layout": {
+    "layouts": [
+      "game-only",
+      "full-sdk",
+      "nested-sample"
+    ],
+    "gameRootMarkers": [
+      "app/main.rb",
+      "app/main.rbc"
+    ],
+    "candidateMarkers": [
+      "app/+metadata/game_metadata.txt"
+    ],
+    "builtinExclusions": [
+      ".git",
+      ".dragonruby",
+      "build",
+      "builds",
+      "dist",
+      "out",
+      "tmp",
+      "logs",
+      "vendor",
+      "node_modules",
+      ".cache",
+      "native",
+      "app-native"
+    ],
+    "fileRoles": {
+      "boot-entry": "app/main.rb|app/main.rbc",
+      "conditional-special": "app/repl.rb|repl.rb|app/tests.rb|app/test.rb|app/stdin.rb",
+      "auto-discovered-test": "tests/**/*tests.rb",
+      "explicit-test": "explicit runtime-argument test targets (contextual)",
+      "ordinary": "other *.rb files",
+      "rbs": "*.rbs",
+      "hlsl": "*.hlsl",
+      "config": "metadata/cvars.txt|metadata/game_metadata.txt|metadata/ios_metadata.txt|metadata/steam_metadata.txt",
+      "project-config": "zilant.toml",
+      "config-example": "metadata/game_metadata.example-*.txt",
+      "marker": "metadata/dragonruby_remote_hotload|metadata/dragonruby_steam_build|metadata/dragonruby_production_build",
+      "native-extension": "native/**|app-native/**|*.c|*.h|*.so|*.dylib|*.dll|*.wasm|ext-bindings.c",
+      "asset": "sprites/**|sounds/**|fonts/**|shaders/** per asset registry",
+      "data-file": "data/** plus open-set text/json/xml/csv/etc",
+      "unknown": "unclassified files"
+    },
+    "nativeExtensions": [
+      ".c",
+      ".h",
+      ".so",
+      ".dylib",
+      ".dll",
+      ".wasm"
+    ],
+    "languageExtensions": {
+      "ruby": [
+        ".rb"
+      ],
+      "ruby-bytecode": [
+        ".rbc"
+      ],
+      "rbs": [
+        ".rbs"
+      ],
+      "hlsl": [
+        ".hlsl"
+      ],
+      "config": [
+        ".txt"
+      ],
+      "toml": [
+        ".toml"
+      ]
+    },
+    "specialFiles": {
+      "app/repl.rb": "conditional-special",
+      "repl.rb": "conditional-special",
+      "app/tests.rb": "conditional-special",
+      "app/test.rb": "conditional-special",
+      "app/stdin.rb": "conditional-special",
+      "tests/**/*tests.rb": "auto-discovered-test"
+    },
+    "markers": [
+      "metadata/dragonruby_remote_hotload",
+      "metadata/dragonruby_steam_build",
+      "metadata/dragonruby_production_build"
+    ],
+    "configPlacement": {
+      "recommended": "repository root beside mygame/ (outside packaged game directory)",
+      "gameRootPolicy": "supported with doctor packaging-risk warning",
+      "spikeVerification": "2026-12-30 dragonruby-publish --only-package on Pro 7.25 temp copy: zilant.toml inside mygame/ (root/config/metadata) packaged; marker outside mygame/ not packaged",
+      "ignoreDirectoriesWorkaround": "not assumed in v1",
+      "autoEditPolicy": "zilant never edits game_metadata.txt or assumes unknown files ignored"
+    },
+    "provenance": [
+      "F01-LAY-01..16; docs/research/f01/04-layout-and-loading.md; packaging spike 2026-12-30"
+    ]
+  }
+}

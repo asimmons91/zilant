@@ -1,0 +1,75 @@
+{
+  "coverage": [
+    {
+      "area": "api",
+      "counts": {
+        "assetAnnotations": 4,
+        "entities": 1856,
+        "gaps": 4,
+        "mappings": 9,
+        "nativeOverlays": 0
+      },
+      "notes": [
+        "initial curated baseline; gaps are explicit and incremental"
+      ]
+    },
+    {
+      "area": "assets",
+      "counts": {
+        "kinds": 4,
+        "rules": 10
+      },
+      "notes": [
+        "data/files remain open-set"
+      ]
+    },
+    {
+      "area": "configSchemas",
+      "counts": {
+        "complete": 3,
+        "keys": 46,
+        "partial": 1,
+        "schemas": 4
+      }
+    },
+    {
+      "area": "hlsl",
+      "counts": {
+        "builtins": 4,
+        "features": 3,
+        "stages": 7
+      }
+    },
+    {
+      "area": "layout",
+      "counts": {
+        "exclusions": 13,
+        "fileRoles": 15,
+        "layouts": 3
+      },
+      "notes": [
+        "config placement verified by 2026-12-30 packaging spike"
+      ]
+    },
+    {
+      "area": "rbs",
+      "counts": {
+        "joinHooks": 1
+      },
+      "notes": [
+        "signatures populated by F13-F15"
+      ]
+    },
+    {
+      "area": "tiers",
+      "counts": {
+        "capabilities": 7,
+        "tierSignals": 0,
+        "uncertainCells": 2
+      }
+    }
+  ],
+  "metadataSchemaVersion": 1,
+  "profileId": "dragonruby-7.25",
+  "releaseVersion": "7.25"
+}

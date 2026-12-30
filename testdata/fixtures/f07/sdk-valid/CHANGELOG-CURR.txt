@@ -1,0 +1,2 @@
+* 7.25
+** [Synthetic] Fixture changelog entry.

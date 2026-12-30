@@ -1,0 +1,72 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Strict release tag (vMAJOR.MINOR.PATCH)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    environment: release
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      checks: read
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: "1.27.5"
+          cache: true
+      - name: Release preflight (tag/version/changelog/CI/notes)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          go run ./cmd/zilant-tool release preflight --tag "$RELEASE_TAG" --repo . --changelog CHANGELOG.md --notes release-notes.md --require-ci --ci-repo "${{ github.repository }}" --ci-commit "${{ github.sha }}"
+      - name: Build and create draft GitHub Release via pinned GoReleaser OSS
+        uses: goreleaser/goreleaser-action@e435ccd777264be153ace6237001ef4d979d3a7a # v6
+        with:
+          distribution: goreleaser
+          version: "v2.20.7"
+          args: release --clean --release-notes=release-notes.md
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GOTOOLCHAIN: local
+      - name: Post-process GoReleaser OSS archives into reproducible metadata-normalized archives and checksums
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          EPOCH="$(git show -s --format=%ct HEAD)"
+          go run ./cmd/zilant-tool release normalize --version "$VERSION" --dir dist --source-date-epoch "$EPOCH"
+      - name: Postflight verification (checksums, archives, notices, build metadata, unsigned label)
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          EPOCH="$(git show -s --format=%ct HEAD)"
+          go run ./cmd/zilant-tool release postflight --version "$VERSION" --dir dist --notes release-notes.md --commit "${{ github.sha }}" --source-date-epoch "$EPOCH"
+      - name: Replace draft release assets with deterministic normalized artifacts (never replace published assets)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          gh release upload "$RELEASE_TAG" dist/zilant_*.tar.gz dist/zilant_*.zip "dist/zilant_${VERSION}_checksums.txt" --clobber
+      - name: Release summary
+        run: |
+          echo "Draft release created for $RELEASE_TAG. A maintainer must review the draft release and publish it manually."
+          echo "Artifacts are unsigned and carry mandatory SHA-256 checksums."

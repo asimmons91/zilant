@@ -1,0 +1,6 @@
+{
+  "layer": "tier-signals",
+  "reviewer": "zilant-f01-curation",
+  "source": "docs/research/f01/* + docs/requirements/f05-metadata-pack-core-metadata.md (maintainer-curated baseline)",
+  "tierSignals": []
+}

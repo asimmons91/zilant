@@ -1,0 +1,147 @@
+{
+  "layer": "hlsl",
+  "reviewer": "zilant-f01-curation",
+  "source": "docs/research/f01/* + docs/requirements/f05-metadata-pack-core-metadata.md (maintainer-curated baseline)",
+  "hlsl": {
+    "stages": [
+      {
+        "name": "fragment",
+        "status": "confirmed",
+        "provenance": "F01-HLSL-17; DragonRuby/SDL fork"
+      },
+      {
+        "name": "vertex",
+        "status": "denied"
+      },
+      {
+        "name": "geometry",
+        "status": "denied"
+      },
+      {
+        "name": "hull",
+        "status": "denied"
+      },
+      {
+        "name": "domain",
+        "status": "denied"
+      },
+      {
+        "name": "compute",
+        "status": "denied"
+      },
+      {
+        "name": "mesh",
+        "status": "denied"
+      }
+    ],
+    "entryPoint": "main(Input) -> Output",
+    "fixedInterface": {
+      "inputs": [
+        "COLOR0",
+        "TEXCOORD0"
+      ],
+      "output": "SV_Target"
+    },
+    "uniforms": {
+      "binding": "b0 space3",
+      "types": {
+        "int": "confirmed",
+        "float": "confirmed"
+      }
+    },
+    "textures": {
+      "reservedSlot": "t0/s0 space2",
+      "additionalMax": 15,
+      "order": "array-order-t1-plus"
+    },
+    "features": [
+      {
+        "name": "fragment-main-observed",
+        "status": "observed",
+        "provenance": "F01-HLSL-22..34"
+      },
+      {
+        "name": "language-preprocessor",
+        "status": "observed",
+        "provenance": "F01-HLSL-22..34"
+      },
+      {
+        "name": "advanced-intrinsics",
+        "status": "uncertain",
+        "provenance": "F01-HLSL-22..34"
+      }
+    ],
+    "toolchain": {
+      "shadercrossVersion": "3.0.0",
+      "dxcVersion": "unknown",
+      "spirvCross": "unknown version; bundled headers Apache-2.0 OR MIT",
+      "provenance": "F01-HLSL-11..13; F01-HLSL-32"
+    },
+    "provenance": [
+      "F01-HLSL-17..38; docs/research/f01/07-hlsl.md"
+    ],
+    "language": {
+      "profile": "common-HLSL per DragonRuby/SDL_GPU 2D renderer",
+      "version": "profile-gated; exact DXC version unknown",
+      "policy": "broad common-HLSL parser; confirmed/observed features enable diagnostics; uncertain features accepted silently"
+    },
+    "preprocessor": {
+      "directives": [
+        "define",
+        "undef",
+        "if",
+        "ifdef",
+        "ifndef",
+        "elif",
+        "else",
+        "endif",
+        "include",
+        "pragma"
+      ],
+      "preserveDirectives": true,
+      "includeResolution": "quoted include relative to including file then project roots; angle includes configured roots; scope escapes unresolved",
+      "macroExpansion": "simple object/function-like macros with depth/size limits; unknown branches suppress diagnostics"
+    },
+    "builtins": [
+      {
+        "name": "basic-arithmetic",
+        "status": "observed",
+        "provenance": "F01-HLSL-22..23"
+      },
+      {
+        "name": "common-texture-sampling",
+        "status": "observed",
+        "provenance": "F01-HLSL-22..23"
+      },
+      {
+        "name": "advanced-intrinsics",
+        "status": "uncertain",
+        "provenance": "F01-HLSL-22..23"
+      },
+      {
+        "name": "large-matrices",
+        "status": "uncertain",
+        "provenance": "F01-HLSL-22..23"
+      }
+    ],
+    "renderTargets": {
+      "primaryTexture": "t0/s0 space2 reserved for scene draw texture",
+      "additionalTextures": "ordered array entries map t1/s1..t15/s15 in space2",
+      "maxAdditional": 15,
+      "overflowDiagnostic": "texture-binding-limit",
+      "resolution": "static paths indexed for completion/hover; dynamic/unresolved advisory and skipped"
+    },
+    "parity": [
+      {
+        "name": "zilant-authoritative-validation",
+        "status": "confirmed",
+        "provenance": "F01-HLSL-31..34"
+      },
+      {
+        "name": "dxc-output-parity",
+        "status": "uncertain",
+        "provenance": "F01-HLSL-31..34"
+      }
+    ]
+  }
+}

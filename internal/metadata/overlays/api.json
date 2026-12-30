@@ -1,0 +1,255 @@
+{
+  "layer": "api",
+  "reviewer": "zilant-f01-curation",
+  "source": "docs/research/f01/* + docs/requirements/f05-metadata-pack-core-metadata.md (maintainer-curated baseline)",
+  "api": {
+    "entities": [
+      {
+        "id": "Kernel#tick_count",
+        "kind": "method",
+        "provider": "dragonruby",
+        "confidence": "oss-verified",
+        "contract": {
+          "arity": {
+            "min": 0,
+            "max": 0
+          }
+        },
+        "provenance": [
+          "docs/oss/dragon",
+          "docs/api/runtime.md"
+        ],
+        "summary": "Returns the engine tick counter."
+      },
+      {
+        "id": "Kernel#version_pro?",
+        "kind": "method",
+        "provider": "dragonruby",
+        "confidence": "oss-verified",
+        "contract": {
+          "arity": {
+            "min": 0,
+            "max": 0
+          }
+        },
+        "provenance": [
+          "docs/oss/dragon/runtime/developer_support.rb"
+        ],
+        "summary": "Reports whether the running engine is a Pro build."
+      },
+      {
+        "id": "DR.read_file",
+        "kind": "method",
+        "provider": "dragonruby",
+        "confidence": "doc-only-curated",
+        "contract": {
+          "arity": {
+            "min": 1,
+            "max": 1
+          },
+          "parameters": [
+            {
+              "name": "path",
+              "assetKind": "any-file",
+              "direction": "input",
+              "resolver": "file-read"
+            }
+          ]
+        },
+        "annotations": [
+          {
+            "target": "param.path",
+            "assetKind": "any-file",
+            "direction": "input",
+            "resolver": "file-read"
+          }
+        ],
+        "provenance": [
+          "docs/api/runtime.md"
+        ],
+        "summary": "Reads a file through the sandboxed file APIs."
+      },
+      {
+        "id": "DR.write_file",
+        "kind": "method",
+        "provider": "dragonruby",
+        "confidence": "doc-only-curated",
+        "annotations": [
+          {
+            "target": "param.path",
+            "assetKind": "any-file",
+            "direction": "output",
+            "resolver": "file-write"
+          }
+        ],
+        "provenance": [
+          "docs/api/runtime.md"
+        ],
+        "summary": "Writes a file through the sandboxed file APIs."
+      },
+      {
+        "id": "GTK::Args#outputs",
+        "kind": "method",
+        "provider": "dragonruby",
+        "confidence": "oss-verified",
+        "provenance": [
+          "docs/oss/dragon/args.rb"
+        ]
+      },
+      {
+        "id": "GTK::Outputs#sprites",
+        "kind": "method",
+        "provider": "dragonruby",
+        "confidence": "oss-verified",
+        "annotations": [
+          {
+            "target": "element.path",
+            "assetKind": "sprite",
+            "direction": "input",
+            "resolver": "loader",
+            "symbolsAllowed": true
+          }
+        ],
+        "provenance": [
+          "docs/oss/dragon/outputs.rb"
+        ],
+        "summary": "Queues sprite primitives for rendering."
+      },
+      {
+        "id": "GTK::Outputs#shader",
+        "kind": "method",
+        "provider": "dragonruby",
+        "confidence": "oss-verified",
+        "annotations": [
+          {
+            "target": "hash.path",
+            "assetKind": "shader",
+            "direction": "input",
+            "resolver": "shader-loader"
+          }
+        ],
+        "provenance": [
+          "docs/oss/dragon/outputs.rb"
+        ],
+        "summary": "Queues a shader primitive for rendering."
+      }
+    ],
+    "mappings": [
+      {
+        "ref": "docs/api/runtime.md#file-apis",
+        "targets": [
+          "DR.read_file",
+          "DR.write_file"
+        ],
+        "status": "partial",
+        "provenance": "F01-API-20",
+        "reviewer": "zilant-f01-curation"
+      },
+      {
+        "ref": "docs/api/runtime.md#tick_count",
+        "targets": [
+          "Kernel#tick_count"
+        ],
+        "status": "mapped",
+        "provenance": "F01-API-20",
+        "reviewer": "zilant-f01-curation"
+      }
+    ],
+    "coverage": {
+      "entityCount": 7,
+      "mappingCount": 2,
+      "contractStatusCounts": {
+        "exact": 0,
+        "curated": 0,
+        "partial": 5,
+        "unknown": 2
+      },
+      "baseline": "initial-core",
+      "knownGaps": [
+        "most documented APIs not yet curated",
+        "native/FFI overlay baseline pending",
+        "docs mapping curation incremental"
+      ]
+    },
+    "assetAnnotations": [
+      {
+        "entityId": "DR.read_file",
+        "target": "param.path",
+        "assetKind": "any-file",
+        "direction": "input",
+        "resolver": "file-read",
+        "status": "authoritative",
+        "provenance": [
+          "docs/api/runtime.md:file-apis; F01-AST-27..32"
+        ],
+        "reviewer": "zilant-f01-curation"
+      },
+      {
+        "entityId": "DR.write_file",
+        "target": "param.path",
+        "assetKind": "any-file",
+        "direction": "output",
+        "resolver": "file-write",
+        "status": "authoritative",
+        "provenance": [
+          "docs/api/runtime.md:file-apis; F01-AST-27..32"
+        ],
+        "reviewer": "zilant-f01-curation"
+      },
+      {
+        "entityId": "GTK::Outputs#sprites",
+        "target": "element.path",
+        "assetKind": "sprite",
+        "direction": "input",
+        "resolver": "loader",
+        "status": "authoritative",
+        "provenance": [
+          "docs/oss/dragon/outputs.rb; F01-AST-27..32"
+        ],
+        "reviewer": "zilant-f01-curation"
+      },
+      {
+        "entityId": "GTK::Outputs#shader",
+        "target": "hash.path",
+        "assetKind": "shader",
+        "direction": "input",
+        "resolver": "shader-loader",
+        "status": "authoritative",
+        "provenance": [
+          "docs/oss/dragon/outputs.rb; F01-AST-27..32"
+        ],
+        "reviewer": "zilant-f01-curation"
+      }
+    ],
+    "gaps": [
+      {
+        "id": "F05-API-GAP-1",
+        "area": "api",
+        "status": "tracked",
+        "summary": "Most documented public APIs are not yet curated in this initial baseline; coverage reports track explicit gaps rather than fabricated contracts.",
+        "provenance": "F05-R6"
+      },
+      {
+        "id": "F05-API-GAP-2",
+        "area": "native-ffi",
+        "status": "tracked",
+        "summary": "Native/FFI entity inventory requires reviewed curated overlay entries with citations.",
+        "provenance": "F01-API-15..18"
+      },
+      {
+        "id": "F05-API-GAP-3",
+        "area": "docs-mappings",
+        "status": "tracked",
+        "summary": "Docs heading mapping requires reviewed curation; stale/unmapped docs are recorded explicitly.",
+        "provenance": "F01-API-19..24"
+      },
+      {
+        "id": "F05-API-GAP-4",
+        "area": "rbs-join",
+        "status": "reserved",
+        "summary": "RBS core-profile signatures and availability inventory are populated by F13-F15 using additive hooks.",
+        "provenance": "F05-R1; F01-RBS-10"
+      }
+    ]
+  }
+}

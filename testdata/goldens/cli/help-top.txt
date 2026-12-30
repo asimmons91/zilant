@@ -1,0 +1,39 @@
+Usage: zilant <command> [flags]
+
+Zilant is a static-only analyzer for DragonRuby projects. Config-only settings
+(formatter style, rule severities/options, RBS paths, asset/file patterns,
+and engine SDK path) live in zilant.toml; there are no CLI flags for them.
+
+Commands:
+  lsp [flags]
+    Run the language server (JSON-RPC on stdio). Config-only settings come from
+    zilant.toml.
+
+  lint [<operands> ...] [flags]
+    Lint project files and report diagnostics. Rule severities/options/presets
+    are config-only (zilant.toml).
+
+  fmt [<operands> ...] [flags]
+    Format project files. Formatter style options are config-only (zilant.toml);
+    there are no style flags.
+
+  doctor [flags]
+    Report effective setup, config, and engine resolution, including config
+    source details.
+
+  version [flags]
+    Show version information.
+
+  help [<command>] [flags]
+    Show help for a command.
+
+Flags:
+  -h, --help                      Show help for the command.
+      --version                   Show version information.
+      --quiet                     Suppress non-essential human output.
+      --verbose                   Enable verbose diagnostics on stderr.
+      --color="auto"              Color output: auto, always, or never.
+      --config=PATH               Use an explicit zilant.toml path (replaces
+                                  discovery).
+      --engine-version=VERSION    Override target DragonRuby version.
+      --tier=TIER                 Override engine tier: standard, indie, or pro.

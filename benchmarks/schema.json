@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/asimmons91/zilant/benchmarks/schema.json",
+  "title": "Zilant benchmark baseline schema",
+  "type": "object",
+  "required": ["schemaVersion", "baselines"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "baselines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "fixture", "goos", "goarch", "goVersion", "runnerClass", "nsPerOp", "bytesPerOp", "allocsPerOp", "samples", "tolerancePct", "memoryGated", "commit", "date", "provisional"],
+        "properties": {
+          "id": {"type": "string"},
+          "fixture": {"type": "string"},
+          "goos": {"type": "string"},
+          "goarch": {"type": "string"},
+          "goVersion": {"type": "string"},
+          "runnerClass": {"type": "string"},
+          "nsPerOp": {"type": "number", "minimum": 0},
+          "bytesPerOp": {"type": "number", "minimum": 0},
+          "allocsPerOp": {"type": "number", "minimum": 0},
+          "samples": {"type": "integer", "minimum": 1},
+          "tolerancePct": {"type": "number", "minimum": 0},
+          "memoryGated": {"type": "boolean"},
+          "commit": {"type": "string"},
+          "date": {"type": "string"},
+          "provisional": {"type": "boolean"}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

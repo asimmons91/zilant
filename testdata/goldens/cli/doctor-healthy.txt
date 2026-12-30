@@ -1,0 +1,30 @@
+zilant:
+  version: 1.2.3
+  commit: 0123456789abcdef0123456789abcdef01234567
+  build date: 2026-12-30T00:00:00Z
+  go: go1.27.5
+metadata:
+  schema: 1
+  profiles: dragonruby-7.25 (release 7.25)
+  supported dragonruby: 7.25
+game roots:
+  mygame: confirmed (marker: app/main.rb)
+engine:
+  root: mygame
+    target: 7.25 (source: config, status: exact)
+    profile: dragonruby-7.25 (match: exact, version-sensitive: yes)
+    tier: unknown (source: unknown, status: sdk-signal-unavailable)
+sdk:
+  status: absent (source: none)
+  path: none
+  version: unknown
+  provenance: unavailable
+  mismatch: none
+config:
+  config: zilant.toml
+  scope: .
+  status: ok
+  packaging-warning: no
+  misplaced: none
+problems:
+  none

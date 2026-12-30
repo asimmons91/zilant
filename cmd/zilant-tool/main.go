@@ -1,0 +1,805 @@
+// Command zilant-tool provides cross-platform F02 developer/release tooling.
+// It is a dev/release-only Go tool, never embedded in or required by zilant.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"go/format"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
+
+	"github.com/asimmons91/zilant/internal/metadata"
+	"github.com/asimmons91/zilant/internal/metadata/generator"
+	"github.com/asimmons91/zilant/internal/policy"
+	"github.com/asimmons91/zilant/internal/tooling"
+)
+
+func main() {
+	if err := run(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, "zilant-tool: error:", err)
+		os.Exit(1)
+	}
+}
+
+func run(args []string) error {
+	if len(args) == 0 {
+		return usageError()
+	}
+	switch args[0] {
+	case "help", "-h", "--help":
+		fmt.Print(usageText())
+		return nil
+	case "build":
+		return cmdBuild(args[1:])
+	case "fmt-check":
+		return cmdFmtCheck(args[1:])
+	case "test":
+		return cmdExec(args[1:], "go", "test", "./...")
+	case "race":
+		return cmdExec(args[1:], "go", "test", "-race", "./...")
+	case "vet":
+		return cmdExec(args[1:], "go", "vet", "./...")
+	case "verify":
+		return cmdVerify(args[1:])
+	case "coverage":
+		return cmdCoverage(args[1:])
+	case "verify-policy":
+		return cmdVerifyPolicy(args[1:])
+	case "licenses":
+		return cmdLicenses(args[1:])
+	case "fuzz-smoke":
+		return cmdFuzzSmoke(args[1:])
+	case "bench-smoke":
+		return cmdBenchSmoke(args[1:])
+	case "release":
+		return cmdRelease(args[1:])
+	case "sdk-verify":
+		return cmdSDKVerify(args[1:])
+	case "metadata-gen":
+		return cmdMetadataGen(args[1:])
+	default:
+		return fmt.Errorf("unknown subcommand %q\n%s", args[0], usageText())
+	}
+}
+
+func usageError() error {
+	return fmt.Errorf("subcommand required\n%s", usageText())
+}
+
+func usageText() string {
+	return `Usage: zilant-tool <command> [flags]
+
+Commands:
+  build           build one target (CGO_ENABLED=0, -trimpath, injected build info)
+  fmt-check       check Go formatting without modifying files
+  test            go test ./...
+  race            go test -race ./...
+  vet             go vet ./...
+  verify          format/vet/test/policy verification pipeline
+  coverage        run tests with coverage profile and print function summary
+  verify-policy   repository, fixture, workflow, license, and SDK-free checks
+  licenses        dependency/license inventory and NOTICE generation/check
+  fuzz-smoke      discover and run Fuzz* targets for bounded fuzz time
+  bench-smoke     run provisional benchmark smoke and emit JSON report
+  release         snapshot/normalize/verify/preflight/postflight release operations
+  sdk-verify      maintainer-only licensed SDK metadata regeneration check
+  metadata-gen    metadata pack generator hook
+  help            show this help
+`
+}
+
+func repoRoot() (string, error) {
+	wd, err := os.Getwd()
+	if err != nil {
+		return "", err
+	}
+	return wd, nil
+}
+
+func cmdExec(args []string, name string, fixed ...string) error {
+	_, stderr, err := (tooling.ExecRunner{}).Run(context.Background(), ".", nil, name, fixed...)
+	if len(stderr) > 0 {
+		fmt.Fprint(os.Stderr, string(stderr))
+	}
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func cmdBuild(args []string) error {
+	fs := flag.NewFlagSet("build", flag.ContinueOnError)
+	target := fs.String("target", runtime.GOOS+"/"+runtime.GOARCH, "GOOS/GOARCH target")
+	out := fs.String("out", filepath.Join("dist", "zilant"), "output path")
+	version := fs.String("version", "0.0.0-dev", "injected version")
+	commit := fs.String("commit", "unknown", "injected commit")
+	buildDate := fs.String("build-date", "unknown", "injected build date")
+	dirty := fs.Bool("dirty", false, "dirty build marker")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	t, err := parseTarget(*target)
+	if err != nil {
+		return err
+	}
+	outPath := *out
+	if t.GOOS == "windows" && !strings.HasSuffix(strings.ToLower(outPath), ".exe") {
+		outPath += ".exe"
+	}
+	if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
+		return err
+	}
+	meta := tooling.BuildMeta{Version: *version, Commit: *commit, BuildDate: *buildDate, Dirty: *dirty}
+	if err := tooling.BuildTarget(context.Background(), tooling.ExecRunner{}, ".", t, meta, outPath); err != nil {
+		return err
+	}
+	fmt.Printf("built %s (%s/%s)\n", outPath, t.GOOS, t.GOARCH)
+	return nil
+}
+
+func parseTarget(s string) (tooling.Target, error) {
+	parts := strings.Split(s, "/")
+	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
+		return tooling.Target{}, fmt.Errorf("target must be GOOS/GOARCH")
+	}
+	return tooling.Target{GOOS: parts[0], GOARCH: parts[1]}, nil
+}
+
+func cmdFmtCheck(args []string) error {
+	_, err := fmtCheckRepo(".")
+	if err != nil {
+		return err
+	}
+	fmt.Println("gofmt check: OK")
+	return nil
+}
+
+func fmtCheckRepo(root string) ([]string, error) {
+	var bad []string
+	err := filepath.WalkDir(root, func(path string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if d.IsDir() {
+			name := d.Name()
+			if path != root && (name == ".git" || name == "vendor" || name == "dist" || name == "tmp" || name == "logs" || strings.HasPrefix(name, "dragonruby-pro-")) {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(d.Name(), ".go") {
+			return nil
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		formatted, err := format.Source(b)
+		if err != nil {
+			rel, _ := filepath.Rel(root, path)
+			bad = append(bad, filepath.ToSlash(rel))
+			return nil
+		}
+		if string(formatted) != string(b) {
+			rel, _ := filepath.Rel(root, path)
+			bad = append(bad, filepath.ToSlash(rel))
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if len(bad) > 0 {
+		return bad, fmt.Errorf("files not gofmt-formatted: %s", strings.Join(bad, ", "))
+	}
+	return nil, nil
+}
+
+func cmdVerify(args []string) error {
+	if _, err := fmtCheckRepo("."); err != nil {
+		return err
+	}
+	for _, step := range []func() error{
+		func() error { return cmdExec(nil, "go", "vet", "./...") },
+		func() error { return cmdExec(nil, "go", "test", "./...") },
+		func() error { return cmdVerifyPolicy(nil) },
+		func() error { return cmdLicenses([]string{"--check"}) },
+	} {
+		if err := step(); err != nil {
+			return err
+		}
+	}
+	fmt.Println("verify: OK")
+	return nil
+}
+
+func cmdCoverage(args []string) error {
+	profile := "coverage.out"
+	if err := cmdExec(nil, "go", "test", "-coverprofile="+profile, "./..."); err != nil {
+		return err
+	}
+	min := "0"
+	if len(args) > 0 {
+		min = args[0]
+	}
+	stdout, stderr, err := (tooling.ExecRunner{}).Run(context.Background(), ".", nil, "go", "tool", "cover", "-func="+profile)
+	if len(stderr) > 0 {
+		fmt.Fprint(os.Stderr, string(stderr))
+	}
+	if err != nil {
+		return err
+	}
+	lines := strings.Split(strings.TrimSpace(string(stdout)), "\n")
+	if len(lines) > 0 {
+		fmt.Println(lines[len(lines)-1])
+	}
+	fmt.Printf("coverage profile written to %s (use `go tool cover -func=%s` for details; gate parameter %s)\n", profile, profile, min)
+	return nil
+}
+
+func cmdVerifyPolicy(args []string) error {
+	fs := flag.NewFlagSet("verify-policy", flag.ContinueOnError)
+	sdkFreeOnly := fs.Bool("sdk-free", false, "only verify repository/worktree is SDK-free")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	root, err := repoRoot()
+	if err != nil {
+		return err
+	}
+	if *sdkFreeOnly {
+		if err := policy.VerifySDKFree(root); err != nil {
+			return err
+		}
+		fmt.Println("sdk-free policy: OK")
+		return nil
+	}
+	if err := policy.VerifyRepository(root); err != nil {
+		return err
+	}
+	fmt.Println("repository policy: OK")
+	return nil
+}
+
+func cmdLicenses(args []string) error {
+	fs := flag.NewFlagSet("licenses", flag.ContinueOnError)
+	check := fs.Bool("check", false, "check allowlist and committed NOTICE")
+	writeNotice := fs.Bool("write-notice", false, "write NOTICE for linked modules")
+	out := fs.String("out", "NOTICE", "NOTICE output path")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	mods, err := tooling.InventoryModules(context.Background(), tooling.ExecRunner{}, ".")
+	if err != nil {
+		return err
+	}
+	if err := tooling.CheckInventory(mods); err != nil {
+		return err
+	}
+	notice := tooling.GenerateNotice(mods)
+	if *writeNotice {
+		if err := os.WriteFile(*out, []byte(notice), 0o644); err != nil {
+			return err
+		}
+		fmt.Printf("wrote %s (%d modules in graph, linked modules included)\n", *out, len(mods))
+		return nil
+	}
+	if *check {
+		existing, err := os.ReadFile(*out)
+		if err != nil {
+			return fmt.Errorf("read %s: %w", *out, err)
+		}
+		if string(existing) != notice {
+			return fmt.Errorf("%s is out of date; run zilant-tool licenses --write-notice", *out)
+		}
+		linked := 0
+		for _, m := range mods {
+			if m.LinkedInBinary {
+				linked++
+			}
+		}
+		fmt.Printf("license inventory: OK (%d modules in graph, %d linked)\n", len(mods), linked)
+		return nil
+	}
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	return enc.Encode(mods)
+}
+
+func cmdFuzzSmoke(args []string) error {
+	fs := flag.NewFlagSet("fuzz-smoke", flag.ContinueOnError)
+	fuzzTime := fs.Duration("time", 5*time.Second, "fuzz time per target")
+	artifactDir := fs.String("artifact-dir", "", "directory for sanitized failing fuzz artifacts")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	targets, err := tooling.DiscoverFuzzTargets(context.Background(), tooling.ExecRunner{}, ".")
+	if err != nil {
+		return err
+	}
+	report := tooling.RunFuzzSmoke(context.Background(), tooling.ExecRunner{}, ".", targets, tooling.FuzzConfig{FuzzTime: *fuzzTime, ArtifactDir: *artifactDir})
+	if report.NoTargets {
+		return fmt.Errorf("no Fuzz targets discovered; fuzz coverage NOT satisfied (explicit no-target report)")
+	}
+	fmt.Printf("fuzz-smoke: %d target(s), %d executed in %s\n", report.TargetsTotal, len(report.Executed), report.Duration.Round(time.Millisecond))
+	if report.Failure != nil {
+		f := report.Failure
+		fmt.Fprintf(os.Stderr, "fuzz failure: %s:%s timed_out=%v error=%s\n", f.Target.Package, f.Target.Name, f.TimedOut, f.Error)
+		if f.Stderr != "" {
+			fmt.Fprintln(os.Stderr, f.Stderr)
+		}
+		if f.Artifact != "" {
+			fmt.Fprintf(os.Stderr, "fuzz artifact: %s\n", f.Artifact)
+		}
+		return fmt.Errorf("fuzz target %s failed", f.Target.Name)
+	}
+	fmt.Println("fuzz-smoke: OK (all discovered Fuzz* targets executed; seeds also run in normal go test)")
+	return nil
+}
+
+func cmdBenchSmoke(args []string) error {
+	fs := flag.NewFlagSet("bench-smoke", flag.ContinueOnError)
+	out := fs.String("out", "bench-report.json", "JSON report output path")
+	runnerClass := fs.String("runner-class", "github-actions-"+runtime.GOOS+"-"+runtime.GOARCH, "runner class label")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	env := tooling.DefaultBenchEnv(*runnerClass)
+	commit := os.Getenv("GITHUB_SHA")
+	if commit == "" {
+		commit = "unknown"
+	}
+	date := "unknown"
+	if epochRaw := os.Getenv("SOURCE_DATE_EPOCH"); epochRaw != "" {
+		date = tooling.FormatBuildDate(tooling.ResolveBuildEpoch(map[string]string{"SOURCE_DATE_EPOCH": epochRaw}, 0))
+	}
+	report, err := tooling.RunBenchSmoke(context.Background(), tooling.ExecRunner{}, ".", env, commit, date)
+	if err != nil {
+		return err
+	}
+	b, err := json.MarshalIndent(report, "", "  ")
+	if err != nil {
+		return err
+	}
+	b = append(b, '\n')
+	if err := os.WriteFile(*out, b, 0o644); err != nil {
+		return err
+	}
+	fmt.Printf("bench-smoke: provisional=%v samples=%d report=%s\n", report.Provisional, len(report.Samples), *out)
+	return nil
+}
+
+func cmdRelease(args []string) error {
+	if len(args) == 0 {
+		return fmt.Errorf("release subcommand required (snapshot|verify|preflight|postflight)")
+	}
+	switch args[0] {
+	case "snapshot":
+		return cmdReleaseSnapshot(args[1:])
+	case "normalize":
+		return cmdReleaseNormalize(args[1:])
+	case "verify":
+		return cmdReleaseVerify(args[1:])
+	case "preflight":
+		return cmdReleasePreflight(args[1:])
+	case "postflight":
+		return cmdReleasePostflight(args[1:])
+	default:
+		return fmt.Errorf("unknown release subcommand %q", args[0])
+	}
+}
+
+func cmdReleaseSnapshot(args []string) error {
+	fs := flag.NewFlagSet("release snapshot", flag.ContinueOnError)
+	version := fs.String("version", "0.0.0-dev", "snapshot version label")
+	commit := fs.String("commit", "unknown", "commit identity")
+	buildDate := fs.String("build-date", "", "build date (defaults from SOURCE_DATE_EPOCH or unknown)")
+	outDir := fs.String("out", "dist", "output directory")
+	verifyRepro := fs.Bool("verify-repro", false, "build one target twice and compare binary/archive bytes")
+	epochFlag := fs.Int64("source-date-epoch", -1, "fixed mtime epoch (defaults SOURCE_DATE_EPOCH or build-date)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	epoch := int64(0)
+	if *epochFlag >= 0 {
+		epoch = *epochFlag
+	} else if env := tooling.ResolveBuildEpoch(map[string]string{"SOURCE_DATE_EPOCH": os.Getenv("SOURCE_DATE_EPOCH")}, 0); env > 0 {
+		epoch = env
+	} else if *buildDate != "" && *buildDate != "unknown" {
+		if t, err := time.Parse(time.RFC3339, *buildDate); err == nil {
+			epoch = t.Unix()
+		}
+	}
+	bd := *buildDate
+	if bd == "" {
+		bd = tooling.FormatBuildDate(epoch)
+	}
+	meta := tooling.BuildMeta{Version: *version, Commit: *commit, BuildDate: bd}
+	root, err := repoRoot()
+	if err != nil {
+		return err
+	}
+	licenseData, err := os.ReadFile(filepath.Join(root, "LICENSE"))
+	if err != nil {
+		return err
+	}
+	noticeData, err := os.ReadFile(filepath.Join(root, "NOTICE"))
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(*outDir, 0o755); err != nil {
+		return err
+	}
+	tmpDir, err := os.MkdirTemp("", "zilant-snapshot-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(tmpDir)
+	files := map[string][]byte{}
+	for _, t := range tooling.ReleaseTargets {
+		binName := tooling.BinaryName(t)
+		binPath := filepath.Join(tmpDir, t.GOOS+"-"+t.GOARCH+"-"+binName)
+		if err := tooling.BuildTarget(context.Background(), tooling.ExecRunner{}, root, t, meta, binPath); err != nil {
+			return err
+		}
+		binData, err := os.ReadFile(binPath)
+		if err != nil {
+			return err
+		}
+		entries := []tooling.ArchiveEntry{
+			{Name: binName, Data: binData, Mode: 0o755},
+			{Name: "LICENSE", Data: licenseData, Mode: 0o644},
+			{Name: "NOTICE", Data: noticeData, Mode: 0o644},
+		}
+		archive, err := tooling.BuildArchive(t, entries, epoch)
+		if err != nil {
+			return err
+		}
+		archiveName := tooling.ArchiveName(*version, t)
+		archivePath := filepath.Join(*outDir, archiveName)
+		if err := os.WriteFile(archivePath, archive, 0o644); err != nil {
+			return err
+		}
+		if err := tooling.ValidateArtifactArchive(*version, t, archivePath, epoch); err != nil {
+			return err
+		}
+		files[archiveName] = archive
+	}
+	checksumName, checksumData, err := tooling.BuildChecksums(*version, files, true)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(*outDir, checksumName), checksumData, 0o644); err != nil {
+		return err
+	}
+	if err := tooling.VerifyReleaseDirChecksums(*version, *outDir, true); err != nil {
+		return err
+	}
+	if *verifyRepro {
+		t := tooling.ReleaseTargets[0]
+		binName := tooling.BinaryName(t)
+		p1 := filepath.Join(tmpDir, "repro1-"+binName)
+		p2 := filepath.Join(tmpDir, "repro2-"+binName)
+		if err := tooling.BuildTarget(context.Background(), tooling.ExecRunner{}, root, t, meta, p1); err != nil {
+			return err
+		}
+		if err := tooling.BuildTarget(context.Background(), tooling.ExecRunner{}, root, t, meta, p2); err != nil {
+			return err
+		}
+		b1, _ := os.ReadFile(p1)
+		b2, _ := os.ReadFile(p2)
+		if string(b1) != string(b2) {
+			return fmt.Errorf("reproducibility check failed: binary differs across repeated builds of %s/%s", t.GOOS, t.GOARCH)
+		}
+		e := []tooling.ArchiveEntry{{Name: binName, Data: b1, Mode: 0o755}, {Name: "LICENSE", Data: licenseData}, {Name: "NOTICE", Data: noticeData}}
+		a1, _ := tooling.BuildArchive(t, e, epoch)
+		a2, _ := tooling.BuildArchive(t, e, epoch)
+		if string(a1) != string(a2) {
+			return fmt.Errorf("reproducibility check failed: archive differs across repeated builds")
+		}
+		fmt.Printf("reproducibility check: OK (%s/%s binary+archive byte-identical)\n", t.GOOS, t.GOARCH)
+	}
+	fmt.Printf("release snapshot: OK (%d archives, %s) — %s\n", len(files), checksumName, tooling.UnsignedReleaseNotice(*version))
+	return nil
+}
+
+// cmdReleaseNormalize post-processes GoReleaser OSS archives (which cannot
+// normalize extra-file owner/mtime/mode) into deterministic flat archives and
+// rebuilds sorted checksums before draft publication.
+func cmdReleaseNormalize(args []string) error {
+	fs := flag.NewFlagSet("release normalize", flag.ContinueOnError)
+	version := fs.String("version", "", "release version")
+	dir := fs.String("dir", "dist", "artifact directory")
+	epoch := fs.Int64("source-date-epoch", -1, "fixed archive mtime epoch (defaults SOURCE_DATE_EPOCH or 0)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *version == "" {
+		return fmt.Errorf("--version is required")
+	}
+	ep := *epoch
+	if ep < 0 {
+		ep = 0
+		if env := tooling.ResolveBuildEpoch(map[string]string{"SOURCE_DATE_EPOCH": os.Getenv("SOURCE_DATE_EPOCH")}, 0); env > 0 {
+			ep = env
+		}
+	}
+	files := map[string][]byte{}
+	for _, t := range tooling.ReleaseTargets {
+		archivePath := filepath.Join(*dir, tooling.ArchiveName(*version, t))
+		data, err := os.ReadFile(archivePath)
+		if err != nil {
+			return err
+		}
+		members, err := tooling.ReadArchive(t, data)
+		if err != nil {
+			return fmt.Errorf("%s: %w", archivePath, err)
+		}
+		binName := tooling.BinaryName(t)
+		var bin, license, notice []byte
+		var haveBin, haveLicense bool
+		for _, m := range members {
+			switch m.Name {
+			case binName:
+				bin, haveBin = m.Data, true
+			case "LICENSE":
+				license, haveLicense = m.Data, true
+			case "NOTICE":
+				notice = m.Data
+			default:
+				return fmt.Errorf("%s contains unexpected member %q", archivePath, m.Name)
+			}
+		}
+		if !haveBin || !haveLicense {
+			return fmt.Errorf("%s missing required binary/LICENSE member", archivePath)
+		}
+		entries := []tooling.ArchiveEntry{{Name: binName, Data: bin, Mode: 0o755}, {Name: "LICENSE", Data: license, Mode: 0o644}}
+		if notice != nil {
+			entries = append(entries, tooling.ArchiveEntry{Name: "NOTICE", Data: notice, Mode: 0o644})
+		}
+		normalized, err := tooling.BuildArchive(t, entries, ep)
+		if err != nil {
+			return err
+		}
+		again, err := tooling.BuildArchive(t, entries, ep)
+		if err != nil || string(again) != string(normalized) {
+			return fmt.Errorf("%s normalization was not deterministic", archivePath)
+		}
+		if err := os.WriteFile(archivePath, normalized, 0o644); err != nil {
+			return err
+		}
+		if err := tooling.ValidateArtifactArchive(*version, t, archivePath, ep); err != nil {
+			return err
+		}
+		files[filepath.Base(archivePath)] = normalized
+	}
+	checksumName, checksumData, err := tooling.BuildChecksums(*version, files, true)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(*dir, checksumName), checksumData, 0o644); err != nil {
+		return err
+	}
+	if err := tooling.VerifyReleaseDirChecksums(*version, *dir, true); err != nil {
+		return err
+	}
+	fmt.Printf("release normalize: OK (deterministic archives/checksums, epoch=%d; GoReleaser OSS extra-file metadata normalized)\n", ep)
+	return nil
+}
+
+func cmdReleaseVerify(args []string) error {
+	fs := flag.NewFlagSet("release verify", flag.ContinueOnError)
+	version := fs.String("version", "", "release version")
+	dir := fs.String("dir", "dist", "artifact directory")
+	epoch := fs.Int64("source-date-epoch", 0, "expected archive epoch (0 skips mtime check)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *version == "" {
+		return fmt.Errorf("--version is required")
+	}
+	if err := tooling.VerifyReleaseDirChecksums(*version, *dir, true); err != nil {
+		return err
+	}
+	for _, t := range tooling.ReleaseTargets {
+		if err := tooling.ValidateArtifactArchive(*version, t, filepath.Join(*dir, tooling.ArchiveName(*version, t)), *epoch); err != nil {
+			return err
+		}
+	}
+	fmt.Printf("release verify: OK (%d archives + checksums verified)\n", len(tooling.ReleaseTargets))
+	return nil
+}
+
+func cmdReleasePreflight(args []string) error {
+	fs := flag.NewFlagSet("release preflight", flag.ContinueOnError)
+	tag := fs.String("tag", "", "strict release tag vMAJOR.MINOR.PATCH")
+	repo := fs.String("repo", ".", "repository directory")
+	changelogPath := fs.String("changelog", "CHANGELOG.md", "changelog path")
+	notesPath := fs.String("notes", "release-notes.md", "release notes output path")
+	requireCI := fs.Bool("require-ci", false, "require confirmed required CI on commit")
+	ciRepo := fs.String("ci-repo", "", "GitHub owner/repo for CI status query")
+	ciCommit := fs.String("ci-commit", "", "release commit SHA for CI status query")
+	skipTagCheck := fs.Bool("skip-tag-check", false, "skip local git tag presence check (tests only)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *tag == "" {
+		return fmt.Errorf("--tag is required")
+	}
+	runner := tooling.ExecRunner{}
+	commitOut, stderr, err := runner.Run(context.Background(), *repo, nil, "git", "rev-parse", "HEAD")
+	if err != nil {
+		return fmt.Errorf("git rev-parse HEAD: %w: %s", err, strings.TrimSpace(string(stderr)))
+	}
+	commit := strings.TrimSpace(string(commitOut))
+	statusOut, serr, serr2 := runner.Run(context.Background(), *repo, nil, "git", "status", "--porcelain")
+	if serr2 != nil {
+		return fmt.Errorf("git status: %w: %s", serr2, strings.TrimSpace(string(serr)))
+	}
+	clean := strings.TrimSpace(string(statusOut)) == ""
+	if !*skipTagCheck {
+		tagCommitOut, terr, _ := runner.Run(context.Background(), *repo, nil, "git", "rev-parse", *tag+"^{commit}")
+		if terr != nil || strings.TrimSpace(string(tagCommitOut)) != commit {
+			return fmt.Errorf("release tag %s does not point to HEAD commit %s", *tag, commit)
+		}
+		typeOut, tyerr, _ := runner.Run(context.Background(), *repo, nil, "git", "cat-file", "-t", "refs/tags/"+*tag)
+		if tyerr != nil || strings.TrimSpace(string(typeOut)) != "tag" {
+			return fmt.Errorf("release tag %s must be an annotated tag", *tag)
+		}
+	}
+	changelog, err := os.ReadFile(filepath.Join(*repo, filepath.FromSlash(*changelogPath)))
+	if err != nil {
+		return err
+	}
+	ciConfirmed := true
+	if *requireCI {
+		ciConfirmed = false
+		if *ciRepo == "" || *ciCommit == "" {
+			return fmt.Errorf("--require-ci needs --ci-repo and --ci-commit")
+		}
+		if err := tooling.VerifyRequiredCI(context.Background(), runner, *ciRepo, *ciCommit); err != nil {
+			return err
+		}
+		ciConfirmed = true
+	}
+	parsedVersion, err := tooling.ParseReleaseTag(*tag)
+	if err != nil {
+		return err
+	}
+	section, err := tooling.Preflight(tooling.PreflightInput{
+		Tag: *tag, Version: parsedVersion, Commit: commit, ExpectedCommit: commit,
+		Clean: clean, CIConfirmed: ciConfirmed, RequireCI: *requireCI, Changelog: changelog,
+	})
+	if err != nil {
+		return err
+	}
+	reg, err := metadata.Default()
+	if err != nil {
+		return err
+	}
+	var facts []tooling.ProfileFact
+	for _, p := range reg.Profiles() {
+		facts = append(facts, tooling.ProfileFact{ProfileID: p.ProfileID, ReleaseVersion: p.ReleaseVersion, SchemaVersion: p.MetadataSchemaVersion})
+	}
+	meta := tooling.BuildMeta{Version: parsedVersion, Commit: commit, BuildDate: "commit-date"}
+	notes := tooling.AssembleReleaseNotes(parsedVersion, meta, section, facts, tooling.ChecksumFileName(parsedVersion))
+	if err := tooling.ValidateReleaseNotes(parsedVersion, notes); err != nil {
+		return err
+	}
+	if err := os.WriteFile(*notesPath, []byte(notes), 0o644); err != nil {
+		return err
+	}
+	fmt.Printf("release preflight: OK (%s commit %s, notes %s)\n", *tag, commit, *notesPath)
+	return nil
+}
+
+func cmdReleasePostflight(args []string) error {
+	fs := flag.NewFlagSet("release postflight", flag.ContinueOnError)
+	version := fs.String("version", "", "release version")
+	dir := fs.String("dir", "dist", "artifact directory")
+	notesPath := fs.String("notes", "", "release notes path")
+	commit := fs.String("commit", "", "expected release commit")
+	epoch := fs.Int64("source-date-epoch", 0, "expected archive epoch (0 skips mtime check)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *version == "" {
+		return fmt.Errorf("--version is required")
+	}
+	if *notesPath != "" {
+		notes, err := os.ReadFile(*notesPath)
+		if err != nil {
+			return err
+		}
+		if err := tooling.ValidateReleaseNotes(*version, string(notes)); err != nil {
+			return err
+		}
+	}
+	if err := tooling.VerifyReleaseDirChecksums(*version, *dir, true); err != nil {
+		return err
+	}
+	meta := tooling.BuildMeta{Version: *version, Commit: *commit, BuildDate: "unknown"}
+	for _, t := range tooling.ReleaseTargets {
+		archivePath := filepath.Join(*dir, tooling.ArchiveName(*version, t))
+		if err := tooling.ValidateArtifactArchive(*version, t, archivePath, *epoch); err != nil {
+			return err
+		}
+		data, err := os.ReadFile(archivePath)
+		if err != nil {
+			return err
+		}
+		members, err := tooling.ReadArchive(t, data)
+		if err != nil {
+			return err
+		}
+		binName := tooling.BinaryName(t)
+		var bin []byte
+		for _, m := range members {
+			if m.Name == binName {
+				bin = m.Data
+			}
+		}
+		if err := tooling.VerifyBinaryBuildInfo(bin, t, meta); err != nil {
+			return fmt.Errorf("%s: %w", archivePath, err)
+		}
+	}
+	fmt.Printf("release postflight: OK (%d archives, checksums, notices, build metadata, unsigned label verified)\n", len(tooling.ReleaseTargets))
+	return nil
+}
+
+func cmdSDKVerify(args []string) error {
+	fs := flag.NewFlagSet("sdk-verify", flag.ContinueOnError)
+	out := fs.String("out", "", "sanitized summary output path")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	env := map[string]string{}
+	for _, kv := range os.Environ() {
+		if i := strings.IndexByte(kv, '='); i > 0 {
+			env[kv[:i]] = kv[i+1:]
+		}
+	}
+	root, err := repoRoot()
+	if err != nil {
+		return err
+	}
+	sum, verr := tooling.RunSDKVerify(env, root, *out)
+	if sum.Status == "skipped" {
+		fmt.Printf("sdk-verify: skipped (%s)\n", sum.Reason)
+		return nil
+	}
+	if verr != nil {
+		return verr
+	}
+	fmt.Printf("sdk-verify: %s (profile %s, byteEqual=%v)\n", sum.Status, sum.ProfileID, sum.ByteEqual)
+	return nil
+}
+
+func cmdMetadataGen(args []string) error {
+	fs := flag.NewFlagSet("metadata-gen", flag.ContinueOnError)
+	sdkPath := fs.String("sdk", os.Getenv("ZILANT_DRAGONRUBY_PATH"), "path to local licensed SDK (read-only)")
+	overlayDir := fs.String("overlay", "internal/metadata/overlays", "overlay directory")
+	outDir := fs.String("out", "internal/metadata/packs", "output directory")
+	coverageOut := fs.String("coverage-out", "docs/metadata-coverage.json", "coverage output path")
+	check := fs.Bool("check", false, "verify committed outputs up to date")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	res, err := generator.Generate(generator.Options{SDKPath: *sdkPath, OverlayDir: *overlayDir, OutDir: *outDir, CoverageOut: *coverageOut, Check: *check})
+	if err != nil {
+		return err
+	}
+	fmt.Println("metadata-gen:", res.OutputPath)
+	return nil
+}
+
+var _ = errors.Is
+var _ = exec.Command

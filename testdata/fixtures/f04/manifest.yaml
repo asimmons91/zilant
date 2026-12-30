@@ -1,0 +1,16 @@
+schema-version: 1
+fixtures:
+  - path: configs/valid.toml
+    kind: config
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F04; synthetic valid zilant.toml schema v1."
+    purpose: "Config parser/effective-snapshot smoke fixture."
+  - path: configs/invalid.toml
+    kind: config
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F04; synthetic invalid zilant.toml values."
+    purpose: "Config validation diagnostics fixture."

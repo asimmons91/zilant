@@ -1,0 +1,31 @@
+Usage: zilant lint [<operands> ...] [flags]
+
+Lint project files and report diagnostics. Rule severities/options/presets are
+config-only (zilant.toml).
+
+Arguments:
+  [<operands> ...]    Files, globs, directories, or - for stdin.
+
+Flags:
+  -h, --help                      Show help for the command.
+      --version                   Show version information.
+      --quiet                     Suppress non-essential human output.
+      --verbose                   Enable verbose diagnostics on stderr.
+      --color="auto"              Color output: auto, always, or never.
+      --config=PATH               Use an explicit zilant.toml path (replaces
+                                  discovery).
+      --engine-version=VERSION    Override target DragonRuby version.
+      --tier=TIER                 Override engine tier: standard, indie, or pro.
+
+      --format="text"             Output format: text, json, or sarif.
+      --provider=PROVIDER,...     Only report diagnostics from provider
+                                  (repeatable/comma-separated).
+      --rule=RULE,...             Only report rules
+                                  (repeatable/comma-separated).
+      --exclude-rule=EXCLUDE-RULE,...
+                                  Exclude rules (repeatable/comma-separated).
+      --fail-on=STRING            Minimum severity that fails: error, warning,
+                                  info, or hint.
+      --fix                       Apply safe fixes.
+      --unsafe-fixes              Also apply unsafe fixes (requires --fix).
+      --stdin-filepath=PATH       Virtual path for stdin input.

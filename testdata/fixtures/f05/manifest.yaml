@@ -1,0 +1,37 @@
+schema-version: 1
+fixtures:
+  - path: mini-sdk/docs/version.txt
+    kind: fake-sdk
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F05; synthetic mini-SDK version identity."
+    purpose: "Generator version-source validation fixture (not a real SDK)."
+  - path: mini-sdk/CHANGELOG-CURR.txt
+    kind: fake-sdk
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F05; synthetic mini-SDK changelog top version."
+    purpose: "Generator version agreement fixture (no licensed content)."
+  - path: mini-sdk/VERSION.txt
+    kind: fake-sdk
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F05; synthetic build provenance."
+    purpose: "Generator optional build provenance fixture."
+  - path: mini-sdk/docs/oss/dragon/core.rb
+    kind: fake-sdk
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F05; synthetic OSS-style method declarations."
+    purpose: "Generator structural API extraction fixture."
+  - path: mini-sdk/docs/api/runtime.md
+    kind: fake-sdk
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F05; synthetic docs candidate mapping."
+    purpose: "Generator advisory docs mapping extraction fixture."

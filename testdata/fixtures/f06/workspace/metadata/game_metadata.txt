@@ -1,0 +1,6 @@
+devid=fixture
+devtitle=Fixture
+gameid=fixture
+gametitle=Fixture
+version=0.1
+icon=metadata/icon.png
