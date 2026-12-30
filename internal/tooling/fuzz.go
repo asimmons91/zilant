@@ -109,10 +109,18 @@ func RunFuzzSmoke(parent context.Context, runner Runner, dir string, targets []F
 		cfg.FuzzTime = 5 * time.Second
 	}
 	if cfg.PerTargetTimeout <= 0 {
-		cfg.PerTargetTimeout = 60 * time.Second
+		// Leave headroom for `go test` build/startup/teardown in addition to
+		// the configured fuzz duration.
+		cfg.PerTargetTimeout = cfg.FuzzTime + 30*time.Second
+		if cfg.PerTargetTimeout < 60*time.Second {
+			cfg.PerTargetTimeout = 60 * time.Second
+		}
 	}
 	if cfg.JobTimeout <= 0 {
 		cfg.JobTimeout = 5 * time.Minute
+		if total := time.Duration(len(targets))*cfg.PerTargetTimeout + 30*time.Second; total > cfg.JobTimeout {
+			cfg.JobTimeout = total
+		}
 	}
 	ctx, cancel := context.WithTimeout(parent, cfg.JobTimeout)
 	defer cancel()

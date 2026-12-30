@@ -4,7 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"path/filepath"
+	pathpkg "path"
 	"sort"
 	"sync"
 	"time"
@@ -241,6 +241,7 @@ type ConfigManager struct {
 	workspaceRoot string
 	explicitPath  string
 	catalog       RuleCatalog
+	opMu          sync.Mutex // serializes scope set, refresh, and fallback updates
 	mu            sync.Mutex
 	scopes        map[string]*ScopeManager
 	order         []string
@@ -267,6 +268,8 @@ func NewConfigManager(fsys workspace.FileSystem, workspaceRoot, explicitPath str
 }
 
 func (m *ConfigManager) SetGameRoots(roots []string) {
+	m.opMu.Lock()
+	defer m.opMu.Unlock()
 	clean := make([]string, 0, len(roots))
 	seen := map[string]bool{}
 	for _, r := range roots {
@@ -310,6 +313,12 @@ func (m *ConfigManager) ensureScopes() []*ScopeManager {
 
 // RefreshAll reloads all scopes atomically and notifies subscribers on change.
 func (m *ConfigManager) RefreshAll() (map[string]ScopeSnapshot, []diag.Diagnostic) {
+	m.opMu.Lock()
+	defer m.opMu.Unlock()
+	return m.refreshAllLocked()
+}
+
+func (m *ConfigManager) refreshAllLocked() (map[string]ScopeSnapshot, []diag.Diagnostic) {
 	scopes := m.ensureScopes()
 	next := map[string]ScopeSnapshot{}
 	var allDiags []diag.Diagnostic
@@ -349,8 +358,9 @@ func (m *ConfigManager) RefreshAll() (map[string]ScopeSnapshot, []diag.Diagnosti
 			}
 		}
 	}
+	result := cloneSnapshotMap(next)
 	m.mu.Unlock()
-	return cloneSnapshotMap(next), allDiags
+	return result, allDiags
 }
 
 func cloneSnapshotMap(in map[string]ScopeSnapshot) map[string]ScopeSnapshot {
@@ -367,6 +377,12 @@ func (m *ConfigManager) Snapshots() map[string]ScopeSnapshot {
 	return cloneSnapshotMap(m.current)
 }
 
+func (m *ConfigManager) snapshotsLocked() map[string]ScopeSnapshot {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return cloneSnapshotMap(m.current)
+}
+
 func (m *ConfigManager) Snapshot(gameRoot string) (ScopeSnapshot, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -378,6 +394,8 @@ func (m *ConfigManager) Snapshot(gameRoot string) (ScopeSnapshot, bool) {
 }
 
 func (m *ConfigManager) SetClientFallbacks(gameRoot string, f ClientFallbacks) (ScopeSnapshot, []diag.Diagnostic) {
+	m.opMu.Lock()
+	defer m.opMu.Unlock()
 	root := workspace.CanonicalAbsolute(gameRoot)
 	m.mu.Lock()
 	scope, ok := m.scopes[root]
@@ -439,6 +457,8 @@ func (m *ConfigManager) PendingCount() int {
 // FlushPending coalesces pending changes: unrelated non-config paths are ignored;
 // relevant config changes trigger one RefreshAll.
 func (m *ConfigManager) FlushPending() (map[string]ScopeSnapshot, []diag.Diagnostic) {
+	m.opMu.Lock()
+	defer m.opMu.Unlock()
 	m.mu.Lock()
 	pending := make([]string, 0, len(m.pending))
 	for p := range m.pending {
@@ -447,7 +467,7 @@ func (m *ConfigManager) FlushPending() (map[string]ScopeSnapshot, []diag.Diagnos
 	m.pending = map[string]bool{}
 	relevant := false
 	for _, p := range pending {
-		if filepath.Base(p) == "zilant.toml" || (m.explicitPath != "" && p == m.explicitPath) {
+		if pathpkg.Base(p) == "zilant.toml" || (m.explicitPath != "" && p == m.explicitPath) {
 			relevant = true
 			break
 		}
@@ -469,9 +489,9 @@ func (m *ConfigManager) FlushPending() (map[string]ScopeSnapshot, []diag.Diagnos
 	}
 	m.mu.Unlock()
 	if !relevant {
-		return m.Snapshots(), nil
+		return m.snapshotsLocked(), nil
 	}
-	return m.RefreshAll()
+	return m.refreshAllLocked()
 }
 
 // ConfigPollingWatcher periodically refreshes config scopes as a fallback.

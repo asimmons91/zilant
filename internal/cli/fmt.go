@@ -80,7 +80,7 @@ func runFmt(opts *RunOptions, parsed *parsedCLI, p *printer, state *runState) in
 	rt := newRuntime(opts, parsed, p)
 	cli := rt.cli
 	cmd := &cli.Fmt
-	stdinInfo, ue := parseStdinOperands(opts.FS, rt.cwd, cmd.Operands, cmd.StdinFilepath, flagWasSet(parsed, "stdin-filepath"))
+	stdinInfo, ue := parseStdinOperands(opts.FS, rt.cwd, opts.Platform, cmd.Operands, cmd.StdinFilepath, flagWasSet(parsed, "stdin-filepath"))
 	if ue != nil {
 		ue.command = "fmt"
 		writeUsage(p, *opts, cli, ue.msg, "fmt")
@@ -230,6 +230,10 @@ func runFmt(opts *RunOptions, parsed *parsedCLI, p *printer, state *runState) in
 			checkList = append(checkList, t.Display)
 			wouldReformat++
 			continue
+		}
+		if t.Record != nil && t.Record.SymlinkStatus == "explicit-external-symlink" {
+			fatalLine(p, *opts, cli, fmt.Sprintf("refusing to write external symlink target: %s", t.Display))
+			return 2
 		}
 		// Default in-place atomic write.
 		if werr := formatio.AtomicWrite(t.Path, outcome.formatted, 0o644); werr != nil {

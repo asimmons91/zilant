@@ -25,7 +25,7 @@ func VerifyRepository(repoRoot string) error {
 	if err := fixtures.ValidateAll(repoRoot); err != nil {
 		return fmt.Errorf("fixture policy: %w", err)
 	}
-	if err := VerifySDKFree(repoRoot); err != nil {
+	if err := verifyTrackedSDKFree(repoRoot); err != nil {
 		return err
 	}
 	if err := VerifyWorkflows(repoRoot); err != nil {
@@ -105,8 +105,15 @@ func VerifyRequiredFiles(repoRoot string) error {
 }
 
 // VerifySDKFree rejects SDK paths, licensed payloads, binaries, and forbidden
-// files. Uses git ls-files when a git repo is present, else a worktree walk.
+// files anywhere in the worktree, including untracked/ignored files (used by
+// the optional SDK workflow post-run checks).
 func VerifySDKFree(repoRoot string) error {
+	return verifySDKFreeWorktree(repoRoot, true)
+}
+
+// verifyTrackedSDKFree checks tracked repository content (or the whole tree
+// when not a git checkout); used by public policy verification.
+func verifyTrackedSDKFree(repoRoot string) error {
 	var files []string
 	if _, err := os.Stat(filepath.Join(repoRoot, ".git")); err == nil {
 		if out, err := exec.Command("git", "-C", repoRoot, "ls-files", "-z").Output(); err == nil {
@@ -117,30 +124,73 @@ func VerifySDKFree(repoRoot string) error {
 			}
 		}
 	}
-	if len(files) == 0 {
-		err := filepath.WalkDir(repoRoot, func(path string, d os.DirEntry, walkErr error) error {
-			if walkErr != nil {
-				return walkErr
-			}
-			if d.IsDir() {
-				name := d.Name()
-				if path != repoRoot && (name == ".git" || name == "dist" || name == "tmp" || name == "logs") {
-					return filepath.SkipDir
-				}
-				return nil
-			}
-			rel, err := filepath.Rel(repoRoot, path)
-			if err != nil {
-				return err
-			}
-			files = append(files, filepath.ToSlash(rel))
-			return nil
-		})
-		if err != nil {
-			return fmt.Errorf("scan repository: %w", err)
-		}
+	if len(files) > 0 {
+		sort.Strings(files)
+		return verifySDKFreeFiles(repoRoot, files)
 	}
+	return verifySDKFreeWorktree(repoRoot, true)
+}
+
+func verifySDKFreeWorktree(repoRoot string, skipGenerated bool) error {
+	err := filepath.WalkDir(repoRoot, func(path string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if d.IsDir() {
+			name := d.Name()
+			if path != repoRoot && (name == ".git" || (skipGenerated && (name == "dist" || name == "tmp" || name == "logs"))) {
+				return filepath.SkipDir
+			}
+		}
+		rel, err := filepath.Rel(repoRoot, path)
+		if err != nil {
+			return err
+		}
+		rel = filepath.ToSlash(rel)
+		if rel == "." {
+			return nil
+		}
+		if d.IsDir() {
+			// Validate directory segments so an untracked SDK directory fails fast.
+			lower := strings.ToLower(rel)
+			for _, seg := range strings.Split(lower, "/") {
+				if strings.HasPrefix(seg, "dragonruby-pro-") {
+					return fmt.Errorf("licensed SDK path is present in worktree: %s", rel)
+				}
+				if seg == "vendor" {
+					return fmt.Errorf("vendor directory is present in worktree: %s", rel)
+				}
+			}
+			return nil
+		}
+		return validateTrackedPath(rel)
+	})
+	if err != nil {
+		return err
+	}
+	var files []string
+	_ = filepath.WalkDir(repoRoot, func(path string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return nil
+		}
+		if d.IsDir() {
+			name := d.Name()
+			if path != repoRoot && (name == ".git" || (skipGenerated && (name == "dist" || name == "tmp" || name == "logs"))) {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		rel, err := filepath.Rel(repoRoot, path)
+		if err == nil {
+			files = append(files, filepath.ToSlash(rel))
+		}
+		return nil
+	})
 	sort.Strings(files)
+	return verifySDKFreeFiles(repoRoot, files)
+}
+
+func verifySDKFreeFiles(repoRoot string, files []string) error {
 	for _, rel := range files {
 		if err := validateTrackedPath(rel); err != nil {
 			return err
@@ -150,7 +200,7 @@ func VerifySDKFree(repoRoot string) error {
 		if err != nil || info.IsDir() {
 			continue
 		}
-		if info.Size() > 0 && info.Size() <= 4<<20 && !isMetadataOrFixtureText(rel) {
+		if info.Size() > 0 {
 			f, oerr := os.Open(full)
 			if oerr == nil {
 				var magic [4]byte
@@ -167,10 +217,6 @@ func VerifySDKFree(repoRoot string) error {
 		}
 	}
 	return nil
-}
-
-func isMetadataOrFixtureText(rel string) bool {
-	return strings.HasPrefix(rel, "testdata/fixtures/") || strings.HasPrefix(rel, "docs/")
 }
 
 func validateTrackedPath(rel string) error {
@@ -350,7 +396,8 @@ func ValidateReleaseWorkflow(text string) error {
 	required := []string{
 		"tags:", "v*.*.*", "workflow_dispatch:", "environment: release", "contents: write",
 		"contents: read", "release preflight", "--require-ci", "release normalize", "--source-date-epoch",
-		"release postflight", "gh release upload",
+		"release postflight", "gh release upload", "gh release delete-asset",
+		"isDraft", "refusing to modify published release",
 		"goreleaser-action@", `version: "v2.20.7"`, "release --clean --release-notes=release-notes.md",
 		"--notes release-notes.md", "UNSIGNED", "draft",
 	}
@@ -362,6 +409,7 @@ func ValidateReleaseWorkflow(text string) error {
 	for _, bad := range []string{
 		"pull_request", "self-hosted", "continue-on-error", "notarize", "APPLE_ID",
 		"WINDOWS_CERT", "SIGNING", "signing-key", "secrets.APPLE", "secrets.WINDOWS",
+		"--clobber",
 	} {
 		if strings.Contains(text, bad) {
 			return fmt.Errorf("release workflow forbidden element: %q", bad)

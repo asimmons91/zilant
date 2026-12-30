@@ -61,10 +61,8 @@ func newRuntime(opts *RunOptions, parsed *parsedCLI, p *printer) *cmdRuntime {
 		raw := cli.Config
 		if raw == "" {
 			rt.explicit = ""
-		} else if filepath.IsAbs(filepath.FromSlash(raw)) {
-			rt.explicit = workspace.CanonicalAbsolute(raw)
 		} else {
-			rt.explicit = workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(rt.cwd), filepath.FromSlash(raw)))
+			rt.explicit = workspace.ResolveOperandPathFor(rt.cwd, raw, rt.opts.Platform)
 		}
 	}
 	return rt
@@ -162,12 +160,29 @@ func (rt *cmdRuntime) contextForRoots(gameRoot, workspaceRoot string) (*rootCont
 
 func (rt *cmdRuntime) discoveryOptions(ctx *rootContext) workspace.DiscoveryOptions {
 	eff := ctx.Effective
+	ignoreRoot := ctx.WorkspaceRoot
+	if eff.ScopeRoot != "" && ignoreRoot != "" && workspace.IsWithin(eff.ScopeRoot, ignoreRoot) {
+		ignoreRoot = eff.ScopeRoot
+	}
+	if ignoreRoot == "" {
+		ignoreRoot = eff.ScopeRoot
+	}
+	if ignoreRoot == "" {
+		ignoreRoot = ctx.GameRoot
+	}
+	scopeRoot := ctx.WorkspaceRoot
+	if scopeRoot == "" || !workspace.IsWithin(scopeRoot, ctx.GameRoot) {
+		scopeRoot = ctx.GameRoot
+	}
 	return workspace.DiscoveryOptions{
 		ExcludePatterns: eff.Files.Exclude.Value,
 		IncludePatterns: eff.Files.Include.Value,
 		PatternRoot:     eff.ScopeRoot,
+		IgnoreRoot:      ignoreRoot,
+		ScopeRoot:       scopeRoot,
 		Context:         rt.opts.Context,
 		Layout:          ptrLayout(workspace.LayoutFromRegistry(rt.reg)),
+		Platform:        rt.opts.Platform,
 	}
 }
 
@@ -183,6 +198,20 @@ func findVCSRoot(fsys workspace.FileSystem, start string) (string, bool) {
 	for {
 		if _, err := fsys.Stat(workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(cur), ".git"))); err == nil {
 			return cur, true
+		}
+		parent := workspace.CanonicalAbsolute(filepath.Dir(filepath.FromSlash(cur)))
+		if parent == cur {
+			return "", false
+		}
+		cur = parent
+	}
+}
+
+func findEnclosingSDKRoot(fsys workspace.FileSystem, start string) (string, bool) {
+	cur := workspace.CanonicalAbsolute(start)
+	for {
+		if sdk, ok := workspace.LooksLikeSDKRoot(fsys, cur); ok {
+			return sdk, true
 		}
 		parent := workspace.CanonicalAbsolute(filepath.Dir(filepath.FromSlash(cur)))
 		if parent == cur {
@@ -219,6 +248,16 @@ func (rt *cmdRuntime) rootsForPath(path string, virtual bool) (gameRoot, workspa
 		workspaceRoot = rt.cwd
 	} else {
 		workspaceRoot = start
+	}
+	if gameRoot == "" {
+		// Inside an SDK root but outside mygame (docs/tooling), do not inherit
+		// the SDK's mygame game-root/config context.
+		if sdkRoot, ok := findEnclosingSDKRoot(rt.opts.FS, start); ok {
+			mygame := workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(sdkRoot), "mygame"))
+			if !workspace.IsWithin(mygame, start) {
+				gameRoot = start
+			}
+		}
 	}
 	if gameRoot == "" {
 		// Use the workspace/single-file context root for config discovery.
@@ -266,7 +305,7 @@ type stdinOperand struct {
 }
 
 // parseStdinOperands enforces F03 stdin combination/virtual-path rules.
-func parseStdinOperands(fsys workspace.FileSystem, cwd string, operands []string, stdinFilepath string, stdinFlagSet bool) (*stdinOperand, *usageError) {
+func parseStdinOperands(fsys workspace.FileSystem, cwd, platform string, operands []string, stdinFilepath string, stdinFlagSet bool) (*stdinOperand, *usageError) {
 	dashCount := 0
 	var nonDash []string
 	for _, op := range operands {
@@ -286,7 +325,7 @@ func parseStdinOperands(fsys workspace.FileSystem, cwd string, operands []string
 		if !stdinFlagSet || stdinFilepath == "" {
 			return nil, &usageError{msg: "--stdin-filepath is required when reading from stdin"}
 		}
-		rec, err := workspace.ResolveStdinVirtualPath(cwd, stdinFilepath)
+		rec, err := workspace.ResolveStdinVirtualPathForPlatform(cwd, stdinFilepath, platform)
 		if err != nil {
 			return nil, &usageError{msg: err.Error()}
 		}
@@ -316,6 +355,22 @@ func (rt *cmdRuntime) resolveTargets(parsed *parsedCLI, stdinOperand *stdinOpera
 			return nil, cf, err
 		}
 		rec := stdinOperand.record
+		// Classify the virtual path relative to the resolved game/workspace root
+		// using metadata-driven layout facts while preserving the cwd-relative
+		// display path in RawPath.
+		if rel, ok := workspace.RelUnder(ctx.GameRoot, rec.AbsPath); ok && rel != "" {
+			role, lang, category, assetKind := workspace.ClassifyWithLayout(rel, workspace.LayoutFromRegistry(rt.reg))
+			if lang == workspace.LangUnknown {
+				lang = workspace.SniffLanguageFromName(rel)
+			}
+			rec.Role, rec.Language, rec.Category, rec.AssetKind = role, lang, category, assetKind
+		} else if rel, ok := workspace.RelUnder(ctx.WorkspaceRoot, rec.AbsPath); ok && rel != "" {
+			role, lang, category, assetKind := workspace.ClassifyWithLayout(rel, workspace.LayoutFromRegistry(rt.reg))
+			if lang == workspace.LangUnknown {
+				lang = workspace.SniffLanguageFromName(rel)
+			}
+			rec.Role, rec.Language, rec.Category, rec.AssetKind = role, lang, category, assetKind
+		}
 		if allowed != nil && !allowed(rec) {
 			return nil, nil, &targetFailure{msg: "unsupported file kind for this command: " + rec.RawPath}
 		}
@@ -350,11 +405,7 @@ func (rt *cmdRuntime) resolveTargets(parsed *parsedCLI, stdinOperand *stdinOpera
 		if err := rt.opts.Context.Err(); err != nil {
 			return nil, nil, err
 		}
-		abs := op
-		if !filepath.IsAbs(filepath.FromSlash(op)) {
-			abs = filepath.Join(filepath.FromSlash(rt.cwd), filepath.FromSlash(op))
-		}
-		abs = workspace.CanonicalAbsolute(abs)
+		abs := workspace.ResolveOperandPathFor(rt.cwd, op, rt.opts.Platform)
 		if info, err := rt.opts.FS.Stat(abs); err == nil {
 			if info.IsDir() {
 				if gr, gerr := workspace.FindGameRoot(rt.opts.FS, abs); gerr == nil && gr != nil {
@@ -410,13 +461,15 @@ func (rt *cmdRuntime) resolveTargets(parsed *parsedCLI, stdinOperand *stdinOpera
 		// Non-existent: glob or error. Resolve base context for glob.
 		base := abs
 		if idx := strings.IndexAny(op, "*?["); idx >= 0 {
-			base = op[:idx]
-			if base != "" {
-				if !filepath.IsAbs(filepath.FromSlash(base)) {
-					base = filepath.Join(filepath.FromSlash(rt.cwd), filepath.FromSlash(base))
-				}
-			} else {
+			prefix := op[:idx]
+			if prefix == "" {
 				base = rt.cwd
+			} else {
+				// Resolve the directory prefix before the first glob meta.
+				if !strings.HasSuffix(prefix, "/") && !strings.HasSuffix(prefix, "\\") {
+					prefix = prefix + "/"
+				}
+				base = workspace.ResolveOperandPathFor(rt.cwd, prefix, rt.opts.Platform)
 			}
 			for {
 				base = workspace.CanonicalAbsolute(base)

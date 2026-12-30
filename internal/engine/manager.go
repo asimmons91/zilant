@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"runtime"
 	"sort"
 	"sync"
 
@@ -108,7 +109,24 @@ func (r *Resolver) Resolve(opts ResolveOptions) (*ResolvedEngine, error) {
 	entry, cached := r.cache[key]
 	r.mu.RUnlock()
 	if cached && entry.result != nil && entry.result.SDK.Status == SDKStatusValid {
-		if sdkFingerprint(opts.FS, entry.result.SDK.Root, opts.Env, opts.Platform) == entry.fingerprint {
+		// Re-evaluate candidate selection (cheap metadata inspection) so a newly
+		// appeared higher-priority workspace-local SDK invalidates the cache.
+		platform := opts.Platform
+		if platform == "" {
+			platform = runtime.GOOS
+		}
+		gameRoot := canonicalOr(opts.GameRoot, opts.WorkspaceRoot)
+		wsRoot := canonicalOr(opts.WorkspaceRoot, gameRoot)
+		cfgScope := canonicalOr(opts.ConfigScopeRoot, opts.Config.ScopeRoot)
+		if cfgScope == "" {
+			cfgScope = wsRoot
+		}
+		cwd := canonicalOr(opts.CWD, wsRoot)
+		search := buildSDKSearchOptions(opts, wsRoot, cfgScope, cwd, opts.Env, platform)
+		current := DiscoverSDK(search)
+		if current.Info.Status == SDKStatusValid && current.Info.Root == entry.result.SDK.Root &&
+			current.Info.VersionRaw == entry.result.SDK.VersionRaw &&
+			sdkFingerprint(opts.FS, entry.result.SDK.Root, opts.Env, opts.Platform) == entry.fingerprint {
 			r.mu.Lock()
 			r.byScope[entry.result.GameRoot] = entry.result
 			r.mu.Unlock()

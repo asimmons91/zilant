@@ -19,12 +19,13 @@ func run(args []string) int {
 	sigCode, stop := setupPlatformSignals(cancel)
 	defer stop()
 	opts := cli.RunOptions{
-		Args:       args,
-		Stdin:      os.Stdin,
-		Stdout:     os.Stdout,
-		Stderr:     os.Stderr,
-		Context:    ctx,
-		CancelExit: 130,
+		Args:         args,
+		Stdin:        os.Stdin,
+		Stdout:       os.Stdout,
+		Stderr:       os.Stderr,
+		Context:      ctx,
+		CancelExit:   130,
+		Capabilities: detectTerminalCapabilities(os.Stdout, os.Stderr),
 	}
 	code := cli.Run(opts)
 	if sc := sigCode.Load(); sc != 0 && code == opts.CancelExit {

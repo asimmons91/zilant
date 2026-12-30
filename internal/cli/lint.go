@@ -129,10 +129,29 @@ func (f lintFilters) accept(d diag.Diagnostic) bool {
 	return true
 }
 
+func splitCSVStrict(values []string) ([]string, bool) {
+	var out []string
+	for _, raw := range values {
+		parts := strings.Split(raw, ",")
+		for _, part := range parts {
+			part = strings.TrimSpace(part)
+			if part == "" {
+				return nil, false
+			}
+			out = append(out, part)
+		}
+	}
+	return out, true
+}
+
 func buildLintFilters(cli *LintCmd, reg *metadata.Registry) (lintFilters, *usageError) {
 	f := lintFilters{providers: map[string]bool{}, rules: map[string]bool{}, excludes: map[string]bool{}}
 	ruleIDs := reg.RuleIDs()
-	for _, p := range splitCSV(cli.Providers) {
+	providers, ok := splitCSVStrict(cli.Providers)
+	if !ok {
+		return f, &usageError{msg: "unknown provider \"\""}
+	}
+	for _, p := range providers {
 		if !validProvider(p) {
 			msg := fmt.Sprintf("unknown provider %q", p)
 			if s := closest(p, documentedProviders); s != "" {
@@ -142,27 +161,20 @@ func buildLintFilters(cli *LintCmd, reg *metadata.Registry) (lintFilters, *usage
 		}
 		f.providers[p] = true
 	}
-	// Empty comma entries (e.g. --provider ",") should be usage errors.
-	for _, raw := range cli.Providers {
-		if strings.TrimSpace(raw) == "" {
-			return f, &usageError{msg: "unknown provider \"\""}
-		}
-	}
 	validateRuleList := func(vals []string, target map[string]bool) *usageError {
-		for _, raw := range vals {
-			if strings.TrimSpace(raw) == "" {
-				return &usageError{msg: "unknown rule \"\""}
-			}
-			for _, r := range splitCSV([]string{raw}) {
-				if !reg.HasRule(r) {
-					msg := fmt.Sprintf("unknown rule %q", r)
-					if s := closest(r, ruleIDs); s != "" {
-						msg += fmt.Sprintf(" (did you mean %q?)", s)
-					}
-					return &usageError{msg: msg}
+		rules, ok := splitCSVStrict(vals)
+		if !ok {
+			return &usageError{msg: "unknown rule \"\""}
+		}
+		for _, r := range rules {
+			if !reg.HasRule(r) {
+				msg := fmt.Sprintf("unknown rule %q", r)
+				if s := closest(r, ruleIDs); s != "" {
+					msg += fmt.Sprintf(" (did you mean %q?)", s)
 				}
-				target[r] = true
+				return &usageError{msg: msg}
 			}
+			target[r] = true
 		}
 		return nil
 	}
@@ -205,7 +217,7 @@ func runLint(opts *RunOptions, parsed *parsedCLI, p *printer, state *runState) i
 		writeUsage(p, *opts, cli, ue.msg, "lint")
 		return 2
 	}
-	stdinInfo, ue := parseStdinOperands(opts.FS, rt.cwd, lint.Operands, lint.StdinFilepath, flagWasSet(parsed, "stdin-filepath"))
+	stdinInfo, ue := parseStdinOperands(opts.FS, rt.cwd, opts.Platform, lint.Operands, lint.StdinFilepath, flagWasSet(parsed, "stdin-filepath"))
 	if ue != nil {
 		ue.command = "lint"
 		writeUsage(p, *opts, cli, ue.msg, "lint")
@@ -265,6 +277,12 @@ func runLint(opts *RunOptions, parsed *parsedCLI, p *printer, state *runState) i
 	var rejections []fix.Rejection
 
 	if lint.Fix {
+		for _, t := range resolved.targets {
+			if t.Record != nil && t.Record.SymlinkStatus == "explicit-external-symlink" {
+				fatalLine(p, *opts, cli, "refusing to write external symlink target: "+t.Display)
+				return 2
+			}
+		}
 		var absPaths []string
 		displayByAbs := map[string]string{}
 		absByDisplay := map[string]string{}

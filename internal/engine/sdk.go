@@ -180,30 +180,10 @@ func envGet(env map[string]string, key string, platform string) string {
 	return ""
 }
 
-func isAbsPath(p string) bool {
-	if filepath.IsAbs(p) {
-		return true
-	}
-	p = strings.ReplaceAll(p, "\\", "/")
-	if len(p) >= 3 && ((p[0] >= 'a' && p[0] <= 'z') || (p[0] >= 'A' && p[0] <= 'Z')) && p[1] == ':' && p[2] == '/' {
-		return true
-	}
-	if strings.HasPrefix(p, "/") || strings.HasPrefix(p, "\\\\") {
-		return true
-	}
-	return false
-}
-
-func resolvePath(raw, base string) string {
-	raw = strings.ReplaceAll(raw, "\\", "/")
-	if isAbsPath(raw) {
-		if len(raw) >= 3 && raw[1] == ':' {
-			return workspace.CanonicalRootIdentity(raw)
-		}
-		return workspace.CanonicalAbsolute(filepath.FromSlash(raw))
-	}
-	// No '~' or environment expansion: literal relative join.
-	return workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(workspace.CanonicalAbsolute(base)), filepath.FromSlash(raw)))
+func resolvePath(raw, base, platform string) string {
+	// No '~' or environment expansion: literal relative join. On Windows this
+	// resolves rooted-without-drive paths against the current drive.
+	return workspace.ResolveOperandPathFor(base, raw, platform)
 }
 
 // DiscoverSDK evaluates F07 SDK source precedence with explicit-vs-opportunistic
@@ -259,10 +239,10 @@ func DiscoverSDK(opts SDKSearchOptions) SDKSearchResult {
 	source := opts.SDKPathSource
 	if opts.SDKPathSet && source != string(SourceClient) {
 		if strings.TrimSpace(opts.SDKPathValue) == "" {
-			return finishInvalidExplicit(resolvePath(opts.SDKPathValue, opts.ConfigScopeRoot), SourceConfig, SDKInfo{Status: SDKStatusInvalidConfigured, Reason: "empty configured sdk-path"})
+			return finishInvalidExplicit(resolvePath(opts.SDKPathValue, opts.ConfigScopeRoot, platform), SourceConfig, SDKInfo{Status: SDKStatusInvalidConfigured, Reason: "empty configured sdk-path"})
 		}
 		base := opts.ConfigScopeRoot
-		path := resolvePath(opts.SDKPathValue, base)
+		path := resolvePath(opts.SDKPathValue, base, platform)
 		info := inspect(path, SourceConfig, true)
 		if info.Status != SDKStatusValid {
 			return finishInvalidExplicit(path, SourceConfig, info)
@@ -273,9 +253,9 @@ func DiscoverSDK(opts SDKSearchOptions) SDKSearchResult {
 	// 2. LSP client setting (LSP only; CLI skips).
 	if opts.SDKPathSet && source == string(SourceClient) && opts.LSP {
 		if strings.TrimSpace(opts.SDKPathValue) == "" {
-			return finishInvalidExplicit(resolvePath(opts.SDKPathValue, opts.WorkspaceRoot), SourceClient, SDKInfo{Status: SDKStatusInvalidConfigured, Reason: "empty client sdk-path setting"})
+			return finishInvalidExplicit(resolvePath(opts.SDKPathValue, opts.WorkspaceRoot, platform), SourceClient, SDKInfo{Status: SDKStatusInvalidConfigured, Reason: "empty client sdk-path setting"})
 		}
-		path := resolvePath(opts.SDKPathValue, opts.WorkspaceRoot)
+		path := resolvePath(opts.SDKPathValue, opts.WorkspaceRoot, platform)
 		info := inspect(path, SourceClient, true)
 		if info.Status != SDKStatusValid {
 			return finishInvalidExplicit(path, SourceClient, info)
@@ -289,7 +269,7 @@ func DiscoverSDK(opts SDKSearchOptions) SDKSearchResult {
 		if opts.LSP {
 			base = opts.WorkspaceRoot
 		}
-		path := resolvePath(envPath, base)
+		path := resolvePath(envPath, base, platform)
 		info := inspect(path, SourceEnv, true)
 		if info.Status != SDKStatusValid {
 			return finishInvalidExplicit(path, SourceEnv, info)

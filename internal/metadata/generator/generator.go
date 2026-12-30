@@ -184,7 +184,7 @@ func versionFromSDK(sdkAbs string) (version.Version, error) {
 	if err != nil {
 		return version.Version{}, fmt.Errorf("read SDK docs/version.txt: %w", err)
 	}
-	v, err := version.Parse(string(raw))
+	v, err := version.Parse(strings.TrimSpace(strings.TrimPrefix(string(raw), "\ufeff")))
 	if err != nil {
 		return version.Version{}, fmt.Errorf("SDK docs/version.txt: %w", err)
 	}

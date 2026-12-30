@@ -101,7 +101,73 @@ type parsedCLI struct {
 	UsedNorm bool
 }
 
+func validateBooleanFlagValues(args []string) error {
+	g := grammar()
+	lookup := func(name string) (flagSpec, bool) {
+		if spec, ok := g.global[name]; ok {
+			return spec, true
+		}
+		for _, specs := range g.commands {
+			if spec, ok := specs[name]; ok {
+				return spec, true
+			}
+		}
+		return flagSpec{}, false
+	}
+	lookupShort := func(r rune) (flagSpec, bool) {
+		if spec, ok := g.globalShort[r]; ok {
+			return spec, true
+		}
+		for _, shorts := range g.cmdShort {
+			if spec, ok := shorts[r]; ok {
+				return spec, true
+			}
+		}
+		return flagSpec{}, false
+	}
+	terminated := false
+	for _, tok := range args {
+		if terminated {
+			continue
+		}
+		if tok == "--" {
+			terminated = true
+			continue
+		}
+		if strings.HasPrefix(tok, "--") {
+			body := tok[2:]
+			eq := strings.IndexByte(body, '=')
+			if eq < 0 {
+				continue
+			}
+			name := body[:eq]
+			if spec, ok := lookup(name); ok && !spec.takesValue {
+				return fmt.Errorf("flag --%s does not take a value", name)
+			}
+			continue
+		}
+		if strings.HasPrefix(tok, "-") && len(tok) > 2 {
+			body := tok[1:]
+			eq := strings.IndexByte(body, '=')
+			if eq < 0 {
+				continue
+			}
+			name := body[:eq]
+			runes := []rune(name)
+			if len(runes) == 1 {
+				if spec, ok := lookupShort(runes[0]); ok && !spec.takesValue {
+					return fmt.Errorf("flag -%c does not take a value", runes[0])
+				}
+			}
+		}
+	}
+	return nil
+}
+
 func parseCLI(args []string) (*parsedCLI, error) {
+	if err := validateBooleanFlagValues(args); err != nil {
+		return nil, err
+	}
 	var cli CLI
 	parser, err := newParser(&cli, io.Discard)
 	if err != nil {

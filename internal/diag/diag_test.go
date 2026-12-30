@@ -183,6 +183,10 @@ func TestConvertRangeToUTF16AndFormatting(t *testing.T) {
 	if got := FormatDiagnostic(d, HumanOptions{}); !strings.HasSuffix(got, " (unsafe fix available)") {
 		t.Fatalf("unsafe fix hint = %q", got)
 	}
+	d.Path = "p\x1b[31m"
+	if got := FormatDiagnostic(d, HumanOptions{}); !strings.Contains(got, `p\x1b[31m`) || strings.Contains(got, "\x1b") {
+		t.Fatalf("control chars not sanitized: %q", got)
+	}
 	if got := FormatDiagnostic(d, HumanOptions{Quiet: true}); strings.Contains(got, "fix available") {
 		t.Fatalf("quiet fix hint = %q", got)
 	}

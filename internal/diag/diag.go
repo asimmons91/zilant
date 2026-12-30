@@ -571,10 +571,26 @@ func SeverityColor(sev Severity) string {
 }
 
 func SanitizeLine(s string) string {
-	s = strings.ReplaceAll(s, "\r", "")
-	s = strings.ReplaceAll(s, "\n", "\\n")
-	s = strings.ReplaceAll(s, "\t", "\\t")
-	return s
+	var b strings.Builder
+	for _, r := range s {
+		switch r {
+		case '\r':
+			b.WriteString("\\r")
+		case '\n':
+			b.WriteString("\\n")
+		case '\t':
+			b.WriteString("\\t")
+		default:
+			if r < 0x20 || r == 0x7f {
+				fmt.Fprintf(&b, "\\x%02x", r)
+			} else if r == utf8.RuneError {
+				b.WriteString("\\ufffd")
+			} else {
+				b.WriteRune(r)
+			}
+		}
+	}
+	return b.String()
 }
 
 func FormatDiagnostic(d Diagnostic, opts HumanOptions) string {

@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/asimmons91/zilant/internal/diag"
+	zencoding "github.com/asimmons91/zilant/internal/encoding"
 	"github.com/pelletier/go-toml/v2"
 	tomlunstable "github.com/pelletier/go-toml/v2/unstable"
 )
@@ -41,10 +42,25 @@ func (e *adapterError) Error() string { return e.Message }
 // and returns decoded values plus exact key/value/table source ranges.
 func decodeTOML(data []byte) (*document, *adapterError) {
 	if len(data) > maxConfigBytes {
-		return nil, &adapterError{Message: fmt.Sprintf("zilant.toml exceeds maximum size (%d bytes)", maxConfigBytes)}
+		return nil, &adapterError{
+			Message: fmt.Sprintf("zilant.toml exceeds maximum size (%d bytes)", maxConfigBytes),
+			Range:   diag.Range{Start: diag.Pos{Line: 1, Column: 1}, End: diag.Pos{Line: 1, Column: 1}},
+		}
 	}
-	if !utf8.Valid(data) {
-		return nil, &adapterError{Message: "invalid UTF-8 in zilant.toml", Range: offsetRange(data, 0, 0, 0)}
+	if line, col, off, ok := zencoding.FirstInvalidUTF8(data); !ok {
+		endOff := off + 1
+		if endOff > len(data) {
+			endOff = len(data)
+		}
+		return nil, &adapterError{
+			Message: "invalid UTF-8 in zilant.toml",
+			Range: diag.Range{
+				Start:       diag.Pos{Line: line, Column: col},
+				End:         diag.Pos{Line: line, Column: col + 1},
+				StartOffset: off,
+				EndOffset:   endOff,
+			},
+		}
 	}
 	bom := 0
 	parseData := data
@@ -54,16 +70,14 @@ func decodeTOML(data []byte) (*document, *adapterError) {
 	}
 	var root map[string]any
 	if err := toml.Unmarshal(parseData, &root); err != nil {
-		line, col := 1, 1
+		line, byteCol := 1, 1
 		if de, ok := err.(*toml.DecodeError); ok {
-			line, col = de.Position()
+			line, byteCol = de.Position()
 		}
+		off := byteOffsetForTOMLPos(parseData, line, byteCol)
 		return nil, &adapterError{
 			Message: "invalid TOML syntax",
-			Range: diag.Range{
-				Start: diag.Pos{Line: line, Column: col},
-				End:   diag.Pos{Line: line, Column: col},
-			},
+			Range:   offsetRange(parseData, off, off, bom),
 		}
 	}
 	if root == nil {
@@ -325,6 +339,40 @@ func tableHeaderSpan(data []byte, keyStart, keyEnd int, array bool) (int, int) {
 		}
 	}
 	return start, end
+}
+
+// byteOffsetForTOMLPos converts go-toml's 1-based line and byte column into a
+// byte offset within data (clamped to the line).
+func byteOffsetForTOMLPos(data []byte, line, byteCol int) int {
+	if line < 1 {
+		line = 1
+	}
+	if byteCol < 1 {
+		byteCol = 1
+	}
+	start := 0
+	curLine := 1
+	for curLine < line && start < len(data) {
+		idx := bytes.IndexByte(data[start:], '\n')
+		if idx < 0 {
+			start = len(data)
+			break
+		}
+		start += idx + 1
+		curLine++
+	}
+	lineEnd := len(data)
+	if idx := bytes.IndexByte(data[start:], '\n'); idx >= 0 {
+		lineEnd = start + idx
+	}
+	off := start + byteCol - 1
+	if off > lineEnd {
+		off = lineEnd
+	}
+	if off < start {
+		off = start
+	}
+	return off
 }
 
 func offsetRange(data []byte, start, end, bom int) diag.Range {

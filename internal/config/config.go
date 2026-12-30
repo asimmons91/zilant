@@ -937,10 +937,14 @@ func Discover(fsys workspace.FileSystem, gameRoot, workspaceRoot string) (string
 			bound = ""
 		}
 	}
+	scopeRoot := start
+	if bound != "" {
+		scopeRoot = bound
+	}
 	cur := start
 	for {
 		candidate := workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(cur), "zilant.toml"))
-		if exactVisibleFile(fsys, cur, "zilant.toml") {
+		if exactVisibleFile(fsys, cur, "zilant.toml", scopeRoot) {
 			return candidate, nil
 		}
 		parent := workspace.CanonicalAbsolute(filepath.Dir(filepath.FromSlash(cur)))
@@ -960,7 +964,7 @@ func Discover(fsys workspace.FileSystem, gameRoot, workspaceRoot string) (string
 
 // exactVisibleFile enforces exact-case visible filename matching independent of
 // host filesystem case folding.
-func exactVisibleFile(fsys workspace.FileSystem, dir, name string) bool {
+func exactVisibleFile(fsys workspace.FileSystem, dir, name, scopeRoot string) bool {
 	entries, err := fsys.ReadDir(dir)
 	if err != nil {
 		return false
@@ -970,6 +974,12 @@ func exactVisibleFile(fsys workspace.FileSystem, dir, name string) bool {
 			continue
 		}
 		p := workspace.CanonicalAbsolute(filepath.Join(filepath.FromSlash(dir), name))
+		if li, lerr := fsys.Lstat(p); lerr == nil && li.Mode()&os.ModeSymlink != 0 {
+			real, rerr := fsys.RealPath(p)
+			if rerr != nil || !workspace.IsWithin(scopeRoot, real) {
+				return false
+			}
+		}
 		if info, err := fsys.Stat(p); err == nil && !info.IsDir() {
 			return true
 		}

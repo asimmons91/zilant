@@ -41,6 +41,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           go run ./cmd/zilant-tool release preflight --tag "$RELEASE_TAG" --repo . --changelog CHANGELOG.md --notes release-notes.md --require-ci --ci-repo "${{ github.repository }}" --ci-commit "${{ github.sha }}"
+      - name: Refuse to modify a published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            IS_DRAFT="$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)"
+            if [ "$IS_DRAFT" != "true" ]; then
+              echo "refusing to modify published release $RELEASE_TAG" >&2
+              exit 1
+            fi
+          fi
       - name: Build and create draft GitHub Release via pinned GoReleaser OSS
         uses: goreleaser/goreleaser-action@e435ccd777264be153ace6237001ef4d979d3a7a # v6
         with:
@@ -65,7 +76,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="${RELEASE_TAG#v}"
-          gh release upload "$RELEASE_TAG" dist/zilant_*.tar.gz dist/zilant_*.zip "dist/zilant_${VERSION}_checksums.txt" --clobber
+          IS_DRAFT="$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)"
+          if [ "$IS_DRAFT" != "true" ]; then
+            echo "refusing to replace assets on non-draft release $RELEASE_TAG" >&2
+            exit 1
+          fi
+          gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | while IFS= read -r asset; do
+            if [ -n "$asset" ]; then
+              gh release delete-asset "$RELEASE_TAG" "$asset" --yes
+            fi
+          done
+          gh release upload "$RELEASE_TAG" dist/zilant_*.tar.gz dist/zilant_*.zip "dist/zilant_${VERSION}_checksums.txt"
       - name: Release summary
         run: |
           echo "Draft release created for $RELEASE_TAG. A maintainer must review the draft release and publish it manually."

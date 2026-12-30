@@ -212,3 +212,27 @@ func (r Result) RejectedReason() string {
 	}
 	return ""
 }
+
+func TestApplyAllowsFixesOnFinalMaxPass(t *testing.T) {
+	step := ProviderFunc(func(path string, content []byte) ([]diag.Diagnostic, error) {
+		s := string(content)
+		if len(s) != 1 || s[0] < '0' || s[0] >= '5' {
+			return nil, nil
+		}
+		return []diag.Diagnostic{makeDiag(path, "fix/step", 1, 2, string([]byte{s[0] + 1}), "safe")}, nil
+	})
+	res, err := Apply(context.Background(), []string{"a"}, step, Options{
+		MaxPasses: 5,
+		ReadFile:  func(string) ([]byte, error) { return []byte("0"), nil },
+	})
+	if err != nil || string(res.Contents["a"]) != "5" || res.Applied != 5 || len(res.Remaining) != 0 {
+		t.Fatalf("five-step chain at max passes = %+v err=%v", res, err)
+	}
+	_, err = Apply(context.Background(), []string{"a"}, step, Options{
+		MaxPasses: 4,
+		ReadFile:  func(string) ([]byte, error) { return []byte("0"), nil },
+	})
+	if !errors.Is(err, ErrFixLoop) {
+		t.Fatalf("insufficient passes err = %v, want ErrFixLoop", err)
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path"
+	"runtime"
 	"sort"
 	"strings"
 )
@@ -13,6 +14,9 @@ type DiscoveryOptions struct {
 	IncludePatterns      []string
 	AssetExcludePatterns []string
 	PatternRoot          string // config scope root for relative pattern matching
+	IgnoreRoot           string // workspace/config scope root for ancestor .gitignore rules (defaults to root)
+	ScopeRoot            string // enclosing game/workspace root for explicit directory operands
+	StartPrefix          string // optional root-relative directory prefix to scan
 	AssetInventory       bool
 	Layout               *Layout
 	Context              context.Context
@@ -20,6 +24,7 @@ type DiscoveryOptions struct {
 	MaxEntries           int
 	Mode                 DiscoveryMode
 	ScopeKind            ScopeKind
+	Platform             string
 }
 
 type FileRecord struct {
@@ -61,6 +66,31 @@ func (s IgnoreSet) matchConfig(rel string) bool {
 	return m
 }
 
+// loadGitignore reads dir/.gitignore applying implicit symlink scope safety;
+// base is the rule base relative to the ignore root.
+func loadGitignore(fsys FileSystem, dir, base, ignoreRoot string) []IgnoreRule {
+	gi := CanonicalAbsolute(path.Join(dir, ".gitignore"))
+	li, err := fsys.Lstat(gi)
+	if err != nil || li.IsDir() {
+		return nil
+	}
+	if li.Mode()&os.ModeSymlink != 0 {
+		real, rerr := fsys.RealPath(gi)
+		if rerr != nil || !IsWithin(ignoreRoot, real) {
+			return nil
+		}
+		ti, terr := fsys.Stat(gi)
+		if terr != nil || ti.IsDir() {
+			return nil
+		}
+	}
+	b, err := fsys.ReadFile(gi)
+	if err != nil {
+		return nil
+	}
+	return ParseIgnore(base, gi, b)
+}
+
 // Discover walks root and returns deterministic included file records.
 func Discover(fsys FileSystem, root string, opts DiscoveryOptions) ([]FileRecord, []Skipped, error) {
 	root = CanonicalAbsolute(root)
@@ -81,6 +111,21 @@ func Discover(fsys FileSystem, root string, opts DiscoveryOptions) ([]FileRecord
 	patternRoot := root
 	if opts.PatternRoot != "" {
 		patternRoot = CanonicalAbsolute(opts.PatternRoot)
+	}
+	ignoreRoot := root
+	if opts.IgnoreRoot != "" {
+		candidate := CanonicalAbsolute(opts.IgnoreRoot)
+		if IsWithin(candidate, root) {
+			ignoreRoot = candidate
+		}
+	}
+	prefix := CanonicalizeRelative(opts.StartPrefix)
+	startDir := root
+	if prefix != "" {
+		startDir = CanonicalAbsolute(path.Join(root, prefix))
+		if !IsWithin(root, startDir) {
+			return nil, nil, &TargetError{Message: "scan prefix escapes scope root"}
+		}
 	}
 	excludes := compilePatterns(opts.ExcludePatterns)
 	includes := compilePatterns(opts.IncludePatterns)
@@ -111,6 +156,35 @@ func Discover(fsys FileSystem, root string, opts DiscoveryOptions) ([]FileRecord
 		}
 		return ""
 	}
+	ignoreBaseFor := func(dir string) string {
+		if rel, ok := RelUnder(ignoreRoot, dir); ok {
+			return rel
+		}
+		if rel, ok := RelUnder(root, dir); ok {
+			return rel
+		}
+		return ""
+	}
+	ignoreRelFor := func(full string) string {
+		if rel, ok := RelUnder(ignoreRoot, full); ok {
+			return rel
+		}
+		return ""
+	}
+	// Load ancestor .gitignore files from the enclosing ignore/workspace scope
+	// root down to the parent of the scan start directory.
+	var preloaded []IgnoreRule
+	if startDir != ignoreRoot {
+		if relStart, ok := RelUnder(ignoreRoot, startDir); ok && relStart != "" {
+			dir := ignoreRoot
+			preloaded = append(preloaded, loadGitignore(fsys, dir, ignoreBaseFor(dir), ignoreRoot)...)
+			segs := strings.Split(relStart, "/")
+			for i := 0; i < len(segs)-1; i++ {
+				dir = CanonicalAbsolute(path.Join(dir, segs[i]))
+				preloaded = append(preloaded, loadGitignore(fsys, dir, ignoreBaseFor(dir), ignoreRoot)...)
+			}
+		}
+	}
 	var walk func(dir, relDir string, depth int, parentRules []IgnoreRule) error
 	walk = func(dir, relDir string, depth int, parentRules []IgnoreRule) error {
 		if err := ctx.Err(); err != nil {
@@ -121,9 +195,7 @@ func Discover(fsys FileSystem, root string, opts DiscoveryOptions) ([]FileRecord
 			return nil
 		}
 		rules := parentRules
-		gi := CanonicalAbsolute(path.Join(dir, ".gitignore"))
-		if b, err := fsys.ReadFile(gi); err == nil {
-			local := ParseIgnore(relDir, gi, b)
+		if local := loadGitignore(fsys, dir, ignoreBaseFor(dir), ignoreRoot); len(local) > 0 {
 			rules = append(append([]IgnoreRule{}, parentRules...), local...)
 		}
 		entries, err := fsys.ReadDir(dir)
@@ -151,6 +223,10 @@ func Discover(fsys FileSystem, root string, opts DiscoveryOptions) ([]FileRecord
 			matchRel := matchRelFor(full)
 			if matchRel == "" {
 				matchRel = rel
+			}
+			ignoreRel := ignoreRelFor(full)
+			if ignoreRel == "" {
+				ignoreRel = rel
 			}
 			linfo, lerr := fsys.Lstat(full)
 			isSymlink := lerr == nil && linfo.Mode()&os.ModeSymlink != 0
@@ -196,7 +272,7 @@ func Discover(fsys FileSystem, root string, opts DiscoveryOptions) ([]FileRecord
 				continue
 			}
 			if info.IsDir() {
-				ignored, rule := (IgnoreSet{Rules: rules}).Match(rel, true)
+				ignored, rule := (IgnoreSet{Rules: rules}).Match(ignoreRel, true)
 				if ignored {
 					allowedTraverse := false
 					if len(includes.Rules) > 0 {
@@ -212,7 +288,7 @@ func Discover(fsys FileSystem, root string, opts DiscoveryOptions) ([]FileRecord
 				}
 				continue
 			}
-			ignored, rule := (IgnoreSet{Rules: rules}).Match(rel, false)
+			ignored, rule := (IgnoreSet{Rules: rules}).Match(ignoreRel, false)
 			if ignored {
 				included, _ := includes.Match(matchRel, false)
 				if !included {
@@ -245,7 +321,7 @@ func Discover(fsys FileSystem, root string, opts DiscoveryOptions) ([]FileRecord
 		}
 		return nil
 	}
-	if err := walk(root, "", 0, nil); err != nil {
+	if err := walk(startDir, prefix, 0, preloaded); err != nil {
 		return records, skipped, err
 	}
 	// Deterministic order and implicit symlink real-target dedupe: prefer the real
@@ -329,6 +405,10 @@ func ResolveTargets(fsys FileSystem, cwd string, operands []string, opts Discove
 	layout := DefaultLayout()
 	if opts.Layout != nil {
 		layout = *opts.Layout
+	}
+	platform := opts.Platform
+	if platform == "" {
+		platform = runtime.GOOS
 	}
 	excludes := compilePatterns(opts.ExcludePatterns)
 	patternRoot := cwd
@@ -453,13 +533,55 @@ func ResolveTargets(fsys FileSystem, cwd string, operands []string, opts Discove
 				return &TargetError{Message: "directory symlink is not traversed: " + absDir}
 			}
 		}
+		if _, rerr := fsys.ReadDir(absDir); rerr != nil {
+			return &TargetError{Message: "cannot read directory: " + absDir}
+		}
+		scopeRoot := ""
+		scopeKind := ScopeWorkspaceFallback
+		if gr, gerr := FindGameRoot(fsys, absDir); gerr == nil && gr != nil {
+			scopeRoot = gr.Root
+			scopeKind = ScopeGameRoot
+		} else if opts.ScopeRoot != "" && IsWithin(opts.ScopeRoot, absDir) {
+			scopeRoot = CanonicalAbsolute(opts.ScopeRoot)
+		} else {
+			scopeRoot = absDir
+		}
+		prefix, ok := RelUnder(scopeRoot, absDir)
+		if !ok {
+			scopeRoot = absDir
+			prefix = ""
+		}
+		sdkRoot := false
+		if _, ok := LooksLikeSDKRoot(fsys, scopeRoot); ok {
+			sdkRoot = true
+		}
+		if BuiltinExcludedWithLayout(prefix, true, sdkRoot, layout) || (prefix == "" && BuiltinExcludedWithLayout(path.Base(scopeRoot), true, sdkRoot, layout)) {
+			return &TargetError{Message: "path is excluded by built-in rules: " + absDir}
+		}
+		patternRootDir := patternRoot
+		if patternRootDir == "" {
+			patternRootDir = absDir
+		}
+		matchDir := absDir
+		if rel, ok := RelUnder(patternRootDir, absDir); ok {
+			matchDir = rel
+		} else if rel, ok := RelUnder(scopeRoot, absDir); ok {
+			matchDir = rel
+		}
+		if ex, _ := excludes.Match(matchDir, true); ex {
+			return &TargetError{Message: "path is excluded by config: " + absDir}
+		}
 		walkOpts := opts
 		walkOpts.Mode = ModeDirectoryWalk
-		walkOpts.ScopeKind = ScopeGameRoot
-		if _, ok := checkGameRootAt(fsys, absDir); !ok {
-			walkOpts.ScopeKind = ScopeWorkspaceFallback
+		walkOpts.ScopeKind = scopeKind
+		walkOpts.ScopeRoot = scopeRoot
+		walkOpts.StartPrefix = prefix
+		if walkOpts.IgnoreRoot != "" && IsWithin(walkOpts.IgnoreRoot, scopeRoot) {
+			walkOpts.IgnoreRoot = CanonicalAbsolute(walkOpts.IgnoreRoot)
+		} else {
+			walkOpts.IgnoreRoot = scopeRoot
 		}
-		recs, _, derr := Discover(fsys, absDir, walkOpts)
+		recs, _, derr := Discover(fsys, scopeRoot, walkOpts)
 		if derr != nil {
 			return derr
 		}
@@ -478,7 +600,7 @@ func ResolveTargets(fsys FileSystem, cwd string, operands []string, opts Discove
 		return nil
 	}
 	for _, op := range operands {
-		abs := CanonicalAbsolute(joinPath(cwd, op))
+		abs := CanonicalAbsolute(joinPathFor(cwd, op, platform))
 		if _, err := fsys.Stat(abs); err == nil {
 			info, _ := fsys.Stat(abs)
 			if info.IsDir() {
@@ -493,7 +615,7 @@ func ResolveTargets(fsys FileSystem, cwd string, operands []string, opts Discove
 			continue
 		}
 		if hasGlobMeta(op) {
-			matches, err := expandGlob(fsys, cwd, op)
+			matches, err := expandGlob(fsys, cwd, op, platform)
 			if err != nil {
 				return nil, &TargetError{Message: "glob error: " + err.Error()}
 			}
@@ -511,7 +633,7 @@ func ResolveTargets(fsys FileSystem, cwd string, operands []string, opts Discove
 					}
 					continue
 				}
-				if err := addFile(m, true, false, false); err != nil {
+				if err := addFile(m, true, true, false); err != nil {
 					return nil, err
 				}
 			}
@@ -533,13 +655,8 @@ func hasGlobMeta(p string) bool {
 }
 
 // expandGlob expands F03 glob patterns relative to cwd without invoking a shell.
-func expandGlob(fsys FileSystem, cwd, pattern string) ([]string, error) {
-	pattern = strings.ReplaceAll(pattern, "\\", "/")
-	if !isSlashAbsolute(pattern) {
-		pattern = CanonicalAbsolute(path.Join(CanonicalAbsolute(cwd), pattern))
-	} else {
-		pattern = CanonicalAbsolute(pattern)
-	}
+func expandGlob(fsys FileSystem, cwd, pattern, platform string) ([]string, error) {
+	pattern = ResolveOperandPathFor(cwd, pattern, platform)
 	parts := strings.Split(pattern, "/")
 	baseParts := []string{}
 	for _, p := range parts {
@@ -612,6 +729,12 @@ func expandGlob(fsys FileSystem, cwd, pattern string) ([]string, error) {
 // ResolveStdinVirtualPath validates and canonicalizes --stdin-filepath without
 // reading or requiring the path on disk.
 func ResolveStdinVirtualPath(cwd, raw string) (FileRecord, error) {
+	return ResolveStdinVirtualPathForPlatform(cwd, raw, runtime.GOOS)
+}
+
+// ResolveStdinVirtualPathForPlatform is the platform-aware stdin virtual path
+// resolver used by the CLI entry layer.
+func ResolveStdinVirtualPathForPlatform(cwd, raw, platform string) (FileRecord, error) {
 	if raw == "" || strings.TrimSpace(raw) != raw || raw == "-" || strings.ContainsRune(raw, 0) {
 		return FileRecord{}, &TargetError{Message: "invalid --stdin-filepath"}
 	}
@@ -624,13 +747,8 @@ func ResolveStdinVirtualPath(cwd, raw string) (FileRecord, error) {
 	if rawClean == "." || rawClean == ".." || rawClean == "/" || strings.HasSuffix(rawClean, "/..") || strings.HasSuffix(rawClean, "/.") {
 		return FileRecord{}, &TargetError{Message: "invalid --stdin-filepath: directory-like path"}
 	}
-	absPath := isSlashAbsolute(rawSlash)
-	var cleanAbs string
-	if absPath {
-		cleanAbs = CanonicalRootIdentity(rawSlash)
-	} else {
-		cleanAbs = CanonicalAbsolute(path.Join(CanonicalAbsolute(cwd), rawSlash))
-	}
+	_ = isSlashAbsolute(rawSlash)
+	cleanAbs := ResolveOperandPathFor(cwd, rawSlash, platform)
 	base := path.Base(CanonicalizeRelative(cleanAbs))
 	if base == "" || base == "." || base == ".." || base == "/" {
 		return FileRecord{}, &TargetError{Message: "invalid --stdin-filepath: directory-like path"}

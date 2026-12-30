@@ -35,15 +35,16 @@ go run ./cmd/zilant-tool verify
 go run ./cmd/zilant-tool fuzz-smoke --time 5s
 go run ./cmd/zilant-tool bench-smoke --out bench-report.json
 go run ./cmd/zilant-tool release snapshot --out dist --verify-repro
-go run ./cmd/zilant-tool release verify --version <ver> --dir dist
+go run ./cmd/zilant-tool release verify --version <ver> --commit <commit> --build-date <build-date> --dir dist
 go run ./cmd/zilant-tool licenses --check
 go run ./cmd/zilant-tool verify-policy
 ```
 
 - Fuzz smoke discovers `Fuzz*` targets across packages and runs each for 5s by
-  default with a 5-minute job bound; normal `go test ./...` always runs seed
-  corpora on every platform. If no targets exist it reports an explicit
-  no-target failure (never counted as passing fuzz coverage).
+  default with a bounded per-target timeout derived from `--time` (plus compile
+  headroom) and a job bound scaled from total targets; normal `go test ./...`
+  always runs seed corpora on every platform. If no targets exist it reports an
+  explicit no-target failure (never counted as passing fuzz coverage).
 - Benchmark smoke runs `go test -run=^$ -bench=. -benchmem -benchtime=1x -json
   ./...` and writes a sanitized report-only `provisional: true` JSON report.
   Baselines follow `benchmarks/schema.json`; once real feature benchmarks exist,

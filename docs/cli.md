@@ -130,9 +130,11 @@ comma), `--rule`, `--exclude-rule`, `--fail-on error|warning|info|hint`, `--fix`
   `artifactChanges`/replacements and applicability; `run.properties` mirrors the
   JSON summary.
 - Default Milestone 0 analyzer checks shared UTF-8 validity
-  (`syntax/invalid-utf8`, provider `syntax`, diagnostic range at first invalid
-  byte; NULs are not linted as syntax by the shell default). Feature analyzers
-  plug into the same shell boundary.
+  (`syntax/invalid-utf8`, provider `syntax`; deterministic range is zero-width
+  start at the first invalid byte's 1-based line and Unicode code-point column,
+  end column one greater; CRLF advances one line with no column and tabs count
+  as one; NULs are not linted as syntax by the shell default). Feature
+  analyzers plug into the same shell boundary.
 
 ## Formatter (`fmt`)
 
@@ -233,9 +235,10 @@ stdout corruption.
 
 ## Color, diffs, cancellation, non-goals
 
-`--color auto` emits ANSI only when that stream is a TTY, `NO_COLOR` is
+`--color auto` emits ANSI only when that stream is a TTY (detected in the
+binary entrypoint; capabilities remain injectable for tests), `NO_COLOR` is
 unset/empty, `TERM` is not `dumb`, and Windows virtual-terminal setup is
-available (injectable capabilities); `always` forces human-output color;
+available; `always` forces human-output color;
 `never` disables. `FORCE_COLOR`/`CLICOLOR` are not honored. Machine formats are
 never colored. Semantic palette: error red, warning yellow, info cyan, hint dim,
 fix hints/code suffixes dim, help headings/usage bold, summary severity counts

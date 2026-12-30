@@ -99,7 +99,7 @@ jobs:
       - name: Snapshot all targets, deterministic archives/checksums, reproducibility
         run: go run ./cmd/zilant-tool release snapshot --version 0.0.0-dev --commit ci --build-date 2026-01-01T00:00:00Z --out dist --verify-repro
       - name: Verify snapshot artifacts
-        run: go run ./cmd/zilant-tool release verify --version 0.0.0-dev --dir dist
+        run: go run ./cmd/zilant-tool release verify --version 0.0.0-dev --commit ci --build-date 2026-01-01T00:00:00Z --dir dist
       - name: Upload sanitized snapshot artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

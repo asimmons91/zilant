@@ -116,11 +116,13 @@ func Run(opts RunOptions) (exit int) {
 	state := &runState{}
 	defer func() {
 		if r := recover(); r != nil {
-			if opts.Stderr != nil {
-				fmt.Fprintf(opts.Stderr, "zilant: internal error: %v\n", r)
-				if state.verbose {
-					_, _ = opts.Stderr.Write(debug.Stack())
-				}
+			stderr := opts.Stderr
+			if stderr == nil {
+				stderr = os.Stderr
+			}
+			fmt.Fprintf(stderr, "zilant: internal error: %v\n", r)
+			if state.verbose {
+				_, _ = stderr.Write(debug.Stack())
 			}
 			exit = 2
 		}

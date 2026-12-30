@@ -71,9 +71,11 @@
   rebuilds the sorted checksum file, and verifies determinism. Postflight then
   audits all normalized artifacts/checksums/notices/build metadata/unsigned
   labeling, and the draft assets are replaced before maintainer publication
-  (published assets are never replaced). If GoReleaser output ever diverges
-  from allowed members/naming, normalization/postflight fails and blocks
-  publication.
+  (published assets are never replaced; the workflow verifies `isDraft == true`
+  before touching any release, removes only draft assets via
+  `gh release delete-asset`, and uploads without `--clobber`). If GoReleaser
+  output ever diverges from allowed members/naming, normalization/postflight
+  fails and blocks publication.
 
 ## Preflight → draft → postflight → publish
 
@@ -90,12 +92,15 @@
    the verified deterministic artifacts. It never publishes from PRs or forks.
    Snapshot/local dry-run:
    `zilant-tool release snapshot --version 0.0.0-dev --out dist --verify-repro`
-   and `zilant-tool release verify --version 0.0.0-dev --dir dist`.
+   and
+   `zilant-tool release verify --version 0.0.0-dev --commit <commit> --build-date <build-date> --dir dist`
+   (snapshot/verify both validate embedded version/commit/build-date/go,
+   pure-Go, trimpath, and platform metadata for every archived binary).
 4. Postflight (`zilant-tool release postflight`) verifies required archives for
    all five targets, exact archive names, flat contents (binary, LICENSE,
    NOTICE), checksum file sorted lowercase SHA-256 coverage/hashes, no SDK
-   contamination, embedded Go/CGO/trimpath/platform metadata plus injected
-   version/commit marker, and unsigned labeling in notes.
+   contamination, embedded Go/CGO/trimpath/platform metadata plus the exact
+   injected version/commit/build-date marker, and unsigned labeling in notes.
 5. A maintainer reviews the draft release, verification output, notes, and
    checksum file, then deliberately publishes it through GitHub. Failed
    validation blocks publication; only failed drafts may be deleted. Enable

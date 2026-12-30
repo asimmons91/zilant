@@ -68,14 +68,33 @@ func AtomicWrite(path string, data []byte, createPerm fs.FileMode) error {
 	if createPerm == 0 {
 		createPerm = 0o644
 	}
+	target := path
 	mode := createPerm
 	if info, err := os.Lstat(path); err == nil {
-		mode = info.Mode().Perm()
-		if info.IsDir() {
-			return &fs.PathError{Op: "write", Path: path, Err: errors.New("target is a directory")}
+		if info.Mode()&os.ModeSymlink != 0 {
+			// Preserve symlinks: atomically replace the resolved target and take
+			// permissions from the target rather than the link (0777 on Unix).
+			resolved, rerr := filepath.EvalSymlinks(path)
+			if rerr != nil {
+				return &fs.PathError{Op: "write", Path: path, Err: rerr}
+			}
+			target = resolved
+			tinfo, serr := os.Stat(target)
+			if serr != nil {
+				return &fs.PathError{Op: "write", Path: path, Err: serr}
+			}
+			if tinfo.IsDir() {
+				return &fs.PathError{Op: "write", Path: path, Err: errors.New("symlink target is a directory")}
+			}
+			mode = tinfo.Mode().Perm()
+		} else {
+			mode = info.Mode().Perm()
+			if info.IsDir() {
+				return &fs.PathError{Op: "write", Path: path, Err: errors.New("target is a directory")}
+			}
 		}
 	}
-	dir := filepath.Dir(path)
+	dir := filepath.Dir(target)
 	tmp, err := os.CreateTemp(dir, ".zilant-tmp-*")
 	if err != nil {
 		return err
@@ -102,7 +121,7 @@ func AtomicWrite(path string, data []byte, createPerm fs.FileMode) error {
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	if err := os.Rename(tmpName, path); err != nil {
+	if err := os.Rename(tmpName, target); err != nil {
 		return err
 	}
 	cleanup = false

@@ -454,6 +454,9 @@ func cmdReleaseSnapshot(args []string) error {
 		if err != nil {
 			return err
 		}
+		if err := tooling.VerifyBinaryBuildInfo(binData, t, meta); err != nil {
+			return fmt.Errorf("snapshot %s/%s: %w", t.GOOS, t.GOARCH, err)
+		}
 		entries := []tooling.ArchiveEntry{
 			{Name: binName, Data: binData, Mode: 0o755},
 			{Name: "LICENSE", Data: licenseData, Mode: 0o644},
@@ -545,7 +548,7 @@ func cmdReleaseNormalize(args []string) error {
 		}
 		binName := tooling.BinaryName(t)
 		var bin, license, notice []byte
-		var haveBin, haveLicense bool
+		var haveBin, haveLicense, haveNotice bool
 		for _, m := range members {
 			switch m.Name {
 			case binName:
@@ -553,17 +556,18 @@ func cmdReleaseNormalize(args []string) error {
 			case "LICENSE":
 				license, haveLicense = m.Data, true
 			case "NOTICE":
-				notice = m.Data
+				notice, haveNotice = m.Data, true
 			default:
 				return fmt.Errorf("%s contains unexpected member %q", archivePath, m.Name)
 			}
 		}
-		if !haveBin || !haveLicense {
-			return fmt.Errorf("%s missing required binary/LICENSE member", archivePath)
+		if !haveBin || !haveLicense || !haveNotice {
+			return fmt.Errorf("%s missing required binary/LICENSE/NOTICE member", archivePath)
 		}
-		entries := []tooling.ArchiveEntry{{Name: binName, Data: bin, Mode: 0o755}, {Name: "LICENSE", Data: license, Mode: 0o644}}
-		if notice != nil {
-			entries = append(entries, tooling.ArchiveEntry{Name: "NOTICE", Data: notice, Mode: 0o644})
+		entries := []tooling.ArchiveEntry{
+			{Name: binName, Data: bin, Mode: 0o755},
+			{Name: "LICENSE", Data: license, Mode: 0o644},
+			{Name: "NOTICE", Data: notice, Mode: 0o644},
 		}
 		normalized, err := tooling.BuildArchive(t, entries, ep)
 		if err != nil {
@@ -600,6 +604,8 @@ func cmdReleaseVerify(args []string) error {
 	version := fs.String("version", "", "release version")
 	dir := fs.String("dir", "dist", "artifact directory")
 	epoch := fs.Int64("source-date-epoch", 0, "expected archive epoch (0 skips mtime check)")
+	commit := fs.String("commit", "", "expected injected commit (inferred from marker when omitted)")
+	buildDate := fs.String("build-date", "", "expected injected build date (inferred from marker when omitted)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -610,11 +616,44 @@ func cmdReleaseVerify(args []string) error {
 		return err
 	}
 	for _, t := range tooling.ReleaseTargets {
-		if err := tooling.ValidateArtifactArchive(*version, t, filepath.Join(*dir, tooling.ArchiveName(*version, t)), *epoch); err != nil {
+		archivePath := filepath.Join(*dir, tooling.ArchiveName(*version, t))
+		if err := tooling.ValidateArtifactArchive(*version, t, archivePath, *epoch); err != nil {
 			return err
 		}
+		data, err := os.ReadFile(archivePath)
+		if err != nil {
+			return err
+		}
+		members, err := tooling.ReadArchive(t, data)
+		if err != nil {
+			return err
+		}
+		binName := tooling.BinaryName(t)
+		var bin []byte
+		for _, m := range members {
+			if m.Name == binName {
+				bin = m.Data
+			}
+		}
+		commitVal, buildDateVal := *commit, *buildDate
+		if commitVal == "" || buildDateVal == "" {
+			inferredCommit, inferredDate, ok := tooling.ExtractBuildMarker(bin, *version)
+			if !ok {
+				return fmt.Errorf("%s: binary missing complete injected build marker for version %s", archivePath, *version)
+			}
+			if commitVal == "" {
+				commitVal = inferredCommit
+			}
+			if buildDateVal == "" {
+				buildDateVal = inferredDate
+			}
+		}
+		meta := tooling.BuildMeta{Version: *version, Commit: commitVal, BuildDate: buildDateVal}
+		if err := tooling.VerifyBinaryBuildInfo(bin, t, meta); err != nil {
+			return fmt.Errorf("%s: %w", archivePath, err)
+		}
 	}
-	fmt.Printf("release verify: OK (%d archives + checksums verified)\n", len(tooling.ReleaseTargets))
+	fmt.Printf("release verify: OK (%d archives + checksums + build metadata verified)\n", len(tooling.ReleaseTargets))
 	return nil
 }
 
@@ -689,7 +728,13 @@ func cmdReleasePreflight(args []string) error {
 	for _, p := range reg.Profiles() {
 		facts = append(facts, tooling.ProfileFact{ProfileID: p.ProfileID, ReleaseVersion: p.ReleaseVersion, SchemaVersion: p.MetadataSchemaVersion})
 	}
-	meta := tooling.BuildMeta{Version: parsedVersion, Commit: commit, BuildDate: "commit-date"}
+	buildDate := "unknown"
+	if dateOut, _, derr := runner.Run(context.Background(), *repo, nil, "git", "show", "-s", "--format=%cI", "HEAD"); derr == nil {
+		if s := strings.TrimSpace(string(dateOut)); s != "" {
+			buildDate = s
+		}
+	}
+	meta := tooling.BuildMeta{Version: parsedVersion, Commit: commit, BuildDate: buildDate}
 	notes := tooling.AssembleReleaseNotes(parsedVersion, meta, section, facts, tooling.ChecksumFileName(parsedVersion))
 	if err := tooling.ValidateReleaseNotes(parsedVersion, notes); err != nil {
 		return err
@@ -726,7 +771,7 @@ func cmdReleasePostflight(args []string) error {
 	if err := tooling.VerifyReleaseDirChecksums(*version, *dir, true); err != nil {
 		return err
 	}
-	meta := tooling.BuildMeta{Version: *version, Commit: *commit, BuildDate: "unknown"}
+	meta := tooling.BuildMeta{Version: *version, Commit: *commit, BuildDate: tooling.FormatBuildDate(*epoch)}
 	for _, t := range tooling.ReleaseTargets {
 		archivePath := filepath.Join(*dir, tooling.ArchiveName(*version, t))
 		if err := tooling.ValidateArtifactArchive(*version, t, archivePath, *epoch); err != nil {

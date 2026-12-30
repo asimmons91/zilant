@@ -278,8 +278,8 @@ func BuildArchive(t Target, entries []ArchiveEntry, epoch int64) ([]byte, error)
 			return nil, fmt.Errorf("unexpected archive entry %q (only %s, LICENSE, NOTICE allowed)", e.Name, binName)
 		}
 	}
-	if !seen[binName] || !seen["LICENSE"] {
-		return nil, fmt.Errorf("archive must contain %s and LICENSE", binName)
+	if !seen[binName] || !seen["LICENSE"] || !seen["NOTICE"] {
+		return nil, fmt.Errorf("archive must contain %s, LICENSE, and NOTICE", binName)
 	}
 	normalized := make([]ArchiveEntry, len(sorted))
 	for i, e := range sorted {
@@ -428,6 +428,9 @@ func ValidateArtifactArchive(version string, t Target, archivePath string, epoch
 		if m.Name != bin && m.Name != "LICENSE" && m.Name != "NOTICE" {
 			return fmt.Errorf("archive contains unexpected file %q", m.Name)
 		}
+		if _, dup := seen[m.Name]; dup {
+			return fmt.Errorf("archive contains duplicate member %q", m.Name)
+		}
 		if m.Name == bin {
 			if m.Mode.Perm()&0o111 == 0 && t.GOOS != "windows" {
 				return fmt.Errorf("binary loses executable bit in archive")
@@ -445,6 +448,9 @@ func ValidateArtifactArchive(version string, t Target, archivePath string, epoch
 	}
 	if _, ok := seen["LICENSE"]; !ok {
 		return fmt.Errorf("archive missing LICENSE")
+	}
+	if _, ok := seen["NOTICE"]; !ok {
+		return fmt.Errorf("archive missing NOTICE")
 	}
 	return nil
 }
@@ -596,14 +602,38 @@ func VerifyBinaryBuildInfo(data []byte, t Target, meta BuildMeta) error {
 	if settings["-trimpath"] != "true" {
 		return fmt.Errorf("binary missing -trimpath")
 	}
-	// Go build info does not record -X variable values; verify the injected
-	// marker string bytes for cross-platform artifacts (host execution is also
-	// covered by release smoke checks).
-	markerPrefix := "zilant-buildmeta:" + meta.Version + "|" + meta.Commit + "|"
-	if !strings.Contains(string(data), markerPrefix) {
-		return fmt.Errorf("binary missing injected build marker for version/commit")
+	// Go build info does not record -X variable values; verify the complete
+	// injected marker string bytes for cross-platform artifacts.
+	marker := zbuildinfo.BuildMarker(meta.Version, meta.Commit, meta.BuildDate)
+	if !bytes.Contains(data, []byte(marker)) {
+		return fmt.Errorf("binary missing exact injected build marker %q", marker)
 	}
 	return nil
+}
+
+// ExtractBuildMarker scans a binary for the injected build marker for version
+// and returns its commit/build-date fields. It is used by verification commands
+// when metadata flags are not supplied; callers validating against expected
+// metadata should still pass an explicit BuildMeta to VerifyBinaryBuildInfo.
+func ExtractBuildMarker(data []byte, version string) (commit, buildDate string, ok bool) {
+	prefix := []byte("zilant-buildmeta:" + version + "|")
+	idx := bytes.Index(data, prefix)
+	if idx < 0 {
+		return "", "", false
+	}
+	rest := data[idx+len(prefix):]
+	if len(rest) > 256 {
+		rest = rest[:256]
+	}
+	end := 0
+	for end < len(rest) && rest[end] >= 0x20 && rest[end] <= 0x7e {
+		end++
+	}
+	fields := strings.Split(string(rest[:end]), "|")
+	if len(fields) != 2 || fields[0] == "" || fields[1] == "" {
+		return "", "", false
+	}
+	return fields[0], fields[1], true
 }
 
 // UnsignedReleaseNotice returns the mandatory unsigned-release labeling text.
@@ -653,8 +683,9 @@ func ValidateReleaseNotes(version, notes string) error {
 	return nil
 }
 
-// ValidateRequiredCIJSON validates GitHub check-runs JSON for required native
-// CI matrix jobs on the release commit.
+// ValidateRequiredCIJSON validates GitHub check-runs JSON for the named
+// required CI jobs on the release commit. Unrelated/optional check runs (such
+// as the release workflow itself) are ignored.
 func ValidateRequiredCIJSON(data []byte, commit string) error {
 	type checkRun struct {
 		Name       string `json:"name"`
@@ -671,41 +702,49 @@ func ValidateRequiredCIJSON(data []byte, commit string) error {
 	if len(payload.CheckRuns) == 0 {
 		return fmt.Errorf("no check runs found for commit")
 	}
-	requiredPrefixes := []string{"format-vet-policy", "release-snapshot", "fuzz-smoke", "bench-smoke"}
-	runnerLabels := []string{"ubuntu-24.04", "ubuntu-24.04-arm", "macos-14", "macos-13", "windows-2022"}
-	success := func(c checkRun) bool {
-		return c.Status == "completed" && (c.Conclusion == "success" || c.Conclusion == "skipped" || c.Conclusion == "neutral")
+	required := []string{
+		"format-vet-policy",
+		"release-snapshot",
+		"fuzz-smoke",
+		"bench-smoke",
+		"test (ubuntu-24.04 amd64)",
+		"test (ubuntu-24.04-arm arm64)",
+		"test (macos-14 arm64)",
+		"test (macos-13 amd64)",
+		"test (windows-2022 amd64)",
 	}
-	for _, cr := range payload.CheckRuns {
-		if commit != "" && cr.HeadSHA != "" && cr.HeadSHA != commit {
-			continue
-		}
-		if cr.Status != "completed" {
-			return fmt.Errorf("required check %q is not completed (status=%s)", cr.Name, cr.Status)
-		}
-		if cr.Conclusion == "failure" || cr.Conclusion == "cancelled" || cr.Conclusion == "timed_out" || cr.Conclusion == "action_required" {
-			return fmt.Errorf("required check %q failed (%s)", cr.Name, cr.Conclusion)
-		}
+	matchesCommit := func(cr checkRun) bool {
+		return commit == "" || cr.HeadSHA == "" || cr.HeadSHA == commit
 	}
-	hasName := func(substr string) bool {
-		for _, cr := range payload.CheckRuns {
-			if commit != "" && cr.HeadSHA != "" && cr.HeadSHA != commit {
+	nameMatches := func(actual, required string) bool {
+		return actual == required || strings.HasSuffix(actual, " / "+required)
+	}
+	for _, req := range required {
+		found := false
+		var pending *checkRun
+		for i := range payload.CheckRuns {
+			cr := payload.CheckRuns[i]
+			if !matchesCommit(cr) || !nameMatches(cr.Name, req) {
 				continue
 			}
-			if strings.Contains(cr.Name, substr) && success(cr) {
-				return true
+			found = true
+			if cr.Status == "completed" && cr.Conclusion == "success" {
+				pending = nil
+				break
+			}
+			if pending == nil {
+				copyCR := cr
+				pending = &copyCR
 			}
 		}
-		return false
-	}
-	for _, prefix := range requiredPrefixes {
-		if !hasName(prefix) {
-			return fmt.Errorf("missing successful required CI job %q", prefix)
+		if !found {
+			return fmt.Errorf("missing required CI job %q", req)
 		}
-	}
-	for _, label := range runnerLabels {
-		if !hasName(label) {
-			return fmt.Errorf("missing successful native CI matrix job for %q", label)
+		if pending != nil {
+			if pending.Status != "completed" {
+				return fmt.Errorf("required check %q is not completed (status=%s)", pending.Name, pending.Status)
+			}
+			return fmt.Errorf("required check %q did not succeed (%s)", pending.Name, pending.Conclusion)
 		}
 	}
 	return nil

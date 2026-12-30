@@ -102,12 +102,10 @@ func Apply(ctx context.Context, paths []string, provider Provider, opts Options)
 	applied := 0
 	var rejected []Rejection
 	passes := 0
-	lastPassApplied := 0
-	for passes < maxPasses {
+	for {
 		if err := ctx.Err(); err != nil {
 			return Result{}, err
 		}
-		passes++
 		// Analyze all targets on current snapshot.
 		diagsByPath := map[string][]diag.Diagnostic{}
 		for _, p := range sortedPaths {
@@ -139,6 +137,10 @@ func Apply(ctx context.Context, paths []string, provider Provider, opts Options)
 		if len(candidates) == 0 {
 			break
 		}
+		if passes >= maxPasses {
+			return Result{}, fmt.Errorf("%w: maximum passes (%d) exceeded", ErrFixLoop, maxPasses)
+		}
+		passes++
 		sort.SliceStable(candidates, func(i, j int) bool {
 			a, b := candidates[i], candidates[j]
 			if a.primaryPath != b.primaryPath {
@@ -366,10 +368,6 @@ func Apply(ctx context.Context, paths []string, provider Provider, opts Options)
 			break
 		}
 		applied += len(acceptedFixes)
-		lastPassApplied = len(acceptedFixes)
-	}
-	if passes >= maxPasses && lastPassApplied > 0 {
-		return Result{}, fmt.Errorf("%w: maximum passes (%d) exceeded", ErrFixLoop, maxPasses)
 	}
 	// Re-analyze final contents for remaining diagnostics.
 	var remaining []diag.Diagnostic

@@ -63,18 +63,7 @@ func Resolve(opts ResolveOptions) (*ResolvedEngine, error) {
 	versionPresent := effVersion.Source != config.SourceDefault && effVersion.Source != "" &&
 		(!sourceIsClient || opts.LSP)
 	effSDKPath := opts.Config.Engine.SDKPath
-	sdkSet := effSDKPath.Source != config.SourceDefault && effSDKPath.Source != "" &&
-		(!(effSDKPath.Source == config.SourceClientFallback) || opts.LSP)
-	sdkSourceStr := string(effSDKPath.Source)
-	if !sdkSet {
-		sdkSourceStr = ""
-	}
-	sdkRes := DiscoverSDK(SDKSearchOptions{
-		FS: fsys, WorkspaceRoot: workspaceRoot, ConfigScopeRoot: configScopeRoot,
-		CWD: cwd, LSP: opts.LSP,
-		SDKPathValue: effSDKPath.Value, SDKPathSet: sdkSet, SDKPathSource: sdkSourceStr,
-		DetectedSDKRoot: opts.DetectedSDKRoot, Env: env, Platform: platform,
-	})
+	sdkRes := DiscoverSDK(buildSDKSearchOptions(opts, workspaceRoot, configScopeRoot, cwd, env, platform))
 	sdkInfo := sdkRes.Info
 
 	res := &ResolvedEngine{
@@ -396,4 +385,22 @@ func resolutionRevision(res *ResolvedEngine, cfg config.Effective, reg *metadata
 	}
 	write("platform", platform)
 	return hex.EncodeToString(h.Sum(nil))
+}
+
+// buildSDKSearchOptions derives the F07 SDK search options from resolve
+// options; shared with Resolver cache validation.
+func buildSDKSearchOptions(opts ResolveOptions, workspaceRoot, configScopeRoot, cwd string, env map[string]string, platform string) SDKSearchOptions {
+	effSDKPath := opts.Config.Engine.SDKPath
+	sdkSet := effSDKPath.Source != config.SourceDefault && effSDKPath.Source != "" &&
+		(!(effSDKPath.Source == config.SourceClientFallback) || opts.LSP)
+	sdkSourceStr := string(effSDKPath.Source)
+	if !sdkSet {
+		sdkSourceStr = ""
+	}
+	return SDKSearchOptions{
+		FS: opts.FS, WorkspaceRoot: workspaceRoot, ConfigScopeRoot: configScopeRoot,
+		CWD: cwd, LSP: opts.LSP,
+		SDKPathValue: effSDKPath.Value, SDKPathSet: sdkSet, SDKPathSource: sdkSourceStr,
+		DetectedSDKRoot: opts.DetectedSDKRoot, Env: env, Platform: platform,
+	}
 }

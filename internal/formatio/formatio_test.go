@@ -67,3 +67,35 @@ func TestAtomicWritePreservesPermissionsAndCleansTemp(t *testing.T) {
 		t.Fatalf("temp files leaked after failure: %+v", entries)
 	}
 }
+
+func TestAtomicWritePreservesSymlinkAndTargetPermissions(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "real.rb")
+	link := filepath.Join(dir, "link.rb")
+	if err := os.WriteFile(target, []byte("old\n"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	if err := AtomicWrite(link, []byte("new\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	li, err := os.Lstat(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if li.Mode()&os.ModeSymlink == 0 {
+		t.Fatalf("AtomicWrite replaced symlink with regular file: %v", li.Mode())
+	}
+	got, _ := os.ReadFile(target)
+	if string(got) != "new\n" {
+		t.Fatalf("target content = %q", got)
+	}
+	if runtime.GOOS != "windows" {
+		tinfo, _ := os.Stat(target)
+		if tinfo.Mode().Perm() != 0o640 {
+			t.Fatalf("target permissions = %o, want 0640", tinfo.Mode().Perm())
+		}
+	}
+}

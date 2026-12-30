@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"os"
 	"path"
 	"path/filepath"
 	"sort"
@@ -63,6 +64,7 @@ func buildSnapshotForRoots(fsys FileSystem, workspaceRoots []string, opts Discov
 	sort.Strings(roots)
 	var gameRoots []GameRoot
 	seenGR := map[string]bool{}
+	gameRootWorkspace := map[string]string{}
 	for _, root := range roots {
 		grs, err := ResolveGameRoots(fsys, root, nil)
 		if err != nil {
@@ -72,6 +74,7 @@ func buildSnapshotForRoots(fsys FileSystem, workspaceRoots []string, opts Discov
 			if !seenGR[gr.Root] {
 				seenGR[gr.Root] = true
 				gameRoots = append(gameRoots, gr)
+				gameRootWorkspace[gr.Root] = root
 			}
 		}
 	}
@@ -93,6 +96,11 @@ func buildSnapshotForRoots(fsys FileSystem, workspaceRoots []string, opts Discov
 		for _, gr := range gameRoots {
 			rootOpts := opts
 			rootOpts.ScopeKind = ScopeGameRoot
+			if rootOpts.IgnoreRoot == "" || !IsWithin(rootOpts.IgnoreRoot, gr.Root) {
+				if wroot := gameRootWorkspace[gr.Root]; wroot != "" && IsWithin(wroot, gr.Root) {
+					rootOpts.IgnoreRoot = wroot
+				}
+			}
 			r, s, err := Discover(fsys, gr.Root, rootOpts)
 			if err != nil {
 				return Snapshot{}, err
@@ -112,6 +120,12 @@ func buildSnapshotForRoots(fsys FileSystem, workspaceRoots []string, opts Discov
 	// mygame/) so config change notifications and snapshots include them.
 	for _, root := range roots {
 		cfg := CanonicalAbsolute(filepath.Join(fromSlash(root), "zilant.toml"))
+		if li, lerr := fsys.Lstat(cfg); lerr == nil && li.Mode()&os.ModeSymlink != 0 {
+			real, rerr := fsys.RealPath(cfg)
+			if rerr != nil || !IsWithin(root, real) {
+				continue
+			}
+		}
 		if info, err := fsys.Stat(cfg); err == nil && !info.IsDir() {
 			role, lang, category, assetKind := ClassifyWithLayout("zilant.toml", DefaultLayout())
 			rec := FileRecord{
@@ -174,6 +188,7 @@ type Manager struct {
 	fsys        FileSystem
 	roots       []string
 	opts        DiscoveryOptions
+	opMu        sync.Mutex // serializes refreshes and root-set updates
 	mu          sync.RWMutex
 	snap        Snapshot
 	subscribers map[int]chan SnapshotEvent
@@ -249,12 +264,24 @@ func (m *Manager) emit(ev SnapshotEvent) {
 
 // Refresh recomputes snapshots atomically and emits deterministic change events.
 func (m *Manager) Refresh() (Snapshot, []Event, error) {
+	m.opMu.Lock()
+	defer m.opMu.Unlock()
+	return m.refreshLocked()
+}
+
+func (m *Manager) refreshLocked() (Snapshot, []Event, error) {
 	if m.opts.Context != nil {
 		if err := m.opts.Context.Err(); err != nil {
 			return Snapshot{}, nil, err
 		}
 	}
-	next, err := buildSnapshotForRoots(m.fsys, m.roots, m.opts)
+	m.mu.Lock()
+	roots := append([]string(nil), m.roots...)
+	// Consume pending markers present before the scan starts; watch events that
+	// arrive while the scan is in progress remain pending for the next refresh.
+	m.pending = map[string]bool{}
+	m.mu.Unlock()
+	next, err := buildSnapshotForRoots(m.fsys, roots, m.opts)
 	if err != nil {
 		return Snapshot{}, nil, err
 	}
@@ -262,7 +289,6 @@ func (m *Manager) Refresh() (Snapshot, []Event, error) {
 	prev := m.snap
 	m.snap = next
 	m.lastRefresh = time.Now()
-	m.pending = map[string]bool{}
 	m.mu.Unlock()
 	if prev.Revision == "" {
 		return next, nil, nil
@@ -418,6 +444,8 @@ func (m *Manager) FlushPending() (Snapshot, []Event, error) {
 
 // SetWorkspaceRoots atomically updates the LSP/CLI workspace folder set.
 func (m *Manager) SetWorkspaceRoots(roots []string) (Snapshot, []Event, error) {
+	m.opMu.Lock()
+	defer m.opMu.Unlock()
 	next := make([]string, 0, len(roots))
 	for _, r := range roots {
 		next = append(next, CanonicalAbsolute(r))
@@ -430,7 +458,7 @@ func (m *Manager) SetWorkspaceRoots(roots []string) (Snapshot, []Event, error) {
 	if !changed {
 		return m.Snapshot(), nil, nil
 	}
-	snap, ev, err := m.Refresh()
+	snap, ev, err := m.refreshLocked()
 	if err != nil {
 		return snap, ev, err
 	}

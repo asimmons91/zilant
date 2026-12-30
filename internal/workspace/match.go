@@ -66,6 +66,19 @@ func matchGlobSegments(pat, pathSegs []string) bool {
 		return len(pathSegs) == 0
 	}
 	if pat[0] == "**" {
+		if len(pat) == 1 {
+			// A trailing '/**' matches contents beneath the parent, not the
+			// parent directory itself, and wildcard segments skip dot segments.
+			if len(pathSegs) == 0 {
+				return false
+			}
+			for _, seg := range pathSegs {
+				if strings.HasPrefix(seg, ".") {
+					return false
+				}
+			}
+			return true
+		}
 		if matchGlobSegments(pat[1:], pathSegs) {
 			return true
 		}
@@ -216,14 +229,29 @@ func unescapeIgnore(s string) string {
 var _ = path.Base
 
 // Match returns the effective last-match-wins result and matched rule.
+// Per gitignore semantics, a file under an excluded parent directory cannot be
+// re-included by a negation rule unless the parent directory itself is no longer
+// excluded.
 func (s IgnoreSet) Match(rel string, isDir bool) (matched bool, rule IgnoreRule) {
 	c := CanonicalizeRelative(rel)
 	if c == "" {
 		return false, IgnoreRule{}
 	}
+	segs := strings.Split(c, "/")
+	for i := 1; i < len(segs); i++ {
+		anc := strings.Join(segs[:i], "/")
+		if m, r := s.matchDirect(anc, true); m {
+			return true, r
+		}
+	}
+	return s.matchDirect(c, isDir)
+}
+
+func (s IgnoreSet) matchDirect(c string, isDir bool) (bool, IgnoreRule) {
 	found := false
+	var rule IgnoreRule
 	for _, r := range s.Rules {
-		if r.match(c, isDir) {
+		if r.matchDirect(c, isDir) {
 			found = !r.Negated
 			rule = r
 		}
@@ -237,6 +265,15 @@ func (s IgnoreSet) MatchInfo(rel string, isDir bool) (bool, IgnoreRule) {
 }
 
 func (r IgnoreRule) match(rel string, isDir bool) bool {
+	return r.matchDirect(CanonicalizeRelative(rel), isDir)
+}
+
+// matchDirect evaluates a rule against rel itself (not ancestors); IgnoreSet.Match
+// evaluates ancestor directories separately to implement parent exclusion.
+func (r IgnoreRule) matchDirect(rel string, isDir bool) bool {
+	if rel == "" {
+		return false
+	}
 	if r.Base != "" {
 		if rel == r.Base {
 			return false
@@ -246,32 +283,10 @@ func (r IgnoreRule) match(rel string, isDir bool) bool {
 		}
 		rel = strings.TrimPrefix(rel, r.Base+"/")
 	}
-	if r.DirOnly {
-		segs := strings.Split(rel, "/")
-		maxParts := len(segs)
-		if !isDir {
-			maxParts = len(segs) - 1
-		}
-		for i := 1; i <= maxParts; i++ {
-			if r.matchPath(strings.Join(segs[:i], "/")) {
-				return true
-			}
-		}
-		// A directory-only rule still matches when the queried path itself is
-		// a directory matched directly below.
-		return isDir && r.matchPath(rel)
+	if r.DirOnly && !isDir {
+		return false
 	}
-	if r.matchPath(rel) {
-		return true
-	}
-	// A matched parent directory implicitly excludes descendants.
-	segs := strings.Split(rel, "/")
-	for i := 1; i < len(segs); i++ {
-		if r.matchPath(strings.Join(segs[:i], "/")) {
-			return true
-		}
-	}
-	return false
+	return r.matchPath(rel)
 }
 
 func (r IgnoreRule) matchPath(rel string) bool {

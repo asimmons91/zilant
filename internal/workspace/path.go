@@ -4,6 +4,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 
@@ -516,6 +517,7 @@ type WorkspaceInfo struct {
 // FindGameRoot walks upward from start looking for confirmed/candidate game roots.
 func FindGameRoot(fsys FileSystem, start string) (*GameRoot, error) {
 	abs := CanonicalAbsolute(start)
+	startPath := abs
 	info, err := fsys.Stat(abs)
 	if err == nil && !info.IsDir() {
 		abs = CanonicalAbsolute(filepath.Dir(fromSlash(abs)))
@@ -524,7 +526,16 @@ func FindGameRoot(fsys FileSystem, start string) (*GameRoot, error) {
 	for {
 		root, ok := checkGameRoot(fsys, cur)
 		if ok {
-			return &root, nil
+			// A synthesized SDK-root -> <sdk>/mygame result is only valid when
+			// starting at the SDK root itself or inside <sdk>/mygame. Paths in
+			// SDK docs/samples/tooling must not inherit the SDK's bundled game.
+			if root.SDKRoot != "" && root.Root != cur {
+				if startPath == cur || IsWithin(root.Root, startPath) {
+					return &root, nil
+				}
+			} else {
+				return &root, nil
+			}
 		}
 		parent := CanonicalAbsolute(filepath.Dir(fromSlash(cur)))
 		if parent == cur {
@@ -570,10 +581,12 @@ func exactPathExists(fsys FileSystem, base, rel string, wantDir bool) bool {
 		}
 		found := false
 		isDir := false
+		isLink := false
 		for _, e := range entries {
 			if e.Name() == part {
 				found = true
-				isDir = e.IsDir() && e.Type()&os.ModeSymlink == 0
+				isLink = e.Type()&os.ModeSymlink != 0
+				isDir = e.IsDir() && !isLink
 				break
 			}
 		}
@@ -589,6 +602,12 @@ func exactPathExists(fsys FileSystem, base, rel string, wantDir bool) bool {
 		}
 		if wantDir {
 			return isDir
+		}
+		if isLink {
+			real, err := fsys.RealPath(cur)
+			if err != nil || !IsWithin(CanonicalAbsolute(base), real) {
+				return false
+			}
 		}
 		info, err := fsys.Stat(cur)
 		return err == nil && !info.IsDir()
@@ -738,11 +757,54 @@ func GameRootDisplay(cwd, root string) string {
 }
 
 func joinPath(cwd, p string) string {
+	return ResolveOperandPathFor(cwd, p, runtime.GOOS)
+}
+
+func joinPathFor(cwd, p, platform string) string {
+	return ResolveOperandPathFor(cwd, p, platform)
+}
+
+// windowsDriveOf returns "C:" for a canonical Windows drive path, or "".
+func windowsDriveOf(p string) string {
 	p = strings.ReplaceAll(p, "\\", "/")
+	if len(p) >= 2 && isASCIIAlpha(p[0]) && p[1] == ':' {
+		return strings.ToUpper(p[:1]) + ":"
+	}
+	return ""
+}
+
+// ResolveOperandPath resolves a CLI/config operand relative to cwd using
+// platform-independent slash/canonical rules.
+func ResolveOperandPath(cwd, p string) string {
+	return ResolveOperandPathFor(cwd, p, runtime.GOOS)
+}
+
+// ResolveOperandPathFor resolves an operand for a host platform. On Windows a
+// rooted path without a drive (e.g. "/foo" or "\foo") resolves against the
+// current drive (taken from canonical cwd, matching os.Stat behavior) instead
+// of becoming a drive-less absolute identity. Synthetic POSIX paths on other
+// platforms remain unchanged.
+func ResolveOperandPathFor(cwd, p, platform string) string {
+	if platform == "" {
+		platform = runtime.GOOS
+	}
+	p = strings.ReplaceAll(p, "\\", "/")
+	cwdCanon := CanonicalAbsolute(cwd)
+	if platform == "windows" && strings.HasPrefix(p, "/") && !strings.HasPrefix(p, "//") {
+		if drive := windowsDriveOf(cwdCanon); drive != "" {
+			return CanonicalAbsolute(drive + p)
+		}
+		if runtime.GOOS == "windows" {
+			if abs, err := filepath.Abs(filepath.FromSlash(p)); err == nil {
+				return CanonicalAbsolute(filepath.ToSlash(abs))
+			}
+		}
+		return CanonicalAbsolute(p)
+	}
 	if isSlashAbsolute(p) {
 		return CanonicalAbsolute(p)
 	}
-	return CanonicalAbsolute(path.Join(CanonicalAbsolute(cwd), p))
+	return CanonicalAbsolute(path.Join(cwdCanon, p))
 }
 
 func displayPath(cwd, abs string) string {

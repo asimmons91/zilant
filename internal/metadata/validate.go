@@ -31,7 +31,7 @@ var (
 	assetStatuses    = map[string]bool{"confirmed": true, "observed": true, "documented-unverified": true, "unknown": true}
 	hlslStatuses     = map[string]bool{"confirmed": true, "observed": true, "uncertain": true, "denied": true}
 	configTypes      = map[string]bool{"string": true, "bool": true, "int": true, "number": true, "enum": true, "comma-list": true, "path": true, "list": true}
-	optionTypes      = map[string]bool{"bool": true, "int": true, "string": true, "enum": true, "number": true}
+	optionTypes      = map[string]bool{"bool": true, "int": true, "string": true, "enum": true, "number": true, "string-list": true}
 )
 
 // IsValidEntityID reports whether id matches the canonical API ID grammar.
@@ -657,7 +657,11 @@ func validateRBS(r *RBSCatalog) error {
 	if v, _ := r.InlineRBS["version"].(string); strings.TrimSpace(v) == "" {
 		return fmt.Errorf("rbs.inlineRbs.version is required")
 	}
-	if r.CoreProfile == nil || strings.TrimSpace(fmt.Sprint(r.CoreProfile["status"])) == "" {
+	if r.CoreProfile == nil {
+		return fmt.Errorf("rbs.coreProfile.status is required")
+	}
+	status, ok := r.CoreProfile["status"].(string)
+	if !ok || strings.TrimSpace(status) == "" {
 		return fmt.Errorf("rbs.coreProfile.status is required")
 	}
 	if len(r.Provenance) == 0 {
