@@ -84,12 +84,13 @@ A regex scan over the externally reconstructed patched source tree (no SDK
 content committed; counts are approximate occurrences, not unique runtime
 methods) produced:
 
-- **Core `src/*.c` + `mrblib/*.rb`:** 23 top-level class/module registrations
+- **Core `src/*.c` + `mrblib/*.rb`:** 23 unique top-level class/module registrations
   (`Array`, `Comparable`, `Enumerable`, `Exception`, `FalseClass`, `Float`,
   `GC`, `Hash`, `Integer`, `Kernel`, `NilClass`, `NoMemoryError`, `Numeric`,
   `Proc`, `Range`, `RuntimeError`, `ScriptError`, `StandardError`, `String`,
-  `Symbol`, `SyntaxError`, `SystemStackError`, `TrueClass`); 20 class/5 module
-  declarations, 12 constants; 278 `mrb_define_method` occurrences, 18
+  `Symbol`, `SyntaxError`, `SystemStackError`, `TrueClass`); registration
+  occurrences include 20 class and 5 module declarations (25 occurrences for 23
+  unique names), 12 constants; 278 `mrb_define_method` occurrences, 18
   class-method, 2 module-function, 5 singleton-method registrations, 81 Ruby
   `def` occurrences. All 23 core names exist as top-level names in upstream RBS
   4.4.1 `core/`.
@@ -119,7 +120,7 @@ Derived from committed `internal/metadata/packs/dragonruby-7.25.json`:
   `contract.status: partial` and reviewer `generated-from-oss`; only **7** are
   reviewer-curated (`DR.read_file`, `DR.write_file`, `GTK::Args#outputs`,
   `GTK::Outputs#shader`, `GTK::Outputs#sprites`, `Kernel#tick_count`,
-  `Kernel#version_pro?`). Only **30** entities carry an `arity` field (one with
+  `Kernel#version_pro?`). Only **33** entities carry an `arity` field (one with
   parameter descriptors: `DR.read_file`); 4 have no contract; 7 have no contract
   status; confidence is `oss-verified` for 1,854 and `doc-only-curated` for 2.
 - **No separate class/module/constant entities or entity aliases** are present

@@ -72,7 +72,7 @@ metadata_baseline:
   singleton_entities: 127
   generated_from_oss_entities: 1849
   curated_entities: 7
-  entities_with_arity: 30
+  entities_with_arity: 33
   rules_total: 14
   rules_lint: 6
   rules_syntax: 8
