@@ -75,6 +75,83 @@
       "summary": "Syntax construct is not supported by the target DragonRuby/mRuby language profile."
     },
     {
+      "id": "rbs/expected-token",
+      "title": "Expected RBS token",
+      "provider": "rbs",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F13 RBS 4.4.1 parser/inline diagnostic catalog"
+      ],
+      "summary": "A required RBS token, terminator, delimiter, or operand is missing."
+    },
+    {
+      "id": "rbs/invalid-inline-annotation",
+      "title": "Invalid inline RBS annotation",
+      "provider": "rbs",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F13 RBS 4.4.1 parser/inline diagnostic catalog"
+      ],
+      "summary": "An inline RBS annotation is malformed, misplaced, unknown, or conflicting."
+    },
+    {
+      "id": "rbs/invalid-inline-directive",
+      "title": "Invalid inline RBS directive",
+      "provider": "rbs",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F13 RBS 4.4.1 parser/inline diagnostic catalog"
+      ],
+      "summary": "A # rbs_inline file directive is malformed, misplaced, duplicate, or conflicting."
+    },
+    {
+      "id": "rbs/invalid-literal",
+      "title": "Invalid RBS literal",
+      "provider": "rbs",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F13 RBS 4.4.1 parser/inline diagnostic catalog"
+      ],
+      "summary": "An RBS numeric, string, or other literal is malformed."
+    },
+    {
+      "id": "rbs/limit-exceeded",
+      "title": "RBS parser limit exceeded",
+      "provider": "rbs",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F13 RBS 4.4.1 parser/inline diagnostic catalog"
+      ],
+      "summary": "RBS input, token, nesting, or diagnostic limit was exceeded."
+    },
+    {
+      "id": "rbs/unexpected-token",
+      "title": "Unexpected RBS token",
+      "provider": "rbs",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F13 RBS 4.4.1 parser/inline diagnostic catalog"
+      ],
+      "summary": "RBS source contains an unexpected or invalid token or construct."
+    },
+    {
+      "id": "rbs/unterminated-construct",
+      "title": "Unterminated RBS construct",
+      "provider": "rbs",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F13 RBS 4.4.1 parser/inline diagnostic catalog"
+      ],
+      "summary": "An RBS string, annotation, or other construct is not terminated."
+    },
+    {
       "id": "syntax/expected-token",
       "title": "Expected syntax token",
       "provider": "syntax",

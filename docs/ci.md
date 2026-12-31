@@ -9,7 +9,7 @@ concurrency cancels superseded runs, and every job has `timeout-minutes`.
 
 | Job | Purpose |
 |---|---|
-| `format-vet-policy` | `gofmt` check, `go vet`, `go mod tidy -diff` (no vendor), `zilant-tool syntax-gen --check` (strict schema/generated drift), `zilant-tool f08-coverage --check` (offline parser conformance + deterministic delta/fixture coverage), fixture/F08 corpus/license/workflow/repo policy checks, dependency license inventory, pinned GoReleaser config validation (`goreleaser check`, v2.20.7). |
+| `format-vet-policy` | `gofmt` check, `go vet`, `go mod tidy -diff` (no vendor), `zilant-tool syntax-gen --check` and `zilant-rbs-syntax-gen --check` (strict schema/generated drift), `zilant-tool f08-coverage --check` and `rbs-coverage --check` (offline parser/RBS/inline conformance + deterministic coverage), fixture/F08/F13 corpus/license/workflow/repo policy checks, dependency license inventory, pinned GoReleaser config validation (`goreleaser check`, v2.20.7). |
 | `test` matrix (PR + main) | Native `go test ./...` (including F08 conformance corpus, parser/lexer/golden/parity/consumer tests, `FuzzParse`/`FuzzLexer` seeds), race tests where supported, native `--version` smoke, and native build on Linux: `ubuntu-24.04` (linux/amd64), `ubuntu-24.04-arm` (linux/arm64, required native job). Pull requests run only this Linux matrix to keep PR CI fast; `ubuntu-latest` is intentionally not used. |
 | `test-other` matrix (push to `main` only) | Full native verification for the remaining promised platforms using supported hosted labels: `macos-15` (darwin/arm64), `macos-15-intel` (darwin/amd64), `windows-2022` (windows/amd64). Skipped on pull requests; release preflight requires these checks on the release commit from `main`. |
 | `release-snapshot` | Builds all five targets reproducibly, deterministic archives/checksums, verifies reproducibility of at least one target, uploads only sanitized snapshot artifacts (binary archives + checksums, 7-day retention). |
@@ -82,7 +82,9 @@ packages containing anything other than the flat binary + `LICENSE` + `NOTICE`.
 ```sh
 go run ./cmd/zilant-tool verify
 go run ./cmd/zilant-tool syntax-gen --check
+go run ./cmd/zilant-rbs-syntax-gen --check
 go run ./cmd/zilant-tool f08-coverage --check
+go run ./cmd/zilant-tool rbs-coverage --check
 go run ./cmd/zilant-tool fuzz-smoke --time 5s
 go run ./cmd/zilant-tool bench-smoke --out bench-report.json
 go run ./cmd/zilant-tool release snapshot --version 0.0.0-dev --out dist --verify-repro

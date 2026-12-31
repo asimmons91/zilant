@@ -1,0 +1,19 @@
+# Original synthetic MIT RBS 4.4.1 method type grammar fixture.
+class Methods
+  def no_args: () -> void
+  def params: (Integer, ?String name, *Symbol rest, Integer trailing, key: bool sz, ?opt: String, **untyped opts) -> String
+  def block: (Integer) { (String) [self: bool] -> void } -> Array[String]
+  def optional_block: () ?{ () -> void } -> void
+  def untyped_args: (?) -> untyped
+  def generic: [T, U < _Foo] (T) -> U
+  def overload: (Float) -> Float
+               | (Integer) -> Integer
+  def inherited: (String) -> Integer
+               | ...
+  def self?.module_fn: (*untyped) -> void
+  def `quoted method`: () -> void
+  def []: (Integer) -> String
+  def []=: (Integer, String) -> String
+  def +: (Integer) -> Integer
+  def +@: () -> self
+end

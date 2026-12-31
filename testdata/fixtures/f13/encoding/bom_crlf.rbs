@@ -1,0 +1,4 @@
+﻿# BOM CRLF fixture
+class BomCrlf
+  def value: () -> String
+end

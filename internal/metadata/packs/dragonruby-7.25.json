@@ -25170,7 +25170,7 @@
       "reviewer": "zilant-f01-curation"
     }
   ],
-  "contentSha256": "4c34c75a08fdb103d5db7a901b120a2a4611e8598c2baf657390803e58f6a360",
+  "contentSha256": "177f690049072b9a5e5a3e9c95ed24119abe9b8dd9a17a70c58d1eedb4798e0b",
   "coverage": [
     {
       "area": "api",
@@ -25812,6 +25812,90 @@
       "reviewer": "zilant-f01-curation",
       "summary": "Syntax construct is not supported by the target DragonRuby/mRuby language profile.",
       "title": "Unsupported mRuby syntax"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "rbs/expected-token",
+      "preset": "recommended",
+      "provenance": [
+        "F13 RBS 4.4.1 parser/inline diagnostic catalog"
+      ],
+      "provider": "rbs",
+      "reviewer": "zilant-f01-curation",
+      "summary": "A required RBS token, terminator, delimiter, or operand is missing.",
+      "title": "Expected RBS token"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "rbs/invalid-inline-annotation",
+      "preset": "recommended",
+      "provenance": [
+        "F13 RBS 4.4.1 parser/inline diagnostic catalog"
+      ],
+      "provider": "rbs",
+      "reviewer": "zilant-f01-curation",
+      "summary": "An inline RBS annotation is malformed, misplaced, unknown, or conflicting.",
+      "title": "Invalid inline RBS annotation"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "rbs/invalid-inline-directive",
+      "preset": "recommended",
+      "provenance": [
+        "F13 RBS 4.4.1 parser/inline diagnostic catalog"
+      ],
+      "provider": "rbs",
+      "reviewer": "zilant-f01-curation",
+      "summary": "A # rbs_inline file directive is malformed, misplaced, duplicate, or conflicting.",
+      "title": "Invalid inline RBS directive"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "rbs/invalid-literal",
+      "preset": "recommended",
+      "provenance": [
+        "F13 RBS 4.4.1 parser/inline diagnostic catalog"
+      ],
+      "provider": "rbs",
+      "reviewer": "zilant-f01-curation",
+      "summary": "An RBS numeric, string, or other literal is malformed.",
+      "title": "Invalid RBS literal"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "rbs/limit-exceeded",
+      "preset": "recommended",
+      "provenance": [
+        "F13 RBS 4.4.1 parser/inline diagnostic catalog"
+      ],
+      "provider": "rbs",
+      "reviewer": "zilant-f01-curation",
+      "summary": "RBS input, token, nesting, or diagnostic limit was exceeded.",
+      "title": "RBS parser limit exceeded"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "rbs/unexpected-token",
+      "preset": "recommended",
+      "provenance": [
+        "F13 RBS 4.4.1 parser/inline diagnostic catalog"
+      ],
+      "provider": "rbs",
+      "reviewer": "zilant-f01-curation",
+      "summary": "RBS source contains an unexpected or invalid token or construct.",
+      "title": "Unexpected RBS token"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "rbs/unterminated-construct",
+      "preset": "recommended",
+      "provenance": [
+        "F13 RBS 4.4.1 parser/inline diagnostic catalog"
+      ],
+      "provider": "rbs",
+      "reviewer": "zilant-f01-curation",
+      "summary": "An RBS string, annotation, or other construct is not terminated.",
+      "title": "Unterminated RBS construct"
     },
     {
       "defaultSeverity": "error",

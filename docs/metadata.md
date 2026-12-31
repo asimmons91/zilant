@@ -54,7 +54,7 @@ Sections in every pack:
   reviewer/provenance. Validation rejects missing/mismatched profile identity,
   unknown classifications/patch refs, duplicate IDs, invalid divergent contracts,
   and malformed hashes; parser consumers receive an immutable read-only profile.
-- `rules`: 14 rule entries with IDs/title/provider/defaultSeverity/preset/
+- `rules`: 21 rule entries with IDs/title/provider/defaultSeverity/preset/
   optionSchemas/summary/provenance/reviewer. Six provider-`lint` rules are
   configurable via F04 (`correctness/duplicate-hash-key`,
   `correctness/duplicate-method-definition`, `correctness/unused-local`,
@@ -65,7 +65,12 @@ Sections in every pack:
   `syntax/invalid-literal`, `syntax/limit-exceeded`,
   `syntax/non-utf8-encoding-declaration` warning, and parser/profile-owned
   `mruby/unsupported-syntax`) and are preserved in metadata for CLI filters/
-  SARIF/docs while F04 rejects them as non-configurable lint rules.
+  SARIF/docs while F04 rejects them as non-configurable lint rules. Seven
+  F13 provider-`rbs` entries (`rbs/unexpected-token`, `rbs/expected-token`,
+  `rbs/unterminated-construct`, `rbs/invalid-literal`, `rbs/limit-exceeded`,
+  `rbs/invalid-inline-annotation`, `rbs/invalid-inline-directive`) align with
+  `internal/rbssyntax/schema/diagnostics.json` and are likewise fixed/
+  non-configurable.
 - `tierSignals`: future verified static SDK signal descriptors (empty in initial
   profile; never used to infer tier from a Pro SDK).
 - `coverage`: deterministic machine-readable coverage reports; committed summary
@@ -76,7 +81,7 @@ Sections in every pack:
 ## Evolution and versioning
 
 Schema version 1 evolves additively (for example the Milestone 1 `language`
-section and provider-`syntax` rule entries). Breaking shape changes require a new
+section, provider-`syntax` rule entries, and F13 provider-`rbs` rule entries). Breaking shape changes require a new
 metadata schema major, explicit consumer migration, and updated generator/
 canonical/hash tests. New DragonRuby releases add a new profile pack with its own
 `language` facts/deltas/provenance/coverage through the same reviewed overlay/
@@ -168,8 +173,9 @@ content limits, and fuzz seeds.
 
 - Committed `dragonruby-7.25` pack: ~675 KiB / 690,793 bytes (1,856 API
   entities including generated OSS structural methods, 9 docs mappings, 4 config
-  schemas/46 keys, 10 asset rules, 7 tiers, 14 rules including all eight
-  provider-`syntax` diagnostics, 10 language patch hashes, 12 grammar deltas, and
+  schemas/46 keys, 10 asset rules, 7 tiers, 21 rules including all eight
+  provider-`syntax` and seven provider-`rbs` diagnostics, 10 language patch
+  hashes, 12 grammar deltas, and
   2 divergent-syntax inventory entries).
 - `BenchmarkLoadCommittedPack` (strict decode + full validation/hash/index):
   ~23 ms/op, ~20.8 MiB allocs/op (one-time `metadata.Default()` cached via

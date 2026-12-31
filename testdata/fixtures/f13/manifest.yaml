@@ -1,0 +1,135 @@
+schema-version: 1
+fixtures:
+  - path: corpus.json
+    kind: corpus-manifest
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; machine-readable RBS/inline expectations and feature coverage."
+    purpose: "Manifested F13 corpus expectations/feature metadata validated by F13 conformance checks."
+  - path: syntax/declarations.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT rbs fixture."
+    purpose: "F13 rbs-declarations, rbs-members, rbs-generics, rbs-mixins, rbs-attributes, rbs-aliases, rbs-use, rbs-comments fixture (accepted)."
+  - path: syntax/types.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT rbs fixture."
+    purpose: "F13 rbs-types, rbs-literals, rbs-procs, rbs-tuples-records, rbs-optionals fixture (accepted)."
+  - path: syntax/method_types.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT rbs fixture."
+    purpose: "F13 rbs-method-types, rbs-overloads, rbs-blocks, rbs-parameters fixture (accepted)."
+  - path: syntax/generics_annotations.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT rbs fixture."
+    purpose: "F13 rbs-generics, rbs-annotations, rbs-aliases, rbs-comments fixture (accepted)."
+  - path: encoding/bom_crlf.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT rbs fixture."
+    purpose: "F13 rbs-encoding-bom-crlf fixture (accepted)."
+  - path: recovery/missing_end.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT rbs fixture."
+    purpose: "F13 rbs-recovery, rbs-expected-token fixture (rejected)."
+  - path: recovery/unexpected_token.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT rbs fixture."
+    purpose: "F13 rbs-recovery, rbs-unexpected-token fixture (rejected)."
+  - path: recovery/unterminated_string.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT rbs fixture."
+    purpose: "F13 rbs-recovery, rbs-unterminated-construct fixture (rejected)."
+  - path: recovery/invalid_literal.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT rbs fixture."
+    purpose: "F13 rbs-recovery, rbs-invalid-literal fixture (rejected)."
+  - path: inline/core_features.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT ruby-inline fixture."
+    purpose: "F13 inline-generics, inline-methods, inline-trailing, inline-attributes, inline-mixins, inline-aliases, inline-visibility, inline-singleton-class, inline-annotated-block, inline-ivar fixture (accepted)."
+  - path: inline/doc_and_annotations.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT ruby-inline fixture."
+    purpose: "F13 inline-doc-annotations, inline-percent-a, inline-use, inline-override fixture (accepted)."
+  - path: inline/data_struct_embedded.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT ruby-inline fixture."
+    purpose: "F13 inline-data-struct, inline-embedded-rbs, inline-attributes fixture (accepted)."
+  - path: inline/directives_enabled.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT ruby-inline fixture."
+    purpose: "F13 inline-directives fixture (accepted)."
+  - path: inline/directives_disabled.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT ruby-inline fixture."
+    purpose: "F13 inline-directives fixture (accepted)."
+  - path: inline/module_function.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT ruby-inline fixture."
+    purpose: "F13 inline-module-function, inline-visibility fixture (accepted)."
+  - path: encoding/inline_crlf.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT ruby-inline fixture."
+    purpose: "F13 inline-spans-crlf, inline-trailing fixture (accepted)."
+  - path: recovery/inline_malformed.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT ruby-inline fixture."
+    purpose: "F13 inline-recovery, inline-malformed-annotation fixture (rejected)."
+  - path: recovery/inline_directive_misplaced.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F13; original synthetic MIT ruby-inline fixture."
+    purpose: "F13 inline-recovery, inline-invalid-directive fixture (rejected)."

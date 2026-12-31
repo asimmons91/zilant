@@ -46,17 +46,45 @@ carry matching title/summary/defaultSeverity/preset/provider/provenance so CLI
   targeted diagnostic is suppressed, but structural `syntax/expected-token`/
   error/`FullyParsed=false` refusal remains for unparseable input.
 
+## RBS parser and inline diagnostic catalog (Milestone 2 F13)
+
+Provider: `rbs` for RBS 4.4.1 parser/recovery/limits and Zilant Inline RBS v1
+extraction/directive diagnostics; fixed, non-configurable, default severity
+`error`. Generated descriptors live in `internal/rbssyntax/schema/diagnostics.json`
+and `internal/rbssyntax/generated.go`; metadata rule entries are in
+`internal/metadata/overlays/rules.json` and the embedded 7.25 pack. Shared
+invalid UTF-8 remains provider `syntax` (`syntax/invalid-utf8`).
+
+| Code | Default severity | Title / summary |
+|---|---|---|
+| `rbs/unexpected-token` | error | Unexpected RBS token or invalid construct |
+| `rbs/expected-token` | error | Missing required RBS token/terminator/operand (including unexpected EOF) |
+| `rbs/unterminated-construct` | error | Unterminated RBS string/annotation/quoted name |
+| `rbs/invalid-literal` | error | Invalid RBS numeric/string/other literal |
+| `rbs/limit-exceeded` | error | RBS input/token/nesting/diagnostic limit exceeded |
+| `rbs/invalid-inline-annotation` | error | Malformed/misplaced/unknown/conflicting inline RBS annotation |
+| `rbs/invalid-inline-directive` | error | Malformed/misplaced/duplicate/conflicting `# rbs_inline:` directive |
+
+See [docs/rbs.md](rbs.md) and [docs/inline-rbs-v1.md](inline-rbs-v1.md). F15
+will add provider `types` incompatibility diagnostics (`types/argument-type-mismatch`,
+`types/return-type-mismatch`, `types/assignment-type-mismatch`,
+`types/block-type-mismatch`) gated by `[rbs] type-diagnostics`, plus environment
+`rbs` diagnostics (`rbs/unknown-name`, `rbs/duplicate-declaration`,
+`rbs/conflicting-declaration`). No RBS/type fixes are emitted in M2.
+
 ## Provider, rule config, filters, and suppression boundary
 
 - Syntax diagnostics are fixed provider-`syntax` diagnostics with catalog
   severities. `[lint.rules]` and `preset` configure only metadata rules whose
   provider is `lint` (`correctness/*`, lint-provider `mruby/*`, `dragonruby/*`).
 - `config.CatalogFromMetadata` exposes only provider-`lint` configurable IDs.
-  Putting `syntax/*` or parser-owned `mruby/unsupported-syntax` under
+  Putting `syntax/*`, parser-owned `mruby/unsupported-syntax`, or `rbs/*` under
   `[lint.rules]` is rejected with `config/unknown-rule` and a clear
-  non-configurable message ("rule ... is a syntax diagnostic and cannot be
-  configured in [lint.rules]"). The metadata registry retains all rules for CLI
-  filter validation, SARIF, and docs.
+  non-configurable message naming the provider ("... is a syntax diagnostic ..."
+  or "... is an rbs diagnostic ... and cannot be configured in [lint.rules]").
+  The metadata registry retains all rules for CLI filter validation, SARIF, and
+  docs; non-`lint` provider diagnostics are never configurable via
+  `[lint.rules]`/presets.
 - `preset = "none"` or rule configuration can never disable syntax/encoding/
   profile diagnostics when parsing Ruby files; magic encoding warning severity
   is fixed to `warning`.
@@ -89,6 +117,7 @@ carry matching title/summary/defaultSeverity/preset/provider/provenance so CLI
 ## Metadata and CLI integration
 
 The 7.25 metadata pack includes all eight syntax diagnostic rules (provider
-`syntax`, presets `recommended`, provenance/reviewer) alongside the six
-provider-`lint` rules. See [docs/metadata.md](metadata.md), [docs/cli.md](cli.md),
-and [docs/config.md](config.md).
+`syntax`, presets `recommended`, provenance/reviewer), seven F13 provider-`rbs`
+rules, and the six provider-`lint` rules (21 total). See
+[docs/metadata.md](metadata.md), [docs/cli.md](cli.md), and
+[docs/config.md](config.md).

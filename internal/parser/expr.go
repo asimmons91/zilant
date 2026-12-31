@@ -1911,7 +1911,7 @@ func (p *parser) canStartCommandArg(t syntax.Token) bool {
 		return true
 	case syntax.TokenKeyword:
 		switch t.Lexeme {
-		case "self", "true", "false", "nil", "super", "yield", "defined?", "__FILE__", "__LINE__", "__ENCODING__", "not":
+		case "self", "true", "false", "nil", "super", "yield", "defined?", "__FILE__", "__LINE__", "__ENCODING__", "not", "def":
 			return true
 		}
 		return false

@@ -453,7 +453,17 @@ func validateLint(eff *Effective, v any, catalog RuleCatalog, doc *document, add
 			rpath := "lint.rules." + id
 			if catalog == nil || !catalog.HasRule(id) {
 				if nc, ok := catalog.(interface{ NonConfigurableRule(string) bool }); ok && nc.NonConfigurableRule(id) {
-					msg := fmt.Sprintf("rule %q is a syntax diagnostic and cannot be configured in [lint.rules]", sanitizeKey(id))
+					provider := "syntax"
+					if rp, ok := catalog.(interface{ RuleProvider(string) string }); ok {
+						if p := rp.RuleProvider(id); p != "" {
+							provider = p
+						}
+					}
+					article := "a"
+					if provider == "rbs" || provider == "asset" {
+						article = "an"
+					}
+					msg := fmt.Sprintf("rule %q is %s %s diagnostic and cannot be configured in [lint.rules]", sanitizeKey(id), article, provider)
 					add("config/unknown-rule", "", keyRange(rpath), rpath, "", msg)
 					continue
 				}

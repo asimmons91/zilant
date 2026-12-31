@@ -1,0 +1,251 @@
+{
+  "schemaVersion": 1,
+  "profileId": "rbs-4.4.1",
+  "inlineDialect": "zilant-inline-rbs-v1",
+  "fixtureCount": 18,
+  "featureCount": 46,
+  "features": {
+    "inline-aliases": {
+      "fixtures": [
+        "F13-INLINE-CORE-001"
+      ]
+    },
+    "inline-annotated-block": {
+      "fixtures": [
+        "F13-INLINE-CORE-001"
+      ]
+    },
+    "inline-attributes": {
+      "fixtures": [
+        "F13-INLINE-CORE-001",
+        "F13-INLINE-DATA-001"
+      ]
+    },
+    "inline-data-struct": {
+      "fixtures": [
+        "F13-INLINE-DATA-001"
+      ]
+    },
+    "inline-directives": {
+      "fixtures": [
+        "F13-INLINE-DIR-001",
+        "F13-INLINE-DIR-002"
+      ]
+    },
+    "inline-doc-annotations": {
+      "fixtures": [
+        "F13-INLINE-DOC-001"
+      ]
+    },
+    "inline-embedded-rbs": {
+      "fixtures": [
+        "F13-INLINE-DATA-001"
+      ]
+    },
+    "inline-generics": {
+      "fixtures": [
+        "F13-INLINE-CORE-001"
+      ]
+    },
+    "inline-invalid-directive": {
+      "fixtures": [
+        "F13-INLINE-REC-002"
+      ]
+    },
+    "inline-ivar": {
+      "fixtures": [
+        "F13-INLINE-CORE-001"
+      ]
+    },
+    "inline-malformed-annotation": {
+      "fixtures": [
+        "F13-INLINE-REC-001"
+      ]
+    },
+    "inline-methods": {
+      "fixtures": [
+        "F13-INLINE-CORE-001"
+      ]
+    },
+    "inline-mixins": {
+      "fixtures": [
+        "F13-INLINE-CORE-001"
+      ]
+    },
+    "inline-module-function": {
+      "fixtures": [
+        "F13-INLINE-FN-001"
+      ]
+    },
+    "inline-override": {
+      "fixtures": [
+        "F13-INLINE-DOC-001"
+      ]
+    },
+    "inline-percent-a": {
+      "fixtures": [
+        "F13-INLINE-DOC-001"
+      ]
+    },
+    "inline-recovery": {
+      "fixtures": [
+        "F13-INLINE-REC-001",
+        "F13-INLINE-REC-002"
+      ]
+    },
+    "inline-singleton-class": {
+      "fixtures": [
+        "F13-INLINE-CORE-001"
+      ]
+    },
+    "inline-spans-crlf": {
+      "fixtures": [
+        "F13-INLINE-ENC-001"
+      ]
+    },
+    "inline-trailing": {
+      "fixtures": [
+        "F13-INLINE-CORE-001",
+        "F13-INLINE-ENC-001"
+      ]
+    },
+    "inline-use": {
+      "fixtures": [
+        "F13-INLINE-DOC-001"
+      ]
+    },
+    "inline-visibility": {
+      "fixtures": [
+        "F13-INLINE-CORE-001",
+        "F13-INLINE-FN-001"
+      ]
+    },
+    "rbs-aliases": {
+      "fixtures": [
+        "F13-RBS-DECL-001",
+        "F13-RBS-GENERIC-ANN-001"
+      ]
+    },
+    "rbs-annotations": {
+      "fixtures": [
+        "F13-RBS-GENERIC-ANN-001"
+      ]
+    },
+    "rbs-attributes": {
+      "fixtures": [
+        "F13-RBS-DECL-001"
+      ]
+    },
+    "rbs-blocks": {
+      "fixtures": [
+        "F13-RBS-METHODS-001"
+      ]
+    },
+    "rbs-comments": {
+      "fixtures": [
+        "F13-RBS-DECL-001",
+        "F13-RBS-GENERIC-ANN-001"
+      ]
+    },
+    "rbs-declarations": {
+      "fixtures": [
+        "F13-RBS-DECL-001"
+      ]
+    },
+    "rbs-encoding-bom-crlf": {
+      "fixtures": [
+        "F13-RBS-ENC-001"
+      ]
+    },
+    "rbs-expected-token": {
+      "fixtures": [
+        "F13-RBS-REC-001"
+      ]
+    },
+    "rbs-generics": {
+      "fixtures": [
+        "F13-RBS-DECL-001",
+        "F13-RBS-GENERIC-ANN-001"
+      ]
+    },
+    "rbs-invalid-literal": {
+      "fixtures": [
+        "F13-RBS-REC-004"
+      ]
+    },
+    "rbs-literals": {
+      "fixtures": [
+        "F13-RBS-TYPES-001"
+      ]
+    },
+    "rbs-members": {
+      "fixtures": [
+        "F13-RBS-DECL-001"
+      ]
+    },
+    "rbs-method-types": {
+      "fixtures": [
+        "F13-RBS-METHODS-001"
+      ]
+    },
+    "rbs-mixins": {
+      "fixtures": [
+        "F13-RBS-DECL-001"
+      ]
+    },
+    "rbs-optionals": {
+      "fixtures": [
+        "F13-RBS-TYPES-001"
+      ]
+    },
+    "rbs-overloads": {
+      "fixtures": [
+        "F13-RBS-METHODS-001"
+      ]
+    },
+    "rbs-parameters": {
+      "fixtures": [
+        "F13-RBS-METHODS-001"
+      ]
+    },
+    "rbs-procs": {
+      "fixtures": [
+        "F13-RBS-TYPES-001"
+      ]
+    },
+    "rbs-recovery": {
+      "fixtures": [
+        "F13-RBS-REC-001",
+        "F13-RBS-REC-002",
+        "F13-RBS-REC-003",
+        "F13-RBS-REC-004"
+      ]
+    },
+    "rbs-tuples-records": {
+      "fixtures": [
+        "F13-RBS-TYPES-001"
+      ]
+    },
+    "rbs-types": {
+      "fixtures": [
+        "F13-RBS-TYPES-001"
+      ]
+    },
+    "rbs-unexpected-token": {
+      "fixtures": [
+        "F13-RBS-REC-002"
+      ]
+    },
+    "rbs-unterminated-construct": {
+      "fixtures": [
+        "F13-RBS-REC-003"
+      ]
+    },
+    "rbs-use": {
+      "fixtures": [
+        "F13-RBS-DECL-001"
+      ]
+    }
+  },
+  "allFeaturesCovered": true
+}

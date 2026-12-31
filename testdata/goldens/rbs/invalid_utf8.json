@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "serializerVersion": 1,
+  "fullyParsed": false,
+  "contentSha256": "b7f8efe7ae8eabb6e4a7275b8bd08168c01628de1f6eb2e24682d3c80b0e5acf",
+  "root": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 7
+    }
+  },
+  "program": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 7
+    }
+  },
+  "tokens": [
+    {
+      "kind": "error",
+      "span": {
+        "start": 0,
+        "end": 7
+      },
+      "flags": [
+        "error"
+      ],
+      "lexeme": "﻿ok\n�",
+      "message": "invalid UTF-8 source encoding"
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "syntax/invalid-utf8",
+      "severity": "error",
+      "provider": "syntax",
+      "range": {
+        "start": {
+          "line": 2,
+          "column": 1
+        },
+        "end": {
+          "line": 2,
+          "column": 2
+        },
+        "startOffset": 6,
+        "endOffset": 7
+      },
+      "message": "invalid UTF-8 source encoding"
+    }
+  ]
+}
