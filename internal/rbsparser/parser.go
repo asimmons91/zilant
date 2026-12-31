@@ -24,6 +24,14 @@ const (
 	DefaultMaxErrors       = 100
 )
 
+// TypeContext controls contextual base-type validation for fragment types.
+// Nil uses the pinned default for the selected parse mode.
+type TypeContext struct {
+	VoidAllowed     bool
+	SelfAllowed     bool
+	ClassishAllowed bool
+}
+
 // Options configures one stateless parse call; zero values select defaults.
 type Options struct {
 	Path string
@@ -36,6 +44,7 @@ type Options struct {
 	MaxTokens       int
 	MaxDiagnostics  int
 	MaxErrors       int
+	TypeContext     *TypeContext
 }
 
 func (o Options) normalized() (Options, error) {
@@ -333,7 +342,12 @@ func parseWithMode(ctx context.Context, src []byte, opts Options, mode parseMode
 	p := &parser{
 		ctx: ctx, src: owned, opts: norm, allTokens: append([]rbssyntax.Token(nil), lexRes.Tokens...),
 		lexDiags: append([]rawDiagnostic(nil), lexRes.Diagnostics...), limitExceeded: lexRes.LimitExceeded,
-		typeCtx: typeContext{voidAllowed: true, selfAllowed: true, classishAllowed: true},
+	}
+	if mode == modeMethodType || mode == modeMethodTypes {
+		p.typeCtx = typeContext{selfAllowed: true, classishAllowed: true}
+	}
+	if norm.TypeContext != nil {
+		p.typeCtx = typeContext{voidAllowed: norm.TypeContext.VoidAllowed, selfAllowed: norm.TypeContext.SelfAllowed, classishAllowed: norm.TypeContext.ClassishAllowed}
 	}
 	p.buildSignificant()
 	switch mode {

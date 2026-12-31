@@ -628,9 +628,7 @@ func (p *parser) parseTypeParamList(allowVariance bool, bracketed bool) []rbssyn
 		out = append(out, tp)
 		if p.matchOp(",") {
 			if atEnd() {
-				if bracketed {
-					p.expectedToken("type parameter")
-				}
+				p.expectedToken("type parameter")
 				break
 			}
 			continue
@@ -752,7 +750,11 @@ func (p *parser) parseUseClauses(annotations []rbssyntax.Annotation, hasKeyword 
 		clause := rbssyntax.UseClause{Path: path, Wildcard: wildcard}
 		if !wildcard && p.matchKw("as") {
 			tok := p.cur()
-			if tok.Kind != kind || !validUseAliasToken(tok, kind) {
+			aliasKind := kind
+			if aliasKind == rbssyntax.TokenKeyword {
+				aliasKind = rbssyntax.TokenIdentifier
+			}
+			if tok.Kind != aliasKind || !validUseAliasToken(tok, aliasKind) {
 				p.addDiag("rbs/unexpected-token", tok.Span, "use alias name must match imported name kind")
 				p.addErrorNode(rbssyntax.NodeErrorNode, tok.Span, "invalid use alias name")
 				if !p.atEOF() {
@@ -792,6 +794,9 @@ func validUsePathName(name string, kind rbssyntax.TokenKind) bool {
 		return isASCIIInterfacePath(name)
 	case rbssyntax.TokenIdentifier:
 		return isASCIIAliasPath(name)
+	case rbssyntax.TokenKeyword:
+		last := lastSegment(name)
+		return (last == "skip" || last == "return") && isASCIIAliasPath(name)
 	default:
 		return false
 	}

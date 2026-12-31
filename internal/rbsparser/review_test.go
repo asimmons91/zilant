@@ -687,7 +687,6 @@ func TestReviewRound8UseAndQuotedComments(t *testing.T) {
 		"use _I as Foo\n",
 		"use Foo as Bar::Baz\n",
 		"use Foo,\n",
-		"use skip\n",
 		"use Foo::bar::*\n",
 	} {
 		if r := parseRBS(t, src, Options{}); r.FullyParsed {
@@ -702,6 +701,9 @@ func TestReviewRound8UseAndQuotedComments(t *testing.T) {
 		"use Foo::t as x\n",
 		"use Foo::*\n",
 		"use ::*\n",
+		"use skip\n",
+		"use Foo::return\n",
+		"use skip as next\n",
 	} {
 		if r := parseRBS(t, src, Options{}); !r.FullyParsed {
 			t.Errorf("valid use clause rejected: %q %+v", src, r.Diagnostics)
@@ -802,5 +804,38 @@ func TestReviewRound10Fixes(t *testing.T) {
 	commentRes := parseRBS(t, "# comment\nclass A\nend\n", Options{})
 	if n := commentRes.NodeAt(1); n == nil || n.Kind == rbssyntax.NodeProgram {
 		t.Fatalf("NodeAt comment fallback = %+v", n)
+	}
+}
+
+func TestReviewRound11Fixes(t *testing.T) {
+	// ParseType/ParseMethodType default contexts reject contextual bases.
+	for _, frag := range []string{"void", "self", "instance", "class"} {
+		if r, err := ParseType(context.Background(), []byte(frag), Options{}); err != nil || r.FullyParsed {
+			t.Errorf("ParseType(%q) accepted contextual base: err=%v diags=%+v", frag, err, r.Diagnostics)
+		}
+	}
+	if r, err := ParseMethodType(context.Background(), []byte("() -> void"), Options{}); err != nil || !r.FullyParsed {
+		t.Errorf("valid method type rejected: err=%v diags=%+v", err, r.Diagnostics)
+	}
+	if r, err := ParseMethodType(context.Background(), []byte("(void) -> void"), Options{}); err != nil || r.FullyParsed {
+		t.Errorf("method type void parameter accepted: err=%v diags=%+v", err, r.Diagnostics)
+	}
+	// Valid skip/return type-alias use clauses.
+	for _, src := range []string{
+		"type skip = Integer\nuse skip\n",
+		"type Foo::return = Integer\nuse Foo::return\n",
+	} {
+		if r := parseRBS(t, src, Options{}); !r.FullyParsed {
+			t.Errorf("valid skip/return use clause rejected:\n%s\n%+v", src, r.Diagnostics)
+		}
+	}
+	// Unbracketed generic parameters reject a trailing comma.
+	if r, err := ParseTypeParams(context.Background(), []byte("T,"), Options{}); err != nil || r.FullyParsed {
+		t.Errorf("trailing comma unbracketed params accepted: err=%v diags=%+v", err, r.Diagnostics)
+	}
+	// Quoted alias second target with punctuation.
+	r := parseRBS(t, "class A\n  alias foo `a:b # c`\nend\n", Options{})
+	if !r.FullyParsed || len(r.Declarations) == 0 || len(r.Declarations[0].Members) != 1 || r.Declarations[0].Members[0].Name != "foo" || r.Declarations[0].Members[0].Target != "a:b # c" {
+		t.Fatalf("quoted alias second target failed: %+v members=%+v", r.Diagnostics, r.Declarations[0].Members)
 	}
 }

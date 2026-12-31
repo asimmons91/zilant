@@ -79,6 +79,7 @@ type rbsLexer struct {
 	lastSigKind    rbssyntax.TokenKind
 	lastSigEnd     int
 	lastSigLexeme  string
+	aliasContext   bool
 }
 
 func (l *rbsLexer) canceled() bool { return l.ctx.Err() != nil }
@@ -179,6 +180,7 @@ func (l *rbsLexer) run() lexResult {
 				l.pos++
 			}
 			l.add(rbssyntax.TokenNewline, st, l.pos, rbssyntax.TokenFlagTrivia, "", "")
+			l.aliasContext = false
 		case c == '#':
 			l.pos++
 			for l.pos < len(l.src) {
@@ -334,6 +336,9 @@ func (l *rbsLexer) lexWord() {
 	word := l.consumeWord()
 	if rbsKeywords[word] {
 		l.add(rbssyntax.TokenKeyword, st, l.pos, 0, "", "")
+		if word == "alias" {
+			l.aliasContext = true
+		}
 		return
 	}
 	first := word[0]
@@ -604,7 +609,7 @@ func (l *rbsLexer) lexQuotedMethod() {
 				break
 			}
 		}
-		aliasContext := l.lastSigLexeme == "alias" || l.lastSigLexeme == "."
+		aliasContext := l.aliasContext || l.lastSigLexeme == "alias" || l.lastSigLexeme == "."
 		if !followsMethod && contentLooksLikeType && !aliasContext {
 			// An invalid backtick-prefixed construct containing `#` and
 			// method-type punctuation must not fall back to an operator token

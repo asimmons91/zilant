@@ -1340,3 +1340,90 @@ func containsDiagCode(ds []diag.Diagnostic, code string) bool {
 	}
 	return false
 }
+
+func TestReviewRound11Fixes(t *testing.T) {
+	// Unattached annotation-shaped comments are diagnosed.
+	for _, src := range []string{
+		"class A\n  # @rbs return: String\n\n  def x; end\nend\n",
+		"class A\n  #: Integer\nend\n#: Integer\n",
+		"class A\n  # @rbs return: String\n    def x; end\nend\n",
+	} {
+		r := extractRuby(t, src)
+		if r.FullyParsed || len(r.Diagnostics) == 0 {
+			t.Errorf("unattached annotation ignored:\n%s\n%+v", src, r.Diagnostics)
+		}
+	}
+	// Inline annotation types enforce declaration-specific contexts.
+	for _, src := range []string{
+		"class A\n  # @rbs x: void\n  def x(x); end\nend\n",
+		"class A\n  attr_reader :x #: void\nend\n",
+		"class A\n  X = 1 #: self\nend\n",
+		"class A < Array #[self]\nend\n",
+		"class A < Array #[class]\nend\n",
+	} {
+		r := extractRuby(t, src)
+		if r.FullyParsed {
+			t.Errorf("invalid inline contextual type accepted:\n%s", src)
+		}
+	}
+	if r := extractRuby(t, "class A\n  #: self\n  def x; end\nend\n"); !r.FullyParsed {
+		t.Errorf("valid self method return rejected: %+v", r.Diagnostics)
+	}
+	// Explicit alias target spans point at the annotation target.
+	explicit := extractRuby(t, "X = 1 #: class-alias ::Foo\n")
+	xd := findDecl(explicit, "X")
+	if xd == nil || xd.Decl.AliasSpan.End <= xd.Decl.AliasSpan.Start || explicit.SourceSHA256 == "" {
+		t.Fatalf("explicit alias declaration missing: %+v", xd)
+	}
+	src := "X = 1 #: class-alias ::Foo\n"
+	if got := src[xd.Decl.AliasSpan.Start:xd.Decl.AliasSpan.End]; got != "::Foo" {
+		t.Fatalf("explicit alias span = %q", got)
+	}
+	leadingSrc := "#: class-alias Foo\nX = bar\n"
+	leading := extractRuby(t, leadingSrc)
+	yx := findDecl(leading, "X")
+	if yx == nil || leadingSrc[yx.Decl.AliasSpan.Start:yx.Decl.AliasSpan.End] != "Foo" {
+		t.Fatalf("leading alias span = %+v", yx)
+	}
+	// Malformed generic produces one diagnostic.
+	gen := extractRuby(t, "# @rbs generic T, T\nclass A\nend\n")
+	if gen.FullyParsed || len(gen.Diagnostics) != 1 {
+		t.Fatalf("generic duplicate diagnostics = %+v", gen.Diagnostics)
+	}
+	// Non-interpolated string literal names are preserved; %q decoded.
+	lit := extractRuby(t, "class A\n  attr_reader '#{x}'\n  attr_reader %q(foo)\nend\nX = Data.define('#{x}')\n")
+	la := findDecl(lit, "A")
+	if findMember(la, "#{x}") == nil || findMember(la, "foo") == nil {
+		t.Fatalf("literal attr names missing: %+v", la.Decl.Members)
+	}
+	if x := findDecl(lit, "X"); x == nil || findMember(x, "#{x}") == nil {
+		t.Fatalf("Data literal name missing: %+v", lit.Declarations)
+	}
+	// skip suppresses module_function attributes and control-flow bodies.
+	skipAttr := extractRuby(t, "class A\n  # @rbs skip\n  module_function attr_reader :x\nend\n")
+	if !skipAttr.FullyParsed || findMember(findDecl(skipAttr, "A"), "x") != nil || len(skipAttr.Annotations) == 0 {
+		t.Fatalf("skipped module_function attr: fully=%v diags=%+v refs=%d", skipAttr.FullyParsed, skipAttr.Diagnostics, len(skipAttr.Annotations))
+	}
+	skipFlow := extractRuby(t, "class A\n  # @rbs skip\n  if cond\n    # @rbs () -> Integer\n    def x; end\n    # @rbs!\n    # class Hidden\n    # end\n  end\nend\n")
+	if !skipFlow.FullyParsed || findDecl(skipFlow, "Hidden") != nil || findMember(findDecl(skipFlow, "A"), "x") != nil {
+		t.Fatalf("skipped control flow extracted: %+v decls=%+v", skipFlow.Diagnostics, skipFlow.Declarations)
+	}
+	// Multiple block overloads are diagnosed, not truncated.
+	if r := extractRuby(t, "class A\n  # @rbs &blk: (Integer) -> String | (Float) -> Float\n  def x(&blk); end\nend\n"); r.FullyParsed {
+		t.Fatal("block overload truncation accepted")
+	}
+	// Limit diagnostics from fragments set LimitExceeded and preserve code.
+	deep := strings.Repeat("(", 300) + "Integer" + strings.Repeat(")", 300)
+	limType := extractRuby(t, "class A\n  # @rbs return: "+deep+"\n  def x; end\nend\n")
+	if !limType.LimitExceeded || !hasDiagCode(limType, "rbs/limit-exceeded") {
+		t.Fatalf("inline type limit: exceeded=%v diags=%+v", limType.LimitExceeded, limType.Diagnostics)
+	}
+	limEmb := extractRuby(t, "# @rbs!\n# type x = "+deep+"\n")
+	if !limEmb.LimitExceeded || len(limEmb.Embedded) == 0 || !containsDiagCode(limEmb.Embedded[0].Diagnostics, "rbs/limit-exceeded") {
+		t.Fatalf("embedded limit: exceeded=%v emb=%+v diags=%+v", limEmb.LimitExceeded, limEmb.Embedded, limEmb.Diagnostics)
+	}
+	// Invalid Ruby superclass is validated even when header overrides it.
+	if r := extractRuby(t, "# @rbs class Box < Base\nclass Box < 123\nend\n"); r.FullyParsed {
+		t.Fatal("invalid Ruby superclass hidden by declaration header override")
+	}
+}

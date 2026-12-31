@@ -113,7 +113,8 @@ Implemented categories include:
   symbol and needs spacing when used as a separator). Pinned RBS lexer keywords
   (`@rbs`, `skip`, `return`, etc.) remain lexically reserved as in RBS 4.4.1
   `src/lexer.re`; matching the pinned parser, `skip`/`return` are still valid
-  type-alias declaration/reference names. Cross-file namespace/type resolution
+  type-alias declaration/reference/`use`-import names. Unbracketed generic
+  parameter fragments reject trailing commas. Cross-file namespace/type resolution
   and layer conflicts belong to F15.
 
 ## Parser API
@@ -129,9 +130,13 @@ pres, _ := rbsparser.ParseTypeParams(ctx, []byte("out T < Bound = untyped"), opt
 ures, _ := rbsparser.ParseUseClauses(ctx, []byte("Foo::Bar, Foo::Baz as Baz"), opts)
 ```
 
-`Options` supports per-call limits/options and fragment source mapping:
+`Options` supports per-call limits/options, fragment source mapping, and
+explicit fragment type contexts:
 `ParentSource` + `BaseOffset` map fragment spans and diagnostic ranges into the
-owning file (used by inline extraction for exact comment ranges). Results are
+owning file (used by inline extraction for exact comment ranges); `TypeContext`
+overrides contextual base-type allowances for `ParseType` fragments (nil uses
+the pinned restricted default for standalone types and method contexts for
+method-type fragments). Results are
 immutable and include owned source bytes/hash, lossless `Tree`/`Tokens`,
 normalized `Program` semantic node tree, `Diagnostics`, `FullyParsed`,
 `CanFormat`, `LimitExceeded()`, `Range(span)`, `TokenAt`, `Comments`,
