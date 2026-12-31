@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "diagnostics": [
+    {
+      "code": "syntax/invalid-utf8",
+      "title": "Invalid UTF-8 source encoding",
+      "summary": "Source file is not valid UTF-8 text.",
+      "defaultSeverity": "error",
+      "provider": "syntax",
+      "preset": "recommended"
+    },
+    {
+      "code": "syntax/unexpected-token",
+      "title": "Unexpected syntax token",
+      "summary": "Source contains an unexpected or invalid token or construct.",
+      "defaultSeverity": "error",
+      "provider": "syntax",
+      "preset": "recommended"
+    },
+    {
+      "code": "syntax/expected-token",
+      "title": "Expected syntax token",
+      "summary": "A required token, terminator, delimiter, or operand is missing.",
+      "defaultSeverity": "error",
+      "provider": "syntax",
+      "preset": "recommended"
+    },
+    {
+      "code": "syntax/unterminated-construct",
+      "title": "Unterminated syntax construct",
+      "summary": "A string, heredoc, regex, percent literal, or block comment is not terminated.",
+      "defaultSeverity": "error",
+      "provider": "syntax",
+      "preset": "recommended"
+    },
+    {
+      "code": "syntax/invalid-literal",
+      "title": "Invalid literal",
+      "summary": "A numeric, escape, character, or other literal is malformed.",
+      "defaultSeverity": "error",
+      "provider": "syntax",
+      "preset": "recommended"
+    },
+    {
+      "code": "syntax/limit-exceeded",
+      "title": "Parser limit exceeded",
+      "summary": "Parser input, token, nesting, or diagnostic limit was exceeded.",
+      "defaultSeverity": "error",
+      "provider": "syntax",
+      "preset": "recommended"
+    },
+    {
+      "code": "syntax/non-utf8-encoding-declaration",
+      "title": "Non-UTF-8 encoding declaration",
+      "summary": "A first-two-line magic encoding comment declares a non-UTF-8 encoding; decoding remains UTF-8.",
+      "defaultSeverity": "warning",
+      "provider": "syntax",
+      "preset": "recommended"
+    },
+    {
+      "code": "mruby/unsupported-syntax",
+      "title": "Unsupported mRuby syntax",
+      "summary": "Syntax construct is not supported by the target DragonRuby/mRuby language profile.",
+      "defaultSeverity": "error",
+      "provider": "syntax",
+      "preset": "recommended"
+    }
+  ]
+}

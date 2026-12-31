@@ -25170,7 +25170,7 @@
       "reviewer": "zilant-f01-curation"
     }
   ],
-  "contentSha256": "c8baedc4fa113a969181118a6792530d7aadc88b837817efa21a2ee004cf93a9",
+  "contentSha256": "4c34c75a08fdb103d5db7a901b120a2a4611e8598c2baf657390803e58f6a360",
   "coverage": [
     {
       "area": "api",
@@ -25210,6 +25210,15 @@
         "builtins": 4,
         "features": 3,
         "stages": 7
+      }
+    },
+    {
+      "area": "language",
+      "counts": {
+        "divergentSyntax": 2,
+        "grammarDeltas": 12,
+        "patchSeries": 10,
+        "unresolved": 0
       }
     },
     {
@@ -25383,6 +25392,222 @@
         "int": "confirmed"
       }
     }
+  },
+  "language": {
+    "acceptedSyntaxStatus": "complete-bundled-profile",
+    "divergentSyntax": [
+      {
+        "construct": "anonymous-block-forwarding",
+        "description": "anonymous block forwarding is not supported by DragonRuby 7.25 / mRuby 3.0.0",
+        "diagnostic": "mruby/unsupported-syntax",
+        "exactProfileOnly": true,
+        "id": "DR725-ANONYMOUS-BLOCK-FORWARDING",
+        "provenance": [
+          "F08-R5; docs/research/f08/grammar-delta.md#divergent-syntax"
+        ],
+        "severity": "error"
+      },
+      {
+        "construct": "hash-value-omission",
+        "description": "hash value omission is not supported by DragonRuby 7.25 / mRuby 3.0.0",
+        "diagnostic": "mruby/unsupported-syntax",
+        "exactProfileOnly": true,
+        "id": "DR725-HASH-VALUE-OMISSION",
+        "provenance": [
+          "F08-R5; docs/research/f08/grammar-delta.md#divergent-syntax"
+        ],
+        "severity": "error"
+      }
+    ],
+    "grammarDeltas": [
+      {
+        "classification": "accepted",
+        "id": "LANG-DELTA-001",
+        "patchRefs": [
+          "dragonruby-mruby-1.patch",
+          "dragonruby-mruby-10.patch",
+          "dragonruby-mruby-2.patch",
+          "dragonruby-mruby-3.patch",
+          "dragonruby-mruby-4.patch",
+          "dragonruby-mruby-5.patch",
+          "dragonruby-mruby-6.patch",
+          "dragonruby-mruby-7.patch",
+          "dragonruby-mruby-8.patch",
+          "dragonruby-mruby-9.patch"
+        ],
+        "provenance": [
+          "F01-LANG-01..05; docs/research/f01/03-language-and-parser.md",
+          "docs/research/f08/grammar-delta.md#base-profile"
+        ],
+        "summary": "DragonRuby 7.25 embeds mRuby 3.0.0 with ten ordered DragonRuby patches; syntax acceptance follows the patched mRuby profile, not upstream Ruby 3.x or Prism."
+      },
+      {
+        "classification": "accepted",
+        "id": "LANG-DELTA-002",
+        "patchRefs": [
+          "dragonruby-mruby-1.patch"
+        ],
+        "provenance": [
+          "F01-LANG-06; docs/research/f08/grammar-delta.md#faq-ruby-2x-cross-check"
+        ],
+        "summary": "The FAQ claim of Ruby 2.x-compatible syntax is bounded to mRuby 3.0.0 shared syntax plus the explicit patched deltas; CRuby 2.7/3.x-only syntax is not accepted by implication."
+      },
+      {
+        "classification": "accepted",
+        "id": "LANG-DELTA-003",
+        "patchRefs": [
+          "dragonruby-mruby-6.patch",
+          "dragonruby-mruby-7.patch"
+        ],
+        "provenance": [
+          "F08-R3 patch hunk parse.y endless_method_name/command_asgn; upstream commits 07c847027875, c43dd75ea9e2; docs/research/f08/grammar-delta.md#endless-methods"
+        ],
+        "summary": "Patches 6/7 add endless method definitions with optional parameter parentheses, command-style bodies, rescue modifiers, and singleton endless forms."
+      },
+      {
+        "classification": "accepted",
+        "id": "LANG-DELTA-004",
+        "patchRefs": [
+          "dragonruby-mruby-6.patch",
+          "dragonruby-mruby-7.patch"
+        ],
+        "provenance": [
+          "F08-R3 patch hunk parse.y heredoc fix; upstream commit c43dd75ea9e2; docs/research/f08/grammar-delta.md#heredoc-robustness"
+        ],
+        "summary": "Patches 6/7 import the heredoc_remove_indent heap-overflow fix; this is a robustness change and does not change accepted heredoc syntax."
+      },
+      {
+        "classification": "accepted",
+        "id": "LANG-DELTA-005",
+        "patchRefs": [
+          "dragonruby-mruby-9.patch"
+        ],
+        "provenance": [
+          "F08-R3 patch hunk parse.y tIT; docs/research/f08/grammar-delta.md#it-block-parameter"
+        ],
+        "summary": "Patch 9 adds the implicit `it` block parameter (alias for the first block parameter, like numbered parameters) inside block scopes."
+      },
+      {
+        "classification": "rejected",
+        "id": "LANG-DELTA-006",
+        "patchRefs": [
+          "dragonruby-mruby-9.patch"
+        ],
+        "provenance": [
+          "F08-R3 patch hunk parse.y lhs/var_lhs/f_bad_arg; docs/research/f08/grammar-delta.md#it-restrictions"
+        ],
+        "summary": "Patch 9 parser restrictions reject assigning to `it` and using `it` as a formal block parameter (tIT appears in lhs/var_lhs/f_bad_arg error productions)."
+      },
+      {
+        "classification": "accepted",
+        "id": "LANG-DELTA-007",
+        "patchRefs": [
+          "dragonruby-mruby-10.patch"
+        ],
+        "provenance": [
+          "F08-R3 patch hunk load.c compile_ruby; docs/research/f08/grammar-delta.md#non-grammar-patches"
+        ],
+        "summary": "Patch 10 fixes compile_ruby handling for integer values larger than INT32; this is a codegen/runtime value-width fix with no changed grammar productions."
+      },
+      {
+        "classification": "accepted",
+        "id": "LANG-DELTA-008",
+        "patchRefs": [
+          "dragonruby-mruby-1.patch",
+          "dragonruby-mruby-2.patch",
+          "dragonruby-mruby-3.patch",
+          "dragonruby-mruby-4.patch",
+          "dragonruby-mruby-5.patch",
+          "dragonruby-mruby-8.patch"
+        ],
+        "provenance": [
+          "F08-R3 patch inventory; docs/research/f08/grammar-delta.md#non-grammar-patches"
+        ],
+        "summary": "Patches 1-5 and 8 modify runtime/API/GC/string/array/enumerator/proc behavior; parser-visible grammar productions are unchanged apart from the explicit grammar deltas above."
+      },
+      {
+        "classification": "divergent",
+        "id": "LANG-DELTA-009",
+        "provenance": [
+          "F01-LANG-15; F08-R5; docs/research/f08/grammar-delta.md#divergent-syntax"
+        ],
+        "summary": "CRuby 3.1 hash value omission shorthand is absent from mRuby 3.0.0/DragonRuby 7.25 and is classified as divergent syntax under exact profile confidence."
+      },
+      {
+        "classification": "divergent",
+        "id": "LANG-DELTA-010",
+        "provenance": [
+          "F01-LANG-15; F08-R5; docs/research/f08/grammar-delta.md#divergent-syntax"
+        ],
+        "summary": "CRuby 3.1 anonymous block forwarding without a block parameter name is not supported by mRuby 3.0.0/DragonRuby 7.25 and is classified as divergent syntax under exact profile confidence."
+      },
+      {
+        "classification": "accepted",
+        "id": "LANG-DELTA-011",
+        "provenance": [
+          "F01-LANG-22..24; D17; F09-R3/R6; docs/research/f08/grammar-delta.md#encoding-policy"
+        ],
+        "summary": "Source encoding policy is UTF-8/US-ASCII with optional leading UTF-8 BOM, lossless LF/CRLF, and first-two-line magic encoding comments recognized as warnings when non-UTF-8 without decoder switching."
+      },
+      {
+        "classification": "accepted",
+        "id": "LANG-DELTA-012",
+        "provenance": [
+          "F09-Q4; F08/F09 profile evidence; docs/research/f08/grammar-delta.md#encoding-policy"
+        ],
+        "summary": "Standalone CR is treated as whitespace trivia counted as one code-point column without incrementing the line; LF and CRLF are canonical line terminators."
+      }
+    ],
+    "grammarVersion": "dragonruby-7.25-mruby-3.0.0-patches-1-10",
+    "mrubyVersion": "3.0.0",
+    "patchSeries": [
+      {
+        "name": "dragonruby-mruby-1.patch",
+        "sha256": "370d980e346eba98d7339e6a8d0ea02e2be5ce05bfb822c0b5a8a82ddbf2f39a"
+      },
+      {
+        "name": "dragonruby-mruby-2.patch",
+        "sha256": "f5177e25913f1ba8e5f72c3673ea5b8c012e6c2ed9884c6bd458403cea006514"
+      },
+      {
+        "name": "dragonruby-mruby-3.patch",
+        "sha256": "aa17a0bb6d0fdaff582e0bf2d5395daaa58190d3e6fa65bfa992a697fde65fc4"
+      },
+      {
+        "name": "dragonruby-mruby-4.patch",
+        "sha256": "ed4c9f587e4fd03e7ac3d88d1a2956ec2adeea84ba3e881706a46e120c644c85"
+      },
+      {
+        "name": "dragonruby-mruby-5.patch",
+        "sha256": "5ac6e67bc24299e9ed8e1c0f238cf56841df48535a8d087fdc7766d916144432"
+      },
+      {
+        "name": "dragonruby-mruby-6.patch",
+        "sha256": "1d37f5abb2b07ef52f3cc986a00a810754c0b296828b15e8601f1e0627096d30"
+      },
+      {
+        "name": "dragonruby-mruby-7.patch",
+        "sha256": "f6569c3a8bfd49ab80596a9af69685950e63234d58955a68ecc7f41d26de41d6"
+      },
+      {
+        "name": "dragonruby-mruby-8.patch",
+        "sha256": "df7a594fa32aa4008a3ebc28dd04b445ccb5e0d6d7abe3050af0ca3caf6e2fd6"
+      },
+      {
+        "name": "dragonruby-mruby-9.patch",
+        "sha256": "7499b313c21d195d3b7d5a464185df247b6591d91721f6170a1a671cc9dda616"
+      },
+      {
+        "name": "dragonruby-mruby-10.patch",
+        "sha256": "02fb817d5ab151f1024204055fbf1477706168900d8fcb6e80bc62c29906c2c8"
+      }
+    ],
+    "profileId": "dragonruby-7.25",
+    "provenance": [
+      "F01-LANG-01..06, F01-LANG-15..24; F08-R3/R4/R5/R8; D5-D10/D17-D20; docs/research/f08/delta-manifest.json (derived facts only; no SDK patch content vendored)"
+    ],
+    "releaseVersion": "7.25",
+    "reviewer": "zilant-f08-curation"
   },
   "layout": {
     "builtinExclusions": [
@@ -25581,11 +25806,36 @@
       "id": "mruby/unsupported-syntax",
       "preset": "recommended",
       "provenance": [
-        "F05-R1 initial rule catalog baseline; F01/F27 curation"
+        "F05-R1 rule baseline; F08/F11 parser-profile diagnostic ownership (provider syntax)"
       ],
-      "provider": "lint",
+      "provider": "syntax",
       "reviewer": "zilant-f01-curation",
+      "summary": "Syntax construct is not supported by the target DragonRuby/mRuby language profile.",
       "title": "Unsupported mRuby syntax"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "syntax/expected-token",
+      "preset": "recommended",
+      "provenance": [
+        "F08/F11 Milestone 1 syntax diagnostic catalog"
+      ],
+      "provider": "syntax",
+      "reviewer": "zilant-f01-curation",
+      "summary": "A required token, terminator, delimiter, or operand is missing.",
+      "title": "Expected syntax token"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "syntax/invalid-literal",
+      "preset": "recommended",
+      "provenance": [
+        "F08/F11 Milestone 1 syntax diagnostic catalog"
+      ],
+      "provider": "syntax",
+      "reviewer": "zilant-f01-curation",
+      "summary": "A numeric, escape, character, or other literal is malformed.",
+      "title": "Invalid literal"
     },
     {
       "defaultSeverity": "error",
@@ -25598,6 +25848,54 @@
       "reviewer": "zilant-f01-curation",
       "summary": "Source file is not valid UTF-8 text.",
       "title": "Invalid UTF-8 source encoding"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "syntax/limit-exceeded",
+      "preset": "recommended",
+      "provenance": [
+        "F08/F11 Milestone 1 syntax diagnostic catalog"
+      ],
+      "provider": "syntax",
+      "reviewer": "zilant-f01-curation",
+      "summary": "Parser input, token, nesting, or diagnostic limit was exceeded.",
+      "title": "Parser limit exceeded"
+    },
+    {
+      "defaultSeverity": "warning",
+      "id": "syntax/non-utf8-encoding-declaration",
+      "preset": "recommended",
+      "provenance": [
+        "F08/F11 Milestone 1 syntax diagnostic catalog"
+      ],
+      "provider": "syntax",
+      "reviewer": "zilant-f01-curation",
+      "summary": "A first-two-line magic encoding comment declares a non-UTF-8 encoding; decoding remains UTF-8.",
+      "title": "Non-UTF-8 encoding declaration"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "syntax/unexpected-token",
+      "preset": "recommended",
+      "provenance": [
+        "F08/F11 Milestone 1 syntax diagnostic catalog"
+      ],
+      "provider": "syntax",
+      "reviewer": "zilant-f01-curation",
+      "summary": "Source contains an unexpected or invalid token or construct.",
+      "title": "Unexpected syntax token"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "syntax/unterminated-construct",
+      "preset": "recommended",
+      "provenance": [
+        "F08/F11 Milestone 1 syntax diagnostic catalog"
+      ],
+      "provider": "syntax",
+      "reviewer": "zilant-f01-curation",
+      "summary": "A string, heredoc, regex, percent literal, or block comment is not terminated.",
+      "title": "Unterminated syntax construct"
     }
   ],
   "tierSignals": null,

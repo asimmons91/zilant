@@ -1,0 +1,363 @@
+{
+  "schemaVersion": 1,
+  "profileId": "dragonruby-7.25",
+  "releaseVersion": "7.25",
+  "mrubyBase": "3.0.0",
+  "acceptedSyntaxStatus": "complete-bundled-profile",
+  "upstream": {
+    "repository": "https://github.com/mruby/mruby",
+    "tag": "3.0.0",
+    "commit": "0f45836b5954accf508f333f932741b925214471",
+    "archiveUrl": "https://github.com/mruby/mruby/archive/0f45836b5954accf508f333f932741b925214471.tar.gz",
+    "archiveSha256": "09a3430ebe65eadfbd9efdfd0b260bbb6fd75f25dee263324520ca541143553f",
+    "sourceTreeSha256": "528cdc1c255634f6488738186e10771de4cbffb2993c3a6569c51238aaefdfb9",
+    "sourceTreeHashMethod": "sha256 over sorted \"<file-sha256>  ./<path>\\n\" SHA-256 records in bytewise path order",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2010-2021 mruby developers"
+  },
+  "sdkVersion": "7.25",
+  "patchSeries": [
+    {
+      "order": 1,
+      "name": "dragonruby-mruby-1.patch",
+      "sha256": "370d980e346eba98d7339e6a8d0ea02e2be5ce05bfb822c0b5a8a82ddbf2f39a"
+    },
+    {
+      "order": 2,
+      "name": "dragonruby-mruby-2.patch",
+      "sha256": "f5177e25913f1ba8e5f72c3673ea5b8c012e6c2ed9884c6bd458403cea006514"
+    },
+    {
+      "order": 3,
+      "name": "dragonruby-mruby-3.patch",
+      "sha256": "aa17a0bb6d0fdaff582e0bf2d5395daaa58190d3e6fa65bfa992a697fde65fc4"
+    },
+    {
+      "order": 4,
+      "name": "dragonruby-mruby-4.patch",
+      "sha256": "ed4c9f587e4fd03e7ac3d88d1a2956ec2adeea84ba3e881706a46e120c644c85"
+    },
+    {
+      "order": 5,
+      "name": "dragonruby-mruby-5.patch",
+      "sha256": "5ac6e67bc24299e9ed8e1c0f238cf56841df48535a8d087fdc7766d916144432"
+    },
+    {
+      "order": 6,
+      "name": "dragonruby-mruby-6.patch",
+      "sha256": "1d37f5abb2b07ef52f3cc986a00a810754c0b296828b15e8601f1e0627096d30"
+    },
+    {
+      "order": 7,
+      "name": "dragonruby-mruby-7.patch",
+      "sha256": "f6569c3a8bfd49ab80596a9af69685950e63234d58955a68ecc7f41d26de41d6"
+    },
+    {
+      "order": 8,
+      "name": "dragonruby-mruby-8.patch",
+      "sha256": "df7a594fa32aa4008a3ebc28dd04b445ccb5e0d6d7abe3050af0ca3caf6e2fd6"
+    },
+    {
+      "order": 9,
+      "name": "dragonruby-mruby-9.patch",
+      "sha256": "7499b313c21d195d3b7d5a464185df247b6591d91721f6170a1a671cc9dda616"
+    },
+    {
+      "order": 10,
+      "name": "dragonruby-mruby-10.patch",
+      "sha256": "02fb817d5ab151f1024204055fbf1477706168900d8fcb6e80bc62c29906c2c8"
+    }
+  ],
+  "patchApplicationNotes": [
+    "Local SDK snapshot patches 2-10 carry a leading mruby/ path prefix in diff headers; maintainer tooling normalizes paths only in the external workspace after verifying the original patch hashes.",
+    "Local SDK snapshot patches 2 and 7 lack a trailing newline; patch 7 has identical diff hunks to patch 6 with only commit-metadata/trailing-newline differences. Maintainer tooling verifies each original hash and treats identical normalized diff hunks as a recorded duplicate no-op rather than applying them twice.",
+    "No SDK patch contents, source trees, or binaries are committed; only derived facts and hashes are stored."
+  ],
+  "faqCrossCheck": {
+    "claim": "SDK FAQ states Ruby 2.x-compatible syntax; F01-LANG-06 public-unverified documentation claim",
+    "resolution": "Bounded to shared mRuby 3.0 syntax plus patches 6/7/9 grammar deltas; CRuby 3.1-only constructs are divergent and classified only under exact profile confidence.",
+    "ambiguities": [],
+    "unresolved": []
+  },
+  "prismCrossCheck": {
+    "vendored": false,
+    "revision": null,
+    "note": "No Prism snapshots vendored in M1; optional maintainer-side shared-syntax check only."
+  },
+  "deltas": [
+    {
+      "id": "LANG-DELTA-001",
+      "summary": "DragonRuby 7.25 embeds mRuby 3.0.0 with ten ordered DragonRuby patches; syntax acceptance follows the patched mRuby profile, not upstream Ruby 3.x or Prism.",
+      "classification": "accepted",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch",
+        "dragonruby-mruby-2.patch",
+        "dragonruby-mruby-3.patch",
+        "dragonruby-mruby-4.patch",
+        "dragonruby-mruby-5.patch",
+        "dragonruby-mruby-6.patch",
+        "dragonruby-mruby-7.patch",
+        "dragonruby-mruby-8.patch",
+        "dragonruby-mruby-9.patch",
+        "dragonruby-mruby-10.patch"
+      ],
+      "citations": [
+        "F01-LANG-01..05; docs/research/f01/03-language-and-parser.md",
+        "dragonruby-mruby.readme.txt:1-16 (recipe only; not copied)"
+      ],
+      "provenance": [
+        "F01-LANG-01..05",
+        "docs/research/f08/source-manifest.yaml"
+      ],
+      "example": {
+        "description": "Canonical mRuby 3.0 shared syntax entry point",
+        "syntax": "class Player\n  def initialize\n  end\nend"
+      },
+      "status": "verified-profile-fact"
+    },
+    {
+      "id": "LANG-DELTA-002",
+      "summary": "The FAQ claim of Ruby 2.x-compatible syntax is bounded to mRuby 3.0.0 shared syntax plus the explicit patched deltas; CRuby 2.7/3.x-only syntax is not accepted by implication.",
+      "classification": "accepted",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "citations": [
+        "F01-LANG-06; FAQ compatibility claim cross-check",
+        "docs/research/f08/grammar-delta.md#faq-ruby-2x-cross-check"
+      ],
+      "provenance": [
+        "F01-LANG-06",
+        "F08-R3"
+      ],
+      "example": {
+        "description": "Shared Ruby 2.x-era syntax accepted by the profile",
+        "syntax": "items.each { |item| puts item }"
+      },
+      "status": "verified-profile-fact"
+    },
+    {
+      "id": "LANG-DELTA-003",
+      "summary": "Endless method definitions with optional parameter parentheses, command-style bodies, rescue modifiers, and singleton endless forms.",
+      "classification": "accepted",
+      "patchRefs": [
+        "dragonruby-mruby-6.patch",
+        "dragonruby-mruby-7.patch"
+      ],
+      "citations": [
+        "dragonruby-mruby-6.patch parse.y endless_method_name",
+        "dragonruby-mruby-6.patch parse.y command_asgn/arg endless productions",
+        "dragonruby-mruby-7.patch parse.y (duplicate hunk content without trailing newline)"
+      ],
+      "provenance": [
+        "upstream commits 07c847027875a955ba64d3c84f8f456e96155b31 and c43dd75ea9e2b2f3387e40617d4f4cd86d3841dc cited by patch headers"
+      ],
+      "example": {
+        "description": "Endless methods with and without parameter parentheses",
+        "syntax": "def answer = 42\ndef greet(name) = puts \"hi #{name}\"\ndef self.zero = 0"
+      },
+      "status": "verified-profile-fact"
+    },
+    {
+      "id": "LANG-DELTA-004",
+      "summary": "Patches 6/7 import the heredoc_remove_indent heap-overflow fix; robustness change, no accepted heredoc syntax change.",
+      "classification": "accepted",
+      "patchRefs": [
+        "dragonruby-mruby-6.patch",
+        "dragonruby-mruby-7.patch"
+      ],
+      "citations": [
+        "dragonruby-mruby-6.patch parse.y heredoc fix hunk",
+        "upstream commit c43dd75ea9e2"
+      ],
+      "provenance": [
+        "F08-R3"
+      ],
+      "example": {
+        "description": "Heredoc syntax remains shared mRuby 3.0 syntax",
+        "syntax": "text = <<~TXT\n  hello\nTXT"
+      },
+      "status": "verified-profile-fact"
+    },
+    {
+      "id": "LANG-DELTA-005",
+      "summary": "Implicit `it` block parameter (alias for the first block parameter, similar to numbered parameters) inside block scopes.",
+      "classification": "accepted",
+      "patchRefs": [
+        "dragonruby-mruby-9.patch"
+      ],
+      "citations": [
+        "dragonruby-mruby-9.patch parse.y tIT lexer/primary productions",
+        "dragonruby-mruby-9.patch parse.y tIT primary new_nvar"
+      ],
+      "provenance": [
+        "F08-R3"
+      ],
+      "example": {
+        "description": "Implicit it parameter in a block",
+        "syntax": "items.map { it * 2 }"
+      },
+      "status": "verified-profile-fact"
+    },
+    {
+      "id": "LANG-DELTA-006",
+      "summary": "Patch 9 parser restrictions reject assigning to `it` and using `it` as a formal block parameter.",
+      "classification": "rejected",
+      "patchRefs": [
+        "dragonruby-mruby-9.patch"
+      ],
+      "citations": [
+        "dragonruby-mruby-9.patch parse.y lhs/var_lhs can't assign to it",
+        "dragonruby-mruby-9.patch parse.y f_bad_arg formal argument cannot be it"
+      ],
+      "provenance": [
+        "F08-R3"
+      ],
+      "example": {
+        "description": "Rejected constructs under patch 9",
+        "syntax": "items.each { it = 1 }\nitems.each { |it| it }"
+      },
+      "status": "verified-profile-fact"
+    },
+    {
+      "id": "LANG-DELTA-007",
+      "summary": "Patch 10 fixes compile_ruby handling for integers larger than INT32; codegen/runtime value-width fix, no grammar production change.",
+      "classification": "accepted",
+      "patchRefs": [
+        "dragonruby-mruby-10.patch"
+      ],
+      "citations": [
+        "dragonruby-mruby-10.patch load.c compile_ruby hunk"
+      ],
+      "provenance": [
+        "F08-R3"
+      ],
+      "example": {
+        "description": "Integer literals remain standard mRuby syntax",
+        "syntax": "big = 4294967296"
+      },
+      "status": "verified-profile-fact"
+    },
+    {
+      "id": "LANG-DELTA-008",
+      "summary": "Patches 1-5 and 8 modify runtime/API/GC/string/array/enumerator/proc behavior; parser-visible grammar productions are unchanged.",
+      "classification": "accepted",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch",
+        "dragonruby-mruby-2.patch",
+        "dragonruby-mruby-3.patch",
+        "dragonruby-mruby-4.patch",
+        "dragonruby-mruby-5.patch",
+        "dragonruby-mruby-8.patch"
+      ],
+      "citations": [
+        "dragonruby-mruby-1.patch codegen.c/mrbgems hunks",
+        "dragonruby-mruby-2.patch..5.patch and 8.patch runtime-only hunks"
+      ],
+      "provenance": [
+        "F08-R3 patch inventory"
+      ],
+      "example": {
+        "description": "Shared syntax unaffected by runtime patches",
+        "syntax": "name = \"player\"\nname.upcase"
+      },
+      "status": "verified-profile-fact"
+    },
+    {
+      "id": "LANG-DELTA-009",
+      "summary": "CRuby 3.1 hash value omission shorthand is absent from mRuby 3.0.0/DragonRuby 7.25 and is classified as divergent syntax under exact profile confidence.",
+      "classification": "divergent",
+      "patchRefs": [],
+      "citations": [
+        "F01-LANG-15 (mRuby 3.0.0 predates CRuby 3.1)",
+        "docs/research/f08/grammar-delta.md#divergent-syntax"
+      ],
+      "provenance": [
+        "F01-LANG-15",
+        "F08-R5"
+      ],
+      "example": {
+        "description": "Divergent CRuby 3.1 shorthand rejected under exact profile",
+        "syntax": "h = { key: }"
+      },
+      "status": "verified-profile-fact"
+    },
+    {
+      "id": "LANG-DELTA-010",
+      "summary": "CRuby 3.1 anonymous block forwarding without a name is not supported by mRuby 3.0.0/DragonRuby 7.25 and is classified as divergent syntax under exact profile confidence.",
+      "classification": "divergent",
+      "patchRefs": [],
+      "citations": [
+        "F01-LANG-15 (mRuby 3.0.0 predates CRuby 3.1)",
+        "docs/research/f08/grammar-delta.md#divergent-syntax"
+      ],
+      "provenance": [
+        "F01-LANG-15",
+        "F08-R5"
+      ],
+      "example": {
+        "description": "Divergent anonymous block forwarding rejected under exact profile",
+        "syntax": "def collect(&)\n  each(&)\nend"
+      },
+      "status": "verified-profile-fact"
+    },
+    {
+      "id": "LANG-DELTA-011",
+      "summary": "Source encoding policy is UTF-8/US-ASCII with optional leading UTF-8 BOM, lossless LF/CRLF, and first-two-line magic encoding comments recognized as warnings when non-UTF-8 without decoder switching.",
+      "classification": "accepted",
+      "patchRefs": [],
+      "citations": [
+        "F01-LANG-22..24",
+        "D17",
+        "F09-R3/R6"
+      ],
+      "provenance": [
+        "F01-LANG-22..24",
+        "F09-R3/R6"
+      ],
+      "example": {
+        "description": "UTF-8 magic declaration and BOM preservation",
+        "syntax": "# encoding: utf-8\nputs \"ok\""
+      },
+      "status": "verified-profile-fact"
+    },
+    {
+      "id": "LANG-DELTA-012",
+      "summary": "Standalone CR is treated as whitespace trivia counted as one code-point column without incrementing the line; LF and CRLF are canonical line terminators.",
+      "classification": "accepted",
+      "patchRefs": [],
+      "citations": [
+        "F09-Q4",
+        "F09-R4"
+      ],
+      "provenance": [
+        "F09-Q4"
+      ],
+      "example": {
+        "description": "CR used as whitespace around an operator",
+        "syntax": "x\r=\r1"
+      },
+      "status": "verified-profile-fact"
+    }
+  ],
+  "divergentSyntax": [
+    {
+      "id": "DR725-HASH-VALUE-OMISSION",
+      "construct": "hash-value-omission",
+      "diagnostic": "mruby/unsupported-syntax",
+      "severity": "error",
+      "exactProfileOnly": true,
+      "deltaId": "LANG-DELTA-009"
+    },
+    {
+      "id": "DR725-ANONYMOUS-BLOCK-FORWARDING",
+      "construct": "anonymous-block-forwarding",
+      "diagnostic": "mruby/unsupported-syntax",
+      "severity": "error",
+      "exactProfileOnly": true,
+      "deltaId": "LANG-DELTA-010"
+    }
+  ],
+  "unresolved": [],
+  "reviewer": "zilant-f08-curation"
+}

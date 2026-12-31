@@ -11,6 +11,7 @@ import (
 	"github.com/asimmons91/zilant/internal/diag"
 	"github.com/asimmons91/zilant/internal/engine"
 	"github.com/asimmons91/zilant/internal/metadata"
+	"github.com/asimmons91/zilant/internal/syntax"
 	"github.com/asimmons91/zilant/internal/workspace"
 )
 
@@ -630,6 +631,74 @@ func (rt *cmdRuntime) printVerbose(contexts []*rootContext, targets int) {
 				ctx.GameRoot, ctx.Engine.RequestedTarget.Raw, ctx.Engine.ProfileID, ctx.Engine.MatchKind, ctx.Engine.Tier))
 		}
 	}
+}
+
+// syntaxProfileFor builds the immutable parser language profile from the
+// resolved engine profile and F05 metadata language section. No parser facts
+// are hardcoded here; missing metadata degrades to a fallback profile with
+// version-sensitive classification suppressed.
+func (rt *cmdRuntime) syntaxProfileFor(ctx *rootContext) syntax.Profile {
+	profile := syntax.Profile{}
+	if ctx == nil || ctx.Engine == nil {
+		return profile
+	}
+	eng := ctx.Engine
+	profile.ID = eng.ProfileID
+	profile.ReleaseVersion = eng.ProfileVersion
+	profile.Confidence = eng.Confidence
+	if profile.Confidence == "" {
+		if eng.Confidence == "exact" {
+			profile.Confidence = "exact"
+		} else {
+			profile.Confidence = "fallback"
+		}
+	}
+	profile.Exact = eng.Confidence == "exact"
+	profile.VersionSensitive = eng.VersionSensitiveDiagnosticsEnabled
+	if rt.reg != nil {
+		if pack, ok := rt.reg.ProfileByID(eng.ProfileID); ok && pack != nil {
+			profile.ContentSHA256 = pack.ContentSHA256
+			lang := pack.Language
+			if lang.ProfileID != "" {
+				profile.ID = lang.ProfileID
+			}
+			if lang.ReleaseVersion != "" {
+				profile.ReleaseVersion = lang.ReleaseVersion
+			}
+			profile.MRubyVersion = lang.MRubyVersion
+			profile.GrammarVersion = lang.GrammarVersion
+			for _, d := range lang.DivergentSyntax {
+				profile.DivergentSyntax = append(profile.DivergentSyntax, syntax.DivergentConstruct{
+					ID: d.ID, Construct: d.Construct, Description: d.Description,
+					Diagnostic: d.Diagnostic, Severity: d.Severity, ExactProfileOnly: d.ExactProfileOnly,
+				})
+			}
+			for _, d := range lang.GrammarDeltas {
+				profile.GrammarDeltas = append(profile.GrammarDeltas, d.ID)
+			}
+			profile.UnresolvedFacts = append(profile.UnresolvedFacts, lang.Unresolved...)
+		}
+	}
+	return profile.Clone()
+}
+
+func (rt *cmdRuntime) syntaxProfileForPath(path string, virtual bool) syntax.Profile {
+	ctx, cf, err := rt.ctxForPath(path, virtual)
+	if err != nil || cf != nil || ctx == nil {
+		return syntax.Profile{}
+	}
+	return rt.syntaxProfileFor(ctx)
+}
+
+func (rt *cmdRuntime) syntaxProfileForTarget(t workspace.Target, resolved *resolvedTargets) syntax.Profile {
+	ctx, cf, err := rt.ctxForPath(t.Path, t.Virtual || t.Stdin)
+	if err == nil && cf == nil && ctx != nil {
+		return rt.syntaxProfileFor(ctx)
+	}
+	if resolved != nil && len(resolved.contexts) == 1 {
+		return rt.syntaxProfileFor(resolved.contexts[0])
+	}
+	return syntax.Profile{}
 }
 
 var _ = os.ErrNotExist

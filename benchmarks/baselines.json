@@ -1,4 +1,56 @@
 {
   "schemaVersion": 1,
-  "baselines": []
+  "baselines": [
+    {
+      "id": "github.com/asimmons91/zilant/internal/parser/BenchmarkParse1000Line",
+      "fixture": "parser-1000-line",
+      "goos": "linux",
+      "goarch": "amd64",
+      "goVersion": "go1.27.5",
+      "runnerClass": "github-actions-linux-amd64",
+      "nsPerOp": 6607263.0,
+      "bytesPerOp": 11292798.0,
+      "allocsPerOp": 63120.0,
+      "samples": 5,
+      "tolerancePct": 20,
+      "memoryGated": true,
+      "commit": "a72f71b",
+      "date": "2026-12-31",
+      "provisional": false
+    },
+    {
+      "id": "github.com/asimmons91/zilant/internal/parser/BenchmarkParseLargeFlat",
+      "fixture": "parser-large-flat-10000-line",
+      "goos": "linux",
+      "goarch": "amd64",
+      "goVersion": "go1.27.5",
+      "runnerClass": "github-actions-linux-amd64",
+      "nsPerOp": 62165590.0,
+      "bytesPerOp": 170316800.0,
+      "allocsPerOp": 811415.0,
+      "samples": 5,
+      "tolerancePct": 20,
+      "memoryGated": true,
+      "commit": "a72f71b",
+      "date": "2026-12-31",
+      "provisional": false
+    },
+    {
+      "id": "github.com/asimmons91/zilant/internal/parser/BenchmarkParseMalformedRecovery",
+      "fixture": "parser-malformed-recovery",
+      "goos": "linux",
+      "goarch": "amd64",
+      "goVersion": "go1.27.5",
+      "runnerClass": "github-actions-linux-amd64",
+      "nsPerOp": 2496107.0,
+      "bytesPerOp": 1947891.0,
+      "allocsPerOp": 13917.0,
+      "samples": 5,
+      "tolerancePct": 20,
+      "memoryGated": true,
+      "commit": "a72f71b",
+      "date": "2026-12-31",
+      "provisional": false
+    }
+  ]
 }

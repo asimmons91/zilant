@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "profileId": "dragonruby-7.25",
+  "releaseVersion": "7.25",
+  "fixtures": 31,
+  "accepted": 16,
+  "rejected": 15,
+  "unresolved": [],
+  "deltas": [
+    {
+      "id": "LANG-DELTA-001",
+      "classification": "accepted",
+      "fixtures": [
+        "F08-BLOCK-001",
+        "F08-COM-001",
+        "F08-CORE-001",
+        "F08-CTRL-001",
+        "F08-DATA-001",
+        "F08-LIT-001",
+        "F08-LITHER-001",
+        "F08-REQ-001",
+        "F08-UPSTREAM-001"
+      ],
+      "features": [
+        "BEGIN/END",
+        "__END__",
+        "alias",
+        "assignment",
+        "block-params",
+        "blocks",
+        "calls",
+        "class/module/def",
+        "comments",
+        "control-flow",
+        "core",
+        "embdoc",
+        "heredoc",
+        "lambdas",
+        "literals",
+        "modifiers",
+        "operators",
+        "parameters",
+        "percent-literal",
+        "raw-directives",
+        "regex",
+        "require-facts",
+        "rescue",
+        "splat",
+        "trivia",
+        "upstream-mruby"
+      ]
+    },
+    {
+      "id": "LANG-DELTA-002",
+      "classification": "accepted",
+      "fixtures": [
+        "F08-BLOCK-001",
+        "F08-CORE-001",
+        "F08-CTRL-001",
+        "F08-LIT-001",
+        "F08-UPSTREAM-001"
+      ],
+      "features": [
+        "BEGIN/END",
+        "alias",
+        "assignment",
+        "block-params",
+        "blocks",
+        "calls",
+        "class/module/def",
+        "control-flow",
+        "core",
+        "lambdas",
+        "literals",
+        "modifiers",
+        "operators",
+        "parameters",
+        "rescue",
+        "splat",
+        "upstream-mruby"
+      ]
+    },
+    {
+      "id": "LANG-DELTA-003",
+      "classification": "accepted",
+      "fixtures": [
+        "F08-ENDLESS-001"
+      ],
+      "features": [
+        "command-body",
+        "endless-methods",
+        "singleton-method"
+      ]
+    },
+    {
+      "id": "LANG-DELTA-004",
+      "classification": "accepted",
+      "fixtures": [
+        "F08-LITHER-001"
+      ],
+      "features": [
+        "heredoc",
+        "percent-literal",
+        "regex"
+      ]
+    },
+    {
+      "id": "LANG-DELTA-005",
+      "classification": "accepted",
+      "fixtures": [
+        "F08-IT-001"
+      ],
+      "features": [
+        "block",
+        "it-parameter"
+      ]
+    },
+    {
+      "id": "LANG-DELTA-006",
+      "classification": "rejected",
+      "fixtures": [
+        "F08-IT-002"
+      ],
+      "features": [
+        "it-parameter",
+        "restriction"
+      ]
+    },
+    {
+      "id": "LANG-DELTA-007",
+      "classification": "accepted",
+      "fixtures": [
+        "F08-CORE-001"
+      ],
+      "features": [
+        "assignment",
+        "class/module/def",
+        "core",
+        "parameters"
+      ]
+    },
+    {
+      "id": "LANG-DELTA-008",
+      "classification": "accepted",
+      "fixtures": [
+        "F08-CORE-001",
+        "F08-LIT-001"
+      ],
+      "features": [
+        "assignment",
+        "calls",
+        "class/module/def",
+        "core",
+        "literals",
+        "operators",
+        "parameters",
+        "splat"
+      ]
+    },
+    {
+      "id": "LANG-DELTA-009",
+      "classification": "divergent",
+      "fixtures": [
+        "F08-DIV-001"
+      ],
+      "features": [
+        "divergent",
+        "hash-value-omission"
+      ]
+    },
+    {
+      "id": "LANG-DELTA-010",
+      "classification": "divergent",
+      "fixtures": [
+        "F08-DIV-002"
+      ],
+      "features": [
+        "anonymous-block-forwarding",
+        "divergent"
+      ]
+    },
+    {
+      "id": "LANG-DELTA-011",
+      "classification": "accepted",
+      "fixtures": [
+        "F08-COM-001",
+        "F08-ENC-001",
+        "F08-ENC-002",
+        "F08-ENC-003",
+        "F08-ENC-004",
+        "F08-ENC-006",
+        "F08-ENC-007",
+        "F08-LITHER-001"
+      ],
+      "features": [
+        "bom",
+        "comments",
+        "crlf",
+        "embdoc",
+        "encoding",
+        "heredoc",
+        "invalid-utf8",
+        "magic-comment",
+        "multibyte",
+        "percent-literal",
+        "raw-directives",
+        "regex",
+        "shebang",
+        "warning"
+      ]
+    },
+    {
+      "id": "LANG-DELTA-012",
+      "classification": "accepted",
+      "fixtures": [
+        "F08-ENC-005"
+      ],
+      "features": [
+        "cr",
+        "encoding"
+      ]
+    }
+  ]
+}

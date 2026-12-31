@@ -34,20 +34,10 @@
       ]
     },
     {
-      "id": "mruby/unsupported-syntax",
-      "title": "Unsupported mRuby syntax",
+      "id": "dragonruby/deprecated-api",
+      "title": "Deprecated or removed API",
       "provider": "lint",
-      "defaultSeverity": "error",
-      "preset": "recommended",
-      "provenance": [
-        "F05-R1 initial rule catalog baseline; F01/F27 curation"
-      ]
-    },
-    {
-      "id": "mruby/missing-stdlib-api",
-      "title": "CRuby stdlib API absent from mRuby",
-      "provider": "lint",
-      "defaultSeverity": "error",
+      "defaultSeverity": "warning",
       "preset": "recommended",
       "provenance": [
         "F05-R1 initial rule catalog baseline; F01/F27 curation"
@@ -64,14 +54,47 @@
       ]
     },
     {
-      "id": "dragonruby/deprecated-api",
-      "title": "Deprecated or removed API",
+      "id": "mruby/missing-stdlib-api",
+      "title": "CRuby stdlib API absent from mRuby",
       "provider": "lint",
-      "defaultSeverity": "warning",
+      "defaultSeverity": "error",
       "preset": "recommended",
       "provenance": [
         "F05-R1 initial rule catalog baseline; F01/F27 curation"
       ]
+    },
+    {
+      "id": "mruby/unsupported-syntax",
+      "title": "Unsupported mRuby syntax",
+      "provider": "syntax",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F05-R1 rule baseline; F08/F11 parser-profile diagnostic ownership (provider syntax)"
+      ],
+      "summary": "Syntax construct is not supported by the target DragonRuby/mRuby language profile."
+    },
+    {
+      "id": "syntax/expected-token",
+      "title": "Expected syntax token",
+      "provider": "syntax",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F08/F11 Milestone 1 syntax diagnostic catalog"
+      ],
+      "summary": "A required token, terminator, delimiter, or operand is missing."
+    },
+    {
+      "id": "syntax/invalid-literal",
+      "title": "Invalid literal",
+      "provider": "syntax",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F08/F11 Milestone 1 syntax diagnostic catalog"
+      ],
+      "summary": "A numeric, escape, character, or other literal is malformed."
     },
     {
       "id": "syntax/invalid-utf8",
@@ -83,6 +106,50 @@
         "F03-R6; shared encoding rules"
       ],
       "summary": "Source file is not valid UTF-8 text."
+    },
+    {
+      "id": "syntax/limit-exceeded",
+      "title": "Parser limit exceeded",
+      "provider": "syntax",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F08/F11 Milestone 1 syntax diagnostic catalog"
+      ],
+      "summary": "Parser input, token, nesting, or diagnostic limit was exceeded."
+    },
+    {
+      "id": "syntax/non-utf8-encoding-declaration",
+      "title": "Non-UTF-8 encoding declaration",
+      "provider": "syntax",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "provenance": [
+        "F08/F11 Milestone 1 syntax diagnostic catalog"
+      ],
+      "summary": "A first-two-line magic encoding comment declares a non-UTF-8 encoding; decoding remains UTF-8."
+    },
+    {
+      "id": "syntax/unexpected-token",
+      "title": "Unexpected syntax token",
+      "provider": "syntax",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F08/F11 Milestone 1 syntax diagnostic catalog"
+      ],
+      "summary": "Source contains an unexpected or invalid token or construct."
+    },
+    {
+      "id": "syntax/unterminated-construct",
+      "title": "Unterminated syntax construct",
+      "provider": "syntax",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "provenance": [
+        "F08/F11 Milestone 1 syntax diagnostic catalog"
+      ],
+      "summary": "A string, heredoc, regex, percent literal, or block comment is not terminated."
     }
   ]
 }

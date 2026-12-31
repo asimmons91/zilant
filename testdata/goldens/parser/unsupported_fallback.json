@@ -1,0 +1,517 @@
+{
+  "schemaVersion": 1,
+  "serializerVersion": 1,
+  "profileId": "dragonruby-7.25",
+  "profileVersion": "7.25",
+  "profileConfidence": "fallback",
+  "fullyParsed": false,
+  "contentSha256": "4b855173cd7baadee88806c88a8697f5aee9d6335be7cea3ebaf2ce09483f91a",
+  "root": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 19
+    },
+    "children": [
+      {
+        "kind": "statement-list",
+        "span": {
+          "start": 0,
+          "end": 18
+        },
+        "field": "body",
+        "children": [
+          {
+            "kind": "statement",
+            "span": {
+              "start": 0,
+              "end": 18
+            },
+            "children": [
+              {
+                "kind": "assignment",
+                "span": {
+                  "start": 0,
+                  "end": 18
+                },
+                "field": "expression",
+                "extra": "=",
+                "children": [
+                  {
+                    "kind": "variable-reference",
+                    "span": {
+                      "start": 0,
+                      "end": 7
+                    },
+                    "field": "left",
+                    "children": [
+                      {
+                        "kind": "token",
+                        "span": {
+                          "start": 0,
+                          "end": 7
+                        },
+                        "token": {
+                          "kind": "identifier",
+                          "span": {
+                            "start": 0,
+                            "end": 7
+                          },
+                          "lexeme": "options"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "trivia",
+                    "span": {
+                      "start": 7,
+                      "end": 8
+                    },
+                    "token": {
+                      "kind": "whitespace",
+                      "span": {
+                        "start": 7,
+                        "end": 8
+                      },
+                      "flags": [
+                        "trivia"
+                      ],
+                      "lexeme": " "
+                    }
+                  },
+                  {
+                    "kind": "token",
+                    "span": {
+                      "start": 8,
+                      "end": 9
+                    },
+                    "token": {
+                      "kind": "operator",
+                      "span": {
+                        "start": 8,
+                        "end": 9
+                      },
+                      "lexeme": "="
+                    }
+                  },
+                  {
+                    "kind": "trivia",
+                    "span": {
+                      "start": 9,
+                      "end": 10
+                    },
+                    "token": {
+                      "kind": "whitespace",
+                      "span": {
+                        "start": 9,
+                        "end": 10
+                      },
+                      "flags": [
+                        "trivia"
+                      ],
+                      "lexeme": " "
+                    }
+                  },
+                  {
+                    "kind": "hash-literal",
+                    "span": {
+                      "start": 10,
+                      "end": 18
+                    },
+                    "field": "right",
+                    "children": [
+                      {
+                        "kind": "token",
+                        "span": {
+                          "start": 10,
+                          "end": 11
+                        },
+                        "token": {
+                          "kind": "operator",
+                          "span": {
+                            "start": 10,
+                            "end": 11
+                          },
+                          "lexeme": "{"
+                        }
+                      },
+                      {
+                        "kind": "trivia",
+                        "span": {
+                          "start": 11,
+                          "end": 12
+                        },
+                        "token": {
+                          "kind": "whitespace",
+                          "span": {
+                            "start": 11,
+                            "end": 12
+                          },
+                          "flags": [
+                            "trivia"
+                          ],
+                          "lexeme": " "
+                        }
+                      },
+                      {
+                        "kind": "hash-pair",
+                        "span": {
+                          "start": 12,
+                          "end": 16
+                        },
+                        "field": "pair",
+                        "children": [
+                          {
+                            "kind": "literal",
+                            "span": {
+                              "start": 12,
+                              "end": 15
+                            },
+                            "field": "key",
+                            "extra": "label",
+                            "children": [
+                              {
+                                "kind": "token",
+                                "span": {
+                                  "start": 12,
+                                  "end": 15
+                                },
+                                "token": {
+                                  "kind": "identifier",
+                                  "span": {
+                                    "start": 12,
+                                    "end": 15
+                                  },
+                                  "lexeme": "key"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "token",
+                            "span": {
+                              "start": 15,
+                              "end": 16
+                            },
+                            "token": {
+                              "kind": "operator",
+                              "span": {
+                                "start": 15,
+                                "end": 16
+                              },
+                              "lexeme": ":"
+                            }
+                          },
+                          {
+                            "kind": "missing",
+                            "span": {
+                              "start": 17,
+                              "end": 17
+                            },
+                            "flags": [
+                              "missing",
+                              "synthetic"
+                            ],
+                            "field": "value",
+                            "message": "expected hash value"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "trivia",
+                        "span": {
+                          "start": 16,
+                          "end": 17
+                        },
+                        "token": {
+                          "kind": "whitespace",
+                          "span": {
+                            "start": 16,
+                            "end": 17
+                          },
+                          "flags": [
+                            "trivia"
+                          ],
+                          "lexeme": " "
+                        }
+                      },
+                      {
+                        "kind": "token",
+                        "span": {
+                          "start": 17,
+                          "end": 18
+                        },
+                        "token": {
+                          "kind": "operator",
+                          "span": {
+                            "start": 17,
+                            "end": 18
+                          },
+                          "lexeme": "}"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 18,
+          "end": 19
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 18,
+            "end": 19
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\n"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 19,
+          "end": 19
+        },
+        "token": {
+          "kind": "eof",
+          "span": {
+            "start": 19,
+            "end": 19
+          }
+        }
+      }
+    ]
+  },
+  "program": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 19
+    },
+    "children": [
+      {
+        "kind": "statement-list",
+        "span": {
+          "start": 0,
+          "end": 18
+        },
+        "field": "body",
+        "children": [
+          {
+            "kind": "statement",
+            "span": {
+              "start": 0,
+              "end": 18
+            },
+            "children": [
+              {
+                "kind": "assignment",
+                "span": {
+                  "start": 0,
+                  "end": 18
+                },
+                "field": "expression",
+                "extra": "=",
+                "children": [
+                  {
+                    "kind": "variable-reference",
+                    "span": {
+                      "start": 0,
+                      "end": 7
+                    },
+                    "field": "left"
+                  },
+                  {
+                    "kind": "hash-literal",
+                    "span": {
+                      "start": 10,
+                      "end": 18
+                    },
+                    "field": "right",
+                    "children": [
+                      {
+                        "kind": "hash-pair",
+                        "span": {
+                          "start": 12,
+                          "end": 16
+                        },
+                        "field": "pair",
+                        "children": [
+                          {
+                            "kind": "literal",
+                            "span": {
+                              "start": 12,
+                              "end": 15
+                            },
+                            "field": "key",
+                            "extra": "label"
+                          },
+                          {
+                            "kind": "missing",
+                            "span": {
+                              "start": 17,
+                              "end": 17
+                            },
+                            "flags": [
+                              "missing",
+                              "synthetic"
+                            ],
+                            "field": "value",
+                            "message": "expected hash value"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "tokens": [
+    {
+      "kind": "identifier",
+      "span": {
+        "start": 0,
+        "end": 7
+      },
+      "lexeme": "options"
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 7,
+        "end": 8
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 8,
+        "end": 9
+      },
+      "lexeme": "="
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 9,
+        "end": 10
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 10,
+        "end": 11
+      },
+      "lexeme": "{"
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 11,
+        "end": 12
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "identifier",
+      "span": {
+        "start": 12,
+        "end": 15
+      },
+      "lexeme": "key"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 15,
+        "end": 16
+      },
+      "lexeme": ":"
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 16,
+        "end": 17
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 17,
+        "end": 18
+      },
+      "lexeme": "}"
+    },
+    {
+      "kind": "newline",
+      "span": {
+        "start": 18,
+        "end": 19
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "\n"
+    },
+    {
+      "kind": "eof",
+      "span": {
+        "start": 19,
+        "end": 19
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "syntax/expected-token",
+      "severity": "error",
+      "provider": "syntax",
+      "range": {
+        "start": {
+          "line": 1,
+          "column": 18
+        },
+        "end": {
+          "line": 1,
+          "column": 18
+        },
+        "startOffset": 17,
+        "endOffset": 17
+      },
+      "message": "expected hash value"
+    }
+  ]
+}

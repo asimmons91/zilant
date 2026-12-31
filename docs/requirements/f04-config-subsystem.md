@@ -516,3 +516,14 @@ config files.
 - **Status:** F04 detailed requirements approved; all ten review questions resolved
   and recorded. Implementation proceeds under these contracts; next detailed
   requirements are F05 (metadata pack/core metadata).
+
+
+## Milestone 1 implementation note (2026-12-31)
+
+`config.CatalogFromMetadata` now exposes only provider-`lint` configurable rule
+IDs; metadata provider-`syntax` rules (`syntax/*`, `mruby/unsupported-syntax`)
+are retained for CLI filters/SARIF but rejected in `[lint.rules]` with a clear
+non-configurable `config/unknown-rule` diagnostic. `preset = "none"` or lint
+rule configuration never disables parser/encoding/profile diagnostics. See
+`docs/config.md`, `docs/diagnostics.md`, and
+`docs/requirements/milestone-1-traceability.md`.

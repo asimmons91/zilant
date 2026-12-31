@@ -13,12 +13,21 @@
 - `cmd/zilant` — shipped CLI binary entrypoint.
 - `cmd/zilant-tool` — cross-platform dev/release tooling (not shipped).
 - `cmd/zilant-metadata-gen` — maintainer-only metadata generator (not shipped).
+- `cmd/zilant-syntax-gen` — maintainer-only strict JSON syntax schema generator
+  (`--check` enforced in verify/CI; not shipped).
 - `internal/` — implementation packages: `cli`, `config`, `metadata`,
   `workspace`, `engine`, `diag`, `encoding`, `diff`, `formatio`, `fix`,
+  `syntax`, `syntaxgen`, `lexer`, `parser`, `conformance`, `reference`,
   `buildinfo`, `version`, `fixtures`, `golden`, `tooling`, `policy`, `sdkhelp`.
-- `testdata/fixtures/<feature>/` — synthetic MIT fixtures with `manifest.yaml`.
-- `docs/requirements/` — approved Milestone 0 implementation contract.
-- `docs/research/f01/` — source-cited DragonRuby 7.25 facts and packaging spike.
+- `testdata/fixtures/<feature>/` — synthetic MIT fixtures with `manifest.yaml`;
+  `testdata/fixtures/f08/` additionally contains manifested `corpus.json`
+  expectations/delta mapping and one attributed verified-permissive mRuby excerpt.
+- `testdata/goldens/parser/` — deterministic generated-JSON parser goldens.
+- `docs/requirements/` — approved Milestone 0 and Milestone 1 (F08–F12)
+  implementation contracts; `docs/requirements/milestone-1-decisions.md` and
+  `docs/requirements/milestone-1-traceability.md` record decisions/evidence.
+- `docs/research/f01/` and `docs/research/f08/` — source-cited DragonRuby 7.25
+  facts, grammar-delta fact sheet/manifest/provenance, and coverage report.
 
 ## Cross-platform commands
 
@@ -38,6 +47,8 @@ go run ./cmd/zilant-tool release snapshot --out dist --verify-repro
 go run ./cmd/zilant-tool release verify --version <ver> --commit <commit> --build-date <build-date> --dir dist
 go run ./cmd/zilant-tool licenses --check
 go run ./cmd/zilant-tool verify-policy
+go run ./cmd/zilant-tool syntax-gen --check
+go run ./cmd/zilant-tool f08-coverage --check
 ```
 
 - Fuzz smoke discovers `Fuzz*` targets across packages and runs each for 5s by
@@ -52,7 +63,61 @@ go run ./cmd/zilant-tool verify-policy
   the default 20% regression gate (ns/op, and memory-gated bytes/allocs);
   provisional or absent baselines never fail CI. Baselines are per-platform;
   never compare x86_64 with arm64.
+- Parser/lexer quality gates: `go test ./...` runs conformance corpus checks,
+  encoding/position parity, parser goldens (never auto-updated), `FuzzParse`/
+  `FuzzLexer` seeds, and `-race` concurrent parse checks. Update parser goldens
+  only intentionally with `UPDATE_GOLDENS=1 go test ./internal/parser -run
+  TestParserGoldens`, then review the diff.
 - Outputs go to ignored `dist/`, `tmp/`, or artifacts and never touch SDK paths.
+
+## Maintainer-only F08 reference workflow
+
+Required CI/public builds never build/run reference mRuby, SDK, Ruby, or network.
+Maintainers with a local licensed DragonRuby SDK (read-only) and host
+prerequisites **Git**, a **C toolchain**, **Ruby + rake**, and network access for
+the pinned upstream archive may run:
+
+```sh
+go run ./cmd/zilant-tool reference run \
+  --sdk "$ZILANT_DRAGONRUBY_PATH" \
+  --workdir /tmp/zilant-reference --check
+go run ./cmd/zilant-tool reference run \
+  --sdk "$ZILANT_DRAGONRUBY_PATH" \
+  --workdir /tmp/zilant-reference --write
+go run ./cmd/zilant-tool reference cleanup --workdir /tmp/zilant-reference
+```
+
+- `--workdir` must be outside the repository checkout and SDK directory; the
+  default is an external temp/cache path (`.../zilant-reference`). Reference
+  tooling never commits, pushes, or uploads and never copies SDK patches/source
+  into the checkout.
+- The workflow verifies original SDK patch SHA-256s/order read-only from
+  `$SDK/docs/oss/mruby/dragonruby-mruby-1..10.patch` against
+  `docs/research/f08/delta-manifest.json` (the local 7.25 snapshot has a leading
+  `mruby/` path prefix and missing trailing newlines on some patches; tooling
+  normalizes copies only in the external workspace after hash verification),
+  fetches the pinned upstream mruby 3.0.0 archive/commit and verifies
+  archive/source-tree hashes, applies patches in order via `git apply` (identical
+  duplicate patch snapshot entries are recorded, not applied twice), builds
+  upstream `mruby`, compares accept/reject over reference-tagged corpus fixtures,
+  and reports mismatches/coverage.
+- Default/`--check` is report/check-only and fails with actionable prerequisites
+  when inputs/workspace/coverage drift. Only explicit `--write` updates the
+  reviewed deterministic `docs/research/f08/coverage.json` derived artifact;
+  resulting diffs require review. `reference cleanup` removes the external
+  workspace after safety checks.
+- Corpus refresh: add original MIT fixtures and/or verified-permissive imports
+  with full per-file attribution/revision/license/source/URL in flat
+  `manifest.yaml` plus structured `corpus.json`, update NOTICE for imports,
+  update `internal/metadata/overlays/language.json` when profile facts change,
+  regenerate metadata pack (`zilant-metadata-gen --sdk ...`), regenerate
+  coverage (`zilant-tool f08-coverage`), and run offline conformance/golden/fuzz/
+  benchmark gates.
+- Golden/baseline refresh: update goldens only with explicit `UPDATE_GOLDENS=1`;
+  refresh benchmark entries in `benchmarks/baselines.json` only from reviewed
+  same-runner/platform/Go runs (at least five samples; runner class
+  `github-actions-linux-amd64`, Go 1.27.5, Linux amd64) and verify the 1000-line
+  ≤30 ms envelope and >20% ns/bytes/allocs comparator gate.
 
 ## Dependency policy
 
@@ -95,3 +160,10 @@ go run ./cmd/zilant-tool verify-policy
 - `internal/sdkhelp`: two-tier licensed SDK test helper.
 - Metadata embedding hook: `internal/metadata` embeds committed canonical packs
   generated by `cmd/zilant-metadata-gen`; public builds need no SDK.
+- Parser/consumer hooks (F08–F12): `internal/parser` immutable `Result`
+  (CST/AST/tokens/comments/attachments/require facts/ranges/diagnostics/profile
+  confidence/serializer); `internal/syntax` generated types/visitors/serializer;
+  `internal/lexer` source/encoding/trivia/Scanner modes; `internal/conformance`
+  offline corpus/expectation/delta coverage validation; `internal/reference`
+  maintainer-only reference workflow. See [docs/parser.md](parser.md) and
+  [docs/diagnostics.md](diagnostics.md).

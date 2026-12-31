@@ -41,6 +41,15 @@
       }
     },
     {
+      "area": "language",
+      "counts": {
+        "divergentSyntax": 2,
+        "grammarDeltas": 12,
+        "patchSeries": 10,
+        "unresolved": 0
+      }
+    },
+    {
       "area": "layout",
       "counts": {
         "exclusions": 13,

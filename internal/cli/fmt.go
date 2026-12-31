@@ -2,14 +2,16 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"strings"
 
 	"github.com/asimmons91/zilant/internal/diag"
 	"github.com/asimmons91/zilant/internal/diff"
-	"github.com/asimmons91/zilant/internal/encoding"
 	"github.com/asimmons91/zilant/internal/formatio"
+	"github.com/asimmons91/zilant/internal/parser"
+	"github.com/asimmons91/zilant/internal/syntax"
 )
 
 // Formatter is the F03 formatter shell boundary; feature engines plug in here.
@@ -17,23 +19,65 @@ type Formatter interface {
 	Format(path string, content []byte) ([]byte, []diag.Diagnostic, error)
 }
 
-type defaultFormatter struct{}
+// contextFormatter is the optional internal F10/F12 context/profile-aware hook
+// used only by shipped default wrappers; M0 Formatter remains unchanged.
+type contextFormatter interface {
+	FormatContext(ctx context.Context, path string, content []byte, profile syntax.Profile) ([]byte, []diag.Diagnostic, error)
+}
 
-func (defaultFormatter) Format(path string, content []byte) ([]byte, []diag.Diagnostic, error) {
-	if line, col, _, ok := encoding.FirstInvalidUTF8(content); !ok {
-		return nil, []diag.Diagnostic{{
-			Path: path,
-			Range: diag.Range{
-				Start: diag.Pos{Line: line, Column: col},
-				End:   diag.Pos{Line: line, Column: col + 1},
-			},
-			Severity: diag.SeverityError,
-			Code:     "syntax/invalid-utf8",
-			Message:  "invalid UTF-8 source encoding",
-			Provider: "syntax",
-		}}, nil
+type defaultFormatter struct {
+	ctx     context.Context
+	profile func(path string) syntax.Profile
+}
+
+func (f defaultFormatter) Format(path string, content []byte) ([]byte, []diag.Diagnostic, error) {
+	var profile syntax.Profile
+	if f.profile != nil {
+		profile = f.profile(path)
 	}
+	return formatRuby(f.ctx, content, profile)
+}
+
+func (f defaultFormatter) FormatContext(ctx context.Context, path string, content []byte, profile syntax.Profile) ([]byte, []diag.Diagnostic, error) {
+	return formatRuby(ctx, content, profile)
+}
+
+func formatRuby(ctx context.Context, content []byte, profile syntax.Profile) ([]byte, []diag.Diagnostic, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	res, err := parser.Parse(ctx, content, parser.Options{Profile: profile})
+	if err != nil {
+		return nil, nil, err
+	}
+	if !res.FullyParsed {
+		return nil, append([]diag.Diagnostic(nil), res.Diagnostics...), nil
+	}
+	hasError := false
+	for _, d := range res.Diagnostics {
+		if d.Severity == diag.SeverityError {
+			hasError = true
+			break
+		}
+	}
+	if hasError {
+		return nil, append([]diag.Diagnostic(nil), res.Diagnostics...), nil
+	}
+	// M1 formatter is a passthrough for valid files; warning-only magic
+	// encoding declarations do not refuse and are not printed (F10-Q2).
 	return content, nil, nil
+}
+
+// boundFormatter adapts a contextFormatter to the M0 Formatter interface for
+// one target/profile so validation reparses with the same profile.
+type boundFormatter struct {
+	cf      contextFormatter
+	ctx     context.Context
+	profile syntax.Profile
+}
+
+func (b boundFormatter) Format(path string, content []byte) ([]byte, []diag.Diagnostic, error) {
+	return b.cf.FormatContext(b.ctx, path, content, b.profile)
 }
 
 type formatOutcome struct {
@@ -107,8 +151,12 @@ func runFmt(opts *RunOptions, parsed *parsedCLI, p *printer, state *runState) in
 	rt.printVerbose(resolved.contexts, len(resolved.targets))
 
 	formatter := opts.Formatter
+	defaultFormatterUsed := false
 	if formatter == nil {
-		formatter = defaultFormatter{}
+		defaultFormatterUsed = true
+		formatter = defaultFormatter{ctx: opts.Context, profile: func(path string) syntax.Profile {
+			return rt.syntaxProfileForPath(path, false)
+		}}
 	}
 	validator := opts.FormatterValidator
 
@@ -121,7 +169,17 @@ func runFmt(opts *RunOptions, parsed *parsedCLI, p *printer, state *runState) in
 		}
 		rec := stdinInfo.record
 		display := rec.RawPath
-		outcome, ferr := formatOne(formatter, validator, rec.AbsPath, content)
+		activeFormatter := formatter
+		if defaultFormatterUsed {
+			if cf, ok := formatter.(contextFormatter); ok {
+				profile := syntax.Profile{}
+				if len(resolved.targets) > 0 {
+					profile = rt.syntaxProfileForTarget(resolved.targets[0], resolved)
+				}
+				activeFormatter = boundFormatter{cf: cf, ctx: opts.Context, profile: profile}
+			}
+		}
+		outcome, ferr := formatOne(activeFormatter, validator, rec.AbsPath, content)
 		if ferr != nil {
 			fatalLine(p, *opts, cli, fmt.Sprintf("internal error: formatter validation failed for %s: %s", display, ferr.Error()))
 			return 2
@@ -194,7 +252,14 @@ func runFmt(opts *RunOptions, parsed *parsedCLI, p *printer, state *runState) in
 			fatalLine(p, *opts, cli, fmt.Sprintf("cannot read %s: %v", t.Display, rerr))
 			return 2
 		}
-		outcome, ferr := formatOne(formatter, validator, t.Path, content)
+		activeFormatter := formatter
+		if defaultFormatterUsed {
+			if cf, ok := formatter.(contextFormatter); ok {
+				profile := rt.syntaxProfileForTarget(t, resolved)
+				activeFormatter = boundFormatter{cf: cf, ctx: opts.Context, profile: profile}
+			}
+		}
+		outcome, ferr := formatOne(activeFormatter, validator, t.Path, content)
 		if ferr != nil {
 			if isCanceled(opts.Context) {
 				writeCanceled(p, *opts, cli)

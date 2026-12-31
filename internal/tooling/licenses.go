@@ -393,7 +393,36 @@ func GenerateNotice(mods []ModuleInfo) string {
 		}
 		sb.WriteString("\n")
 	}
+	sb.WriteString(fixtureNoticeSection)
 	return sb.String()
 }
+
+// fixtureNoticeSection lists verified-permissive upstream test/fixture imports
+// whose attribution is required in NOTICE in addition to linked Go modules.
+const fixtureNoticeSection = `----------------------------------------------------------------
+Upstream conformance fixture excerpt: mruby/mruby 3.0.0 test/t/syntax.rb
+Source: https://github.com/mruby/mruby at commit 0f45836b5954accf508f333f932741b925214471
+License: MIT (verified-permissive import; excerpted for parser conformance)
+Copyright (c) 2010-2021 mruby developers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+`
 
 var _ = prohibitedSPDX

@@ -28,6 +28,26 @@ code, DragonRuby, the SDK, external tools, or network requests at runtime.
   [docs/release.md](docs/release.md), and
   [docs/dependencies.md](docs/dependencies.md).
 
+## Milestone 1 language/parser foundation
+
+- **Language profile + corpus:** versioned `dragonruby-7.25` metadata `language`
+  facts (mRuby 3.0.0 + ten ordered patches), grammar-delta fact sheet/manifest
+  with provenance, original MIT fixtures + attributed upstream mRuby excerpt,
+  expectations/delta coverage, and maintainer-only pinned reference workflow.
+  See [docs/research/f08/grammar-delta.md](docs/research/f08/grammar-delta.md).
+- **Lexer/parser/trees:** pure-Go lossless lexer with UTF-8/BOM/CRLF/CR/magic
+  comment handling and positions, strict JSON syntax schema + deterministic
+  `zilant-syntax-gen --check`, hand-written Pratt/recursive-descent parser,
+  authoritative lossless CST + normalized AST views, comments/trivia/attachment,
+  syntactic require facts, recovery, limits/cancellation, deterministic JSON
+  serializer, and provider-`syntax` diagnostics.
+- **CLI + quality gates:** default `lint`/`fmt` parse `.rb` files with per-target
+  resolved profile (lint reports diagnostics/exit `1`; fmt refuses invalid files
+  with no writes). Offline conformance, `FuzzParse`/`FuzzLexer`, parser goldens,
+  encoding/position parity matrix, parser benchmarks/baselines/gate, and consumer
+  contracts. See [docs/parser.md](docs/parser.md) and
+  [docs/diagnostics.md](docs/diagnostics.md).
+
 ## Quick start
 
 Toolchain: Go `1.27.5` (pinned in `mise.toml`), pure Go (`CGO_ENABLED=0`).
@@ -41,7 +61,8 @@ go run ./cmd/zilant-tool verify
 ```
 
 Optional maintainer tools: GoReleaser `2.20.7` (pinned in `mise.toml`) and a
-local licensed DragonRuby SDK only for offline metadata regeneration.
+local licensed DragonRuby SDK only for offline metadata regeneration and the
+maintainer-only `zilant-tool reference` workflow (Git, C toolchain, Ruby/rake).
 
 ## Configuration placement
 

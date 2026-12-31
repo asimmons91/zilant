@@ -11,3 +11,5 @@
 *.hlsl text eol=lf
 LICENSE text eol=lf
 NOTICE text eol=lf
+testdata/fixtures/** -text
+testdata/goldens/** -text

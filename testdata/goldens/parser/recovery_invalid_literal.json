@@ -1,0 +1,339 @@
+{
+  "schemaVersion": 1,
+  "serializerVersion": 1,
+  "profileId": "dragonruby-7.25",
+  "profileVersion": "7.25",
+  "profileConfidence": "exact",
+  "versionSensitive": true,
+  "fullyParsed": false,
+  "contentSha256": "fe6efdc81b0d480a0848012774e0ce62b48e3e447b95943f843541f824c1b661",
+  "root": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 10
+    },
+    "children": [
+      {
+        "kind": "statement-list",
+        "span": {
+          "start": 0,
+          "end": 9
+        },
+        "field": "body",
+        "children": [
+          {
+            "kind": "statement",
+            "span": {
+              "start": 0,
+              "end": 9
+            },
+            "children": [
+              {
+                "kind": "assignment",
+                "span": {
+                  "start": 0,
+                  "end": 9
+                },
+                "field": "expression",
+                "extra": "=",
+                "children": [
+                  {
+                    "kind": "variable-reference",
+                    "span": {
+                      "start": 0,
+                      "end": 4
+                    },
+                    "field": "left",
+                    "children": [
+                      {
+                        "kind": "token",
+                        "span": {
+                          "start": 0,
+                          "end": 4
+                        },
+                        "token": {
+                          "kind": "identifier",
+                          "span": {
+                            "start": 0,
+                            "end": 4
+                          },
+                          "lexeme": "mask"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "trivia",
+                    "span": {
+                      "start": 4,
+                      "end": 5
+                    },
+                    "token": {
+                      "kind": "whitespace",
+                      "span": {
+                        "start": 4,
+                        "end": 5
+                      },
+                      "flags": [
+                        "trivia"
+                      ],
+                      "lexeme": " "
+                    }
+                  },
+                  {
+                    "kind": "token",
+                    "span": {
+                      "start": 5,
+                      "end": 6
+                    },
+                    "token": {
+                      "kind": "operator",
+                      "span": {
+                        "start": 5,
+                        "end": 6
+                      },
+                      "lexeme": "="
+                    }
+                  },
+                  {
+                    "kind": "trivia",
+                    "span": {
+                      "start": 6,
+                      "end": 7
+                    },
+                    "token": {
+                      "kind": "whitespace",
+                      "span": {
+                        "start": 6,
+                        "end": 7
+                      },
+                      "flags": [
+                        "trivia"
+                      ],
+                      "lexeme": " "
+                    }
+                  },
+                  {
+                    "kind": "error",
+                    "span": {
+                      "start": 7,
+                      "end": 9
+                    },
+                    "flags": [
+                      "error"
+                    ],
+                    "field": "right",
+                    "message": "invalid hexadecimal literal",
+                    "children": [
+                      {
+                        "kind": "error",
+                        "span": {
+                          "start": 7,
+                          "end": 9
+                        },
+                        "token": {
+                          "kind": "invalid-literal",
+                          "span": {
+                            "start": 7,
+                            "end": 9
+                          },
+                          "flags": [
+                            "error"
+                          ],
+                          "lexeme": "0x",
+                          "message": "invalid hexadecimal literal"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 9,
+          "end": 10
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 9,
+            "end": 10
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\n"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 10,
+          "end": 10
+        },
+        "token": {
+          "kind": "eof",
+          "span": {
+            "start": 10,
+            "end": 10
+          }
+        }
+      }
+    ]
+  },
+  "program": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 10
+    },
+    "children": [
+      {
+        "kind": "statement-list",
+        "span": {
+          "start": 0,
+          "end": 9
+        },
+        "field": "body",
+        "children": [
+          {
+            "kind": "statement",
+            "span": {
+              "start": 0,
+              "end": 9
+            },
+            "children": [
+              {
+                "kind": "assignment",
+                "span": {
+                  "start": 0,
+                  "end": 9
+                },
+                "field": "expression",
+                "extra": "=",
+                "children": [
+                  {
+                    "kind": "variable-reference",
+                    "span": {
+                      "start": 0,
+                      "end": 4
+                    },
+                    "field": "left"
+                  },
+                  {
+                    "kind": "error",
+                    "span": {
+                      "start": 7,
+                      "end": 9
+                    },
+                    "flags": [
+                      "error"
+                    ],
+                    "field": "right",
+                    "message": "invalid hexadecimal literal"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "tokens": [
+    {
+      "kind": "identifier",
+      "span": {
+        "start": 0,
+        "end": 4
+      },
+      "lexeme": "mask"
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 4,
+        "end": 5
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 5,
+        "end": 6
+      },
+      "lexeme": "="
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 6,
+        "end": 7
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "invalid-literal",
+      "span": {
+        "start": 7,
+        "end": 9
+      },
+      "flags": [
+        "error"
+      ],
+      "lexeme": "0x",
+      "message": "invalid hexadecimal literal"
+    },
+    {
+      "kind": "newline",
+      "span": {
+        "start": 9,
+        "end": 10
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "\n"
+    },
+    {
+      "kind": "eof",
+      "span": {
+        "start": 10,
+        "end": 10
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "syntax/invalid-literal",
+      "severity": "error",
+      "provider": "syntax",
+      "range": {
+        "start": {
+          "line": 1,
+          "column": 8
+        },
+        "end": {
+          "line": 1,
+          "column": 10
+        },
+        "startOffset": 7,
+        "endOffset": 9
+      },
+      "message": "invalid hexadecimal literal"
+    }
+  ]
+}

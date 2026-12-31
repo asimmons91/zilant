@@ -1,0 +1,384 @@
+{
+  "schemaVersion": 1,
+  "serializerVersion": 1,
+  "profileId": "dragonruby-7.25",
+  "profileVersion": "7.25",
+  "profileConfidence": "exact",
+  "versionSensitive": true,
+  "fullyParsed": true,
+  "contentSha256": "2773a43af9b47dbfdcbdf82cccd92e230be8aadede9c87200ae847768cf2acf2",
+  "root": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 34
+    },
+    "children": [
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 0,
+          "end": 3
+        },
+        "token": {
+          "kind": "bom",
+          "span": {
+            "start": 0,
+            "end": 3
+          },
+          "flags": [
+            "trivia",
+            "bom"
+          ],
+          "lexeme": "﻿"
+        }
+      },
+      {
+        "kind": "comment",
+        "span": {
+          "start": 3,
+          "end": 24
+        },
+        "token": {
+          "kind": "comment",
+          "span": {
+            "start": 3,
+            "end": 24
+          },
+          "flags": [
+            "trivia",
+            "comment",
+            "magic-encoding"
+          ],
+          "commentKind": "magic",
+          "lexeme": "# encoding: Shift_JIS"
+        }
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 24,
+          "end": 26
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 24,
+            "end": 26
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\r\n"
+        }
+      },
+      {
+        "kind": "statement-list",
+        "span": {
+          "start": 26,
+          "end": 32
+        },
+        "field": "body",
+        "children": [
+          {
+            "kind": "statement",
+            "span": {
+              "start": 26,
+              "end": 32
+            },
+            "children": [
+              {
+                "kind": "command-call",
+                "span": {
+                  "start": 26,
+                  "end": 32
+                },
+                "field": "expression",
+                "children": [
+                  {
+                    "kind": "method-name",
+                    "span": {
+                      "start": 26,
+                      "end": 30
+                    },
+                    "field": "callee",
+                    "children": [
+                      {
+                        "kind": "token",
+                        "span": {
+                          "start": 26,
+                          "end": 30
+                        },
+                        "token": {
+                          "kind": "identifier",
+                          "span": {
+                            "start": 26,
+                            "end": 30
+                          },
+                          "lexeme": "puts"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "trivia",
+                    "span": {
+                      "start": 30,
+                      "end": 31
+                    },
+                    "token": {
+                      "kind": "whitespace",
+                      "span": {
+                        "start": 30,
+                        "end": 31
+                      },
+                      "flags": [
+                        "trivia"
+                      ],
+                      "lexeme": " "
+                    }
+                  },
+                  {
+                    "kind": "argument-list",
+                    "span": {
+                      "start": 31,
+                      "end": 32
+                    },
+                    "field": "args",
+                    "children": [
+                      {
+                        "kind": "numeric-literal",
+                        "span": {
+                          "start": 31,
+                          "end": 32
+                        },
+                        "field": "arg",
+                        "children": [
+                          {
+                            "kind": "token",
+                            "span": {
+                              "start": 31,
+                              "end": 32
+                            },
+                            "token": {
+                              "kind": "integer",
+                              "span": {
+                                "start": 31,
+                                "end": 32
+                              },
+                              "lexeme": "1"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 32,
+          "end": 34
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 32,
+            "end": 34
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\r\n"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 34,
+          "end": 34
+        },
+        "token": {
+          "kind": "eof",
+          "span": {
+            "start": 34,
+            "end": 34
+          }
+        }
+      }
+    ]
+  },
+  "program": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 34
+    },
+    "children": [
+      {
+        "kind": "statement-list",
+        "span": {
+          "start": 26,
+          "end": 32
+        },
+        "field": "body",
+        "children": [
+          {
+            "kind": "statement",
+            "span": {
+              "start": 26,
+              "end": 32
+            },
+            "children": [
+              {
+                "kind": "command-call",
+                "span": {
+                  "start": 26,
+                  "end": 32
+                },
+                "field": "expression",
+                "children": [
+                  {
+                    "kind": "method-name",
+                    "span": {
+                      "start": 26,
+                      "end": 30
+                    },
+                    "field": "callee"
+                  },
+                  {
+                    "kind": "argument-list",
+                    "span": {
+                      "start": 31,
+                      "end": 32
+                    },
+                    "field": "args",
+                    "children": [
+                      {
+                        "kind": "numeric-literal",
+                        "span": {
+                          "start": 31,
+                          "end": 32
+                        },
+                        "field": "arg"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "tokens": [
+    {
+      "kind": "bom",
+      "span": {
+        "start": 0,
+        "end": 3
+      },
+      "flags": [
+        "trivia",
+        "bom"
+      ],
+      "lexeme": "﻿"
+    },
+    {
+      "kind": "comment",
+      "span": {
+        "start": 3,
+        "end": 24
+      },
+      "flags": [
+        "trivia",
+        "comment",
+        "magic-encoding"
+      ],
+      "commentKind": "magic",
+      "lexeme": "# encoding: Shift_JIS"
+    },
+    {
+      "kind": "newline",
+      "span": {
+        "start": 24,
+        "end": 26
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "\r\n"
+    },
+    {
+      "kind": "identifier",
+      "span": {
+        "start": 26,
+        "end": 30
+      },
+      "lexeme": "puts"
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 30,
+        "end": 31
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "integer",
+      "span": {
+        "start": 31,
+        "end": 32
+      },
+      "lexeme": "1"
+    },
+    {
+      "kind": "newline",
+      "span": {
+        "start": 32,
+        "end": 34
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "\r\n"
+    },
+    {
+      "kind": "eof",
+      "span": {
+        "start": 34,
+        "end": 34
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "syntax/non-utf8-encoding-declaration",
+      "severity": "warning",
+      "provider": "syntax",
+      "range": {
+        "start": {
+          "line": 1,
+          "column": 1
+        },
+        "end": {
+          "line": 1,
+          "column": 22
+        },
+        "startOffset": 3,
+        "endOffset": 24
+      },
+      "message": "non-UTF-8 encoding declaration: Shift_JIS"
+    }
+  ]
+}

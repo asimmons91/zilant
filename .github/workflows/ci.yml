@@ -32,6 +32,10 @@ jobs:
         run: go vet ./...
       - name: Module tidy check (no vendoring)
         run: go mod tidy -diff
+      - name: Syntax schema generated-code check
+        run: go run ./cmd/zilant-tool syntax-gen --check
+      - name: Offline F08 conformance and coverage check
+        run: go run ./cmd/zilant-tool f08-coverage --check
       - name: Policy, license, fixture, workflow checks
         run: go run ./cmd/zilant-tool verify-policy
       - name: Dependency and license inventory

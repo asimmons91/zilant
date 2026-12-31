@@ -470,3 +470,13 @@ owned by other features.
 - **Status:** F05 detailed requirements approved; all ten review decisions resolved
   and recorded (Q4 JSON-only). Implementation proceeds under these contracts; next
   detailed requirements are F06 (project/workspace discovery).
+
+
+## Milestone 1 implementation note (2026-12-31)
+
+Metadata pack schema version 1 now includes the additive `language` section
+(F08 facts/overlay semantics; F05 strict validation/canonical JSON/generator/
+hash mechanics) and eight provider-`syntax` rule entries aligned with generated
+F10/F11 descriptors. `metadataSchemaVersion` remains `1`; pack content
+SHA-256/coverage/tests/docs were regenerated. See `docs/metadata.md`,
+`docs/parser.md`, and `docs/requirements/milestone-1-traceability.md`.

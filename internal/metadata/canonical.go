@@ -202,6 +202,24 @@ func NormalizePack(p *Pack) {
 	})
 	sort.Slice(p.API.Gaps, func(i, j int) bool { return p.API.Gaps[i].ID < p.API.Gaps[j].ID })
 	sort.Strings(p.RBS.Provenance)
+	sort.Slice(p.Language.PatchSeries, func(i, j int) bool {
+		ni, nj := languagePatchOrder(p.Language.PatchSeries[i].Name), languagePatchOrder(p.Language.PatchSeries[j].Name)
+		if ni != nj {
+			return ni < nj
+		}
+		return p.Language.PatchSeries[i].Name < p.Language.PatchSeries[j].Name
+	})
+	sort.Slice(p.Language.GrammarDeltas, func(i, j int) bool { return p.Language.GrammarDeltas[i].ID < p.Language.GrammarDeltas[j].ID })
+	for i := range p.Language.GrammarDeltas {
+		sort.Strings(p.Language.GrammarDeltas[i].PatchRefs)
+		sort.Strings(p.Language.GrammarDeltas[i].Provenance)
+	}
+	sort.Slice(p.Language.DivergentSyntax, func(i, j int) bool { return p.Language.DivergentSyntax[i].ID < p.Language.DivergentSyntax[j].ID })
+	for i := range p.Language.DivergentSyntax {
+		sort.Strings(p.Language.DivergentSyntax[i].Provenance)
+	}
+	sort.Strings(p.Language.Unresolved)
+	sort.Strings(p.Language.Provenance)
 	sort.Slice(p.Rules, func(i, j int) bool { return p.Rules[i].ID < p.Rules[j].ID })
 	for i := range p.Rules {
 		sort.Strings(p.Rules[i].Provenance)
@@ -249,3 +267,16 @@ func (p Pack) MarshalCanonical() ([]byte, error) {
 }
 
 var _ = strconv.IntSize
+
+func languagePatchOrder(name string) int {
+	i := strings.LastIndex(name, "-")
+	if i < 0 || i+1 >= len(name) {
+		return 1 << 30
+	}
+	s := strings.TrimSuffix(name[i+1:], ".patch")
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		return 1 << 30
+	}
+	return n
+}
