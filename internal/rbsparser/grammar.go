@@ -1159,14 +1159,17 @@ func (p *parser) parseMethodTypeSeq() ([]*rbssyntax.MethodType, bool) {
 		if mt != nil {
 			mts = append(mts, mt)
 		}
-		if p.matchOp("|") {
-			if p.matchOp("...") {
-				inherit = true
-				break
-			}
-			continue
+		if !p.matchOp("|") {
+			break
 		}
-		break
+		if p.matchOp("...") {
+			inherit = true
+			break
+		}
+		if p.atEOF() || p.limit {
+			p.expectedToken("method type or `...` after `|`")
+			break
+		}
 	}
 	return mts, inherit
 }

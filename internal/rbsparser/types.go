@@ -103,7 +103,7 @@ func (p *parser) parsePrimary() *rbssyntax.Type {
 		switch t.Lexeme {
 		case "skip", "return":
 			return p.parseNamedType()
-		case "bool", "bot", "top", "untyped", "nil", "void", "self", "instance", "class":
+		case "bool", "bot", "top", "untyped", "nil", "void", "self", "instance", "class", "__todo__":
 			p.advance()
 			return &rbssyntax.Type{Kind: rbssyntax.TypeBase, Base: t.Lexeme, Span: p.outSpan(t.Span)}
 		case "singleton":
@@ -341,13 +341,40 @@ func (p *parser) parseRecordType() *rbssyntax.Type {
 		}
 		p.advance()
 		key := keyTok.Lexeme
-		if seenKeys[key] {
-			p.addDiag("rbs/unexpected-token", keyTok.Span, "duplicate record field `"+clipText(key, 40)+"`")
+		normKey := key
+		literalKey := false
+		switch keyTok.Kind {
+		case rbssyntax.TokenString:
+			literalKey = true
+			normKey = decodeRBSLiteral(key)
+		case rbssyntax.TokenSymbol:
+			literalKey = true
+			normKey = decodeRBSSymbol(key)
+		case rbssyntax.TokenInteger:
+			literalKey = true
+		case rbssyntax.TokenKeyword:
+			if key == "true" || key == "false" {
+				literalKey = true
+			}
+		}
+		if seenKeys[normKey] {
+			p.addDiag("rbs/unexpected-token", keyTok.Span, "duplicate record field `"+clipText(normKey, 40)+"`")
 			p.addErrorNode(rbssyntax.NodeErrorNode, keyTok.Span, "duplicate record field")
 		}
-		seenKeys[key] = true
-		if !p.matchOp("=>") && !p.matchOp(":") {
-			p.expectedToken("`:` or `=>` after record field name")
+		seenKeys[normKey] = true
+		expectSep := ":"
+		if literalKey {
+			expectSep = "=>"
+		}
+		if p.atOp(expectSep) {
+			p.advance()
+		} else if p.atOp(":") || p.atOp("=>") {
+			sepTok := p.cur()
+			p.advance()
+			p.addDiag("rbs/unexpected-token", sepTok.Span, "expected `"+expectSep+"` after record field name")
+			p.addErrorNode(rbssyntax.NodeErrorNode, sepTok.Span, "invalid record field separator")
+		} else {
+			p.expectedToken("`" + expectSep + "` after record field name")
 			for !p.atEOF() && !p.atOp(",") && !p.atOp("}") {
 				p.advance()
 			}

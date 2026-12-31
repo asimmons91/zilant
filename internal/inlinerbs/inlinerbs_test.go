@@ -1002,3 +1002,103 @@ func TestReviewRound3Fixes(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewRound4Fixes(t *testing.T) {
+	// Nested embedded declarations are remapped into source spans.
+	embeddedSrc := "# @rbs!\n# module Outer\n#   class Inner\n#   end\n# end\nmodule Other\nend\n"
+	emb := extractRuby(t, embeddedSrc)
+	if !emb.FullyParsed {
+		t.Fatalf("embedded nested diagnostics: %+v", emb.Diagnostics)
+	}
+	outer := findDecl(emb, "Outer")
+	if outer == nil || outer.Decl == nil || len(outer.Decl.Nested) != 1 || outer.Decl.Nested[0].Name != "Inner" {
+		t.Fatalf("embedded nested declaration missing: %+v", outer)
+	}
+	inner := outer.Decl.Nested[0]
+	if inner.NameSpan.Start < 0 || inner.NameSpan.End > len(embeddedSrc) || embeddedSrc[inner.NameSpan.Start:inner.NameSpan.End] != "Inner" {
+		t.Fatalf("nested name span not remapped: %+v slice=%q", inner.NameSpan, embeddedSrc[maxInt(0, inner.NameSpan.Start):minInt(len(embeddedSrc), inner.NameSpan.End)])
+	}
+	// @rbs token boundary: @rbscomment/@rbs_no_such are ordinary comments.
+	for _, src := range []string{
+		"class A\n  def x; end # @rbscomment\nend\n",
+		"class A\n  x = 1 # @rbs_no_such\nend\n",
+	} {
+		r := extractRuby(t, src)
+		if !r.FullyParsed {
+			t.Errorf("ordinary @rbs-prefixed comment diagnosed:\n%s\n%+v", src, r.Diagnostics)
+		}
+	}
+	// Top-level `--` description stripping respects quoted literals/types.
+	desc := extractRuby(t, "class A\n  # @rbs return: \"a -- b\"\n  def s; end\n  # @rbs (\"a -- b\") -> \"c -- d\"\n  def t; end\n  # @rbs return: String -- description\n  def d; end\n  #: \"a -- b\"\n  def u; end\nend\n")
+	if !desc.FullyParsed {
+		t.Fatalf("description stripping broke quoted types: %+v", desc.Diagnostics)
+	}
+	// Proc/literal types containing `->` are types, not method types; doc block proc types accepted.
+	proc := extractRuby(t, "class A\n  #: ^(Integer) -> String\n  def x; end\n  #: \"a -> b\"\n  def y; end\n  # @rbs &blk: ^(Integer) -> String\n  def z(&blk); end\nend\n")
+	if !proc.FullyParsed {
+		t.Fatalf("proc type classification diagnostics: %+v", proc.Diagnostics)
+	}
+	pa := findDecl(proc, "A")
+	if m := findMember(pa, "x"); m == nil || len(m.MethodTypes) != 1 || m.MethodTypes[0].Return == nil || m.MethodTypes[0].Return.Kind != rbssyntax.TypeProc {
+		t.Fatalf("proc return = %+v", m)
+	}
+	if m := findMember(pa, "y"); m == nil || len(m.MethodTypes) != 1 || m.MethodTypes[0].Return == nil || m.MethodTypes[0].Return.Kind != rbssyntax.TypeLiteral {
+		t.Fatalf("literal return = %+v", m)
+	}
+	if m := findMember(pa, "z"); m == nil || len(m.MethodTypes) != 1 || len(m.MethodTypes[0].Params) != 1 || m.MethodTypes[0].Params[0].Type == nil || m.MethodTypes[0].Params[0].Type.Kind != rbssyntax.TypeProc {
+		t.Fatalf("doc block proc = %+v", m)
+	}
+	// inherits/module-self structural validation.
+	for _, src := range []string{
+		"# @rbs inherits bool\nclass A\nend\n",
+		"# @rbs inherits 123\nclass A\nend\n",
+		"# @rbs module-self: bool\nmodule M\nend\n",
+		"# @rbs module-self: String | Integer\nmodule M\nend\n",
+		"# @rbs module-self: singleton(Model)[Model]\nmodule M\nend\n",
+	} {
+		if r := extractRuby(t, src); r.FullyParsed {
+			t.Errorf("invalid inherits/module-self accepted:\n%s", src)
+		}
+	}
+	goodSuper := extractRuby(t, "# @rbs inherits Base[Integer]\nclass A\nend\n# @rbs module-self: _Each[String]\nmodule M\nend\n")
+	if !goodSuper.FullyParsed {
+		t.Fatalf("valid inherits/module-self rejected: %+v", goodSuper.Diagnostics)
+	}
+	// Trailing #[...] on unsupported targets is diagnosed.
+	for _, src := range []string{
+		"class A #[Integer]\nend\n",
+		"class A\n  def x; end #[Integer]\nend\n",
+		"class A\n  attr_reader :x #[Integer]\nend\n",
+		"class A\n  X = 1 #[Integer]\nend\n",
+		"class A\n  alias b a #[Integer]\nend\n",
+		"class A\n  private #[Integer]\nend\n",
+	} {
+		if r := extractRuby(t, src); r.FullyParsed {
+			t.Errorf("unsupported trailing #[...] accepted:\n%s", src)
+		}
+	}
+	// Annotations on blocks and visibility statements are diagnosed, not dropped.
+	for _, src := range []string{
+		"class A\n  # @rbs ...\n  foo do\n  end\nend\n",
+		"class A\n  # @rbs ...\n  # @rbs class C\n  class_methods do\n  end\nend\n",
+		"class A\n  # @rbs @x: Integer\n  foo do\n  end\nend\n",
+		"class A\n  # @rbs %a{meta}\n  private\nend\n",
+	} {
+		if r := extractRuby(t, src); r.FullyParsed {
+			t.Errorf("dropped block/visibility annotation accepted:\n%s", src)
+		}
+	}
+	// Unsupported-target annotations produce one diagnostic, not cascading duplicates.
+	for _, src := range []string{
+		"class A\n  # @rbs (Integer) -> String\n  foo.bar\nend\n",
+		"class A\n  # @rbs (Integer) -> String\n  if cond\n  end\nend\n",
+		"class A\n  # @rbs (Integer) -> String\n  x = 1\nend\n",
+		"class A\n  # @rbs module-self: Foo\n  x = 1\nend\n",
+		"class A\n  #: Integer\n  foo.bar\nend\n",
+	} {
+		r := extractRuby(t, src)
+		if r.FullyParsed || len(r.Diagnostics) != 1 {
+			t.Errorf("duplicate/cascading diagnostics on unsupported target:\n%s\n%+v", src, r.Diagnostics)
+		}
+	}
+}

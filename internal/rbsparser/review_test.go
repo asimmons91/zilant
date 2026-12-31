@@ -436,3 +436,80 @@ func TestReviewRound3Fixes(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewRound4Fixes(t *testing.T) {
+	// ParseMethodTypes rejects a trailing `|` and builds method-type nodes.
+	r, err := ParseMethodTypes(context.Background(), []byte("(Integer) -> String |"), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.FullyParsed || len(r.MethodTypes) != 1 {
+		t.Fatalf("trailing | accepted: fully=%v mts=%d diags=%+v", r.FullyParsed, len(r.MethodTypes), r.Diagnostics)
+	}
+	list, err := ParseMethodTypes(context.Background(), []byte("(Integer) -> String | ..."), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !list.FullyParsed || !list.OverloadInherit || list.Program == nil || list.Program.Root == nil || len(list.Program.Root.Children) == 0 {
+		t.Fatalf("method types program: %+v", list.Program)
+	}
+	if list.Program.Root.Extra != "overload-inherit" {
+		t.Fatalf("overload inherit extra = %q", list.Program.Root.Extra)
+	}
+	foundMethodType := false
+	for _, child := range list.Program.Root.Children {
+		if child.Field == "methodType" && child.Kind == rbssyntax.NodeMethodType {
+			foundMethodType = true
+		}
+	}
+	if !foundMethodType {
+		t.Fatalf("program method-type nodes missing: %+v", list.Program.Root.Children)
+	}
+	if n := list.NodeAt(1); n == nil || n == list.Program.Root {
+		t.Fatalf("NodeAt method type = %+v", n)
+	}
+	// NUL in quoted literals rejected even through escape paths.
+	for _, src := range []string{
+		"type x = \"\\\x00\"\n",
+		"type x = \"\\x00\"\n",
+		"type x = \"\\u0000\"\n",
+		"type x = \"\\0\"\n",
+		"type x = '\\\x00'\n",
+		"type x = :\"\\x00\"\n",
+		"type x = :'\\\x00'\n",
+	} {
+		if rr := parseRBS(t, src, Options{}); rr.FullyParsed || !hasRBSCode(rr, "rbs/invalid-literal") {
+			t.Errorf("escaped NUL accepted: %q -> %+v", src, rr.Diagnostics)
+		}
+	}
+	// Special globals and $-, backtick operator names.
+	if rr := parseRBS(t, "$$: Integer\n$.: Integer\n$\\: Integer\n$-w: bool\n", Options{}); !rr.FullyParsed {
+		t.Fatalf("special globals rejected: %+v", rr.Diagnostics)
+	}
+	if rr := parseRBS(t, "$-: Integer\n", Options{}); rr.FullyParsed {
+		t.Fatal("invalid $- global accepted")
+	}
+	if rr := parseRBS(t, "class A\n  def `: () -> String\n  def `a b`: () -> void\nend\n", Options{}); !rr.FullyParsed {
+		t.Fatalf("backtick operator rejected: %+v", rr.Diagnostics)
+	}
+	// Record separators and normalized duplicate detection.
+	validRecord := parseRBS(t, "type t = { a: Integer, \"b\" => String, :c => Symbol, 1 => Integer }\n", Options{})
+	if !validRecord.FullyParsed {
+		t.Fatalf("valid record rejected: %+v", validRecord.Diagnostics)
+	}
+	for _, src := range []string{
+		"type t = { \"a\": Integer }\n",
+		"type t = { a => Integer }\n",
+		"type t = { :a: Integer }\n",
+		"type t = { a: Integer, :a => String }\n",
+		"type t = { a: Integer, \"a\" => String }\n",
+	} {
+		if rr := parseRBS(t, src, Options{}); rr.FullyParsed {
+			t.Errorf("invalid record accepted: %s", src)
+		}
+	}
+	// __todo__ base type.
+	if rr := parseRBS(t, "type x = __todo__\nclass A\n  def x: () -> __todo__\nend\n", Options{}); !rr.FullyParsed {
+		t.Fatalf("__todo__ rejected: %+v", rr.Diagnostics)
+	}
+}

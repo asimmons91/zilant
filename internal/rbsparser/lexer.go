@@ -239,16 +239,14 @@ func (l *rbsLexer) run() lexResult {
 					for l.pos < len(l.src) && l.src[l.pos] >= '0' && l.src[l.pos] <= '9' {
 						l.pos++
 					}
-				case c2 == '-':
-					l.pos++
-					if l.pos < len(l.src) {
-						if r, _ := utf8.DecodeRune(l.src[l.pos:]); isWordStart(r) {
-							l.consumeWord()
-						}
+				case c2 == '-' && l.pos+1 < len(l.src):
+					if r, _ := utf8.DecodeRune(l.src[l.pos+1:]); isWordPart(r) {
+						l.pos++
+						l.consumeWord()
 					}
 				case isWordStart(func() rune { r, _ := utf8.DecodeRune(l.src[l.pos:]); return r }()):
 					l.consumeWord()
-				case strings.ContainsRune("~*?!@/;,=:<>\"&'`+", rune(c2)):
+				case strings.ContainsRune("~*?!@/;,=:<>\"&'`+$.\\", rune(c2)):
 					l.pos++
 				}
 			}
@@ -433,6 +431,13 @@ func (l *rbsLexer) lexString() {
 			if quote == '\'' {
 				l.pos++
 				if l.pos < len(l.src) {
+					if l.src[l.pos] == 0 {
+						if invalidSpan.End == invalidSpan.Start {
+							invalidSpan = rbssyntax.Span{Start: l.pos - 1, End: l.pos + 1}
+						}
+						l.pos++
+						continue
+					}
 					_, size := utf8.DecodeRune(l.src[l.pos:])
 					if size <= 0 {
 						size = 1
@@ -448,6 +453,11 @@ func (l *rbsLexer) lexString() {
 			}
 			e := l.src[l.pos]
 			switch {
+			case e == 0:
+				if invalidSpan.End == invalidSpan.Start {
+					invalidSpan = rbssyntax.Span{Start: escStart, End: l.pos + 1}
+				}
+				l.pos++
 			case e == 'u':
 				l.pos++
 				ok := true
@@ -460,7 +470,7 @@ func (l *rbsLexer) lexString() {
 					val = val*16 + hexVal(l.src[l.pos])
 					l.pos++
 				}
-				if ok && val >= 0xD800 && val <= 0xDFFF {
+				if ok && (val == 0 || (val >= 0xD800 && val <= 0xDFFF)) {
 					ok = false
 				}
 				if !ok {
@@ -469,18 +479,25 @@ func (l *rbsLexer) lexString() {
 			case e == 'x':
 				l.pos++
 				n := 0
+				val := 0
 				for n < 2 && l.pos < len(l.src) && isHex(l.src[l.pos]) {
+					val = val*16 + hexVal(l.src[l.pos])
 					l.pos++
 					n++
 				}
-				if n == 0 {
+				if n == 0 || val == 0 {
 					invalidSpan = rbssyntax.Span{Start: escStart, End: l.pos}
 				}
 			case e >= '0' && e <= '7':
+				val := 0
 				n := 0
 				for n < 3 && l.pos < len(l.src) && l.src[l.pos] >= '0' && l.src[l.pos] <= '7' {
+					val = val*8 + int(l.src[l.pos]-'0')
 					l.pos++
 					n++
+				}
+				if val == 0 {
+					invalidSpan = rbssyntax.Span{Start: escStart, End: l.pos}
 				}
 			default:
 				_, size := utf8.DecodeRune(l.src[l.pos:])
@@ -524,24 +541,25 @@ func hexVal(c byte) int {
 }
 func (l *rbsLexer) lexQuotedMethod() {
 	st := l.pos
-	l.pos++
-	for l.pos < len(l.src) {
-		if l.tick() {
-			return
+	// A backtick with no closing backtick on the same line is the single-
+	// backtick method operator token (pinned RBS allows `def \`: -> String`).
+	end := -1
+	for i := st + 1; i < len(l.src); i++ {
+		if l.src[i] == '\n' || l.src[i] == '\r' {
+			break
 		}
-		if l.src[l.pos] == '`' {
-			l.pos++
-			l.add(rbssyntax.TokenQuotedMethod, st, l.pos, 0, "", "")
-			return
+		if l.src[i] == '`' {
+			end = i
+			break
 		}
-		_, size := utf8.DecodeRune(l.src[l.pos:])
-		if size <= 0 {
-			size = 1
-		}
-		l.pos += size
 	}
-	l.add(rbssyntax.TokenError, st, l.pos, rbssyntax.TokenFlagError|rbssyntax.TokenFlagUnterminated, "", "unterminated quoted method name")
-	l.diag("rbs/unterminated-construct", rbssyntax.Span{Start: st, End: l.pos}, "unterminated quoted method name")
+	if end < 0 {
+		l.pos++
+		l.add(rbssyntax.TokenOperator, st, l.pos, 0, "", "")
+		return
+	}
+	l.pos = end + 1
+	l.add(rbssyntax.TokenQuotedMethod, st, l.pos, 0, "", "")
 }
 
 func (l *rbsLexer) lexAnnotation() {
@@ -605,6 +623,13 @@ func (l *rbsLexer) lexSymbol() {
 				if quote == '\'' {
 					l.pos++
 					if l.pos < len(l.src) {
+						if l.src[l.pos] == 0 {
+							if invalidSpan.End == invalidSpan.Start {
+								invalidSpan = rbssyntax.Span{Start: l.pos - 1, End: l.pos + 1}
+							}
+							l.pos++
+							continue
+						}
 						_, size := utf8.DecodeRune(l.src[l.pos:])
 						if size <= 0 {
 							size = 1
@@ -619,7 +644,12 @@ func (l *rbsLexer) lexSymbol() {
 					break
 				}
 				e := l.src[l.pos]
-				if e == 'u' {
+				if e == 0 {
+					if invalidSpan.End == invalidSpan.Start {
+						invalidSpan = rbssyntax.Span{Start: escStart, End: l.pos + 1}
+					}
+					l.pos++
+				} else if e == 'u' {
 					l.pos++
 					ok := true
 					val := 0
@@ -631,7 +661,7 @@ func (l *rbsLexer) lexSymbol() {
 						val = val*16 + hexVal(l.src[l.pos])
 						l.pos++
 					}
-					if ok && val >= 0xD800 && val <= 0xDFFF {
+					if ok && (val == 0 || (val >= 0xD800 && val <= 0xDFFF)) {
 						ok = false
 					}
 					if !ok {
@@ -640,11 +670,24 @@ func (l *rbsLexer) lexSymbol() {
 				} else if e == 'x' {
 					l.pos++
 					n := 0
+					val := 0
 					for n < 2 && l.pos < len(l.src) && isHex(l.src[l.pos]) {
+						val = val*16 + hexVal(l.src[l.pos])
 						l.pos++
 						n++
 					}
-					if n == 0 {
+					if n == 0 || val == 0 {
+						invalidSpan = rbssyntax.Span{Start: escStart, End: l.pos}
+					}
+				} else if e >= '0' && e <= '7' {
+					val := 0
+					n := 0
+					for n < 3 && l.pos < len(l.src) && l.src[l.pos] >= '0' && l.src[l.pos] <= '7' {
+						val = val*8 + int(l.src[l.pos]-'0')
+						l.pos++
+						n++
+					}
+					if val == 0 {
 						invalidSpan = rbssyntax.Span{Start: escStart, End: l.pos}
 					}
 				} else {

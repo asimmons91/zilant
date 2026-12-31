@@ -55,7 +55,7 @@ Implemented categories include:
   records (both `key: Type` and literal `key => Type` forms, duplicate-field
   rejection), tuples, type variables (`T` parsed as named type resolved later
   by F15), base types `self`/`instance`/`class`/`bool`/`boolish`/`untyped`/
-  `nil`/`top`/`bot`/`void`, and proc types with parameters, optional/rest/
+  `nil`/`top`/`bot`/`void`/`__todo__`, and proc types with parameters, optional/rest/
   keyword params (including keywords usable as keyword-parameter names and
   duplicate-keyword rejection), self bindings (including `[self: T]` without a
   parameter list), optional blocks, and block signatures (`(?)` cannot combine
@@ -69,9 +69,9 @@ Implemented categories include:
   pinned `@rbs` accepted as an ivar name, plus Ruby special globals such as
   `$0`, `$1`, `$-w`, `$~`), instance/singleton/module-function methods (`def`,
   `def self.`, `def self?.`), quoted/operator/setter method names (including
-  `<=>`, `===`, `=~`, `!~`, `[]`, `[]=`, `+@`, `-@`; quoted names must contain
-  a non-space, non-colon character), `public`/`private` modifiers and
-  visibility members, `attr_reader`/`attr_writer`/`attr_accessor` including
+  `<=>`, `===`, `=~`, `!~`, `[]`, `[]=`, `+@`, `-@`, and single-backtick
+  operator names; backtick-quoted method names reject a leading space, colon,
+  or NUL), `public`/`private` modifiers and visibility members, `attr_reader`/`attr_writer`/`attr_accessor` including
   singleton attributes and ivar naming/omission, `include`/`extend`/`prepend`,
   and `alias` members (including matching `self.` targets; interfaces reject
   self aliases). Variable/visibility members reject attached annotations.

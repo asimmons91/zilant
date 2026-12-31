@@ -503,13 +503,20 @@ func (e *extractor) trailingBlockFor(span syntax.Span, indent int) *commentBlock
 				continue
 			}
 			raw := strings.TrimSpace(e.commentContent(b.comments[0]))
-			if strings.HasPrefix(raw, ":") || strings.HasPrefix(raw, "[") || strings.HasPrefix(raw, "@rbs") {
+			if strings.HasPrefix(raw, ":") || strings.HasPrefix(raw, "[") || hasRBSAnnotationPrefix(raw) {
 				e.consumed[b] = true
 				return b
 			}
 		}
 	}
 	return nil
+}
+
+func hasRBSAnnotationPrefix(s string) bool {
+	if !strings.HasPrefix(s, "@rbs") {
+		return false
+	}
+	return len(s) == 4 || s[4] == ' ' || s[4] == '\t'
 }
 
 func (e *extractor) commentContent(ci commentInfo) string {
@@ -571,6 +578,8 @@ type parsedBlock struct {
 	annotations     []rbssyntax.Annotation
 	refs            []AnnotationRef
 	hasContent      bool
+	typeArgs        bool
+	typeArgsSpan    syntax.Span
 }
 
 func (e *extractor) parseLeadingBlock(b *commentBlock, targetSpan syntax.Span) *parsedBlock {
@@ -601,7 +610,7 @@ func (e *extractor) parseLeadingBlock(b *commentBlock, targetSpan syntax.Span) *
 			idx = len(b.comments) - 1
 			continue
 		}
-		if strings.HasPrefix(trimmed, "@rbs") && (len(trimmed) == 4 || trimmed[4] == ' ' || trimmed[4] == '\t') {
+		if hasRBSAnnotationPrefix(trimmed) {
 			payload := strings.TrimSpace(strings.TrimPrefix(trimmed, "@rbs"))
 			idxInRaw := strings.Index(raw, "@rbs")
 			payloadRel := idxInRaw + 4
@@ -652,7 +661,7 @@ func (e *extractor) parseTrailingBlock(b *commentBlock, targetSpan syntax.Span) 
 		}
 		pb.hasContent = true
 		e.parseTrailingAnnotation(pb, content, payloadStart, syntax.Span(ci.c.Span), targetSpan, "trailing")
-	} else if content := strings.TrimSpace(e.commentContent(ci)); strings.HasPrefix(content, "@rbs") {
+	} else if content := strings.TrimSpace(e.commentContent(ci)); hasRBSAnnotationPrefix(content) {
 		idx := strings.Index(raw, "@rbs")
 		payloadRel := idx + len("@rbs")
 		for payloadRel < len(raw) && (raw[payloadRel] == ' ' || raw[payloadRel] == '\t') {
@@ -662,8 +671,10 @@ func (e *extractor) parseTrailingBlock(b *commentBlock, targetSpan syntax.Span) 
 		pb.hasContent = true
 		e.parseRBSAnnotationLine(pb, payload, ci.c.Span.Start+payloadRel, syntax.Span(ci.c.Span), targetSpan)
 	} else if strings.HasPrefix(trimmedRaw, "#[") {
-		// Mixin type arguments handled by caller from the raw comment.
+		// Mixin/superclass type arguments handled by caller from the raw comment.
 		pb.hasContent = true
+		pb.typeArgs = true
+		pb.typeArgsSpan = syntax.Span(ci.c.Span)
 		pb.refs = append(pb.refs, AnnotationRef{Kind: "trailing", Tag: "mixin-typeargs", Raw: trimmedRaw, Span: syntax.Span(ci.c.Span), TargetSpan: targetSpan})
 	}
 	return pb
@@ -902,13 +913,146 @@ func (e *extractor) parseRBSAnnotationLine(pb *parsedBlock, payload string, payl
 }
 
 func looksLikeMethodType(payload string) bool {
-	payload = strings.TrimSpace(payload)
-	return payload == "..." || strings.Contains(payload, "->")
+	payload = stripRBSDescription(payload)
+	if payload == "..." {
+		return true
+	}
+	if payload == "" {
+		return false
+	}
+	switch payload[0] {
+	case '^', '"', '\'', ':', '{', '-', '+', '.', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
+		return false
+	case '(':
+		if hasTopLevelTypeArrow(payload) {
+			return true
+		}
+		return !parensBalanced(payload) && hasArrowOutsideQuotes(payload)
+	}
+	return hasTopLevelTypeArrow(payload)
 }
 
+func parensBalanced(s string) bool {
+	depth := 0
+	quote := byte(0)
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if quote != 0 {
+			if c == '\\' && quote == '"' {
+				i++
+				continue
+			}
+			if c == quote {
+				quote = 0
+			}
+			continue
+		}
+		switch c {
+		case '"', '\'':
+			quote = c
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth < 0 {
+				return false
+			}
+		}
+	}
+	return depth == 0
+}
+
+func hasArrowOutsideQuotes(s string) bool {
+	quote := byte(0)
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if quote != 0 {
+			if c == '\\' && quote == '"' {
+				i++
+				continue
+			}
+			if c == quote {
+				quote = 0
+			}
+			continue
+		}
+		switch c {
+		case '"', '\'':
+			quote = c
+		case '-':
+			if i+1 < len(s) && s[i+1] == '>' {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func hasTopLevelTypeArrow(s string) bool {
+	depth := 0
+	quote := byte(0)
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if quote != 0 {
+			if c == '\\' && quote == '"' {
+				i++
+				continue
+			}
+			if c == quote {
+				quote = 0
+			}
+			continue
+		}
+		switch c {
+		case '"', '\'':
+			quote = c
+		case '(', '[', '{', '<':
+			depth++
+		case ')', ']', '}', '>':
+			if depth > 0 {
+				depth--
+			}
+		case '-':
+			if depth == 0 && i+1 < len(s) && s[i+1] == '>' {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// stripRBSDescription removes a trailing top-level ` -- description` from an
+// inline annotation payload without truncating quoted strings/symbols or types
+// inside brackets/records/annotations.
 func stripRBSDescription(s string) string {
-	if i := strings.Index(s, " --"); i >= 0 {
-		return strings.TrimSpace(s[:i])
+	depth := 0
+	quote := byte(0)
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if quote != 0 {
+			if c == '\\' && quote == '"' {
+				i++
+				continue
+			}
+			if c == quote {
+				quote = 0
+			}
+			continue
+		}
+		switch c {
+		case '"', '\'':
+			quote = c
+		case '(', '[', '{', '<':
+			depth++
+		case ')', ']', '}', '>':
+			if depth > 0 {
+				depth--
+			}
+		case ' ':
+			if depth == 0 && strings.HasPrefix(s[i:], " --") {
+				return strings.TrimSpace(s[:i])
+			}
+		}
 	}
 	return strings.TrimSpace(s)
 }
@@ -997,7 +1141,7 @@ func (e *extractor) parseDocParamAnnotation(pb *parsedBlock, payload string, pay
 	rest = stripRBSDescription(rest)
 	var t *rbssyntax.Type
 	var ds []diag.Diagnostic
-	if kind == "block" {
+	if kind == "block" && looksLikeMethodType(rest) {
 		mts, _, mds := e.parseMethodTypesFragment(rest, restStart, span)
 		ds = append(ds, mds...)
 		if len(mts) > 0 {
@@ -1484,6 +1628,11 @@ func remapDeclaration(d *rbssyntax.Declaration, m func(int) int) {
 			remapMethodType(mt, m)
 		}
 	}
+	for _, nested := range d.Nested {
+		if nested != nil {
+			remapDeclaration(nested, m)
+		}
+	}
 }
 
 // --- AST traversal and declaration extraction ---
@@ -1738,8 +1887,8 @@ func (e *extractor) processStatementExpr(node *syntax.Node, sc *scope) {
 			tp := e.parseTrailingBlock(e.trailingBlockFor(node.Span, indent), node.Span)
 			mergeParsedBlocks(pb, tp)
 			e.res.Annotations = append(e.res.Annotations, pb.refs...)
-			e.validateAnnotationsFor(pb, "assignment", node.Span)
-			if !pb.skip && pb.hasContent {
+			emitted := e.validateAnnotationsFor(pb, "assignment", node.Span)
+			if !emitted && !pb.skip && pb.hasContent {
 				e.addInlineDiag(pb.firstSpan(node.Span), "inline RBS annotation is not valid on this expression")
 			}
 			return
@@ -1749,9 +1898,9 @@ func (e *extractor) processStatementExpr(node *syntax.Node, sc *scope) {
 		tp := e.parseTrailingBlock(e.trailingBlockFor(node.Span, indent), node.Span)
 		mergeParsedBlocks(pb, tp)
 		e.res.Annotations = append(e.res.Annotations, pb.refs...)
-		e.validateAnnotationsFor(pb, "visibility", node.Span)
+		emitted := e.validateAnnotationsFor(pb, "visibility", node.Span)
 		if sc == nil || sc.decl == nil {
-			if pb.hasContent {
+			if !emitted && pb.hasContent {
 				e.addInlineDiag(pb.firstSpan(node.Span), "visibility statement at top level is not supported")
 			}
 			return
@@ -1772,8 +1921,8 @@ func (e *extractor) processStatementExpr(node *syntax.Node, sc *scope) {
 		tp := e.parseTrailingBlock(e.trailingBlockFor(node.Span, indent), node.Span)
 		mergeParsedBlocks(pb, tp)
 		e.res.Annotations = append(e.res.Annotations, pb.refs...)
-		e.validateAnnotationsFor(pb, "assignment", node.Span)
-		if !pb.skip && pb.hasContent {
+		emitted := e.validateAnnotationsFor(pb, "assignment", node.Span)
+		if !emitted && !pb.skip && pb.hasContent {
 			e.addInlineDiag(pb.firstSpan(node.Span), "inline RBS annotation is not valid on a control-flow statement")
 		}
 		e.processControlFlow(node, sc)
@@ -1825,9 +1974,16 @@ func (e *extractor) extractClass(node *syntax.Node, sc *scope, kind rbssyntax.De
 
 func (e *extractor) finishClass(node *syntax.Node, sc *scope, kind rbssyntax.DeclKind, feature, name string, nameSpan syntax.Span, super *rbssyntax.Type, pb, tp *parsedBlock) *Declaration {
 	e.res.Annotations = append(e.res.Annotations, pb.refs...)
-	e.validateAnnotationsFor(pb, "class", node.Span)
+	emitted := e.validateAnnotationsFor(pb, "class", node.Span)
 	if pb.skip {
 		return nil
+	}
+	if pb.typeArgs && super == nil && !emitted {
+		e.addInlineDiag(pb.typeArgsSpan, "type-argument annotation requires a superclass or mixin")
+		emitted = true
+	}
+	if super != nil && pb.inherits == nil && pb.blockDecl == nil && !isInlineClassSuperType(super) {
+		e.addInlineDiag(syntax.Span(super.Span), "superclass must be a class type")
 	}
 	decl := &rbssyntax.Declaration{
 		Kind: kind, Span: rbssyntax.Span(node.Span), Name: name, NameSpan: rbssyntax.Span(nameSpan),
@@ -1859,8 +2015,14 @@ func (e *extractor) finishClass(node *syntax.Node, sc *scope, kind rbssyntax.Dec
 	}
 	if pb.inherits != nil {
 		if kind == rbssyntax.DeclModule {
+			if !isInlineModuleSelfType(pb.inherits) {
+				e.addInlineDiag(syntax.Span(pb.inherits.Span), "module self type must be a class, interface, or singleton class type")
+			}
 			decl.ModuleSelf = []*rbssyntax.Type{pb.inherits}
 		} else {
+			if !isInlineClassSuperType(pb.inherits) {
+				e.addInlineDiag(syntax.Span(pb.inherits.Span), "superclass must be a class type")
+			}
 			decl.Super = pb.inherits
 		}
 	}
@@ -1869,8 +2031,13 @@ func (e *extractor) finishClass(node *syntax.Node, sc *scope, kind rbssyntax.Dec
 	}
 	if len(pb.moduleSelf) > 0 {
 		if kind == rbssyntax.DeclModule {
+			for _, ms := range pb.moduleSelf {
+				if !isInlineModuleSelfType(ms) {
+					e.addInlineDiag(syntax.Span(ms.Span), "module self type must be a class, interface, or singleton class type")
+				}
+			}
 			decl.ModuleSelf = append(decl.ModuleSelf, pb.moduleSelf...)
-		} else {
+		} else if !emitted {
 			e.addInlineDiag(pb.firstSpan(node.Span), "module-self annotation is only valid on module declarations")
 		}
 	}
@@ -1917,16 +2084,19 @@ func (pb *parsedBlock) firstSpan(fallback syntax.Span) syntax.Span {
 	return fallback
 }
 
-func (e *extractor) validateAnnotationsFor(pb *parsedBlock, target string, fallback syntax.Span) {
+func (e *extractor) validateAnnotationsFor(pb *parsedBlock, target string, fallback syntax.Span) bool {
 	if pb == nil {
-		return
+		return false
 	}
 	span := pb.firstSpan(fallback)
-	methodOnly := len(pb.methodTypes) > 0 || pb.overloadInherit || pb.returnDoc || len(pb.params) > 0 || pb.override
-	bad := func(msg string) { e.addInlineDiag(span, msg) }
-	if len(pb.moduleSelf) > 0 && target != "class" {
-		bad("module-self annotation is only valid on module declarations")
+	emitted := false
+	bad := func(msg string) {
+		if !emitted {
+			e.addInlineDiag(span, msg)
+			emitted = true
+		}
 	}
+	methodOnly := len(pb.methodTypes) > 0 || pb.overloadInherit || pb.returnDoc || len(pb.params) > 0 || pb.override
 	switch target {
 	case "class":
 		if methodOnly {
@@ -1951,6 +2121,12 @@ func (e *extractor) validateAnnotationsFor(pb *parsedBlock, target string, fallb
 		if pb.aliasKind != "" {
 			bad("alias annotation is not valid on a method")
 		}
+		if len(pb.moduleSelf) > 0 {
+			bad("module-self annotation is only valid on module declarations")
+		}
+		if pb.typeArgs {
+			bad("type-argument annotation is not valid on a method")
+		}
 		if len(pb.methodTypes) > 0 && (pb.returnDoc || pb.typeAnn != nil) {
 			bad("conflicting method type and return annotations")
 		}
@@ -1967,36 +2143,66 @@ func (e *extractor) validateAnnotationsFor(pb *parsedBlock, target string, fallb
 		if pb.aliasKind != "" {
 			bad("alias annotation is not valid on an attribute")
 		}
+		if len(pb.moduleSelf) > 0 {
+			bad("module-self annotation is only valid on module declarations")
+		}
+		if pb.typeArgs {
+			bad("type-argument annotation is not valid on an attribute")
+		}
 	case "mixin":
-		if pb.typeAnn != nil || methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 || pb.aliasKind != "" || len(pb.ivars) > 0 {
+		if pb.typeAnn != nil || methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 || pb.aliasKind != "" || len(pb.ivars) > 0 || len(pb.moduleSelf) > 0 {
 			bad("annotation is not valid on a mixin declaration")
 		}
-	case "alias", "visibility":
-		if pb.typeAnn != nil || methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 || pb.aliasKind != "" || len(pb.ivars) > 0 {
+	case "alias":
+		if pb.typeAnn != nil || methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 || pb.aliasKind != "" || len(pb.ivars) > 0 || len(pb.moduleSelf) > 0 || pb.typeArgs {
+			bad("annotation is not valid on this declaration")
+		}
+	case "visibility":
+		if pb.typeAnn != nil || methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 || pb.aliasKind != "" || len(pb.ivars) > 0 || len(pb.moduleSelf) > 0 || pb.typeArgs || len(pb.annotations) > 0 {
 			bad("annotation is not valid on this declaration")
 		}
 	case "data":
-		if methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 || pb.aliasKind != "" {
+		if methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 || pb.aliasKind != "" || len(pb.moduleSelf) > 0 || pb.typeArgs {
 			bad("annotation is not valid on a Data/Struct declaration")
 		}
 	case "assignment":
-		if pb.typeAnn != nil || methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 || len(pb.ivars) > 0 || pb.aliasKind != "" || len(pb.moduleSelf) > 0 {
+		if pb.typeAnn != nil || methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 || len(pb.ivars) > 0 || pb.aliasKind != "" || len(pb.moduleSelf) > 0 || pb.typeArgs {
 			bad("annotation is not valid on this assignment/expression")
 		}
 	case "constant":
-		if methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 || len(pb.ivars) > 0 {
+		if methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 || len(pb.ivars) > 0 || len(pb.moduleSelf) > 0 || pb.typeArgs {
 			bad("annotation is not valid on a constant declaration")
 		}
 	case "block":
-		if pb.typeAnn != nil || pb.returnDoc || len(pb.params) > 0 || len(pb.methodTypes) > 0 || pb.inherits != nil || pb.aliasKind != "" || pb.override {
+		if pb.typeAnn != nil || pb.returnDoc || len(pb.params) > 0 || len(pb.methodTypes) > 0 || pb.overloadInherit || len(pb.ivars) > 0 || pb.inherits != nil || pb.aliasKind != "" || pb.override || len(pb.moduleSelf) > 0 || pb.typeArgs {
 			bad("annotation is not valid on this block declaration")
 		}
 		if pb.blockDecl == nil && len(pb.generics) > 0 {
 			bad("generic declaration annotation requires @rbs class or @rbs module on a block")
 		}
+		if pb.blockDecl == nil && len(pb.annotations) > 0 {
+			bad("annotation requires @rbs class or @rbs module on a block")
+		}
 	}
+	return emitted
 }
 
+func isInlineClassSuperType(t *rbssyntax.Type) bool {
+	return t != nil && t.Kind == rbssyntax.TypeClass
+}
+
+func isInlineModuleSelfType(t *rbssyntax.Type) bool {
+	if t == nil {
+		return false
+	}
+	switch t.Kind {
+	case rbssyntax.TypeClass, rbssyntax.TypeInterface:
+		return true
+	case rbssyntax.TypeSingleton:
+		return len(t.Args) == 0
+	}
+	return false
+}
 func validateInlineTypeParams(params []rbssyntax.TypeParam, span syntax.Span, add func(syntax.Span, string)) {
 	seen := map[string]bool{}
 	seenDefault := false
@@ -2072,6 +2278,10 @@ func mergeParsedBlocks(dst, src *parsedBlock) {
 	dst.annotations = append(dst.annotations, src.annotations...)
 	dst.refs = append(dst.refs, src.refs...)
 	dst.hasContent = dst.hasContent || src.hasContent
+	if src.typeArgs && !dst.typeArgs {
+		dst.typeArgs = true
+		dst.typeArgsSpan = src.typeArgsSpan
+	}
 }
 
 func (e *extractor) extractMethod(node *syntax.Node, sc *scope) {
@@ -2258,12 +2468,12 @@ func (e *extractor) extractAliasStatement(node *syntax.Node, sc *scope) {
 	tp := e.parseTrailingBlock(e.trailingBlockFor(node.Span, indent), node.Span)
 	mergeParsedBlocks(pb, tp)
 	e.res.Annotations = append(e.res.Annotations, pb.refs...)
-	e.validateAnnotationsFor(pb, "alias", node.Span)
+	emitted := e.validateAnnotationsFor(pb, "alias", node.Span)
 	if pb.skip {
 		return
 	}
 	if sc == nil || sc.decl == nil {
-		if pb.hasContent {
+		if !emitted && pb.hasContent {
 			e.addInlineDiag(pb.firstSpan(node.Span), "top-level alias inline annotations are not supported")
 		}
 		return
@@ -2304,8 +2514,8 @@ func (e *extractor) extractAssignment(node *syntax.Node, sc *scope) {
 	mergeParsedBlocks(pb, tp)
 	e.res.Annotations = append(e.res.Annotations, pb.refs...)
 	if left == nil || right == nil || left.Kind != syntax.NodeConstantReference {
-		e.validateAnnotationsFor(pb, "assignment", node.Span)
-		if !pb.skip && pb.hasContent {
+		emitted := e.validateAnnotationsFor(pb, "assignment", node.Span)
+		if !emitted && !pb.skip && pb.hasContent {
 			e.addInlineDiag(pb.firstSpan(node.Span), "annotation is not valid on this assignment/expression")
 		}
 		return
@@ -2562,8 +2772,8 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 	// and validate annotations so unsupported targets are diagnosed, not lost.
 	if receiver != "" {
 		e.res.Annotations = append(e.res.Annotations, pb.refs...)
-		e.validateAnnotationsFor(pb, "assignment", node.Span)
-		if !pb.skip && pb.hasContent {
+		emitted := e.validateAnnotationsFor(pb, "assignment", node.Span)
+		if !emitted && !pb.skip && pb.hasContent {
 			e.addInlineDiag(pb.firstSpan(node.Span), "inline RBS annotation is not valid on a receiver call")
 		}
 		return
@@ -2575,12 +2785,12 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 		return
 	case "include", "extend", "prepend":
 		e.res.Annotations = append(e.res.Annotations, pb.refs...)
-		e.validateAnnotationsFor(pb, "mixin", node.Span)
+		emitted := e.validateAnnotationsFor(pb, "mixin", node.Span)
 		if pb.skip {
 			return
 		}
 		if sc == nil || sc.decl == nil {
-			if pb.hasContent {
+			if !emitted && pb.hasContent {
 				e.addInlineDiag(pb.firstSpan(node.Span), "top-level mixin inline annotations are not supported")
 			}
 			return
@@ -2632,12 +2842,12 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 		return
 	case "alias_method":
 		e.res.Annotations = append(e.res.Annotations, pb.refs...)
-		e.validateAnnotationsFor(pb, "alias", node.Span)
+		emitted := e.validateAnnotationsFor(pb, "alias", node.Span)
 		if pb.skip {
 			return
 		}
 		if sc == nil || sc.decl == nil {
-			if pb.hasContent {
+			if !emitted && pb.hasContent {
 				e.addInlineDiag(pb.firstSpan(node.Span), "top-level alias_method inline annotations are not supported")
 			}
 			return
@@ -2663,8 +2873,8 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 	case "private", "public", "module_function":
 		if sc == nil || sc.decl == nil {
 			e.res.Annotations = append(e.res.Annotations, pb.refs...)
-			e.validateAnnotationsFor(pb, "visibility", node.Span)
-			if !pb.skip && pb.hasContent {
+			emitted := e.validateAnnotationsFor(pb, "visibility", node.Span)
+			if !emitted && !pb.skip && pb.hasContent {
 				e.addInlineDiag(pb.firstSpan(node.Span), "top-level visibility inline annotations are not supported")
 			}
 			return
@@ -2802,12 +3012,12 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 
 func (e *extractor) extractAttributes(node, args *syntax.Node, sc *scope, pb, tp *parsedBlock, attrKind string) {
 	e.res.Annotations = append(e.res.Annotations, pb.refs...)
-	e.validateAnnotationsFor(pb, "attr", node.Span)
+	emitted := e.validateAnnotationsFor(pb, "attr", node.Span)
 	if pb.skip {
 		return
 	}
 	if sc == nil || sc.decl == nil {
-		if pb.hasContent {
+		if !emitted && pb.hasContent {
 			e.addInlineDiag(pb.firstSpan(node.Span), "top-level attribute inline annotations are not supported")
 		}
 		return

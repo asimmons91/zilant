@@ -37,6 +37,15 @@ func (p *parser) buildProgram() *rbssyntax.Node {
 		n := nodeFromMethodType(p.res.MethodType)
 		n.Field = "methodType"
 		root.AddChild(n)
+	} else if len(p.res.MethodTypes) > 0 || p.res.OverloadInherit {
+		if p.res.OverloadInherit {
+			root.Extra = "overload-inherit"
+		}
+		for _, mt := range p.res.MethodTypes {
+			n := nodeFromMethodType(mt)
+			n.Field = "methodType"
+			root.AddChild(n)
+		}
 	} else if p.res.Type != nil {
 		n := nodeFromType(p.res.Type)
 		n.Field = "type"
