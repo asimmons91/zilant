@@ -744,12 +744,12 @@ workspace by fetching upstream `mruby/mruby` at pinned `3.0.0` (MIT) and applyin
 the DragonRuby patches, building reference parser/`mruby`/`mrbc`, diffing the
 patched grammar/codegen into a grammar-delta fact sheet with patch citations and
 examples, and running upstream mRuby tests plus original patched-feature snippets
-as a conformance corpus. SDK patches are not committed unless licensing is
-confirmed; upstream tests reused retain MIT attribution; Prism overlap applies
-only where shared syntax agrees. The reference/oracle remains dev/CI-only:
-shipped zilant stays pure Go with no mRuby/DragonRuby runtime dependency, default
-CI runs committed derived fixtures without SDK/network, and rebuild jobs are
-maintainer-only/optional.
+as a conformance corpus. SDK patches and reference source/binaries are never
+committed; upstream tests reused retain MIT attribution; Prism overlap applies
+only where shared syntax agrees. The reference/oracle remains maintainer/dev-only
+and is never run in required CI: shipped zilant stays pure Go with no mRuby/
+DragonRuby runtime dependency, required CI runs committed derived fixtures
+without SDK/network, and reference rebuild jobs are maintainer-only/optional.
 
 Acceptance rules:
 
@@ -757,10 +757,12 @@ Acceptance rules:
   reference must not receive a syntax error from zilant.
 - CRuby-only syntax rejected by the target mRuby gets a targeted “not supported by
   DragonRuby” diagnostic when the profile can identify it.
-- Conformance tests run per supported DragonRuby version using reconstructed
-  patched-mRuby grammar deltas and conformance fixtures in dev/optional CI only;
-  no engine execution is required. The shipped binary never depends on DragonRuby
-  or mRuby.
+- Required CI runs committed derived conformance fixtures/expectations offline
+  per supported DragonRuby version (no SDK/network/Ruby/reference build); the
+  reconstructed patched-mRuby grammar deltas/corpus are produced and verified in
+  a maintainer-only dev workspace using the reference parser, never in required
+  CI. No engine execution is required; the shipped binary never depends on
+  DragonRuby or mRuby.
 - The DragonRuby engine syntax checker (internal `@ffi_mrb.parse`, returns only
   `"Syntax OK"`; no documented standalone/non-game mode) is not a CI oracle,
   conformance authority, or release gate. An optional maintainer-only/self-hosted
@@ -790,13 +792,25 @@ architecture and guide, not as a runtime dependency.
 - Incorporate the reconstructed patched-mRuby grammar/codegen deltas into zilant's
   parser; acceptance must match the patched reference conformance corpus.
 - Use the reconstructed patched-mRuby reference/oracle, upstream mRuby tests (MIT
-  attribution), original patched-feature fixtures, and Prism snapshots for shared
-  syntax conformance. Any reused code or fixtures retain upstream license and
-  attribution.
+  attribution), and original patched-feature fixtures for conformance; Prism is
+  only a maintainer-side cross-check for overlapping shared syntax (never
+  authority, and no Prism snapshots vendored in M1). Any reused code or fixtures
+  retain upstream license and attribution.
 - Treat the parser as a dedicated workstream with staged milestones: schema and
   generated types, lexer/parser happy path, lossless trivia/comments and error
   recovery, then full conformance/long-tail validation. Downstream tools are built
   against zilant's own parser interfaces and fixtures.
+- **Milestone 1 scope decision (2026-12-31):** Milestone 1 covers only the
+  F08–F12 parser/language foundation workstream: versioned DragonRuby/mRuby
+  language profile and grammar-delta/conformance corpus, lexer/tokens/encoding/
+  BOM/CRLF/magic comments, lossless syntax tree plus normalized AST, error
+  recovery/syntax diagnostics, and parser conformance/fuzz/golden/benchmark
+  suites. RBS/types (F13–F15), semantic symbol/load-graph resolution, LSP
+  capabilities, lint rules, and real formatter logic are later milestones. M1
+  parser APIs expose lossless tokens/trivia/comments and literal
+  `require`/`require_relative` syntax hooks for later consumers without resolving
+  the load graph. See `docs/requirements/milestone-1-decisions.md` for the running
+  decision log.
 - Track grammar changes from both upstream Prism and supported DragonRuby/mRuby
   releases as ongoing maintenance.
 
@@ -1318,7 +1332,9 @@ in section 7.
   errors. Rule configuration uses the unified project config defined in section 7.
 - Default severities are per rule: syntax errors and definite correctness/mRuby
   breaches are errors; tier, deprecation, and most DragonRuby API/best-practice rules
-  default to warnings. All are configurable.
+  default to warnings. All lint-rule severities are configurable; parser/profile
+  syntax diagnostics are fixed provider `syntax` diagnostics and are not
+  configurable via `[lint.rules]` (Milestone 1 decision).
 
 ### 5.4 Initial rule catalogue
 
@@ -1328,8 +1344,10 @@ Starter categories:
   code, duplicate method definitions in the same class scope, and unused locals/
   parameters (with `_`-prefix and configurable allowances). No guessing across
   dynamic dispatch or metaprogramming.
-- `mruby/*`: unsupported syntax/features for the target DragonRuby language profile,
-  and CRuby stdlib APIs absent from that mRuby/DragonRuby profile.
+- `mruby/*`: CRuby stdlib APIs absent from that mRuby/DragonRuby profile (lint
+  rules). `mruby/unsupported-syntax` is parser/profile-owned with provider `syntax`
+  (fixed severity, not configurable in `[lint.rules]`; not duplicated as a lint
+  rule).
 - `dragonruby/*`: tier-restricted API usage (warning only when tier is known and
   availability is definitively denied for that tier; uncertain availability stays
   silent per section 2.5), deprecated/removed APIs for the target version, and
