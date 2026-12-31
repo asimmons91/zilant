@@ -86,7 +86,7 @@ func benchmarkInlineRubySource() []byte {
 	i := 0
 	for strings.Count(b.String(), "\n") < 950 {
 		fmt.Fprintf(&b, "  # @rbs (Integer x) -> String\n  def method_%04d(x)\n    x.to_s\n  end\n", i)
-		fmt.Fprintf(&b, "  attr_reader value_%04d #: Integer\n", i)
+		fmt.Fprintf(&b, "  attr_reader :value_%04d #: Integer\n", i)
 		i++
 	}
 	b.WriteString("end\n")

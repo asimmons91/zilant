@@ -167,13 +167,14 @@ type extractor struct {
 	consumed       map[*commentBlock]bool
 	directiveSpans map[int]bool
 
-	scopeStack []*scope
-	decls      []*Declaration
-	cancelErr  error
-	maxDiag    int
-	maxErr     int
-	limitAdded bool
-	limitHit   bool
+	scopeStack  []*scope
+	decls       []*Declaration
+	cancelErr   error
+	maxDiag     int
+	maxErr      int
+	limitAdded  bool
+	limitHit    bool
+	methodSpans []syntax.Span
 }
 
 type commentInfo struct {
@@ -707,10 +708,7 @@ func (e *extractor) parseTrailingAnnotation(pb *parsedBlock, payload string, pay
 		return
 	}
 	if looksLikeMethodType(payload) {
-		mts, inherit, ds := e.parseMethodTypesFragment(payload, payloadStart, span)
-		for _, d := range ds {
-			e.appendDiag(d)
-		}
+		mts, inherit, _ := e.parseMethodTypesFragment(payload, payloadStart, span)
 		pb.methodTypes = append(pb.methodTypes, mts...)
 		pb.overloadInherit = pb.overloadInherit || inherit
 		pb.refs = append(pb.refs, AnnotationRef{Kind: kind, Tag: "method-type", Raw: payload, Span: span, TargetSpan: targetSpan})
@@ -887,10 +885,7 @@ func (e *extractor) parseRBSAnnotationLine(pb *parsedBlock, payload string, payl
 	}
 	// Method type annotation (including overloads/...)
 	if looksLikeMethodType(payload) {
-		mts, inherit, ds := e.parseMethodTypesFragment(payload, payloadStart, span)
-		for _, d := range ds {
-			e.appendDiag(d)
-		}
+		mts, inherit, _ := e.parseMethodTypesFragment(payload, payloadStart, span)
 		pb.methodTypes = append(pb.methodTypes, mts...)
 		pb.overloadInherit = pb.overloadInherit || inherit
 		pb.refs = append(pb.refs, AnnotationRef{Kind: "leading", Tag: "method-type", Raw: payload, Span: span, TargetSpan: targetSpan})
@@ -1125,11 +1120,11 @@ func stripRBSDescription(s string) string {
 	return strings.TrimSpace(s)
 }
 
-func (e *extractor) parseMethodTypesFragment(payload string, start int, span syntax.Span) ([]*rbssyntax.MethodType, bool, []diag.Diagnostic) {
+func (e *extractor) parseMethodTypesFragment(payload string, start int, span syntax.Span) ([]*rbssyntax.MethodType, bool, bool) {
 	payload = stripRBSDescription(payload)
 	if payload == "" {
 		e.addInlineDiag(span, "empty inline RBS method type annotation")
-		return nil, false, nil
+		return nil, false, true
 	}
 	for start < span.End && (e.src[start] == ' ' || e.src[start] == '\t') {
 		start++
@@ -1138,29 +1133,30 @@ func (e *extractor) parseMethodTypesFragment(payload string, start int, span syn
 	if err != nil {
 		if isContextErr(err) {
 			e.cancelErr = err
-			return nil, false, nil
+			return nil, false, false
 		}
 		e.addInlineDiag(span, "inline RBS method type parse error: "+err.Error())
-		return nil, false, nil
+		return nil, false, true
 	}
 	if res == nil {
 		e.addInlineDiag(span, "inline RBS method type parse error")
-		return nil, false, nil
+		return nil, false, true
 	}
 	if e.cancelled() != nil {
-		return nil, false, nil
+		return nil, false, false
 	}
-	// Inline method-type diagnostics span the offending annotation line, matching
-	// the established inline annotation diagnostic contract.
-	for _, d := range res.Diagnostics {
-		e.addInlineDiag(span, "invalid inline RBS method type: "+d.Message)
+	// Inline method-type diagnostics span the offending annotation line and are
+	// reported once per annotation rather than once per parser recovery error.
+	if len(res.Diagnostics) > 0 {
+		e.addInlineDiag(span, "invalid inline RBS method type: "+res.Diagnostics[0].Message)
+		return nil, false, true
 	}
 	if !res.FullyParsed {
-		return nil, false, nil
+		e.addInlineDiag(span, "invalid inline RBS method type")
+		return nil, false, true
 	}
-	return res.MethodTypes, res.OverloadInherit, nil
+	return res.MethodTypes, res.OverloadInherit, false
 }
-
 func isDocParamTag(payload string) bool {
 	idx := strings.IndexByte(payload, ':')
 	if idx <= 0 {
@@ -1208,26 +1204,32 @@ func (e *extractor) parseDocParamAnnotation(pb *parsedBlock, payload string, pay
 	}
 	rest = stripRBSDescription(rest)
 	var t *rbssyntax.Type
-	var ds []diag.Diagnostic
+	reported := false
 	if kind == "block" && looksLikeMethodType(rest) {
-		mts, inherit, mds := e.parseMethodTypesFragment(rest, restStart, span)
-		ds = append(ds, mds...)
+		mts, inherit, diagReported := e.parseMethodTypesFragment(rest, restStart, span)
+		reported = diagReported
 		if len(mts) > 0 {
 			t = &rbssyntax.Type{Kind: rbssyntax.TypeProc, Proc: mts[0], Span: mts[0].Span}
-		} else if inherit && len(mds) == 0 {
-			// parseMethodTypesFragment intentionally returned no diagnostics for
-			// overload inheritance alone; a block parameter needs a concrete type.
-			e.addInlineDiag(span, "block parameter annotation requires a concrete proc/method type")
-			return
+		} else if !reported {
+			if inherit {
+				e.addInlineDiag(span, "block parameter annotation requires a concrete proc/method type")
+			} else {
+				e.addInlineDiag(span, "invalid block parameter annotation")
+			}
+			reported = true
 		}
 	} else {
+		var ds []diag.Diagnostic
 		t, ds = e.parseTypeFragment(rest, restStart, span)
-	}
-	for _, d := range ds {
-		e.appendDiag(d)
+		for _, d := range ds {
+			e.appendDiag(d)
+		}
+		if len(ds) > 0 || rest == "" {
+			reported = true
+		}
 	}
 	if t == nil {
-		if len(ds) == 0 && kind == "block" {
+		if kind == "block" && !reported {
 			e.addInlineDiag(span, "invalid block parameter annotation")
 		}
 		return
@@ -1594,13 +1596,28 @@ func (e *extractor) processStandaloneEmbedded(sc *scope, span syntax.Span) {
 		if first.Start < span.Start || last.End > span.End {
 			continue
 		}
+		embeddedIdx := -1
 		for i, ci := range b.comments {
 			if strings.HasPrefix(strings.TrimSpace(e.commentContent(ci)), "@rbs!") {
-				e.consumed[b] = true
-				e.processEmbeddedBlock(b, i, ci.c.Span, sc)
+				embeddedIdx = i
 				break
 			}
 		}
+		if embeddedIdx < 0 {
+			continue
+		}
+		inMethod := false
+		for _, ms := range e.methodSpans {
+			if first.Start >= ms.Start && last.End <= ms.End {
+				inMethod = true
+				break
+			}
+		}
+		if inMethod {
+			continue
+		}
+		e.consumed[b] = true
+		e.processEmbeddedBlock(b, embeddedIdx, b.comments[embeddedIdx].c.Span, sc)
 	}
 }
 
@@ -2371,6 +2388,7 @@ func (e *extractor) extractMethod(node *syntax.Node, sc *scope) {
 }
 
 func (e *extractor) extractMethodWithBlocks(node *syntax.Node, sc *scope, pb, tp *parsedBlock) {
+	e.methodSpans = append(e.methodSpans, node.Span)
 	if sc == nil || sc.decl == nil {
 		e.res.Annotations = append(e.res.Annotations, pb.refs...)
 		if pb.hasContent {
@@ -3100,9 +3118,10 @@ func (e *extractor) extractAttributes(node, args *syntax.Node, sc *scope, pb, tp
 	}
 	names := e.literalArgs(args)
 	if len(names) == 0 {
-		if args != nil && len(args.Children) > 0 {
-			// Dynamic attribute names are not guessed.
-			return
+		// Dynamic attribute names are not guessed, but attached annotations must
+		// not be silently dropped when no literal target exists.
+		if pb.hasContent && !emitted {
+			e.addInlineDiag(pb.firstSpan(node.Span), "attribute annotations require literal attribute names")
 		}
 		return
 	}

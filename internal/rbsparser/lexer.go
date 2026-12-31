@@ -563,7 +563,10 @@ func (l *rbsLexer) lexQuotedMethod() {
 		return
 	}
 	for i := st + 2; i < len(l.src); i++ {
-		if l.src[i] == 0 {
+		if l.src[i] == 0 || l.src[i] == '\n' || l.src[i] == '\r' {
+			break
+		}
+		if l.src[i] == '#' && i > st+1 && (l.src[i-1] == ' ' || l.src[i-1] == '\t') {
 			break
 		}
 		if l.src[i] == '`' {
@@ -739,14 +742,25 @@ func (l *rbsLexer) lexSymbol() {
 		l.add(rbssyntax.TokenSymbol, st, l.pos, 0, "", "")
 		return
 	}
-	if c == '$' || c == '@' {
+	if c == '$' {
 		l.pos++
-		if c == '@' && l.pos < len(l.src) && l.src[l.pos] == '@' {
+		if l.consumeSymbolGlobal() {
+			l.add(rbssyntax.TokenSymbol, st, l.pos, 0, "", "")
+			return
+		}
+		l.pos = st
+	}
+	if c == '@' {
+		l.pos++
+		if l.pos < len(l.src) && l.src[l.pos] == '@' {
 			l.pos++
 		}
 		if l.pos < len(l.src) {
 			if rr, _ := utf8.DecodeRune(l.src[l.pos:]); isWordStart(rr) {
 				l.consumeWord()
+				if l.pos < len(l.src) && strings.ContainsRune("?!=", rune(l.src[l.pos])) {
+					l.pos++
+				}
 				l.add(rbssyntax.TokenSymbol, st, l.pos, 0, "", "")
 				return
 			}
@@ -783,6 +797,36 @@ func (l *rbsLexer) lexSymbol() {
 	l.pos = st
 	l.pos++
 	l.add(rbssyntax.TokenOperator, st, l.pos, 0, "", "")
+}
+
+func (l *rbsLexer) consumeSymbolGlobal() bool {
+	if l.pos >= len(l.src) {
+		return false
+	}
+	c := l.src[l.pos]
+	switch {
+	case c >= '0' && c <= '9':
+		for l.pos < len(l.src) && l.src[l.pos] >= '0' && l.src[l.pos] <= '9' {
+			l.pos++
+		}
+		return true
+	case c == '-':
+		if l.pos+1 < len(l.src) {
+			if r, _ := utf8.DecodeRune(l.src[l.pos+1:]); isWordPart(r) {
+				l.pos++
+				l.consumeWord()
+				return true
+			}
+		}
+		return false
+	case isWordStart(func() rune { r, _ := utf8.DecodeRune(l.src[l.pos:]); return r }()):
+		l.consumeWord()
+		return true
+	case strings.ContainsRune("~*?!@/;,=:<>\"&'`+$.\\", rune(c)):
+		l.pos++
+		return true
+	}
+	return false
 }
 
 var rbsOperators = []string{

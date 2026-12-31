@@ -103,7 +103,20 @@ func (p *parser) parsePrimary() *rbssyntax.Type {
 		switch t.Lexeme {
 		case "skip", "return":
 			return p.parseNamedType()
-		case "bool", "bot", "top", "untyped", "nil", "void", "self", "instance", "class", "__todo__":
+		case "bool", "bot", "top", "untyped", "nil", "__todo__":
+			p.advance()
+			return &rbssyntax.Type{Kind: rbssyntax.TypeBase, Base: t.Lexeme, Span: p.outSpan(t.Span)}
+		case "void", "self", "instance", "class":
+			allowed := p.typeCtx.voidAllowed
+			if t.Lexeme == "self" {
+				allowed = p.typeCtx.selfAllowed
+			} else if t.Lexeme == "instance" || t.Lexeme == "class" {
+				allowed = p.typeCtx.classishAllowed
+			}
+			if !allowed {
+				p.addDiag("rbs/unexpected-token", t.Span, t.Lexeme+" type is not allowed here")
+				p.addErrorNode(rbssyntax.NodeErrorNode, t.Span, "invalid context for "+t.Lexeme+" type")
+			}
 			p.advance()
 			return &rbssyntax.Type{Kind: rbssyntax.TypeBase, Base: t.Lexeme, Span: p.outSpan(t.Span)}
 		case "singleton":
@@ -416,7 +429,12 @@ func (p *parser) parseRecordType() *rbssyntax.Type {
 }
 
 func (p *parser) parseProcType(stopAtBar bool) *rbssyntax.Type {
+	_ = stopAtBar
 	start := p.cur().Span.Start
+	baseCtx := p.typeCtx
+	defer func() { p.typeCtx = baseCtx }()
+	paramsCtx := typeContext{selfAllowed: baseCtx.selfAllowed, classishAllowed: baseCtx.classishAllowed}
+	p.typeCtx = paramsCtx
 	p.advance() // ^
 	mt := &rbssyntax.MethodType{}
 	if p.atOp("(") {
@@ -435,7 +453,10 @@ func (p *parser) parseProcType(stopAtBar bool) *rbssyntax.Type {
 		}
 	}
 	if p.matchOp("->") {
-		mt.Return = p.parseType(stopAtBar)
+		returnCtx := paramsCtx
+		returnCtx.voidAllowed = true
+		p.typeCtx = returnCtx
+		mt.Return = p.parseOptional()
 		if mt.Return == nil {
 			p.expectedToken("proc return type")
 		}

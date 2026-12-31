@@ -292,8 +292,12 @@ func parseWithMode(ctx context.Context, src []byte, opts Options, mode parseMode
 		}, nil
 	}
 	_ = rangeSrc
+	lexMaxDiags := norm.MaxDiagnostics
+	if norm.MaxErrors < lexMaxDiags {
+		lexMaxDiags = norm.MaxErrors
+	}
 	lexRes := lexRBS(ctx, owned, lexOptions{
-		maxInputBytes: norm.MaxInputBytes, maxTokens: norm.MaxTokens, maxDiagnostics: norm.MaxDiagnostics,
+		maxInputBytes: norm.MaxInputBytes, maxTokens: norm.MaxTokens, maxDiagnostics: lexMaxDiags,
 	})
 	if lexRes.Canceled != nil {
 		return nil, lexRes.Canceled
@@ -322,6 +326,7 @@ func parseWithMode(ctx context.Context, src []byte, opts Options, mode parseMode
 	p := &parser{
 		ctx: ctx, src: owned, opts: norm, allTokens: append([]rbssyntax.Token(nil), lexRes.Tokens...),
 		lexDiags: append([]rawDiagnostic(nil), lexRes.Diagnostics...), limitExceeded: lexRes.LimitExceeded,
+		typeCtx: typeContext{voidAllowed: true, selfAllowed: true, classishAllowed: true},
 	}
 	p.buildSignificant()
 	switch mode {
@@ -422,8 +427,12 @@ func parseWithMode(ctx context.Context, src []byte, opts Options, mode parseMode
 		ds = append(ds, toDiag(p.opts, lineIdx, rd))
 	}
 	ds = diag.Normalize(ds)
-	limitNeeded := p.limitExceeded || p.limitDiagAdded || p.depthExceeded || len(ds) > p.opts.MaxDiagnostics
-	if limitNeeded || len(ds) > p.opts.MaxDiagnostics {
+	maxCap := p.opts.MaxDiagnostics
+	if p.opts.MaxErrors < maxCap {
+		maxCap = p.opts.MaxErrors
+	}
+	limitNeeded := p.limitExceeded || p.limitDiagAdded || p.depthExceeded || len(ds) > maxCap
+	if limitNeeded || len(ds) > maxCap {
 		var limitD *diag.Diagnostic
 		others := make([]diag.Diagnostic, 0, len(ds))
 		for _, d := range ds {
@@ -452,7 +461,7 @@ func parseWithMode(ctx context.Context, src []byte, opts Options, mode parseMode
 				}
 			}
 		}
-		maxOthers := p.opts.MaxDiagnostics - 1
+		maxOthers := maxCap - 1
 		if maxOthers < 0 {
 			maxOthers = 0
 		}

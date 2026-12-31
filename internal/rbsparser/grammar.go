@@ -25,6 +25,20 @@ type parser struct {
 	limitDiagAdded bool
 	canceled       error
 	depth          int
+	typeCtx        typeContext
+}
+
+// typeContext tracks pinned RBS contextual base-type restrictions.
+type typeContext struct {
+	voidAllowed     bool
+	selfAllowed     bool
+	classishAllowed bool
+}
+
+func (p *parser) saveTypeContext(next typeContext) typeContext {
+	old := p.typeCtx
+	p.typeCtx = next
+	return old
 }
 
 func (p *parser) buildSignificant() {
@@ -578,7 +592,9 @@ func (p *parser) parseTypeParamList(allowVariance bool, bracketed bool) []rbssyn
 				p.addDiag("rbs/unexpected-token", p.tokAt(p.pos-1).Span, "duplicate generic bound")
 				p.addErrorNode(rbssyntax.NodeErrorNode, p.tokAt(p.pos-1).Span, "duplicate generic bound")
 			}
+			oldCtx := p.saveTypeContext(typeContext{})
 			bound := p.parseType(false)
+			p.typeCtx = oldCtx
 			if bound != nil {
 				if op == "<" && !dup {
 					tp.Upper = bound
@@ -594,7 +610,9 @@ func (p *parser) parseTypeParamList(allowVariance bool, bracketed bool) []rbssyn
 				p.addDiag("rbs/unexpected-token", p.tokAt(p.pos-1).Span, "default types are not allowed in method type parameters")
 				p.addErrorNode(rbssyntax.NodeErrorNode, p.tokAt(p.pos-1).Span, "invalid method type parameter default")
 			}
+			oldCtx := p.saveTypeContext(typeContext{voidAllowed: true})
 			tp.Default = p.parseType(false)
+			p.typeCtx = oldCtx
 			if tp.Default == nil {
 				p.expectedToken("default type")
 			}
@@ -765,7 +783,9 @@ func (p *parser) parseClassDecl(annotations []rbssyntax.Annotation) *rbssyntax.D
 	d := &rbssyntax.Declaration{Kind: rbssyntax.DeclClass, Name: name, NameSpan: p.outSpan(nameSpan), Annotations: annotations}
 	d.TypeParams = p.parseTypeParams(true)
 	if p.matchOp("<") {
+		oldCtx := p.saveTypeContext(typeContext{})
 		d.Super = p.parseType(false)
+		p.typeCtx = oldCtx
 		if d.Super == nil {
 			p.expectedToken("superclass type")
 		} else if d.Super.Kind != rbssyntax.TypeClass {
@@ -816,7 +836,9 @@ func (p *parser) parseModuleDecl(annotations []rbssyntax.Annotation) *rbssyntax.
 }
 
 func (p *parser) parseModuleSelfType() *rbssyntax.Type {
+	oldCtx := p.saveTypeContext(typeContext{})
 	t := p.parseType(false)
+	p.typeCtx = oldCtx
 	if t == nil {
 		return nil
 	}
@@ -860,7 +882,9 @@ func (p *parser) parseTypeAliasDecl(annotations []rbssyntax.Annotation) *rbssynt
 	d := &rbssyntax.Declaration{Kind: rbssyntax.DeclTypeAlias, Name: name, NameSpan: p.outSpan(nameSpan), Annotations: annotations}
 	d.TypeParams = p.parseTypeParams(true)
 	p.expectOp("=")
+	oldCtx := p.saveTypeContext(typeContext{})
 	d.Type = p.parseType(false)
+	p.typeCtx = oldCtx
 	if d.Type == nil {
 		p.expectedToken("type alias RHS")
 	}
@@ -872,7 +896,9 @@ func (p *parser) parseGlobalDecl(annotations []rbssyntax.Annotation) *rbssyntax.
 	tok := p.advance()
 	d := &rbssyntax.Declaration{Kind: rbssyntax.DeclGlobal, Name: tok.Lexeme, NameSpan: p.outSpan(tok.Span), Annotations: annotations}
 	p.expectOp(":")
+	oldCtx := p.saveTypeContext(typeContext{})
 	d.Type = p.parseType(false)
+	p.typeCtx = oldCtx
 	if d.Type == nil {
 		p.expectedToken("global variable type")
 	}
@@ -895,7 +921,9 @@ func (p *parser) parseConstantDecl(annotations []rbssyntax.Annotation) *rbssynta
 		}
 	}
 	d := &rbssyntax.Declaration{Kind: rbssyntax.DeclConstant, Name: name, NameSpan: p.outSpan(nameSpan), Annotations: annotations}
+	oldCtx := p.saveTypeContext(typeContext{})
 	d.Type = p.parseType(false)
+	p.typeCtx = oldCtx
 	if d.Type == nil {
 		p.expectedToken("constant type")
 	}
@@ -1077,7 +1105,9 @@ func (p *parser) parseMethodMember(interfaceMode bool) *rbssyntax.Member {
 	}
 	m := &rbssyntax.Member{Kind: rbssyntax.MemberMethod, Name: name, NameSpan: nameSpan, MethodKind: kind}
 	if p.matchOp(":") {
+		oldCtx := p.saveTypeContext(typeContext{selfAllowed: true, classishAllowed: !interfaceMode})
 		p.parseMethodTypes(m)
+		p.typeCtx = oldCtx
 	} else {
 		p.expectedToken("`:` after method name")
 	}
@@ -1109,6 +1139,7 @@ func (p *parser) parseMethodName() (string, rbssyntax.Span, bool) {
 				op := p.advance()
 				name += op.Lexeme
 				end = op.Span.End
+				break
 			}
 		}
 		return name, p.outSpan(rbssyntax.Span{Start: start, End: end}), true
@@ -1210,7 +1241,9 @@ func (p *parser) parseAttributeMember() *rbssyntax.Member {
 		}
 	}
 	p.expectOp(":")
+	oldCtx := p.saveTypeContext(typeContext{selfAllowed: true, classishAllowed: true})
 	m.Type = p.parseType(false)
+	p.typeCtx = oldCtx
 	if m.Type == nil {
 		p.expectedToken("attribute type")
 	}
@@ -1239,7 +1272,9 @@ func (p *parser) parseVarMember() *rbssyntax.Member {
 	p.advance()
 	m := &rbssyntax.Member{Kind: kind, Name: tok.Lexeme, NameSpan: p.outSpan(tok.Span), SingletonAttr: singleton}
 	p.expectOp(":")
+	oldCtx := p.saveTypeContext(typeContext{selfAllowed: true, classishAllowed: true})
 	m.Type = p.parseType(false)
+	p.typeCtx = oldCtx
 	if m.Type == nil {
 		p.expectedToken("variable type")
 	}
@@ -1251,7 +1286,9 @@ func (p *parser) parseMixinMember(interfaceMode bool) *rbssyntax.Member {
 	start := p.cur().Span.Start
 	kw := p.advance().Lexeme
 	m := &rbssyntax.Member{Kind: rbssyntax.MemberMixin, MixinKind: kw}
+	oldCtx := p.saveTypeContext(typeContext{classishAllowed: true})
 	t := p.parseType(false)
+	p.typeCtx = oldCtx
 	if t == nil {
 		p.expectedToken("mixin type")
 		m.Span = p.closeSpan(start)
@@ -1334,10 +1371,15 @@ func (p *parser) parseMethodType() *rbssyntax.MethodType {
 	}
 	start := p.cur().Span.Start
 	mt := &rbssyntax.MethodType{}
+	baseCtx := p.typeCtx
+	defer func() { p.typeCtx = baseCtx }()
 	mt.Annotations = p.parseAnnotations()
 	if p.atOp("[") && !(p.peek(1).Kind == rbssyntax.TokenKeyword && p.peek(1).Lexeme == "self" && p.peek(2).Kind == rbssyntax.TokenOperator && p.peek(2).Lexeme == ":") {
 		mt.TypeParams = p.parseTypeParams(false)
 	}
+	paramCtx := baseCtx
+	paramCtx.voidAllowed = false
+	p.typeCtx = paramCtx
 	var params []rbssyntax.Param
 	var untyped bool
 	if p.atOp("(") {
@@ -1360,7 +1402,10 @@ func (p *parser) parseMethodType() *rbssyntax.MethodType {
 		}
 	}
 	if p.matchOp("->") {
-		mt.Return = p.parseType(true)
+		returnCtx := baseCtx
+		returnCtx.voidAllowed = true
+		p.typeCtx = returnCtx
+		mt.Return = p.parseOptional()
 		if mt.Return == nil {
 			p.expectedToken("return type")
 		}
@@ -1500,6 +1545,10 @@ func (p *parser) parseSelfBinding() *rbssyntax.Type {
 
 func (p *parser) parseBlockType() *rbssyntax.BlockType {
 	start := p.cur().Span.Start
+	baseCtx := p.typeCtx
+	defer func() { p.typeCtx = baseCtx }()
+	paramsCtx := typeContext{selfAllowed: baseCtx.selfAllowed, classishAllowed: baseCtx.classishAllowed}
+	p.typeCtx = paramsCtx
 	bt := &rbssyntax.BlockType{}
 	if p.matchOp("?") {
 		bt.Optional = true
@@ -1517,7 +1566,10 @@ func (p *parser) parseBlockType() *rbssyntax.BlockType {
 		bt.SelfBinding = p.parseSelfBinding()
 	}
 	if p.matchOp("->") {
-		bt.Return = p.parseType(false)
+		returnCtx := paramsCtx
+		returnCtx.voidAllowed = true
+		p.typeCtx = returnCtx
+		bt.Return = p.parseOptional()
 		if bt.Return == nil {
 			p.expectedToken("block return type")
 		}

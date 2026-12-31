@@ -1169,3 +1169,34 @@ func TestReviewRound5Fixes(t *testing.T) {
 		t.Fatalf("malformed header diagnostics = %+v", hdr.Diagnostics)
 	}
 }
+
+func TestReviewRound6Fixes(t *testing.T) {
+	// Embedded @rbs! inside a method body is not hoisted into the class scope.
+	methodEmb := extractRuby(t, "class A\n  def foo\n    # @rbs!\n    # class Hidden\n    # end\n    1\n  end\nend\n")
+	if !methodEmb.FullyParsed {
+		t.Fatalf("method-body embedded block diagnostics: %+v", methodEmb.Diagnostics)
+	}
+	if findDecl(methodEmb, "Hidden") != nil {
+		t.Fatalf("method-body embedded declaration extracted: %+v", methodEmb.Declarations)
+	}
+	// Annotations on dynamic attribute targets are diagnosed, not dropped.
+	for _, src := range []string{
+		"class A\n  # @rbs @x: Integer\n  attr_reader dynamic_name\nend\n",
+		"class A\n  #: Integer\n  attr_reader dynamic_name\nend\n",
+	} {
+		r := extractRuby(t, src)
+		if r.FullyParsed || len(r.Diagnostics) != 1 || r.Diagnostics[0].Code != "rbs/invalid-inline-annotation" {
+			t.Errorf("dynamic attribute annotation dropped:\n%s\n%+v", src, r.Diagnostics)
+		}
+	}
+	// Malformed method/block annotations emit one diagnostic per annotation.
+	for _, src := range []string{
+		"class A\n  # @rbs &blk: (Integer ->\n  def x(&blk); end\nend\n",
+		"class A\n  # @rbs (Integer ->\n  def x(a); end\nend\n",
+	} {
+		r := extractRuby(t, src)
+		if r.FullyParsed || len(r.Diagnostics) != 1 || r.Diagnostics[0].Code != "rbs/invalid-inline-annotation" {
+			t.Errorf("duplicate/cascade malformed annotation diagnostics:\n%s\n%+v", src, r.Diagnostics)
+		}
+	}
+}

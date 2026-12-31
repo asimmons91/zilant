@@ -540,3 +540,101 @@ func TestReviewRound5Fixes(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewRound6Fixes(t *testing.T) {
+	// Contextual base-type restrictions match pinned RBS.
+	for _, src := range []string{
+		"type x = void\n",
+		"type x = self\n",
+		"type x = instance\n",
+		"type x = class\n",
+		"$g: void\n",
+		"G: void\n",
+		"class A[T < void]\nend\n",
+		"class A\n  @x: void\nend\n",
+		"class A\n  attr_reader x: void\nend\n",
+		"class A\n  def f: (void) -> void\nend\n",
+		"module M : void\nend\n",
+	} {
+		if r := parseRBS(t, src, Options{}); r.FullyParsed {
+			t.Errorf("contextual base accepted:\n%s", src)
+		}
+	}
+	for _, src := range []string{
+		"class A\n  def f: () -> void\n  def g: () -> self\n  def self.h: () -> class\n  def i: () -> instance\nend\n",
+		"class A\n  def f: () { (Integer) -> void } -> void\nend\n",
+		"class A\n  def f: () -> ^() -> void\nend\n",
+		"class A[T = void]\nend\n",
+	} {
+		if r := parseRBS(t, src, Options{}); !r.FullyParsed {
+			t.Errorf("valid contextual base rejected:\n%s\n%+v", src, r.Diagnostics)
+		}
+	}
+	// Method/block/proc returns are optional simple types; unions/intersections need parentheses.
+	for _, src := range []string{
+		"class A\n  def f: () -> Integer & String\nend\n",
+		"class A\n  def f: () { () -> A | B } -> void\nend\n",
+		"type x = ^() -> A & B\n",
+	} {
+		if r := parseRBS(t, src, Options{}); r.FullyParsed {
+			// ^() -> A & B is valid as intersection(proc, B), so check AST below instead.
+			if src != "type x = ^() -> A & B\n" {
+				t.Errorf("unparenthesized return intersection/union accepted:\n%s", src)
+			}
+		}
+	}
+	unionProc := parseRBS(t, "type x = ^() -> A | B\n", Options{})
+	if !unionProc.FullyParsed || unionProc.Declarations[0].Type == nil || unionProc.Declarations[0].Type.Kind != rbssyntax.TypeUnion {
+		t.Fatalf("proc union precedence: %+v", unionProc.Declarations[0].Type)
+	}
+	u := unionProc.Declarations[0].Type
+	if u.Left == nil || u.Left.Kind != rbssyntax.TypeProc || u.Right == nil || u.Right.Name != "B" {
+		t.Fatalf("proc union precedence left/right: %+v", u)
+	}
+	interProc := parseRBS(t, "type x = ^() -> A & B\n", Options{})
+	if !interProc.FullyParsed || interProc.Declarations[0].Type == nil || interProc.Declarations[0].Type.Kind != rbssyntax.TypeIntersection {
+		t.Fatalf("proc intersection precedence: %+v", interProc.Declarations[0].Type)
+	}
+	// MaxErrors also bounds lexer-only diagnostics and reports limit-exceeded.
+	manyLex := []byte("type x = \"\\x00\"\n")
+	for i := 0; i < 4; i++ {
+		manyLex = append(manyLex, []byte("type x = \"\\x00\"\n")...)
+	}
+	capRes, err := Parse(context.Background(), manyLex, Options{MaxErrors: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !capRes.LimitExceeded() || len(capRes.Diagnostics) > 2 || !hasRBSCode(capRes, "rbs/limit-exceeded") {
+		t.Fatalf("MaxErrors lexer cap: limit=%v diags=%+v", capRes.LimitExceeded(), capRes.Diagnostics)
+	}
+	// Quoted-method lexing never consumes comment text or crosses lines.
+	for _, src := range []string{
+		"class A\n  def `foo: () -> void # comment `\nend\n",
+		"class A\n  def `foo: () -> void\n  def bar: () -> void\nend\n# comment `\n",
+	} {
+		r, _ := Parse(context.Background(), []byte(src), Options{})
+		for _, tok := range r.Tokens {
+			if tok.Kind == rbssyntax.TokenQuotedMethod && strings.Contains(tok.Lexeme, "#") {
+				t.Errorf("quoted method consumed comment: %+v", tok)
+			}
+			if tok.Kind == rbssyntax.TokenQuotedMethod && strings.Contains(tok.Lexeme, "\n") {
+				t.Errorf("quoted method crossed line: %+v", tok)
+			}
+		}
+	}
+	// Pinned global/annotated symbol literals.
+	for _, src := range []string{"type x = :$0\n", "type x = :$~\n", "type x = :@foo!\n", "type x = :@@bar?\n"} {
+		if r := parseRBS(t, src, Options{}); !r.FullyParsed {
+			t.Errorf("valid symbol rejected: %q %+v", src, r.Diagnostics)
+		}
+	}
+	// Invalid multi-suffix method names rejected.
+	for _, src := range []string{
+		"class A\n  def foo?=: () -> void\nend\n",
+		"class A\n  def foo!=: () -> void\nend\n",
+	} {
+		if r := parseRBS(t, src, Options{}); r.FullyParsed {
+			t.Errorf("invalid method suffix combination accepted: %q", src)
+		}
+	}
+}

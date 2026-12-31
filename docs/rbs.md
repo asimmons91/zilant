@@ -59,7 +59,12 @@ Implemented categories include:
   keyword params (including keywords usable as keyword-parameter names and
   duplicate-keyword rejection), self bindings (including `[self: T]` without a
   parameter list), optional blocks, and block signatures (`(?)` cannot combine
-  with a block).
+  with a block). Contextual base-type restrictions follow pinned RBS 4.4.1:
+  `void` is limited to method/proc/block return types and generic defaults,
+  while `self`/`class`/`instance` require self/classish contexts; type alias,
+  constant, global, and generic-bound types reject them. Method, block, and
+  proc return types are optional simple types, so unions/intersections in a
+  return type require parentheses.
 - Method types: optional/untyped `(?)` parameters, required/optional/rest/
   trailing/keyword/keyword-rest parameters with optional variable names,
   generic method type parameters with bounds, block types/self bindings,

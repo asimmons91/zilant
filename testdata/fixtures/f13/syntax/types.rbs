@@ -1,5 +1,5 @@
 # Original synthetic MIT RBS 4.4.1 type grammar fixture.
-type bases = bool | boolish | bot | top | untyped | nil | void
+type bases = bool | boolish | bot | top | untyped | nil
 type literals = "hello\n" | 'world' | :to_s | :"quoted" | 123 | -42 | true | false
 type collections = { id: Integer, name: String, ?extra: Symbol? } | [] | [String] | [Integer, String]
 type procs = ^(Integer, ?String size, key: bool) [self: String] { (Symbol) [self: bool] -> void } -> Array[String]

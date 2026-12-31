@@ -795,28 +795,6 @@
             "endColumn": 21,
             "startOffset": 82,
             "endOffset": 100
-          },
-          {
-            "code": "rbs/invalid-inline-annotation",
-            "provider": "rbs",
-            "severity": "error",
-            "startLine": 3,
-            "startColumn": 3,
-            "endLine": 3,
-            "endColumn": 21,
-            "startOffset": 82,
-            "endOffset": 100
-          },
-          {
-            "code": "rbs/invalid-inline-annotation",
-            "provider": "rbs",
-            "severity": "error",
-            "startLine": 3,
-            "startColumn": 3,
-            "endLine": 3,
-            "endColumn": 21,
-            "startOffset": 82,
-            "endOffset": 100
           }
         ]
       }

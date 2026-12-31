@@ -34,7 +34,7 @@ func TestParseAcceptedFullGrammar(t *testing.T) {
 		"type subject = Attendee | Speaker\ntype list[out T] = [T, list[T]] | nil\ntype JSON::t = Integer | TrueClass | FalseClass | String | Hash[Symbol, t] | Array[t]\n",
 		"module Foo = Kernel\nclass Bar = Array\n",
 		"Person::DefaultEmailAddress: String\n$LOAD_PATH: Array[String]\n",
-		"type base = bool | boolish | bot | top | untyped | nil | void\n",
+		"type base = bool | boolish | bot | top | untyped | nil\n",
 		"type literals = \"hello\" | :to_s | 123 | -42 | true | false\n",
 		"type collections = { id: Integer, name: String, ?extra: Symbol? } | [] | [String] | [Integer, String]\n",
 		"type procs = ^(Integer, ?String size, key: bool) [self: String] { (Symbol) [self: bool] -> void } -> Array[String]\n",
