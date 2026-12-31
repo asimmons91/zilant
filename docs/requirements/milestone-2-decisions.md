@@ -1,18 +1,19 @@
 # Milestone 2 Requirements — Decision Log
 
-- **Status:** Milestone 2 planning recommendations accepted by user 2026-12-31;
-  research spike complete (`docs/research/f13/`, `f14/`, `f15/`); detailed
-  F13–F15 requirement drafts added and pending user review/sign-off.
+- **Status:** Milestone 2 planning recommendations accepted and detailed
+  F13–F15 requirements approved by user 2026-12-31 (signed off); research spike
+  complete (`docs/research/f13/`, `f14/`, `f15/`); implementation follows.
 - **Scope:** F13–F15 RBS, mRuby core profile, and conservative type-checking
   workstream.
 - **Purpose:** Record the Milestone 2 planning decisions adopted for the
   F13–F15 requirement documents and implementation. Decisions here are binding
   and extend the Milestone 1 decisions
   (`docs/requirements/milestone-1-decisions.md`).
-- **Detailed requirement drafts:**
+- **Approved requirement documents:**
   `docs/requirements/f13-rbs-parser-and-inline-dialect.md`,
   `docs/requirements/f14-mruby-core-profile-and-signature-packs.md`, and
-  `docs/requirements/f15-type-checker-and-cli-integration.md`.
+  `docs/requirements/f15-type-checker-and-cli-integration.md`; all F13–F15
+  detailed requirements were approved by user sign-off 2026-12-31.
 - **Inputs:** `docs/DESIGN.md` §§3.4–3.7, `docs/research/f01/08-rbs-and-types.md`,
   `docs/requirements/f04-config-subsystem.md`,
   `docs/research/f13/rbs-and-inline-facts.md`,

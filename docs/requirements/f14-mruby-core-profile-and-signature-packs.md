@@ -1,7 +1,8 @@
 # F14 — mRuby Core Profile, Signature Packs, and Metadata Joins
 
-- **Status:** Draft for user review (Milestone 2 planning decisions M2-D1–M2-D22
-  accepted 2026-12-31; detailed requirements pending sign-off)
+- **Status:** Approved (user sign-off 2026-12-31; Milestone 2 planning
+  decisions M2-D1–M2-D22 recorded in
+  `docs/requirements/milestone-2-decisions.md`)
 - **Milestone:** 2 — RBS, mRuby core profile, and conservative type checking
 - **Type:** Profile/signature metadata foundation (versioned
   `mruby-core-profile` inventory/availability, typed `rbs` metadata section,
@@ -499,7 +500,9 @@ probing, or engine execution.
 
 ## 10. Review status
 
-- **Draft:** Pending user review and sign-off of F14 detailed requirements.
-- **Open review questions:** none outstanding from planning; any review question
-  identified during user review will be recorded here with its resolved decision
-  and sign-off date.
+- **Approved by user:** 2026-12-31
+- **Review decisions resolved:** 2026-12-31 (no additional F14 review questions
+  raised; Milestone 2 planning decisions M2-D1–M2-D22 applied).
+- **Status:** F14 detailed requirements approved; all review questions resolved
+  and recorded. Milestone 2 detailed requirements (F13–F15) are complete and
+  signed off; F13–F15 implementation proceeds under these contracts.
