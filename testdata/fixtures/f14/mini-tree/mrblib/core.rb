@@ -5,6 +5,11 @@ class Array
 
   SAMPLE = 1
 
+  class << self
+    attr_reader :single_reader
+    attr_accessor :single_both
+  end
+
   def each
   end
 

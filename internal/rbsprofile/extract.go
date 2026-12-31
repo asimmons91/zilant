@@ -904,6 +904,12 @@ func (ex *extractor) extractRuby(f cSourceFile) {
 				continue
 			}
 			attrKind := m[1]
+			methodKind := "instance-method"
+			sep := "#"
+			if topIsSingleton(scopes) {
+				methodKind = "singleton-method"
+				sep = "."
+			}
 			args := strings.Split(m[2], ",")
 			for _, rawArg := range args {
 				name := strings.TrimSpace(rawArg)
@@ -913,12 +919,12 @@ func (ex *extractor) extractRuby(f cSourceFile) {
 					continue
 				}
 				if attrKind == "reader" || attrKind == "accessor" {
-					ex.add(owner+"#"+name, "instance-method", f.status, ex.provFor(f.rel, i+1, f.provExtra), ex.patchesFor(f.rel), f.notes, ex.reviewer)
+					ex.add(owner+sep+name, methodKind, f.status, ex.provFor(f.rel, i+1, f.provExtra), ex.patchesFor(f.rel), f.notes, ex.reviewer)
 				}
 				if attrKind == "writer" || attrKind == "accessor" {
 					setter := name + "="
 					if metadata.ValidMethodName(setter) {
-						ex.add(owner+"#"+setter, "instance-method", f.status, ex.provFor(f.rel, i+1, f.provExtra), ex.patchesFor(f.rel), f.notes, ex.reviewer)
+						ex.add(owner+sep+setter, methodKind, f.status, ex.provFor(f.rel, i+1, f.provExtra), ex.patchesFor(f.rel), f.notes, ex.reviewer)
 					}
 				}
 			}
