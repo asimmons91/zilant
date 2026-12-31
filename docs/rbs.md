@@ -49,30 +49,40 @@ Implemented categories include:
 
 - Types: class/interface/alias instances and type applications, singleton
   types (including singleton instance type arguments), string/symbol/integer/
-  boolean literal types (including signed/underscored integers and double/single
-  quoted escapes with UTF-8 `\uXXXX`/`\x` validation and decoding), unions (`|`),
-  intersections (`&`), optionals (`?`), records, tuples, type variables (`T`
-  parsed as named type resolved later by F15), base types `self`/`instance`/
-  `class`/`bool`/`boolish`/`untyped`/`nil`/`top`/`bot`/`void`, and proc types
-  with parameters, optional/rest/keyword params, self bindings (including
-  `[self: T]` without a parameter list), optional blocks, and block signatures.
+  boolean literal types (including signed/underscored integers, double-quoted
+  escapes with UTF-8 `\uXXXX`/`\x` validation and decoding, and single-quoted
+  raw literal escapes), unions (`|`), intersections (`&`), optionals (`?`),
+  records (both `key: Type` and literal `key => Type` forms, duplicate-field
+  rejection), tuples, type variables (`T` parsed as named type resolved later
+  by F15), base types `self`/`instance`/`class`/`bool`/`boolish`/`untyped`/
+  `nil`/`top`/`bot`/`void`, and proc types with parameters, optional/rest/
+  keyword params (including keywords usable as keyword-parameter names and
+  duplicate-keyword rejection), self bindings (including `[self: T]` without a
+  parameter list), optional blocks, and block signatures (`(?)` cannot combine
+  with a block).
 - Method types: optional/untyped `(?)` parameters, required/optional/rest/
   trailing/keyword/keyword-rest parameters with optional variable names,
   generic method type parameters with bounds, block types/self bindings,
   overloads with `|`, overload inheritance `...`, and `%a` annotations before
   method types.
-- Members: instance/class/global variables (`@x`, `self.@x`, `@@x`),
-  instance/singleton/module-function methods (`def`, `def self.`, `def self?.`),
-  quoted/operator/setter method names (including `<=>`, `===`, `=~`, `!~`,
-  `[]`, `[]=`, `+@`, `-@`), `public`/`private` modifiers and
+- Members: instance/class/global variables (`@x`, `self.@x`, `@@x`, with
+  pinned `@rbs` accepted as an ivar name, plus Ruby special globals such as
+  `$0`, `$1`, `$-w`, `$~`), instance/singleton/module-function methods (`def`,
+  `def self.`, `def self?.`), quoted/operator/setter method names (including
+  `<=>`, `===`, `=~`, `!~`, `[]`, `[]=`, `+@`, `-@`; quoted names must contain
+  a non-space, non-colon character), `public`/`private` modifiers and
   visibility members, `attr_reader`/`attr_writer`/`attr_accessor` including
   singleton attributes and ivar naming/omission, `include`/`extend`/`prepend`,
-  and `alias` members (including `self.` targets).
+  and `alias` members (including matching `self.` targets; interfaces reject
+  self aliases). Variable/visibility members reject attached annotations.
 - Declarations/directives: class/module/interface/type alias/constant/global
-  declarations, class/module alias declarations, `module : SelfTypes`
-  constraints, generic parameters with `unchecked`, `in`/`out` variance, upper/
-  lower bounds and defaults, `use` directives (aliases and `::*` wildcards),
-  line comments, and `%a` annotations in all five delimiters.
+  declarations (including nested declarations inside classes/modules),
+  class/module alias declarations, `module : SelfTypes` constraints (singleton
+  types reject type arguments), generic parameters (`[A-Z]` type-variable
+  names) with `unchecked`, `in`/`out` variance, upper/lower bounds and
+  defaults, `use` directives (aliases and `::*` wildcards), line comments
+  (terminated only by LF/CRLF; standalone CR stays inside comments), and `%a`
+  annotations in all five delimiters.
 - Encoding: shared UTF-8/US-ASCII contract from F09/D17: optional UTF-8 BOM is
   preserved/lossless and excluded from line-1 columns, LF/CRLF line terminators
   and standalone CR whitespace are preserved losslessly, invalid UTF-8 emits
@@ -89,8 +99,9 @@ Implemented categories include:
   Separator colons follow pinned RBS tokenization (`:word`/`:operator` is a
   symbol and needs spacing when used as a separator). Pinned RBS lexer keywords
   (`@rbs`, `skip`, `return`, etc.) remain lexically reserved as in RBS 4.4.1
-  `src/lexer.re`. Cross-file namespace/type resolution and layer conflicts
-  belong to F15.
+  `src/lexer.re`; matching the pinned parser, `skip`/`return` are still valid
+  type-alias declaration/reference names. Cross-file namespace/type resolution
+  and layer conflicts belong to F15.
 
 ## Parser API
 
@@ -99,6 +110,7 @@ res, err := rbsparser.Parse(ctx, src, rbsparser.Options{Path: "sig/app.rbs"})
 // Fragments for inline RBS:
 tres, _ := rbsparser.ParseType(ctx, []byte("Hash[Symbol, String?]"), opts)
 mres, _ := rbsparser.ParseMethodType(ctx, []byte("(Integer) -> String"), opts)
+mlist, _ := rbsparser.ParseMethodTypes(ctx, []byte("(Integer) -> String | ..."), opts)
 dres, _ := rbsparser.ParseDeclarations(ctx, embeddedRBS, opts)
 pres, _ := rbsparser.ParseTypeParams(ctx, []byte("out T < Bound = untyped"), opts)
 ures, _ := rbsparser.ParseUseClauses(ctx, []byte("Foo::Bar, Foo::Baz as Baz"), opts)

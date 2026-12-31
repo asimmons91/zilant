@@ -100,6 +100,7 @@ type Declaration struct {
 	Super       *Type
 	ModuleSelf  []*Type
 	Members     []*Member
+	Nested      []*Declaration
 	Type        *Type
 	AliasTarget string
 	AliasSpan   Span

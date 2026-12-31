@@ -58,21 +58,25 @@ type serializedFile struct {
 	Declarations      []*Declaration         `json:"declarations,omitempty"`
 	Type              *Type                  `json:"type,omitempty"`
 	MethodType        *MethodType            `json:"methodType,omitempty"`
+	MethodTypes       []*MethodType          `json:"methodTypes,omitempty"`
+	OverloadInherit   bool                   `json:"overloadInherit,omitempty"`
 	TypeParams        []TypeParam            `json:"typeParams,omitempty"`
 }
 
 // SerializeMeta carries result flags and typed model views into the generated
 // deterministic serializer.
 type SerializeMeta struct {
-	SourceSHA256  string
-	FullyParsed   *bool
-	CanFormat     *bool
-	LimitExceeded bool
-	File          *File
-	Declarations  []*Declaration
-	Type          *Type
-	MethodType    *MethodType
-	TypeParams    []TypeParam
+	SourceSHA256    string
+	FullyParsed     *bool
+	CanFormat       *bool
+	LimitExceeded   bool
+	File            *File
+	Declarations    []*Declaration
+	Type            *Type
+	MethodType      *MethodType
+	MethodTypes     []*MethodType
+	OverloadInherit bool
+	TypeParams      []TypeParam
 }
 
 func serializeTok(t Token) serializedToken {
@@ -102,7 +106,8 @@ func serializeResult(meta SerializeMeta, treeRoot, programRoot *Node, tokens []T
 		FullyParsed: meta.FullyParsed, CanFormat: meta.CanFormat,
 		LimitExceeded: meta.LimitExceeded, ContentSHA256: meta.SourceSHA256,
 		File: meta.File, Declarations: meta.Declarations, Type: meta.Type,
-		MethodType: meta.MethodType, TypeParams: meta.TypeParams,
+		MethodType: meta.MethodType, MethodTypes: meta.MethodTypes,
+		OverloadInherit: meta.OverloadInherit, TypeParams: meta.TypeParams,
 	}
 	if opts.IncludeTree {
 		sf.Root = serializeNode(treeRoot)

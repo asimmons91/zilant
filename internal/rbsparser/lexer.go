@@ -181,9 +181,15 @@ func (l *rbsLexer) run() lexResult {
 			l.add(rbssyntax.TokenNewline, st, l.pos, rbssyntax.TokenFlagTrivia, "", "")
 		case c == '#':
 			l.pos++
-			for l.pos < len(l.src) && l.src[l.pos] != '\n' && l.src[l.pos] != '\r' {
+			for l.pos < len(l.src) {
 				if l.tick() {
 					return lexResult{Tokens: l.tokens, Diagnostics: l.diags, Canceled: l.ctx.Err()}
+				}
+				if l.src[l.pos] == '\n' {
+					break
+				}
+				if l.src[l.pos] == '\r' && l.pos+1 < len(l.src) && l.src[l.pos+1] == '\n' {
+					break
 				}
 				l.pos++
 			}
@@ -226,8 +232,27 @@ func (l *rbsLexer) run() lexResult {
 			}
 		case c == '$':
 			l.pos++
-			if l.pos < len(l.src) && isWordStart(func() rune { r, _ := utf8.DecodeRune(l.src[l.pos:]); return r }()) {
-				l.consumeWord()
+			if l.pos < len(l.src) {
+				c2 := l.src[l.pos]
+				switch {
+				case c2 >= '0' && c2 <= '9':
+					for l.pos < len(l.src) && l.src[l.pos] >= '0' && l.src[l.pos] <= '9' {
+						l.pos++
+					}
+				case c2 == '-':
+					l.pos++
+					if l.pos < len(l.src) {
+						if r, _ := utf8.DecodeRune(l.src[l.pos:]); isWordStart(r) {
+							l.consumeWord()
+						}
+					}
+				case isWordStart(func() rune { r, _ := utf8.DecodeRune(l.src[l.pos:]); return r }()):
+					l.consumeWord()
+				case strings.ContainsRune("~*?!@/;,=:<>\"&'`+", rune(c2)):
+					l.pos++
+				}
+			}
+			if l.pos > st+1 {
 				l.add(rbssyntax.TokenGVar, st, l.pos, 0, "", "")
 			} else {
 				l.add(rbssyntax.TokenError, st, l.pos, rbssyntax.TokenFlagError, "", "invalid global variable name")
@@ -405,6 +430,17 @@ func (l *rbsLexer) lexString() {
 			continue
 		}
 		if c == '\\' {
+			if quote == '\'' {
+				l.pos++
+				if l.pos < len(l.src) {
+					_, size := utf8.DecodeRune(l.src[l.pos:])
+					if size <= 0 {
+						size = 1
+					}
+					l.pos += size
+				}
+				continue
+			}
 			escStart := l.pos
 			l.pos++
 			if l.pos >= len(l.src) {
@@ -566,6 +602,17 @@ func (l *rbsLexer) lexSymbol() {
 				continue
 			}
 			if l.src[l.pos] == '\\' {
+				if quote == '\'' {
+					l.pos++
+					if l.pos < len(l.src) {
+						_, size := utf8.DecodeRune(l.src[l.pos:])
+						if size <= 0 {
+							size = 1
+						}
+						l.pos += size
+					}
+					continue
+				}
 				escStart := l.pos
 				l.pos++
 				if l.pos >= len(l.src) {
@@ -683,7 +730,7 @@ func (l *rbsLexer) lexSymbol() {
 }
 
 var rbsOperators = []string{
-	"...", "<=>", "===", "->", "::", "=~", "!==", "!~", "**", "<=", ">=", "==", "!=", "&&", "||", "<<", ">>", "..",
+	"...", "<=>", "===", "=>", "->", "::", "=~", "!==", "!~", "**", "<=", ">=", "==", "!=", "&&", "||", "<<", ">>", "..",
 	"+", "-", "*", "/", "%", "=", "<", ">", "|", "&", "^", "?", "!", "~", ":", ".", ",", ";", "(", ")", "[", "]", "{", "}",
 }
 

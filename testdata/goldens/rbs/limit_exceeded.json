@@ -1098,6 +1098,7 @@
         "Super": null,
         "ModuleSelf": null,
         "Members": null,
+        "Nested": null,
         "Type": {
           "Kind": "base",
           "Span": {
@@ -1146,6 +1147,7 @@
       "Super": null,
       "ModuleSelf": null,
       "Members": null,
+      "Nested": null,
       "Type": {
         "Kind": "base",
         "Span": {

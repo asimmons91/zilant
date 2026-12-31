@@ -380,8 +380,20 @@ func (p *parser) parseQualifiedName() (name string, span rbssyntax.Span, firstKi
 	return b.String(), rbssyntax.Span{Start: start, End: end}, firstKind, true
 }
 
+func lastSegment(name string) string {
+	name = strings.TrimPrefix(name, "::")
+	if i := strings.LastIndex(name, "::"); i >= 0 {
+		return name[i+2:]
+	}
+	return name
+}
+
+func isAliasKeyword(t rbssyntax.Token) bool {
+	return t.Kind == rbssyntax.TokenKeyword && (t.Lexeme == "skip" || t.Lexeme == "return")
+}
+
 func (p *parser) isNameSegment(t rbssyntax.Token) bool {
-	return t.Kind == rbssyntax.TokenConstant || t.Kind == rbssyntax.TokenIdentifier || t.Kind == rbssyntax.TokenInterface
+	return t.Kind == rbssyntax.TokenConstant || t.Kind == rbssyntax.TokenIdentifier || t.Kind == rbssyntax.TokenInterface || isAliasKeyword(t)
 }
 
 func isASCIIUpperPath(name string) bool {
@@ -446,9 +458,15 @@ func (p *parser) requireQualifiedName(what string, allowKinds ...rbssyntax.Token
 		return "", span, false
 	}
 	if len(allowKinds) > 0 {
+		effectiveKind := first
+		if first == rbssyntax.TokenKeyword {
+			if last := lastSegment(name); last == "skip" || last == "return" {
+				effectiveKind = rbssyntax.TokenIdentifier
+			}
+		}
 		allowed := false
 		for _, k := range allowKinds {
-			if first == k {
+			if effectiveKind == k {
 				allowed = true
 				break
 			}
@@ -458,7 +476,7 @@ func (p *parser) requireQualifiedName(what string, allowKinds ...rbssyntax.Token
 			p.addErrorNode(rbssyntax.NodeErrorNode, span, "invalid "+what+" name")
 			return name, span, false
 		}
-		switch first {
+		switch effectiveKind {
 		case rbssyntax.TokenConstant:
 			if !isASCIIUpperPath(name) {
 				p.addDiag("rbs/unexpected-token", span, "invalid "+what+" name `"+clipText(name, 40)+"`")
@@ -539,6 +557,10 @@ func (p *parser) parseTypeParamList(allowVariance bool, bracketed bool) []rbssyn
 			tok := p.advance()
 			tp.Name = tok.Lexeme
 			nameSpan = tok.Span
+			if tok.Kind != rbssyntax.TokenConstant {
+				p.addDiag("rbs/unexpected-token", tok.Span, "type parameter name must be a type variable `[A-Z]...`")
+				p.addErrorNode(rbssyntax.NodeErrorNode, tok.Span, "invalid type parameter name")
+			}
 			if seenNames[tp.Name] {
 				p.addDiag("rbs/unexpected-token", tok.Span, "duplicate type parameter name `"+clipText(tp.Name, 40)+"`")
 				p.addErrorNode(rbssyntax.NodeErrorNode, tok.Span, "duplicate type parameter name")
@@ -751,7 +773,7 @@ func (p *parser) parseClassDecl(annotations []rbssyntax.Annotation) *rbssyntax.D
 			p.addErrorNode(rbssyntax.NodeErrorNode, p.localSpan(d.Super.Span), "invalid superclass type")
 		}
 	}
-	d.Members = p.parseMembers(false)
+	d.Members = p.parseMembers(false, d)
 	p.expectKw("end")
 	d.Span = spanWithAnnotations(p.closeSpan(start), annotations)
 	return d
@@ -787,7 +809,7 @@ func (p *parser) parseModuleDecl(annotations []rbssyntax.Annotation) *rbssyntax.
 			}
 		}
 	}
-	d.Members = p.parseMembers(false)
+	d.Members = p.parseMembers(false, d)
 	p.expectKw("end")
 	d.Span = spanWithAnnotations(p.closeSpan(start), annotations)
 	return d
@@ -799,7 +821,13 @@ func (p *parser) parseModuleSelfType() *rbssyntax.Type {
 		return nil
 	}
 	switch t.Kind {
-	case rbssyntax.TypeClass, rbssyntax.TypeInterface, rbssyntax.TypeSingleton:
+	case rbssyntax.TypeSingleton:
+		if len(t.Args) > 0 {
+			p.addDiag("rbs/unexpected-token", p.localSpan(t.Span), "type arguments are not allowed for singleton self types")
+			p.addErrorNode(rbssyntax.NodeErrorNode, p.localSpan(t.Span), "invalid singleton module self type")
+		}
+		return t
+	case rbssyntax.TypeClass, rbssyntax.TypeInterface:
 		return t
 	}
 	p.addDiag("rbs/unexpected-token", p.localSpan(t.Span), "module self type must be a class, interface, or singleton class type")
@@ -816,7 +844,7 @@ func (p *parser) parseInterfaceDecl(annotations []rbssyntax.Annotation) *rbssynt
 	}
 	d := &rbssyntax.Declaration{Kind: rbssyntax.DeclInterface, Name: name, NameSpan: p.outSpan(nameSpan), Annotations: annotations}
 	d.TypeParams = p.parseTypeParams(true)
-	d.Members = p.parseMembers(true)
+	d.Members = p.parseMembers(true, d)
 	p.expectKw("end")
 	d.Span = spanWithAnnotations(p.closeSpan(start), annotations)
 	return d
@@ -875,7 +903,7 @@ func (p *parser) parseConstantDecl(annotations []rbssyntax.Annotation) *rbssynta
 	return d
 }
 
-func (p *parser) parseMembers(interfaceMode bool) []*rbssyntax.Member {
+func (p *parser) parseMembers(interfaceMode bool, owner *rbssyntax.Declaration) []*rbssyntax.Member {
 	var out []*rbssyntax.Member
 	curVis := "public"
 	for !p.atEOF() && !p.limit && p.canceled == nil {
@@ -907,6 +935,11 @@ func (p *parser) parseMembers(interfaceMode bool) []*rbssyntax.Member {
 					p.addDiag("rbs/unexpected-token", visTok.Span, "visibility member must be followed by a newline")
 					p.addErrorNode(rbssyntax.NodeErrorNode, visTok.Span, "visibility member must be followed by a newline")
 				}
+				if len(annotations) > 0 {
+					aspan := p.localSpan(annotations[0].Span)
+					p.addDiag("rbs/unexpected-token", aspan, "annotations cannot be applied to visibility members")
+					p.addErrorNode(rbssyntax.NodeErrorNode, aspan, "invalid visibility member annotation")
+				}
 				curVis = visTok.Lexeme
 				m := &rbssyntax.Member{Kind: rbssyntax.MemberVisibility, Span: spanWithAnnotations(p.outSpan(visTok.Span), annotations), Visibility: curVis, Name: curVis, NameSpan: p.outSpan(visTok.Span), Annotations: annotations}
 				out = append(out, m)
@@ -923,6 +956,25 @@ func (p *parser) parseMembers(interfaceMode bool) []*rbssyntax.Member {
 			break
 		}
 		switch {
+		case !interfaceMode && (p.atKw("class") || p.atKw("module") || p.atKw("interface") || p.atKw("type") || p.atKind(rbssyntax.TokenGVar) || p.atKind(rbssyntax.TokenConstant) || p.atOp("::")):
+			var nd *rbssyntax.Declaration
+			switch {
+			case p.atKw("class"):
+				nd = p.parseClassDecl(annotations)
+			case p.atKw("module"):
+				nd = p.parseModuleDecl(annotations)
+			case p.atKw("interface"):
+				nd = p.parseInterfaceDecl(annotations)
+			case p.atKw("type"):
+				nd = p.parseTypeAliasDecl(annotations)
+			case p.atKind(rbssyntax.TokenGVar):
+				nd = p.parseGlobalDecl(annotations)
+			default:
+				nd = p.parseConstantDecl(annotations)
+			}
+			if nd != nil && owner != nil {
+				owner.Nested = append(owner.Nested, nd)
+			}
 		case p.atKw("def"):
 			m := p.parseMethodMember(interfaceMode)
 			if m != nil {
@@ -956,11 +1008,16 @@ func (p *parser) parseMembers(interfaceMode bool) []*rbssyntax.Member {
 				m.Span = spanWithAnnotations(m.Span, annotations)
 				out = append(out, m)
 			}
-		case p.atKind(rbssyntax.TokenIVar) || p.atKind(rbssyntax.TokenCVar) || (p.atKw("self") && p.peek(1).Kind == rbssyntax.TokenOperator && p.peek(1).Lexeme == "." && p.peek(2).Kind == rbssyntax.TokenIVar):
+		case p.atKind(rbssyntax.TokenIVar) || p.atKind(rbssyntax.TokenCVar) || p.atKw("@rbs") || (p.atKw("self") && p.peek(1).Kind == rbssyntax.TokenOperator && p.peek(1).Lexeme == "." && (p.peek(2).Kind == rbssyntax.TokenIVar || (p.peek(2).Kind == rbssyntax.TokenKeyword && p.peek(2).Lexeme == "@rbs"))):
 			if interfaceMode {
 				t := p.cur()
 				p.addDiag("rbs/unexpected-token", t.Span, "variables are not allowed in interfaces")
 				p.addErrorNode(rbssyntax.NodeErrorNode, t.Span, "invalid interface variable")
+			}
+			if len(annotations) > 0 {
+				aspan := p.localSpan(annotations[0].Span)
+				p.addDiag("rbs/unexpected-token", aspan, "annotations cannot be applied to variable members")
+				p.addErrorNode(rbssyntax.NodeErrorNode, aspan, "invalid variable member annotation")
 			}
 			if m := p.parseVarMember(); m != nil {
 				m.Visibility = curVis
@@ -1038,6 +1095,10 @@ func (p *parser) parseMethodName() (string, rbssyntax.Span, bool) {
 		if len(raw) >= 2 {
 			raw = raw[1 : len(raw)-1]
 		}
+		if raw == "" || raw[0] == ' ' || raw[0] == ':' || strings.ContainsRune(raw, 0) {
+			p.addDiag("rbs/unexpected-token", t.Span, "invalid quoted method name")
+			p.addErrorNode(rbssyntax.NodeErrorNode, t.Span, "invalid quoted method name")
+		}
 		return raw, p.outSpan(t.Span), true
 	case rbssyntax.TokenIdentifier, rbssyntax.TokenConstant, rbssyntax.TokenInterface, rbssyntax.TokenKeyword:
 		p.advance()
@@ -1087,30 +1148,35 @@ func isMethodOperator(s string) bool {
 	return false
 }
 
-func (p *parser) parseMethodTypes(m *rbssyntax.Member) {
+func (p *parser) parseMethodTypeSeq() ([]*rbssyntax.MethodType, bool) {
+	var mts []*rbssyntax.MethodType
+	inherit := false
 	if p.matchOp("...") {
-		m.OverloadInherit = true
-		return
+		return nil, true
 	}
 	for !p.atEOF() && !p.limit && !p.checkCanceled() {
 		mt := p.parseMethodType()
 		if mt != nil {
-			m.MethodTypes = append(m.MethodTypes, mt)
+			mts = append(mts, mt)
 		}
 		if p.matchOp("|") {
 			if p.matchOp("...") {
-				m.OverloadInherit = true
+				inherit = true
 				break
 			}
 			continue
 		}
 		break
 	}
+	return mts, inherit
+}
+
+func (p *parser) parseMethodTypes(m *rbssyntax.Member) {
+	m.MethodTypes, m.OverloadInherit = p.parseMethodTypeSeq()
 	if len(m.MethodTypes) == 0 && !m.OverloadInherit {
 		p.expectedToken("method type")
 	}
 }
-
 func (p *parser) parseAttributeMember() *rbssyntax.Member {
 	start := p.cur().Span.Start
 	attrTok := p.advance()
@@ -1130,7 +1196,7 @@ func (p *parser) parseAttributeMember() *rbssyntax.Member {
 	if p.matchOp("(") {
 		if p.matchOp(")") {
 			m.IvarOmitted = true
-		} else if p.atKind(rbssyntax.TokenIVar) {
+		} else if p.atKind(rbssyntax.TokenIVar) || p.atKw("@rbs") {
 			iv := p.advance()
 			m.IvarName = iv.Lexeme
 			p.expectOp(")")
@@ -1161,6 +1227,8 @@ func (p *parser) parseVarMember() *rbssyntax.Member {
 	kind := rbssyntax.MemberIvar
 	if tok.Kind == rbssyntax.TokenCVar {
 		kind = rbssyntax.MemberCvar
+	} else if tok.Kind == rbssyntax.TokenKeyword && tok.Lexeme == "@rbs" {
+		// Pinned RBS parser accepts @rbs as an instance variable name.
 	} else if tok.Kind != rbssyntax.TokenIVar {
 		p.expectedToken("instance or class variable")
 		return nil
@@ -1205,7 +1273,6 @@ func (p *parser) parseMixinMember(interfaceMode bool) *rbssyntax.Member {
 }
 
 func (p *parser) parseAliasMember(interfaceMode bool) *rbssyntax.Member {
-	_ = interfaceMode
 	start := p.cur().Span.Start
 	p.advance() // alias
 	m := &rbssyntax.Member{Kind: rbssyntax.MemberAlias}
@@ -1218,14 +1285,24 @@ func (p *parser) parseAliasMember(interfaceMode bool) *rbssyntax.Member {
 	if !ok2 {
 		p.expectedToken("original method name")
 	}
+	newSelf := strings.HasPrefix(newName, "self.")
+	oldSelf := strings.HasPrefix(oldName, "self.")
+	span := p.outSpan(rbssyntax.Span{Start: start, End: p.prevEnd()})
+	if interfaceMode && (newSelf || oldSelf) {
+		p.addDiag("rbs/unexpected-token", p.localSpan(span), "self alias is not allowed in interfaces")
+		p.addErrorNode(rbssyntax.NodeErrorNode, p.localSpan(span), "invalid interface alias")
+	}
+	if newSelf != oldSelf {
+		p.addDiag("rbs/unexpected-token", p.localSpan(span), "alias must use self. on both sides or neither")
+		p.addErrorNode(rbssyntax.NodeErrorNode, p.localSpan(span), "invalid alias receiver form")
+	}
 	m.Name = newName
 	m.NameSpan = newSpan
 	m.Target = oldName
 	m.TargetSpan = oldSpan
-	m.Span = spanWithAnnotations(p.closeSpan(start), m.Annotations)
+	m.Span = spanWithAnnotations(span, m.Annotations)
 	return m
 }
-
 func (p *parser) parseAliasName() (string, rbssyntax.Span, bool) {
 	start := p.cur().Span.Start
 	if p.atKw("self") && p.peek(1).Kind == rbssyntax.TokenOperator && p.peek(1).Lexeme == "." {
@@ -1274,6 +1351,10 @@ func (p *parser) parseMethodType() *rbssyntax.MethodType {
 	}
 	if p.atOp("{") || (p.atOp("?") && p.peek(1).Kind == rbssyntax.TokenOperator && p.peek(1).Lexeme == "{") {
 		mt.Block = p.parseBlockType()
+		if mt.UntypedArgs && mt.Block != nil {
+			p.addDiag("rbs/unexpected-token", p.localSpan(mt.Block.Span), "block type cannot be combined with (?) untyped parameters")
+			p.addErrorNode(rbssyntax.NodeErrorNode, p.localSpan(mt.Block.Span), "invalid untyped parameters with block")
+		}
 	}
 	if p.matchOp("->") {
 		mt.Return = p.parseType(true)
@@ -1302,6 +1383,7 @@ func (p *parser) parseParams() ([]rbssyntax.Param, bool) {
 	}
 	var out []rbssyntax.Param
 	seenRest := false
+	seenKeywords := map[string]bool{}
 	for !p.atOp(")") && !p.atEOF() && !p.limit && !p.checkCanceled() {
 		before := p.pos
 		paramStart := p.cur().Span.Start
@@ -1329,6 +1411,11 @@ func (p *parser) parseParams() ([]rbssyntax.Param, bool) {
 			} else {
 				kind = "key"
 			}
+			if seenKeywords[tok.Lexeme] {
+				p.addDiag("rbs/unexpected-token", tok.Span, "duplicate keyword parameter `"+clipText(tok.Lexeme, 40)+"`")
+				p.addErrorNode(rbssyntax.NodeErrorNode, tok.Span, "duplicate keyword parameter")
+			}
+			seenKeywords[tok.Lexeme] = true
 			param := rbssyntax.Param{Kind: kind, Keyword: tok.Lexeme, Name: tok.Lexeme}
 			if !p.atOp(",") && !p.atOp(")") && !p.atEOF() {
 				param.Type = p.parseType(false)
@@ -1386,7 +1473,7 @@ func (p *parser) parseParams() ([]rbssyntax.Param, bool) {
 }
 
 func (p *parser) isKeywordParamStart() bool {
-	if !(p.atKind(rbssyntax.TokenIdentifier) || p.atKw("self") || p.atKw("class") || p.atKw("module")) {
+	if !(p.atKind(rbssyntax.TokenIdentifier) || p.atKind(rbssyntax.TokenKeyword)) {
 		return false
 	}
 	n := p.peek(1)

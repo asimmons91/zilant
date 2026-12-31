@@ -157,6 +157,13 @@ func nodeFromDecl(d *rbssyntax.Declaration) *rbssyntax.Node {
 		}
 		n.AddChild(list)
 	}
+	for _, nested := range d.Nested {
+		if nested != nil {
+			child := nodeFromDecl(nested)
+			child.Field = "nested"
+			n.AddChild(child)
+		}
+	}
 	if d.Type != nil {
 		t := nodeFromType(d.Type)
 		t.Field = "type"

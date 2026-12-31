@@ -50,15 +50,18 @@ allowed) is recognized:
   skipped as annotations, so an invalid/misplaced directive does not change
   extraction attachment.
 - A **trailing comment** is a comment on the same line after Ruby code. A
-  trailing `#: ...` annotation or `#[...]` mixin type-argument annotation
-  attaches to the construct starting on that line (or, for multiline
-  declarations, the declaration's end line when present). Ordinary trailing
-  comments are ignored.
+  trailing `#: ...` annotation, `# @rbs ...` annotation, or `#[...]` mixin/
+  superclass type-argument annotation attaches to the construct starting on
+  that line (or, for multiline declarations, the declaration's end line when
+  present). Ordinary trailing comments are ignored.
 - A leading block may contain annotation lines, documentation lines, and/or a
   leading `#: ...` type line (used for attribute/Data/Struct/constant/method
   return annotations). A leading `#: ...` line is treated as the same type
-  annotation form as trailing `#:` for the following target. For Data/Struct
-  constant assignments the type applies to all literal attribute arguments.
+  annotation form as trailing `#:` for the following target; on methods, a
+  leading `#: (Integer) -> String` method-type line (including `|` overloads
+  and `...`) is supported, and multiple method-type lines accumulate overloads.
+  For Data/Struct constant assignments the type applies to all literal
+  attribute arguments.
 - Blocks are consumed by at most one target; comments are not modified or
   moved. Ambiguous/unrecognized annotation-shaped lines produce
   `rbs/invalid-inline-annotation` rather than silent misattachment.
@@ -81,15 +84,19 @@ inline annotation line. The payload is source-mapped back to its exact comment
 expression, including when parsed with the RBS fragment parser. Supported forms:
 
 - Method type: `# @rbs (Integer, ?String name) -> bool`,
-  `# @rbs [T] (T) -> T`, blocks/procs/overload syntax as RBS method types.
+  `# @rbs [T] (T) -> T`, `# @rbs ...` overload inheritance, and `|` overload
+  lists (`# @rbs (Integer) -> String | (Float) -> Float`) as RBS method types.
   Multiple method-type lines on one target accumulate overloads.
 - Doc-style parameter annotations:
   `# @rbs name: Type`, `# @rbs ?name: Type`, `# @rbs *name: Type`,
-  `# @rbs **name: Type`, `# @rbs &name: Type`. Parameter kinds combine with the
-  Ruby method parameter list: names matching keyword/keyword-optional/rest/
-  keyword-rest/block parameters become `key`/`keyopt`/`rest`/`keyrest`/`block`
-  with `Param.Keyword` populated for keyword parameters; otherwise plain names
-  remain positional `req` (and `?` becomes `opt`).
+  `# @rbs **name: Type`, `# @rbs &name: Type` (empty `*:`, `**:`, `&:` accepted
+  for anonymous rest/keyword-rest/block parameters; `&name:` takes a proc/
+  method signature type). Parameter kinds combine with the Ruby method
+  parameter list: names matching keyword/keyword-optional/rest/keyword-rest/
+  block parameters become `key`/`keyopt`/`rest`/`keyrest`/`block` with
+  `Param.Keyword` populated for keyword parameters; otherwise plain names
+  remain positional `req` (and `?` becomes `opt`). A trailing `-- description`
+  is treated as documentation and not part of the type.
 - Doc-style return annotation: `# @rbs return: Type`. A method type line and a
   return annotation on the same target conflict and produce
   `rbs/invalid-inline-annotation` (multiple method-type lines remain overloads).
@@ -100,6 +107,8 @@ expression, including when parsed with the RBS fragment parser. Supported forms:
     super method type when no explicit type is supplied (`Member.Override`).
   - `# @rbs inherits Type` sets/overrides the superclass/module-self inheritance
     type for the following class/module.
+  - `# @rbs module-self: Type` adds a module self-type constraint to the
+    following module declaration.
 - Generic declarations: `# @rbs generic T`, `# @rbs generic out T < Bound`,
   `# @rbs generic in U > Lower = Default`.
 - `# @rbs use Namespace, Other::Type as Alias, Wildcard::*` adds RBS `use`
@@ -124,9 +133,10 @@ expression, including when parsed with the RBS fragment parser. Supported forms:
 
 ### 3.2 Trailing/leading `#:` type annotations
 
-- On a method definition: `#: Type` is a return-type annotation. It is used
-  when no explicit `@rbs` method type exists, producing a method type with the
-  declared return and no parameter types.
+- On a method definition: `#: Type` is a return-type annotation, and
+  `#: (Integer) -> String` is method-type shorthand (with `|` overloads and
+  `...`). It is used when no explicit `@rbs` method type exists; a plain type
+  produces a method type with the declared return and no parameter types.
 - On `attr_reader`/`attr_writer`/`attr_accessor`: `#: Type` (trailing or
   leading `#:` line) types every attribute on that call; omitted types leave
   attributes explicitly unannotated.
@@ -137,6 +147,8 @@ expression, including when parsed with the RBS fragment parser. Supported forms:
   explicit valid constant target is diagnosed as `rbs/invalid-inline-annotation`.
 - On `include`/`extend`/`prepend`: `#[...]` supplies type arguments for the
   mixin constant (for example `include Enumerable #[String]`).
+- On a class superclass: `class StringArray < Array #[String]` supplies
+  superclass type arguments.
 
 ### 3.3 Embedded RBS (`# @rbs!`)
 

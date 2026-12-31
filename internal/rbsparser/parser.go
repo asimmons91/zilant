@@ -82,24 +82,27 @@ const (
 	modeTypeParams
 	modeMethodTypeParams
 	modeUseClauses
+	modeMethodTypes
 )
 
 // Result is the immutable owned RBS parser result. Errors are diagnostics; Go
 // errors are reserved for cancellation, invalid options, and internal faults.
 type Result struct {
-	Source       []byte
-	SourceSHA256 string
-	Tree         *rbssyntax.Tree
-	Program      *rbssyntax.Program
-	Tokens       []rbssyntax.Token
-	Diagnostics  []diag.Diagnostic
-	FullyParsed  bool
-	CanFormat    bool
-	File         *rbssyntax.File
-	Declarations []*rbssyntax.Declaration
-	Type         *rbssyntax.Type
-	MethodType   *rbssyntax.MethodType
-	TypeParams   []rbssyntax.TypeParam
+	Source          []byte
+	SourceSHA256    string
+	Tree            *rbssyntax.Tree
+	Program         *rbssyntax.Program
+	Tokens          []rbssyntax.Token
+	Diagnostics     []diag.Diagnostic
+	FullyParsed     bool
+	CanFormat       bool
+	File            *rbssyntax.File
+	Declarations    []*rbssyntax.Declaration
+	Type            *rbssyntax.Type
+	MethodType      *rbssyntax.MethodType
+	MethodTypes     []*rbssyntax.MethodType
+	OverloadInherit bool
+	TypeParams      []rbssyntax.TypeParam
 
 	limitExceeded bool
 	lineIndex     *encoding.LineIndex
@@ -190,7 +193,8 @@ func (r *Result) SerializeJSONOptions(pretty bool, opts rbssyntax.SnapshotOption
 	meta := rbssyntax.SerializeMeta{
 		SourceSHA256: r.SourceSHA256, FullyParsed: &fully, CanFormat: &canFormat,
 		LimitExceeded: r.limitExceeded, File: r.File, Declarations: r.Declarations,
-		Type: r.Type, MethodType: r.MethodType, TypeParams: r.TypeParams,
+		Type: r.Type, MethodType: r.MethodType, MethodTypes: r.MethodTypes,
+		OverloadInherit: r.OverloadInherit, TypeParams: r.TypeParams,
 	}
 	return rbssyntax.SerializeResult(meta, treeRoot, progRoot, r.Tokens, r.Diagnostics, pretty, opts)
 }
@@ -208,6 +212,12 @@ func ParseType(ctx context.Context, src []byte, opts Options) (*Result, error) {
 // ParseMethodType parses a single RBS method type fragment.
 func ParseMethodType(ctx context.Context, src []byte, opts Options) (*Result, error) {
 	return parseWithMode(ctx, src, opts, modeMethodType)
+}
+
+// ParseMethodTypes parses an RBS method type list fragment supporting overloads
+// separated by `|` and overload inheritance `...`.
+func ParseMethodTypes(ctx context.Context, src []byte, opts Options) (*Result, error) {
+	return parseWithMode(ctx, src, opts, modeMethodTypes)
 }
 
 // ParseDeclarations parses an RBS declaration/use-directive fragment (e.g.
@@ -324,6 +334,12 @@ func parseWithMode(ctx context.Context, src []byte, opts Options, mode parseMode
 	case modeMethodType:
 		p.res.MethodType = p.parseMethodType()
 		if p.res.MethodType == nil && !p.limit {
+			p.expectedToken("method type")
+		}
+		p.expectEOF()
+	case modeMethodTypes:
+		p.res.MethodTypes, p.res.OverloadInherit = p.parseMethodTypeSeq()
+		if len(p.res.MethodTypes) == 0 && !p.res.OverloadInherit && !p.limit {
 			p.expectedToken("method type")
 		}
 		p.expectEOF()

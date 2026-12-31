@@ -2198,6 +2198,7 @@
             "Comments": null
           }
         ],
+        "Nested": null,
         "Type": null,
         "AliasTarget": "",
         "AliasSpan": {
@@ -2223,6 +2224,7 @@
         "Super": null,
         "ModuleSelf": null,
         "Members": null,
+        "Nested": null,
         "Type": null,
         "AliasTarget": "Kernel",
         "AliasSpan": {
@@ -2248,6 +2250,7 @@
         "Super": null,
         "ModuleSelf": null,
         "Members": null,
+        "Nested": null,
         "Type": null,
         "AliasTarget": "Array",
         "AliasSpan": {
@@ -2273,6 +2276,7 @@
         "Super": null,
         "ModuleSelf": null,
         "Members": null,
+        "Nested": null,
         "Type": {
           "Kind": "class",
           "Span": {
@@ -2316,6 +2320,7 @@
         "Super": null,
         "ModuleSelf": null,
         "Members": null,
+        "Nested": null,
         "Type": {
           "Kind": "class",
           "Span": {
@@ -2488,6 +2493,7 @@
           "Comments": null
         }
       ],
+      "Nested": null,
       "Type": null,
       "AliasTarget": "",
       "AliasSpan": {
@@ -2513,6 +2519,7 @@
       "Super": null,
       "ModuleSelf": null,
       "Members": null,
+      "Nested": null,
       "Type": null,
       "AliasTarget": "Kernel",
       "AliasSpan": {
@@ -2538,6 +2545,7 @@
       "Super": null,
       "ModuleSelf": null,
       "Members": null,
+      "Nested": null,
       "Type": null,
       "AliasTarget": "Array",
       "AliasSpan": {
@@ -2563,6 +2571,7 @@
       "Super": null,
       "ModuleSelf": null,
       "Members": null,
+      "Nested": null,
       "Type": {
         "Kind": "class",
         "Span": {
@@ -2606,6 +2615,7 @@
       "Super": null,
       "ModuleSelf": null,
       "Members": null,
+      "Nested": null,
       "Type": {
         "Kind": "class",
         "Span": {

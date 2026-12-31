@@ -101,6 +101,8 @@ func (p *parser) parsePrimary() *rbssyntax.Type {
 	start := t.Span.Start
 	if t.Kind == rbssyntax.TokenKeyword {
 		switch t.Lexeme {
+		case "skip", "return":
+			return p.parseNamedType()
 		case "bool", "bot", "top", "untyped", "nil", "void", "self", "instance", "class":
 			p.advance()
 			return &rbssyntax.Type{Kind: rbssyntax.TypeBase, Base: t.Lexeme, Span: p.outSpan(t.Span)}
@@ -186,6 +188,12 @@ func (p *parser) parseNamedType() *rbssyntax.Type {
 	switch lastKind {
 	case rbssyntax.TokenInterface:
 		kind = rbssyntax.TypeInterface
+	case rbssyntax.TokenKeyword:
+		if name != "skip" && name != "return" {
+			p.addDiag("rbs/unexpected-token", rbssyntax.Span{Start: start, End: end}, "invalid type name `"+clipText(name, 40)+"`")
+			p.addErrorNode(rbssyntax.NodeErrorNode, rbssyntax.Span{Start: start, End: end}, "invalid type name")
+		}
+		kind = rbssyntax.TypeAlias
 	case rbssyntax.TokenIdentifier:
 		if name == "boolish" && !abs {
 			return &rbssyntax.Type{Kind: rbssyntax.TypeBase, Base: "boolish", Span: p.outSpan(rbssyntax.Span{Start: start, End: end})}
@@ -316,6 +324,7 @@ func (p *parser) parseRecordType() *rbssyntax.Type {
 	start := p.cur().Span.Start
 	p.advance() // {
 	t := &rbssyntax.Type{Kind: rbssyntax.TypeRecord}
+	seenKeys := map[string]bool{}
 	for !p.atOp("}") && !p.atEOF() && !p.limit && !p.checkCanceled() {
 		before := p.pos
 		fieldStart := p.cur().Span.Start
@@ -332,8 +341,13 @@ func (p *parser) parseRecordType() *rbssyntax.Type {
 		}
 		p.advance()
 		key := keyTok.Lexeme
-		if !p.matchOp(":") {
-			p.expectedToken("`:` after record field name")
+		if seenKeys[key] {
+			p.addDiag("rbs/unexpected-token", keyTok.Span, "duplicate record field `"+clipText(key, 40)+"`")
+			p.addErrorNode(rbssyntax.NodeErrorNode, keyTok.Span, "duplicate record field")
+		}
+		seenKeys[key] = true
+		if !p.matchOp("=>") && !p.matchOp(":") {
+			p.expectedToken("`:` or `=>` after record field name")
 			for !p.atEOF() && !p.atOp(",") && !p.atOp("}") {
 				p.advance()
 			}
@@ -387,6 +401,10 @@ func (p *parser) parseProcType(stopAtBar bool) *rbssyntax.Type {
 	}
 	if p.atOp("{") || (p.atOp("?") && p.peek(1).Kind == rbssyntax.TokenOperator && p.peek(1).Lexeme == "{") {
 		mt.Block = p.parseBlockType()
+		if mt.UntypedArgs && mt.Block != nil {
+			p.addDiag("rbs/unexpected-token", p.localSpan(mt.Block.Span), "block type cannot be combined with (?) untyped parameters")
+			p.addErrorNode(rbssyntax.NodeErrorNode, p.localSpan(mt.Block.Span), "invalid untyped parameters with block")
+		}
 	}
 	if p.matchOp("->") {
 		mt.Return = p.parseType(stopAtBar)

@@ -402,6 +402,7 @@
         "Super": null,
         "ModuleSelf": null,
         "Members": null,
+        "Nested": null,
         "Type": null,
         "AliasTarget": "",
         "AliasSpan": {
@@ -432,6 +433,7 @@
       "Super": null,
       "ModuleSelf": null,
       "Members": null,
+      "Nested": null,
       "Type": null,
       "AliasTarget": "",
       "AliasSpan": {

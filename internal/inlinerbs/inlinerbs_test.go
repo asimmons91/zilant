@@ -919,3 +919,86 @@ func (c *cancelNContext) Err() error {
 	}
 	return nil
 }
+
+func TestReviewRound3Fixes(t *testing.T) {
+	// Annotations on unsupported targets are diagnosed rather than dropped.
+	for _, src := range []string{
+		"class A\n  # @rbs (Integer) -> String\n  x = 1\nend\n",
+		"class A\n  # @rbs (Integer) -> String\n  if cond\n  end\nend\n",
+		"class A\n  # @rbs (Integer) -> String\n  foo.bar\nend\n",
+	} {
+		r := extractRuby(t, src)
+		if r.FullyParsed || len(r.Diagnostics) == 0 {
+			t.Errorf("unsupported target annotation dropped:\n%s", src)
+		}
+	}
+	// Trailing @rbs skip suppresses the method.
+	skip := extractRuby(t, "class A\n  def x; end # @rbs skip\nend\n")
+	if !skip.FullyParsed {
+		t.Fatalf("trailing @rbs skip diagnostics: %+v", skip.Diagnostics)
+	}
+	if findMember(findDecl(skip, "A"), "x") != nil {
+		t.Fatal("trailing @rbs skip did not suppress method")
+	}
+	// Official #: method-type shorthand and overlined overloads.
+	shorthand := extractRuby(t, "class A\n  #: (Integer) -> Integer\n  def x(a); end\n  #: (Integer) -> String\n  #: (Float) -> Symbol\n  def y(a); end\nend\n")
+	if !shorthand.FullyParsed {
+		t.Fatalf("#: method type diagnostics: %+v", shorthand.Diagnostics)
+	}
+	a := findDecl(shorthand, "A")
+	if m := findMember(a, "x"); m == nil || len(m.MethodTypes) != 1 || m.MethodTypes[0].Return.Name != "Integer" {
+		t.Fatalf("#: method type = %+v", m)
+	}
+	if m := findMember(a, "y"); m == nil || len(m.MethodTypes) != 2 {
+		t.Fatalf("#: overloads = %+v", m)
+	}
+	over := extractRuby(t, "class A\n  # @rbs (Integer) -> String | ...\n  def x(a); end\n  # @rbs (Integer) -> String | (Float) -> Float\n  def y(a); end\n  # @rbs ...\n  def z(a); end\nend\n")
+	if !over.FullyParsed {
+		t.Fatalf("@rbs overload diagnostics: %+v", over.Diagnostics)
+	}
+	od := findDecl(over, "A")
+	if m := findMember(od, "x"); m == nil || !m.OverloadInherit || len(m.MethodTypes) != 1 {
+		t.Fatalf("@rbs ... method = %+v", m)
+	}
+	if m := findMember(od, "y"); m == nil || len(m.MethodTypes) != 2 {
+		t.Fatalf("@rbs overload method = %+v", m)
+	}
+	if m := findMember(od, "z"); m == nil || !m.OverloadInherit {
+		t.Fatalf("@rbs ... only method = %+v", m)
+	}
+	// Doc-style block/splat with empty names and descriptions.
+	doc := extractRuby(t, "class A\n  # @rbs &blk: () -> void\n  # @rbs *: String -- rest description\n  def x(&blk, *rest); end\nend\n")
+	if !doc.FullyParsed {
+		t.Fatalf("doc block/splat diagnostics: %+v", doc.Diagnostics)
+	}
+	if m := findMember(findDecl(doc, "A"), "x"); m == nil || len(m.MethodTypes) != 1 || len(m.MethodTypes[0].Params) != 2 || m.MethodTypes[0].Params[0].Kind != "block" || m.MethodTypes[0].Params[1].Kind != "rest" {
+		t.Fatalf("doc block/splat = %+v", m)
+	}
+	// Official module-self annotation.
+	ms := extractRuby(t, "# @rbs module-self: _Each[String]\nmodule Enumerable2\nend\n")
+	if !ms.FullyParsed {
+		t.Fatalf("module-self diagnostics: %+v", ms.Diagnostics)
+	}
+	if d := findDecl(ms, "Enumerable2"); d == nil || len(d.Decl.ModuleSelf) != 1 || d.Decl.ModuleSelf[0].Name != "_Each" {
+		t.Fatalf("module-self = %+v", d)
+	}
+	// Superclass type application from #[...].
+	sup := extractRuby(t, "class StringArray < Array #[String]\nend\n")
+	if !sup.FullyParsed {
+		t.Fatalf("superclass typeargs diagnostics: %+v", sup.Diagnostics)
+	}
+	if d := findDecl(sup, "StringArray"); d == nil || d.Decl.Super == nil || len(d.Decl.Super.Args) != 1 || d.Decl.Super.Args[0].Name != "String" {
+		t.Fatalf("superclass typeargs = %+v", d.Decl.Super)
+	}
+	// Malformed ivar/alias forms diagnosed.
+	for _, src := range []string{
+		"class A\n  # @rbs @1: Integer\n  def x; end\nend\n",
+		"class A\n  # @rbs self.@@x: Integer\n  def x; end\nend\n",
+		"X = 1 #: module-self Foo\n",
+		"X = Y #: class-alias Y extra\n",
+	} {
+		if r := extractRuby(t, src); r.FullyParsed {
+			t.Errorf("malformed inline accepted:\n%s", src)
+		}
+	}
+}

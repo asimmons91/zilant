@@ -1074,6 +1074,7 @@
             "Comments": null
           }
         ],
+        "Nested": null,
         "Type": null,
         "AliasTarget": "",
         "AliasSpan": {
@@ -1208,6 +1209,7 @@
           "Comments": null
         }
       ],
+      "Nested": null,
       "Type": null,
       "AliasTarget": "",
       "AliasSpan": {

@@ -358,3 +358,81 @@ func max0(n int) int {
 	}
 	return n
 }
+
+func TestReviewRound3Fixes(t *testing.T) {
+	// Nested declarations are represented in the parent declaration model.
+	nested := parseRBS(t, "module Outer\n  class Inner\n    def x: () -> void\n  end\nend\n", Options{})
+	if !nested.FullyParsed || len(nested.Declarations) != 1 || len(nested.Declarations[0].Nested) != 1 || nested.Declarations[0].Nested[0].Name != "Inner" {
+		t.Fatalf("nested declaration parse: fully=%v diags=%+v decls=%+v", nested.FullyParsed, nested.Diagnostics, nested.Declarations)
+	}
+	// Bare CR stays inside comments (does not terminate them).
+	crComment := parseRBS(t, "# c\rtype x = Integer\n", Options{})
+	if !crComment.FullyParsed || len(crComment.Declarations) != 0 {
+		t.Fatalf("bare CR comment parse: fully=%v decls=%+v diags=%+v", crComment.FullyParsed, crComment.Declarations, crComment.Diagnostics)
+	}
+	// Single-quoted strings/symbols treat \\x/\\u literally.
+	if r := parseRBS(t, "type x = 'a\\x' | :'a\\u12'\n", Options{}); !r.FullyParsed {
+		t.Fatalf("single quoted escapes rejected: %+v", r.Diagnostics)
+	}
+	// Parameter grammar: keyword parameter names can be keywords; duplicates and (?) with block reject.
+	if r := parseRBS(t, "class A\n  def f: (type: Integer, nil: String, return: bool) -> void\nend\n", Options{}); !r.FullyParsed {
+		t.Fatalf("keyword param names rejected: %+v", r.Diagnostics)
+	}
+	for _, src := range []string{
+		"class A\n  def f: (a: Integer, a: String) -> void\nend\n",
+		"class A\n  def f: (?) { () -> void } -> void\nend\n",
+	} {
+		if r := parseRBS(t, src, Options{}); r.FullyParsed {
+			t.Errorf("invalid params accepted:\n%s", src)
+		}
+	}
+	// Generic parameter names must be uppercase type variables.
+	for _, src := range []string{"class A[t]\nend\n", "class A[_I]\nend\n"} {
+		if r := parseRBS(t, src, Options{}); r.FullyParsed {
+			t.Errorf("invalid generic param name accepted: %q", src)
+		}
+	}
+	// skip/return are valid alias names/references per pinned parser.
+	aliasSkip := parseRBS(t, "type skip = Integer\ntype return = String\ntype x = skip | return\n", Options{})
+	if !aliasSkip.FullyParsed {
+		t.Fatalf("skip/return aliases rejected: %+v", aliasSkip.Diagnostics)
+	}
+	// singleton module self type arguments are forbidden.
+	if r := parseRBS(t, "module M : singleton(Model)[Model]\nend\n", Options{}); r.FullyParsed {
+		t.Fatal("singleton module self args accepted")
+	}
+	// Annotations on variable and visibility members are invalid.
+	for _, src := range []string{
+		"class A\n  %a{x}\n  @x: Integer\nend\n",
+		"class A\n  %a{x}\n  private\nend\n",
+	} {
+		if r := parseRBS(t, src, Options{}); r.FullyParsed {
+			t.Errorf("annotated variable/visibility accepted:\n%s", src)
+		}
+	}
+	// Interface self-alias and mixed self aliases rejected.
+	for _, src := range []string{
+		"interface _I\n  alias self.a self.b\nend\n",
+		"class A\n  alias self.a b\nend\n",
+	} {
+		if r := parseRBS(t, src, Options{}); r.FullyParsed {
+			t.Errorf("invalid alias form accepted:\n%s", src)
+		}
+	}
+	// Record literal => keys and duplicate keys.
+	if r := parseRBS(t, "type t = { :a => Integer, \"b\" => String }\n", Options{}); !r.FullyParsed {
+		t.Fatalf("record => keys rejected: %+v", r.Diagnostics)
+	}
+	if r := parseRBS(t, "type t = { a: Integer, a: String }\n", Options{}); r.FullyParsed {
+		t.Fatal("duplicate record keys accepted")
+	}
+	// @rbs ivar and special globals; invalid quoted method names.
+	if r := parseRBS(t, "class A\n  @rbs: String\n  self.@rbs: Integer\n  attr_reader x (@rbs): String\n  def x: () -> void\nend\n$0: Integer\n$1: Integer\n$-w: bool\n$~: untyped\n", Options{}); !r.FullyParsed {
+		t.Fatalf("@rbs ivar/special globals rejected: %+v", r.Diagnostics)
+	}
+	for _, src := range []string{"class A\n  def ``: () -> void\nend\n", "class A\n  def ` `: () -> void\nend\n", "class A\n  def `:x`: () -> void\nend\n"} {
+		if r := parseRBS(t, src, Options{}); r.FullyParsed {
+			t.Errorf("invalid quoted method accepted: %q", src)
+		}
+	}
+}
