@@ -116,7 +116,10 @@ func (s *Schema) Validate() error {
 		if !kindRe.MatchString(value) {
 			return fmt.Errorf("%s: invalid kind %q", name, value)
 		}
-		if name == "TokenKind" || name == "NodeKind" || name == "DiagnosticSpec" || name == "DiagnosticSpecs" || name == "AllTokenKinds" || name == "AllNodeKinds" || name == "AllDiagnosticSpecs" || name == "Walk" || name == "Visitor" {
+		switch name {
+		case "TokenKind", "NodeKind", "DiagnosticSpec", "DiagnosticSpecs", "AllTokenKinds", "AllNodeKinds",
+			"AllDiagnosticSpecs", "Walk", "Visitor", "EnterLeaveVisitor", "WalkEnterLeave",
+			"SerializerSchemaVersion", "SnapshotOptions", "DefaultSnapshotOptions", "SerializeResult", "SerializeJSON":
 			return fmt.Errorf("reserved schema identifier %q", name)
 		}
 		if seen[name] {

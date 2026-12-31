@@ -768,12 +768,6 @@ func (p *parser) labelValueOmitted(ctx argContext) bool {
 			return true
 		}
 	}
-	if ctx == argCommand && t.Kind == syntax.TokenKeyword {
-		switch t.Lexeme {
-		case "if", "unless", "while", "until", "rescue", "do", "end", "then":
-			return true
-		}
-	}
 	return false
 }
 

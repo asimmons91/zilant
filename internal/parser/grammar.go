@@ -622,7 +622,7 @@ func (p *parser) parseMethodName() (node *syntax.Node, text string, isSetter boo
 				end = p.advance().Span.End
 				text += "="
 			}
-		} else if (t.Lexeme == "+" || t.Lexeme == "-") && p.atOp("@") {
+		} else if (t.Lexeme == "+" || t.Lexeme == "-" || t.Lexeme == "!" || t.Lexeme == "~") && p.atOp("@") {
 			end = p.advance().Span.End
 			text += "@"
 		}
@@ -901,7 +901,7 @@ func (p *parser) parseKeywordJump(kind syntax.NodeKind, kwTok syntax.Token) *syn
 		args := p.parseParenArgs()
 		args.Field = "args"
 		node.AddChild(args)
-	} else if p.canStartCommandArg(p.cur()) && p.hasSpaceBefore(kwTok.Span.End, p.cur().Span.Start) {
+	} else if (p.canStartCommandArg(p.cur()) || p.atOp("*") || p.atOp("**") || p.atOp("&")) && p.hasSpaceBefore(kwTok.Span.End, p.cur().Span.Start) {
 		args := p.parseCommandArgs()
 		if args != nil {
 			args.Field = "args"
@@ -919,7 +919,7 @@ func (p *parser) parseSuper(kwTok syntax.Token) *syntax.Node {
 		args := p.parseParenArgs()
 		args.Field = "args"
 		node.AddChild(args)
-	} else if p.canStartCommandArg(p.cur()) && p.hasSpaceBefore(kwTok.Span.End, p.cur().Span.Start) {
+	} else if (p.canStartCommandArg(p.cur()) || p.atOp("*") || p.atOp("**") || p.atOp("&")) && p.hasSpaceBefore(kwTok.Span.End, p.cur().Span.Start) {
 		args := p.parseCommandArgs()
 		if args != nil {
 			args.Field = "args"
@@ -937,7 +937,7 @@ func (p *parser) parseYield(kwTok syntax.Token) *syntax.Node {
 		args := p.parseParenArgs()
 		args.Field = "args"
 		node.AddChild(args)
-	} else if p.canStartCommandArg(p.cur()) && p.hasSpaceBefore(kwTok.Span.End, p.cur().Span.Start) {
+	} else if (p.canStartCommandArg(p.cur()) || p.atOp("*") || p.atOp("**") || p.atOp("&")) && p.hasSpaceBefore(kwTok.Span.End, p.cur().Span.Start) {
 		args := p.parseCommandArgs()
 		if args != nil {
 			args.Field = "args"

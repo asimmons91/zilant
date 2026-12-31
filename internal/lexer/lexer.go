@@ -697,11 +697,14 @@ func (l *lexer) scanNumber(start int) {
 		switch l.src[i+1] {
 		case 'x', 'X':
 			i += 2
-			j := i
+			sawDigit := false
 			for i < len(l.src) && (isHex(l.src[i]) || l.src[i] == '_') {
+				if isHex(l.src[i]) {
+					sawDigit = true
+				}
 				i++
 			}
-			if i == j || (i == j+1 && l.src[j] == '_') || (i < len(l.src) && isWordByte(l.src[i])) {
+			if !sawDigit || (i < len(l.src) && isWordByte(l.src[i])) {
 				l.invalidLiteral(start, l.consumeInvalidNumberEnd(i), "invalid hexadecimal literal")
 				return
 			}
@@ -711,11 +714,14 @@ func (l *lexer) scanNumber(start int) {
 			return
 		case 'b', 'B':
 			i += 2
-			j := i
+			sawDigit := false
 			for i < len(l.src) && (isBin(l.src[i]) || l.src[i] == '_') {
+				if isBin(l.src[i]) {
+					sawDigit = true
+				}
 				i++
 			}
-			if i == j || (i < len(l.src) && isWordByte(l.src[i])) {
+			if !sawDigit || (i < len(l.src) && isWordByte(l.src[i])) {
 				l.invalidLiteral(start, l.consumeInvalidNumberEnd(i), "invalid binary literal")
 				return
 			}
@@ -725,11 +731,14 @@ func (l *lexer) scanNumber(start int) {
 			return
 		case 'o', 'O':
 			i += 2
-			j := i
+			sawDigit := false
 			for i < len(l.src) && (isOct(l.src[i]) || l.src[i] == '_') {
+				if isOct(l.src[i]) {
+					sawDigit = true
+				}
 				i++
 			}
-			if i == j || (i < len(l.src) && isWordByte(l.src[i])) {
+			if !sawDigit || (i < len(l.src) && isWordByte(l.src[i])) {
 				l.invalidLiteral(start, l.consumeInvalidNumberEnd(i), "invalid octal literal")
 				return
 			}

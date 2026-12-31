@@ -77,6 +77,8 @@ func TestParseAcceptedBasics(t *testing.T) {
 		"foo(bar rescue baz)\n",
 		"x = (1 if cond)\n",
 		"value = open_file rescue nil\n",
+		"def collect(*args)\n  return *args\nend\n",
+		"def emit(&block)\n  yield *args, &block\nend\n",
 	}
 	for _, src := range cases {
 		parseOK(t, src, exactProfile())
