@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -123,10 +124,19 @@ func Extract(ctx context.Context, ruby *parser.Result, opts Options) (*Result, e
 	if ruby.Program != nil && ruby.Program.Root != nil {
 		e.processContainer(ruby.Program.Root, &scope{visibility: "public"})
 	}
+	if err := e.cancelled(); err != nil {
+		return nil, err
+	}
 	// Standalone embedded @rbs! blocks outside any declaration are still parsed
 	// in file/scope context (class/block scopes consume their own blocks inline).
 	e.processStandaloneEmbedded(&scope{visibility: "public"}, syntax.Span{Start: 0, End: len(ruby.Source)})
+	if err := e.cancelled(); err != nil {
+		return nil, err
+	}
 	e.finish()
+	if err := e.cancelled(); err != nil {
+		return nil, err
+	}
 	return res, nil
 }
 
@@ -159,6 +169,7 @@ type extractor struct {
 
 	scopeStack []*scope
 	decls      []*Declaration
+	cancelErr  error
 	maxDiag    int
 	maxErr     int
 	limitAdded bool
@@ -319,6 +330,21 @@ func (e *extractor) addDiag(code string, span syntax.Span, msg string) {
 
 func (e *extractor) addInlineDiag(span syntax.Span, msg string) {
 	e.addDiag("rbs/invalid-inline-annotation", span, msg)
+}
+
+func (e *extractor) cancelled() error {
+	if e.cancelErr != nil {
+		return e.cancelErr
+	}
+	if err := e.ctx.Err(); err != nil {
+		e.cancelErr = err
+		return err
+	}
+	return nil
+}
+
+func isContextErr(err error) bool {
+	return errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)
 }
 
 func (e *extractor) finish() {
@@ -625,12 +651,10 @@ func (e *extractor) parseTrailingBlock(b *commentBlock, targetSpan syntax.Span) 
 		pb.hasContent = true
 		e.parseTrailingAnnotation(pb, content, payloadStart, syntax.Span(ci.c.Span), targetSpan, "trailing")
 	} else if strings.HasPrefix(trimmedRaw, "#[") {
-		payload := strings.TrimSpace(strings.TrimPrefix(trimmedRaw, "#["))
-		_ = payload
 		// Mixin type arguments handled by caller from the raw comment.
 		pb.hasContent = true
+		pb.refs = append(pb.refs, AnnotationRef{Kind: "trailing", Tag: "mixin-typeargs", Raw: trimmedRaw, Span: syntax.Span(ci.c.Span), TargetSpan: targetSpan})
 	}
-	pb.refs = append(pb.refs, AnnotationRef{Kind: "trailing", Tag: "trailing", Raw: trimmedRaw, Span: syntax.Span(ci.c.Span), TargetSpan: targetSpan})
 	return pb
 }
 
@@ -715,10 +739,24 @@ func (e *extractor) parseRBSAnnotationLine(pb *parsedBlock, payload string, payl
 		rest := strings.TrimSpace(strings.TrimPrefix(payload, "use"))
 		ures, err := rbsparser.ParseUseClauses(e.ctx, []byte(rest), rbsparser.Options{Path: e.opts.Path, ParentSource: e.src, BaseOffset: restStart})
 		if err != nil {
+			if isContextErr(err) {
+				e.cancelErr = err
+				return
+			}
 			e.addInlineDiag(span, "invalid @rbs use annotation: "+err.Error())
 		} else if ures != nil {
-			for _, d := range ures.Diagnostics {
-				e.addInlineDiag(span, "invalid @rbs use annotation: "+d.Message)
+			if e.cancelled() != nil {
+				return
+			}
+			if !ures.FullyParsed || len(ures.Diagnostics) > 0 || ures.File == nil {
+				for _, d := range ures.Diagnostics {
+					e.addInlineDiag(span, "invalid @rbs use annotation: "+d.Message)
+				}
+				if len(ures.Diagnostics) == 0 {
+					e.addInlineDiag(span, "invalid @rbs use annotation")
+				}
+				pb.refs = append(pb.refs, AnnotationRef{Kind: "leading", Tag: "use", Raw: payload, Span: span, TargetSpan: targetSpan})
+				return
 			}
 			for _, u := range ures.File.Uses {
 				pb.uses = append(pb.uses, u)
@@ -747,8 +785,15 @@ func (e *extractor) parseRBSAnnotationLine(pb *parsedBlock, payload string, payl
 		synth := []byte(payloadFull + "\nend\n")
 		pres, err := rbsparser.ParseDeclarations(e.ctx, synth, rbsparser.Options{Path: e.opts.Path, ParentSource: e.src, BaseOffset: payloadStart})
 		if err != nil {
+			if isContextErr(err) {
+				e.cancelErr = err
+				return
+			}
 			e.addInlineDiag(span, "invalid @rbs declaration annotation: "+err.Error())
 		} else if pres != nil {
+			if e.cancelled() != nil {
+				return
+			}
 			for _, d := range pres.Diagnostics {
 				e.addInlineDiag(span, "invalid @rbs declaration annotation: "+d.Message)
 			}
@@ -798,8 +843,15 @@ func (e *extractor) parseRBSAnnotationLine(pb *parsedBlock, payload string, payl
 	if looksLikeMethodType(payload) {
 		mtres, err := rbsparser.ParseMethodType(e.ctx, []byte(payload), rbsparser.Options{Path: e.opts.Path, ParentSource: e.src, BaseOffset: payloadStart})
 		if err != nil {
+			if isContextErr(err) {
+				e.cancelErr = err
+				return
+			}
 			e.addInlineDiag(span, "invalid @rbs method type annotation: "+err.Error())
 		} else if mtres != nil {
+			if e.cancelled() != nil {
+				return
+			}
 			if !mtres.FullyParsed {
 				for _, d := range mtres.Diagnostics {
 					e.addInlineDiag(span, "invalid @rbs method type annotation: "+d.Message)
@@ -892,7 +944,11 @@ func (e *extractor) parseIvarAnnotation(pb *parsedBlock, payload string, payload
 		e.addInlineDiag(span, "malformed @ivar annotation")
 		return
 	}
-	name := payload[:idx]
+	name := strings.TrimSpace(payload[:idx])
+	if !validInlineVarName(name) {
+		e.addInlineDiag(span, "malformed @ivar annotation name")
+		return
+	}
 	rest := payload[idx+1:]
 	restStart := payloadStart + idx + 1
 	for restStart < span.End && (e.src[restStart] == ' ' || e.src[restStart] == '\t') {
@@ -926,6 +982,25 @@ func (e *extractor) parseIvarAnnotation(pb *parsedBlock, payload string, payload
 	}
 	pb.ivars = append(pb.ivars, m)
 	pb.refs = append(pb.refs, AnnotationRef{Kind: "leading", Tag: "ivar", Raw: payload, Span: span, TargetSpan: targetSpan})
+}
+
+func validInlineVarName(name string) bool {
+	name = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(name), "self."))
+	prefix := "@"
+	if strings.HasPrefix(name, "@@") {
+		prefix = "@@"
+	}
+	if !strings.HasPrefix(name, prefix) || len(name) <= len(prefix) {
+		return false
+	}
+	rest := name[len(prefix):]
+	for _, r := range rest {
+		if r == '_' || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r >= 0x80 {
+			continue
+		}
+		return false
+	}
+	return true
 }
 
 func payloadEnd(src []byte, start int, text string) int {
@@ -990,6 +1065,10 @@ func (e *extractor) parseTypeFragment(payload string, start int, span syntax.Spa
 	}
 	res, err := rbsparser.ParseType(e.ctx, []byte(payload), rbsparser.Options{Path: e.opts.Path, ParentSource: e.src, BaseOffset: start})
 	if err != nil {
+		if isContextErr(err) {
+			e.cancelErr = err
+			return nil, nil
+		}
 		e.addInlineDiag(span, "inline RBS type parse error: "+err.Error())
 		return nil, nil
 	}
@@ -1026,6 +1105,10 @@ func (e *extractor) parseTypeParamsFragment(payload string, start int, span synt
 		res, err = rbsparser.ParseMethodTypeParams(e.ctx, []byte(payload), rbsparser.Options{Path: e.opts.Path, ParentSource: e.src, BaseOffset: start})
 	}
 	if err != nil {
+		if isContextErr(err) {
+			e.cancelErr = err
+			return nil, nil
+		}
 		e.addInlineDiag(span, "inline generic parse error: "+err.Error())
 		return nil, nil
 	}
@@ -1127,6 +1210,10 @@ func (e *extractor) processEmbeddedBlock(b *commentBlock, startIdx int, targetSp
 	text := fb.b.String()
 	pres, err := rbsparser.ParseDeclarations(e.ctx, []byte(text), rbsparser.Options{Path: e.opts.Path})
 	if err != nil {
+		if isContextErr(err) {
+			e.cancelErr = err
+			return
+		}
 		e.addInlineDiag(syntax.Span{Start: blockSpanStart, End: b.comments[startIdx].c.Span.End}, "embedded @rbs! RBS parse error: "+err.Error())
 		return
 	}
@@ -1332,14 +1419,14 @@ func (e *extractor) pathFor(name string) string {
 }
 
 func (e *extractor) processContainer(node *syntax.Node, sc *scope) {
-	if node == nil || e.ctx.Err() != nil {
+	if node == nil || e.cancelled() != nil {
 		return
 	}
 	switch node.Kind {
 	case syntax.NodeProgram, syntax.NodeStatementList, syntax.NodeBody, syntax.NodeDoBlock, syntax.NodeBlock, syntax.NodeLambda:
 		// Recurse into structural containers, but not into method bodies.
 		for _, c := range node.Children {
-			if c == nil {
+			if c == nil || e.cancelled() != nil {
 				continue
 			}
 			switch c.Kind {
@@ -1366,6 +1453,17 @@ func (e *extractor) processContainer(node *syntax.Node, sc *scope) {
 	}
 }
 
+func isControlFlowKind(k syntax.NodeKind) bool {
+	switch k {
+	case syntax.NodeIfExpression, syntax.NodeUnlessExpression, syntax.NodeWhileLoop, syntax.NodeUntilLoop,
+		syntax.NodeForLoop, syntax.NodeCaseExpression, syntax.NodeBeginRescue, syntax.NodeWhenClause,
+		syntax.NodeElseClause, syntax.NodeRescueClause, syntax.NodeEnsureClause, syntax.NodeStatementModifier,
+		syntax.NodeTernaryExpression, syntax.NodeConditionalExpression:
+		return true
+	}
+	return false
+}
+
 func isStatementExpression(k syntax.NodeKind) bool {
 	switch k {
 	case syntax.NodeClassDefinition, syntax.NodeModuleDefinition, syntax.NodeMethodDefinition, syntax.NodeSingletonMethodDefinition,
@@ -1373,7 +1471,7 @@ func isStatementExpression(k syntax.NodeKind) bool {
 		syntax.NodeAssignment, syntax.NodeAliasStatement, syntax.NodeUndefStatement, syntax.NodeVariableReference:
 		return true
 	}
-	return false
+	return isControlFlowKind(k)
 }
 
 func (e *extractor) processStatements(list *syntax.Node, sc *scope) {
@@ -1381,7 +1479,7 @@ func (e *extractor) processStatements(list *syntax.Node, sc *scope) {
 		return
 	}
 	for _, c := range list.Children {
-		if c == nil {
+		if c == nil || e.cancelled() != nil {
 			continue
 		}
 		if c.Kind == syntax.NodeStatement {
@@ -1395,7 +1493,7 @@ func (e *extractor) processStatements(list *syntax.Node, sc *scope) {
 }
 
 func (e *extractor) processStatement(stmt *syntax.Node, sc *scope) {
-	if stmt == nil || e.ctx.Err() != nil {
+	if stmt == nil || e.cancelled() != nil {
 		return
 	}
 	if expr := stmt.Child("expression"); expr != nil {
@@ -1462,21 +1560,51 @@ func bodyStatements(node *syntax.Node) []*syntax.Node {
 	return out
 }
 
+func (e *extractor) processControlFlow(node *syntax.Node, sc *scope) {
+	if node == nil || e.cancelled() != nil {
+		return
+	}
+	for _, c := range node.Children {
+		if c == nil || e.cancelled() != nil {
+			continue
+		}
+		switch c.Kind {
+		case syntax.NodeStatement:
+			e.processStatement(c, sc)
+		case syntax.NodeStatementList:
+			e.processStatements(c, sc)
+		case syntax.NodeBody:
+			for _, st := range bodyStatements(c) {
+				e.processStatementExpr(st, sc)
+			}
+		default:
+			if isStatementExpression(c.Kind) {
+				e.processStatementExpr(c, sc)
+			} else {
+				e.processControlFlow(c, sc)
+			}
+		}
+	}
+}
+
 func (e *extractor) processStatementExpr(node *syntax.Node, sc *scope) {
-	if node == nil || e.ctx.Err() != nil {
+	if node == nil || e.cancelled() != nil {
 		return
 	}
 	switch node.Kind {
 	case syntax.NodeClassDefinition:
 		if node.Extra == "singleton" {
-			if sc == nil || sc.decl == nil {
-				return
-			}
 			indent := e.indentAt(node.Span.Start)
 			pb := e.parseLeadingBlock(e.leadingBlockFor(node.Span, indent), node.Span)
 			tp := e.parseTrailingBlock(e.trailingBlockFor(node.Span, indent), node.Span)
 			mergeParsedBlocks(pb, tp)
 			e.res.Annotations = append(e.res.Annotations, pb.refs...)
+			if sc == nil || sc.decl == nil {
+				if pb.hasContent {
+					e.addInlineDiag(pb.firstSpan(node.Span), "class << self at top level is not supported")
+				}
+				return
+			}
 			if pb.skip {
 				return
 			}
@@ -1512,16 +1640,34 @@ func (e *extractor) processStatementExpr(node *syntax.Node, sc *scope) {
 		e.extractCall(node, sc)
 		return
 	case syntax.NodeVariableReference:
-		if sc == nil || sc.decl == nil {
+		word := strings.TrimSpace(e.text(node.Span))
+		if word != "private" && word != "public" && word != "module_function" {
 			return
 		}
-		switch strings.TrimSpace(e.text(node.Span)) {
-		case "private", "public":
-			sc.visibility = strings.TrimSpace(e.text(node.Span))
-		case "module_function":
+		indent := e.indentAt(node.Span.Start)
+		pb := e.parseLeadingBlock(e.leadingBlockFor(node.Span, indent), node.Span)
+		tp := e.parseTrailingBlock(e.trailingBlockFor(node.Span, indent), node.Span)
+		mergeParsedBlocks(pb, tp)
+		e.res.Annotations = append(e.res.Annotations, pb.refs...)
+		e.validateAnnotationsFor(pb, "visibility", node.Span)
+		if sc == nil || sc.decl == nil {
+			if pb.hasContent {
+				e.addInlineDiag(pb.firstSpan(node.Span), "visibility statement at top level is not supported")
+			}
+			return
+		}
+		if pb.skip {
+			return
+		}
+		if word == "module_function" {
 			sc.moduleFunction = true
+		} else {
+			sc.visibility = word
 		}
 		return
+	}
+	if isControlFlowKind(node.Kind) {
+		e.processControlFlow(node, sc)
 	}
 }
 
@@ -1561,21 +1707,28 @@ func (e *extractor) finishClass(node *syntax.Node, sc *scope, kind rbssyntax.Dec
 		Kind: kind, Span: rbssyntax.Span(node.Span), Name: name, NameSpan: rbssyntax.Span(nameSpan),
 		Super: super, Annotations: append([]rbssyntax.Annotation(nil), pb.annotations...),
 	}
+	headerKindOK := true
 	if pb.blockDecl != nil {
+		if feature != "block" && pb.blockDecl.Kind != kind {
+			e.addInlineDiag(pb.firstSpan(node.Span), "inline declaration header kind does not match Ruby declaration kind")
+			headerKindOK = false
+		}
 		if decl.Name == "" || feature == "block" {
 			decl.Name = pb.blockDecl.Name
 			if decl.NameSpan.Empty() {
 				decl.NameSpan = pb.blockDecl.NameSpan
 			}
 		}
-		if len(pb.blockDecl.TypeParams) > 0 {
-			decl.TypeParams = append([]rbssyntax.TypeParam(nil), pb.blockDecl.TypeParams...)
-		}
-		if pb.blockDecl.Super != nil {
-			decl.Super = pb.blockDecl.Super
-		}
-		if len(pb.blockDecl.ModuleSelf) > 0 {
-			decl.ModuleSelf = append([]*rbssyntax.Type(nil), pb.blockDecl.ModuleSelf...)
+		if headerKindOK {
+			if len(pb.blockDecl.TypeParams) > 0 {
+				decl.TypeParams = append([]rbssyntax.TypeParam(nil), pb.blockDecl.TypeParams...)
+			}
+			if pb.blockDecl.Super != nil {
+				decl.Super = pb.blockDecl.Super
+			}
+			if len(pb.blockDecl.ModuleSelf) > 0 {
+				decl.ModuleSelf = append([]*rbssyntax.Type(nil), pb.blockDecl.ModuleSelf...)
+			}
 		}
 	}
 	if pb.inherits != nil {
@@ -1588,6 +1741,7 @@ func (e *extractor) finishClass(node *syntax.Node, sc *scope, kind rbssyntax.Dec
 	if len(pb.generics) > 0 {
 		decl.TypeParams = append(decl.TypeParams, pb.generics...)
 	}
+	validateInlineTypeParams(decl.TypeParams, pb.firstSpan(node.Span), e.addInlineDiag)
 	decl.Members = append(decl.Members, pb.ivars...)
 	parent := ""
 	if sc != nil {
@@ -1645,6 +1799,9 @@ func (e *extractor) validateAnnotationsFor(pb *parsedBlock, target string, fallb
 		if pb.typeAnn != nil {
 			bad("type annotation is not valid on a class/module declaration")
 		}
+		if pb.aliasKind != "" {
+			bad("alias annotation is not valid on a class/module declaration")
+		}
 	case "method":
 		if pb.blockDecl != nil {
 			bad("class/module declaration annotation is not valid on a method")
@@ -1655,6 +1812,15 @@ func (e *extractor) validateAnnotationsFor(pb *parsedBlock, target string, fallb
 		if len(pb.generics) > 0 {
 			bad("generic declaration annotation is not valid on a method; use method type parameters")
 		}
+		if pb.aliasKind != "" {
+			bad("alias annotation is not valid on a method")
+		}
+		if len(pb.methodTypes) > 0 && (pb.returnDoc || pb.typeAnn != nil) {
+			bad("conflicting method type and return annotations")
+		}
+		if pb.returnDoc && pb.typeAnn != nil {
+			bad("conflicting return annotations")
+		}
 	case "attr":
 		if methodOnly {
 			bad("method annotation is not valid on an attribute")
@@ -1662,25 +1828,56 @@ func (e *extractor) validateAnnotationsFor(pb *parsedBlock, target string, fallb
 		if pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 {
 			bad("declaration annotation is not valid on an attribute")
 		}
+		if pb.aliasKind != "" {
+			bad("alias annotation is not valid on an attribute")
+		}
 	case "mixin":
-		if pb.typeAnn != nil || methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 {
+		if pb.typeAnn != nil || methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 || pb.aliasKind != "" || len(pb.ivars) > 0 {
 			bad("annotation is not valid on a mixin declaration")
 		}
 	case "alias", "visibility":
-		if pb.typeAnn != nil || methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 {
+		if pb.typeAnn != nil || methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 || pb.aliasKind != "" || len(pb.ivars) > 0 {
 			bad("annotation is not valid on this declaration")
 		}
+	case "data":
+		if methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 || pb.aliasKind != "" {
+			bad("annotation is not valid on a Data/Struct declaration")
+		}
 	case "constant":
-		if methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 {
+		if methodOnly || pb.blockDecl != nil || pb.inherits != nil || len(pb.generics) > 0 || len(pb.ivars) > 0 {
 			bad("annotation is not valid on a constant declaration")
 		}
 	case "block":
-		if pb.typeAnn != nil || pb.returnDoc || len(pb.params) > 0 || len(pb.methodTypes) > 0 || pb.inherits != nil {
+		if pb.typeAnn != nil || pb.returnDoc || len(pb.params) > 0 || len(pb.methodTypes) > 0 || pb.inherits != nil || pb.aliasKind != "" || pb.override {
 			bad("annotation is not valid on this block declaration")
+		}
+		if pb.blockDecl == nil && len(pb.generics) > 0 {
+			bad("generic declaration annotation requires @rbs class or @rbs module on a block")
 		}
 	}
 }
 
+func validateInlineTypeParams(params []rbssyntax.TypeParam, span syntax.Span, add func(syntax.Span, string)) {
+	seen := map[string]bool{}
+	seenDefault := false
+	for _, tp := range params {
+		sp := syntax.Span(tp.Span)
+		if sp.Start == 0 && sp.End == 0 {
+			sp = span
+		}
+		if tp.Name != "" {
+			if seen[tp.Name] {
+				add(sp, "duplicate inline generic type parameter `"+tp.Name+"`")
+			}
+			seen[tp.Name] = true
+		}
+		if tp.Default != nil {
+			seenDefault = true
+		} else if seenDefault && tp.Name != "" {
+			add(sp, "inline generic type parameters without defaults cannot follow defaulted parameters")
+		}
+	}
+}
 func (pb *parsedBlock) blockDeclParams() []rbssyntax.TypeParam {
 	if pb.blockDecl != nil {
 		return pb.blockDecl.TypeParams
@@ -1920,7 +2117,13 @@ func (e *extractor) extractAliasStatement(node *syntax.Node, sc *scope) {
 	mergeParsedBlocks(pb, tp)
 	e.res.Annotations = append(e.res.Annotations, pb.refs...)
 	e.validateAnnotationsFor(pb, "alias", node.Span)
-	if pb.skip || sc == nil || sc.decl == nil {
+	if pb.skip {
+		return
+	}
+	if sc == nil || sc.decl == nil {
+		if pb.hasContent {
+			e.addInlineDiag(pb.firstSpan(node.Span), "top-level alias inline annotations are not supported")
+		}
 		return
 	}
 	newNode := node.Child("new")
@@ -1966,12 +2169,17 @@ func (e *extractor) extractAssignment(node *syntax.Node, sc *scope) {
 	tp := e.parseTrailingBlock(e.trailingBlockFor(node.Span, indent), node.Span)
 	mergeParsedBlocks(pb, tp)
 	e.res.Annotations = append(e.res.Annotations, pb.refs...)
-	e.validateAnnotationsFor(pb, "constant", node.Span)
+	feature, opts, attrs, blockNode := e.dataOrStructCall(right)
+	if feature != "" {
+		e.validateAnnotationsFor(pb, "data", node.Span)
+	} else {
+		e.validateAnnotationsFor(pb, "constant", node.Span)
+	}
 	if pb.skip {
 		return
 	}
 	// Data.define / Struct.new
-	if feature, opts, attrs, blockNode := e.dataOrStructCall(right); feature != "" {
+	if feature != "" {
 		decl := &rbssyntax.Declaration{
 			Kind: rbssyntax.DeclClass, Span: rbssyntax.Span(node.Span), Name: name,
 			NameSpan:    rbssyntax.Span(left.Span),
@@ -2024,6 +2232,14 @@ func (e *extractor) extractAssignment(node *syntax.Node, sc *scope) {
 		if target == "" && right.Kind == syntax.NodeConstantReference {
 			target = strings.TrimSpace(e.text(right.Span))
 		}
+		if target == "" {
+			e.addInlineDiag(pb.firstSpan(node.Span), "class/module alias target cannot be inferred from this expression")
+			return
+		}
+		if !isInlineConstantPath(target) {
+			e.addInlineDiag(pb.firstSpan(node.Span), "invalid class/module alias target `"+clipInline(target, 40)+"`")
+			return
+		}
 		kind := rbssyntax.DeclClassAlias
 		if pb.aliasKind == "module-alias" {
 			kind = rbssyntax.DeclModuleAlias
@@ -2061,6 +2277,24 @@ func (e *extractor) extractAssignment(node *syntax.Node, sc *scope) {
 	} else {
 		e.res.TopLevelMembers = append(e.res.TopLevelMembers, m)
 	}
+}
+
+func isInlineConstantPath(name string) bool {
+	name = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(name), "::"))
+	if name == "" {
+		return false
+	}
+	for _, seg := range strings.Split(name, "::") {
+		if seg == "" || seg[0] < 'A' || seg[0] > 'Z' {
+			return false
+		}
+		for _, r := range seg {
+			if !(r == '_' || (r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9')) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 type attrSpec struct {
@@ -2194,12 +2428,15 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 		e.extractAttributes(node, args, sc, pb, tp, callee)
 		return
 	case "include", "extend", "prepend":
-		if sc == nil || sc.decl == nil {
-			return
-		}
 		e.res.Annotations = append(e.res.Annotations, pb.refs...)
 		e.validateAnnotationsFor(pb, "mixin", node.Span)
 		if pb.skip {
+			return
+		}
+		if sc == nil || sc.decl == nil {
+			if pb.hasContent {
+				e.addInlineDiag(pb.firstSpan(node.Span), "top-level mixin inline annotations are not supported")
+			}
 			return
 		}
 		var argsList []*syntax.Node
@@ -2248,12 +2485,15 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 		})
 		return
 	case "alias_method":
-		if sc == nil || sc.decl == nil {
-			return
-		}
 		e.res.Annotations = append(e.res.Annotations, pb.refs...)
 		e.validateAnnotationsFor(pb, "alias", node.Span)
 		if pb.skip {
+			return
+		}
+		if sc == nil || sc.decl == nil {
+			if pb.hasContent {
+				e.addInlineDiag(pb.firstSpan(node.Span), "top-level alias_method inline annotations are not supported")
+			}
 			return
 		}
 		names := e.literalArgs(args)
@@ -2276,6 +2516,11 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 		return
 	case "private", "public", "module_function":
 		if sc == nil || sc.decl == nil {
+			e.res.Annotations = append(e.res.Annotations, pb.refs...)
+			e.validateAnnotationsFor(pb, "visibility", node.Span)
+			if !pb.skip && pb.hasContent {
+				e.addInlineDiag(pb.firstSpan(node.Span), "top-level visibility inline annotations are not supported")
+			}
 			return
 		}
 		if args != nil {
@@ -2304,6 +2549,10 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 				}
 				innerCallee, innerReceiver := e.callInfo(a)
 				if innerReceiver == "" && (innerCallee == "attr_reader" || innerCallee == "attr_writer" || innerCallee == "attr_accessor") {
+					if callee == "module_function" {
+						e.addInlineDiag(node.Span, "module_function cannot be used with attributes")
+						return
+					}
 					child := *sc
 					child.visibility = callee
 					child.visOverrides = cloneStringMap(sc.visOverrides)
@@ -2379,6 +2628,7 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 			if len(pb.generics) > 0 {
 				wrapper.Decl.TypeParams = append(wrapper.Decl.TypeParams, pb.generics...)
 			}
+			validateInlineTypeParams(wrapper.Decl.TypeParams, pb.firstSpan(node.Span), e.addInlineDiag)
 			e.applyScopeOverrides(child)
 			e.decls = append(e.decls, wrapper)
 			return
@@ -2405,12 +2655,15 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 }
 
 func (e *extractor) extractAttributes(node, args *syntax.Node, sc *scope, pb, tp *parsedBlock, attrKind string) {
-	if sc == nil || sc.decl == nil {
-		return
-	}
 	e.res.Annotations = append(e.res.Annotations, pb.refs...)
 	e.validateAnnotationsFor(pb, "attr", node.Span)
 	if pb.skip {
+		return
+	}
+	if sc == nil || sc.decl == nil {
+		if pb.hasContent {
+			e.addInlineDiag(pb.firstSpan(node.Span), "top-level attribute inline annotations are not supported")
+		}
 		return
 	}
 	names := e.literalArgs(args)

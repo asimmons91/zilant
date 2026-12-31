@@ -87,6 +87,10 @@ func (p *parser) outSpan(s rbssyntax.Span) rbssyntax.Span {
 	return rbssyntax.Span{Start: s.Start + p.opts.BaseOffset, End: s.End + p.opts.BaseOffset}
 }
 
+func (p *parser) localSpan(s rbssyntax.Span) rbssyntax.Span {
+	return rbssyntax.Span{Start: s.Start - p.opts.BaseOffset, End: s.End - p.opts.BaseOffset}
+}
+
 func (p *parser) spanFrom(start int) rbssyntax.Span {
 	end := p.cur().Span.Start
 	if p.pos > 0 {
@@ -251,7 +255,7 @@ func (p *parser) hasNewlineBetween(start, end int) bool {
 	if end <= start {
 		return false
 	}
-	return bytes.IndexAny(p.src[start:end], "\r\n") >= 0
+	return bytes.IndexByte(p.src[start:end], '\n') >= 0
 }
 
 func (p *parser) parseAnnotations() []rbssyntax.Annotation {
@@ -404,7 +408,7 @@ func isASCIIInterfacePath(name string) bool {
 			return false
 		}
 		if i == len(segs)-1 {
-			if len(seg) < 3 || seg[0] != '_' || seg[1] < 'A' || seg[1] > 'Z' {
+			if len(seg) < 2 || seg[0] != '_' || seg[1] < 'A' || seg[1] > 'Z' {
 				return false
 			}
 		} else if seg[0] < 'A' || seg[0] > 'Z' {
@@ -743,8 +747,8 @@ func (p *parser) parseClassDecl(annotations []rbssyntax.Annotation) *rbssyntax.D
 		if d.Super == nil {
 			p.expectedToken("superclass type")
 		} else if d.Super.Kind != rbssyntax.TypeClass {
-			p.addDiag("rbs/unexpected-token", d.Super.Span, "superclass must be a class type")
-			p.addErrorNode(rbssyntax.NodeErrorNode, d.Super.Span, "invalid superclass type")
+			p.addDiag("rbs/unexpected-token", p.localSpan(d.Super.Span), "superclass must be a class type")
+			p.addErrorNode(rbssyntax.NodeErrorNode, p.localSpan(d.Super.Span), "invalid superclass type")
 		}
 	}
 	d.Members = p.parseMembers(false)
@@ -798,8 +802,8 @@ func (p *parser) parseModuleSelfType() *rbssyntax.Type {
 	case rbssyntax.TypeClass, rbssyntax.TypeInterface, rbssyntax.TypeSingleton:
 		return t
 	}
-	p.addDiag("rbs/unexpected-token", t.Span, "module self type must be a class, interface, or singleton class type")
-	p.addErrorNode(rbssyntax.NodeErrorNode, t.Span, "invalid module self type")
+	p.addDiag("rbs/unexpected-token", p.localSpan(t.Span), "module self type must be a class, interface, or singleton class type")
+	p.addErrorNode(rbssyntax.NodeErrorNode, p.localSpan(t.Span), "invalid module self type")
 	return t
 }
 
@@ -928,8 +932,8 @@ func (p *parser) parseMembers(interfaceMode bool) []*rbssyntax.Member {
 					m.Visibility = curVis
 				}
 				if explicitVis != "" && m.MethodKind == "module_function" {
-					p.addDiag("rbs/unexpected-token", m.Span, "visibility modifier is not allowed with self? module-function methods")
-					p.addErrorNode(rbssyntax.NodeErrorNode, m.Span, "invalid module-function visibility modifier")
+					p.addDiag("rbs/unexpected-token", p.localSpan(m.Span), "visibility modifier is not allowed with self? module-function methods")
+					p.addErrorNode(rbssyntax.NodeErrorNode, p.localSpan(m.Span), "invalid module-function visibility modifier")
 				}
 				m.Annotations = append(append([]rbssyntax.Annotation(nil), annotations...), m.Annotations...)
 				m.Span = spanWithAnnotations(m.Span, m.Annotations)
@@ -1183,8 +1187,8 @@ func (p *parser) parseMixinMember(interfaceMode bool) *rbssyntax.Member {
 		return m
 	}
 	if t.Kind != rbssyntax.TypeClass && t.Kind != rbssyntax.TypeInterface {
-		p.addDiag("rbs/unexpected-token", t.Span, "mixin target must be a class or interface type")
-		p.addErrorNode(rbssyntax.NodeErrorNode, t.Span, "invalid mixin target")
+		p.addDiag("rbs/unexpected-token", p.localSpan(t.Span), "mixin target must be a class or interface type")
+		p.addErrorNode(rbssyntax.NodeErrorNode, p.localSpan(t.Span), "invalid mixin target")
 	}
 	m.Type = t
 	m.MixinTarget = t.Name

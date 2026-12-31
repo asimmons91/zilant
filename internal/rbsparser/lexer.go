@@ -168,6 +168,10 @@ func (l *rbsLexer) run() lexResult {
 				l.pos++
 			}
 			l.add(rbssyntax.TokenWhitespace, st, l.pos, rbssyntax.TokenFlagTrivia, "", "")
+		case c == '\r' && !(l.pos+1 < len(l.src) && l.src[l.pos+1] == '\n'):
+			// Standalone CR is whitespace trivia (one column), not a line break.
+			l.pos++
+			l.add(rbssyntax.TokenWhitespace, st, l.pos, rbssyntax.TokenFlagTrivia, "", "")
 		case c == '\r' || c == '\n':
 			if c == '\r' && l.pos+1 < len(l.src) && l.src[l.pos+1] == '\n' {
 				l.pos += 2
@@ -553,6 +557,13 @@ func (l *rbsLexer) lexSymbol() {
 		for l.pos < len(l.src) {
 			if l.tick() {
 				return
+			}
+			if l.src[l.pos] == 0 {
+				if invalidSpan.End == invalidSpan.Start {
+					invalidSpan = rbssyntax.Span{Start: l.pos, End: l.pos + 1}
+				}
+				l.pos++
+				continue
 			}
 			if l.src[l.pos] == '\\' {
 				escStart := l.pos

@@ -138,13 +138,12 @@ func (r *Result) NodeAt(offset int) *rbssyntax.Node {
 		if n == nil {
 			return nil
 		}
-		if offset < n.Span.Start || offset > n.Span.End {
-			if offset == n.Span.End && !n.Span.Empty() {
+		if n.Span.Empty() {
+			if offset != n.Span.Start {
 				return nil
 			}
-			if !(n.Span.Empty() && offset == n.Span.Start) {
-				return nil
-			}
+		} else if offset < n.Span.Start || offset >= n.Span.End {
+			return nil
 		}
 		for _, c := range n.Children {
 			if got := find(c); got != nil {

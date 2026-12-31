@@ -62,6 +62,11 @@ allowed) is recognized:
 - Blocks are consumed by at most one target; comments are not modified or
   moved. Ambiguous/unrecognized annotation-shaped lines produce
   `rbs/invalid-inline-annotation` rather than silent misattachment.
+- Ruby control-flow containers at class/module scope (`if`/`unless`/`case`/
+  `begin...rescue`/loops/statement modifiers) are traversed transparently so
+  declarations and annotations inside them are extracted in source order; an
+  annotation on an otherwise unsupported target is diagnosed rather than
+  dropped.
 - Inline extraction operates on the M1 lossless Ruby result/comments/AST; it
   never re-lexes Ruby with another parser, mutates the Ruby tree, or enables
   formatting changes. Partial M1 results are processed best-effort outside
@@ -85,7 +90,9 @@ expression, including when parsed with the RBS fragment parser. Supported forms:
   keyword-rest/block parameters become `key`/`keyopt`/`rest`/`keyrest`/`block`
   with `Param.Keyword` populated for keyword parameters; otherwise plain names
   remain positional `req` (and `?` becomes `opt`).
-- Doc-style return annotation: `# @rbs return: Type`.
+- Doc-style return annotation: `# @rbs return: Type`. A method type line and a
+  return annotation on the same target conflict and produce
+  `rbs/invalid-inline-annotation` (multiple method-type lines remain overloads).
 - Markers:
   - `# @rbs skip` suppresses extraction of the following declaration/member/block
     (comments remain preserved).
@@ -96,12 +103,14 @@ expression, including when parsed with the RBS fragment parser. Supported forms:
 - Generic declarations: `# @rbs generic T`, `# @rbs generic out T < Bound`,
   `# @rbs generic in U > Lower = Default`.
 - `# @rbs use Namespace, Other::Type as Alias, Wildcard::*` adds RBS `use`
-  clauses with exact clause spans.
+  clauses with exact clause spans; malformed use annotations are diagnosed and
+  add no clauses.
 - `# @rbs class Name[params] < Super` / `# @rbs module Name[params] : Self`:
   declaration headers attached to a Ruby block (`class_methods do ... end`, etc.)
   or a Ruby class/module. On a block they define a named declaration; on a Ruby
   class/module they contribute header generic parameters/superclass/module-self
-  fields without replacing a Ruby superclass unless the header supplies one.
+  fields without replacing a Ruby superclass unless the header supplies one,
+  and the header kind must match the Ruby class/module kind.
   Annotated blocks require a valid declaration header; unannotated blocks are
   transparent inside an enclosing declaration and produce no declaration at top
   level.
@@ -124,7 +133,8 @@ expression, including when parsed with the RBS fragment parser. Supported forms:
 - On constant assignment (`CONST = expr #: Type`): types the constant.
 - On constant assignment: `#: class-alias [Target]` and
   `#: module-alias [Target]` create class/module alias declarations. The target
-  is inferred from the constant RHS when omitted.
+  is inferred from a constant RHS when omitted; a non-constant RHS without an
+  explicit valid constant target is diagnosed as `rbs/invalid-inline-annotation`.
 - On `include`/`extend`/`prepend`: `#[...]` supplies type arguments for the
   mixin constant (for example `include Enumerable #[String]`).
 
@@ -169,6 +179,8 @@ ranges. Malformed embedded content does not alter Ruby bytes/parse state.
   update named methods/attributes; modifier forms before `def`/`attr_*` apply
   only to that member (`private attr_reader :a` keeps following members at the
   previous visibility; `private def foo` keeps the method's annotations/skip).
+  `module_function` cannot be applied to attributes and bare visibility/
+  `module_function` statements honor `@rbs skip` and annotation validation.
   Named visibility modifiers apply to attributes as well as methods. Visibility
   annotations on methods/attributes are kept in the model.
 - `module_function` (bare or with method names) marks following/named instance

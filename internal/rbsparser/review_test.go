@@ -300,3 +300,61 @@ func TestReviewSerializerFlagsAndTypedModel(t *testing.T) {
 		t.Fatalf("limited serializer = %v %s", err, lout)
 	}
 }
+
+func TestReviewRound2Fixes(t *testing.T) {
+	// Fragment diagnostics must be mapped exactly once with BaseOffset.
+	parent := []byte("xxxxxxxxxx\nclass A < 123\nend\n")
+	frag := []byte("class A < 123\nend\n")
+	res, err := ParseDeclarations(context.Background(), frag, Options{Path: "f.rbs", ParentSource: parent, BaseOffset: 11})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.FullyParsed || len(res.Diagnostics) == 0 {
+		t.Fatalf("expected superclass diagnostic: %+v", res.Diagnostics)
+	}
+	d := res.Diagnostics[0]
+	if d.Range.StartOffset < 11 || d.Range.EndOffset > len(parent) || string(parent[d.Range.StartOffset:d.Range.EndOffset]) != "123" {
+		t.Fatalf("fragment diagnostic range not mapped once: %+v slice=%q", d.Range, parent[max0(d.Range.StartOffset):d.Range.EndOffset])
+	}
+	checkNodeSpans(t, res.Program.Root, res.Program.Root.Span)
+	// NodeAt uses half-open spans.
+	nres := parseRBS(t, "%a{a}%a{b}\nclass A\nend\n", Options{})
+	n := nres.NodeAt(5)
+	if n == nil || n.Extra != "%a{b}" {
+		t.Fatalf("NodeAt boundary = %+v", n)
+	}
+	// Standalone CR is whitespace, not a line break; same-line visibility+alias is invalid.
+	crRes, err := Parse(context.Background(), []byte("type x = Integer\rtype y = String\n"), Options{})
+	if err != nil || !crRes.FullyParsed {
+		t.Fatalf("CR RBS parse: %v %+v", err, crRes.Diagnostics)
+	}
+	foundWS := false
+	for _, tok := range crRes.Tokens {
+		if tok.Span.Start == 16 && tok.Kind == rbssyntax.TokenWhitespace && tok.Lexeme == "\r" {
+			foundWS = true
+		}
+	}
+	if !foundWS {
+		t.Fatalf("standalone CR not lexed as whitespace: %+v", crRes.Tokens)
+	}
+	visRes := parseRBS(t, "class A\r  private\r  alias y x\nend\n", Options{})
+	if visRes.FullyParsed {
+		t.Fatal("standalone CR counted as newline for visibility member")
+	}
+	// NUL in quoted symbol is rejected.
+	nulRes := parseRBS(t, "type x = :\"a\x00b\"\n", Options{})
+	if nulRes.FullyParsed || !hasRBSCode(nulRes, "rbs/invalid-literal") {
+		t.Fatalf("NUL quoted symbol accepted: %+v", nulRes.Diagnostics)
+	}
+	// Two-character interface names are valid.
+	if r := parseRBS(t, "interface _A\nend\n", Options{}); !r.FullyParsed {
+		t.Fatalf("interface _A rejected: %+v", r.Diagnostics)
+	}
+}
+
+func max0(n int) int {
+	if n < 0 {
+		return 0
+	}
+	return n
+}

@@ -5,9 +5,11 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/asimmons91/zilant/internal/parser"
 	"github.com/asimmons91/zilant/internal/rbssyntax"
+	"github.com/asimmons91/zilant/internal/syntax"
 )
 
 func extractRuby(t *testing.T, src string) *Result {
@@ -776,4 +778,144 @@ end
 			t.Fatalf("annotation refs count = %d refs=%+v", count, res.Annotations)
 		}
 	}
+}
+
+func TestReviewRound2Fixes(t *testing.T) {
+	// Declarations inside control flow are extracted.
+	cf := extractRuby(t, `class CF
+  if cond
+    #: Integer
+    def conditional_method; end
+  end
+  begin
+    # @rbs () -> String
+    def rescued; end
+  rescue
+  end
+end
+`)
+	if !cf.FullyParsed {
+		t.Fatalf("control flow diagnostics: %+v", cf.Diagnostics)
+	}
+	cfd := findDecl(cf, "CF")
+	if findMember(cfd, "conditional_method") == nil || findMember(cfd, "rescued") == nil {
+		t.Fatalf("control-flow methods missing: %+v", cfd.Decl.Members)
+	}
+	// Bare visibility/module_function honors skip and misplaced annotations.
+	vis := extractRuby(t, `class V
+  # @rbs skip
+  private
+  def should_public; end
+  # @rbs skip
+  module_function
+  def should_instance; end
+  # @rbs (Integer) -> String
+  private
+end
+`)
+	if vis.FullyParsed {
+		t.Fatal("misplaced annotation on bare visibility should be diagnosed")
+	}
+	vd := findDecl(vis, "V")
+	if m := findMember(vd, "should_public"); m == nil || m.Visibility != "public" {
+		t.Fatalf("bare private skip not honored: %+v", m)
+	}
+	if m := findMember(vd, "should_instance"); m == nil || m.MethodKind != "instance" {
+		t.Fatalf("bare module_function skip not honored: %+v", m)
+	}
+	// Conflicting method type + return annotation; duplicate/default-order generics; header mismatch.
+	for _, src := range []string{
+		"class A\n  # @rbs (Integer) -> String\n  # @rbs return: bool\n  def x(a); end\nend\n",
+		"# @rbs generic T\n# @rbs generic T\nclass A\nend\n",
+		"# @rbs generic T\n# @rbs class A[T]\nclass A\nend\n",
+		"# @rbs generic T = Integer\n# @rbs generic U\nclass A\nend\n",
+		"# @rbs module M : _I\nclass A\nend\n",
+		"# @rbs class A < Base\nmodule A\nend\n",
+	} {
+		r := extractRuby(t, src)
+		if r.FullyParsed {
+			t.Errorf("conflicting/duplicate/mismatched inline accepted:\n%s", src)
+		}
+	}
+	// Misplaced annotations on various targets produce diagnostics.
+	for _, src := range []string{
+		"class A #: class-alias B\nend\n",
+		"class A\n  # @rbs @x: Integer\n  CONST = 1\nend\n",
+		"class A\n  # @rbs generic T\n  items do\n  end\nend\n",
+		"# @rbs override\nclassmethod do\nend\n",
+		"# @rbs (Integer) -> String\nattr_reader :x\n",
+		"# @rbs (Integer) -> String\ninclude Mixin\n",
+		"# @rbs (Integer) -> String\nalias_method :a, :b\n",
+		"# @rbs skip\nclass << self\n  def x; end\nend\n",
+	} {
+		r := extractRuby(t, src)
+		if r.FullyParsed {
+			t.Errorf("misplaced annotation silently accepted:\n%s", src)
+		}
+	}
+	// Malformed ivar/alias annotations and use directives.
+	for _, src := range []string{
+		"class A\n  # @rbs @: Integer\n  def x; end\nend\n",
+		"class A\n  # @rbs @a b: Integer\n  def x; end\nend\n",
+		"X = make_it #: class-alias\n",
+		"X = Y #: class-alias 123\n",
+		"# @rbs use\nclass A\nend\n",
+	} {
+		r := extractRuby(t, src)
+		if r.FullyParsed {
+			t.Errorf("malformed inline accepted:\n%s", src)
+		}
+	}
+	// module_function attr_reader is rejected; valid ivar trimming works; alias target inference valid.
+	r := extractRuby(t, "class A\n  module_function attr_reader :x\nend\n")
+	if r.FullyParsed {
+		t.Fatal("module_function attr_reader accepted")
+	}
+	trim := extractRuby(t, "class A\n  # @rbs @x : Integer\n  def x; end\nend\n")
+	if !trim.FullyParsed {
+		t.Fatalf("trimmed ivar annotation failed: %+v", trim.Diagnostics)
+	}
+	if m := findMember(findDecl(trim, "A"), "@x"); m == nil {
+		t.Fatal("trimmed ivar name missing")
+	}
+	// Trailing annotation produces exactly one ref.
+	refs := extractRuby(t, "class A\n  attr_reader :x #: Integer\nend\n")
+	count := 0
+	var span syntax.Span
+	for _, ref := range refs.Annotations {
+		if ref.Tag == "type" || ref.Tag == "trailing" {
+			count++
+			span = ref.Span
+		}
+	}
+	if count != 1 {
+		t.Fatalf("duplicate trailing annotation refs count=%d refs=%+v", count, refs.Annotations)
+	}
+	_ = span
+	// Cancellation propagates from Extract.
+	ctx := &cancelNContext{limit: 4, done: make(chan struct{})}
+	pr, err := parser.Parse(context.Background(), []byte("class A\n  def x; end\nend\n"), parser.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Extract(ctx, pr, Options{Path: "x.rb"}); err != context.Canceled {
+		t.Fatalf("inline cancellation error = %v calls=%d", err, ctx.calls)
+	}
+}
+
+type cancelNContext struct {
+	limit int
+	calls int
+	done  chan struct{}
+}
+
+func (c *cancelNContext) Deadline() (time.Time, bool) { return time.Time{}, false }
+func (c *cancelNContext) Done() <-chan struct{}       { return c.done }
+func (c *cancelNContext) Value(any) any               { return nil }
+func (c *cancelNContext) Err() error {
+	c.calls++
+	if c.calls >= c.limit {
+		return context.Canceled
+	}
+	return nil
 }

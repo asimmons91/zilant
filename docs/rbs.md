@@ -87,8 +87,10 @@ Implemented categories include:
   alias names, module-function visibility modifiers, visibility member same-line
   misuse, and malformed annotations/declarations produce `rbs/*` errors.
   Separator colons follow pinned RBS tokenization (`:word`/`:operator` is a
-  symbol and needs spacing when used as a separator). Cross-file namespace/type
-  resolution and layer conflicts belong to F15.
+  symbol and needs spacing when used as a separator). Pinned RBS lexer keywords
+  (`@rbs`, `skip`, `return`, etc.) remain lexically reserved as in RBS 4.4.1
+  `src/lexer.re`. Cross-file namespace/type resolution and layer conflicts
+  belong to F15.
 
 ## Parser API
 
