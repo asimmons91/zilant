@@ -88,7 +88,8 @@
       linux/amd64, `github-actions-linux-amd64` class; ≤30 ms 1000-line median).
 - [x] Docs/runbooks/traceability complete (`docs/parser.md`, `docs/diagnostics.md`,
       `docs/research/f08/`, metadata/config/cli/ci/contributing/README/AGENTS).
-- [ ] PR review loop clean (max 5 rounds) and user/merge sign-off.
+- [x] PR review loop clean via repo code-review skill (4 fix rounds, within the 5-round cap; commits pushed to PR branch).
+- [ ] User/merge sign-off (PR review approval and merge).
 
 ## Open facts / gaps
 
