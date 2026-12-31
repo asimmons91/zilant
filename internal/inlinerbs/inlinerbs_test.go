@@ -1200,3 +1200,17 @@ func TestReviewRound6Fixes(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewRound7SingleAnnotationDiagnostic(t *testing.T) {
+	for _, src := range []string{
+		"class A\n  # @rbs return: (\n  def x; end\nend\n",
+		"class A\n  #: (\n  def x; end\nend\n",
+		"class A\n  # @rbs generic [\n  def x; end\nend\n",
+		"class A\n  # @rbs use\n  def x; end\nend\n",
+	} {
+		r := extractRuby(t, src)
+		if r.FullyParsed || len(r.Diagnostics) != 1 || r.Diagnostics[0].Code != "rbs/invalid-inline-annotation" {
+			t.Errorf("expected one inline annotation diagnostic:\n%s\n%+v", src, r.Diagnostics)
+		}
+	}
+}

@@ -774,10 +774,9 @@ func (e *extractor) parseRBSAnnotationLine(pb *parsedBlock, payload string, payl
 				return
 			}
 			if !ures.FullyParsed || len(ures.Diagnostics) > 0 || ures.File == nil {
-				for _, d := range ures.Diagnostics {
-					e.addInlineDiag(span, "invalid @rbs use annotation: "+d.Message)
-				}
-				if len(ures.Diagnostics) == 0 {
+				if len(ures.Diagnostics) > 0 {
+					e.addInlineDiag(span, "invalid @rbs use annotation: "+ures.Diagnostics[0].Message)
+				} else {
 					e.addInlineDiag(span, "invalid @rbs use annotation")
 				}
 				pb.refs = append(pb.refs, AnnotationRef{Kind: "leading", Tag: "use", Raw: payload, Span: span, TargetSpan: targetSpan})
@@ -1390,7 +1389,8 @@ func (e *extractor) parseTypeFragment(payload string, start int, span syntax.Spa
 		return nil, nil
 	}
 	var ds []diag.Diagnostic
-	for _, d := range res.Diagnostics {
+	if len(res.Diagnostics) > 0 {
+		d := res.Diagnostics[0]
 		d.Code = "rbs/invalid-inline-annotation"
 		d.Message = "invalid inline RBS type: " + d.Message
 		ds = append(ds, d)
@@ -1430,7 +1430,8 @@ func (e *extractor) parseTypeParamsFragment(payload string, start int, span synt
 		return nil, nil
 	}
 	var ds []diag.Diagnostic
-	for _, d := range res.Diagnostics {
+	if len(res.Diagnostics) > 0 {
+		d := res.Diagnostics[0]
 		d.Code = "rbs/invalid-inline-annotation"
 		d.Message = "invalid inline generic type parameter: " + d.Message
 		ds = append(ds, d)

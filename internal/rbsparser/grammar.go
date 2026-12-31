@@ -9,23 +9,24 @@ import (
 )
 
 type parser struct {
-	ctx            context.Context
-	src            []byte
-	opts           Options
-	allTokens      []rbssyntax.Token
-	sig            []int
-	pos            int
-	res            Result
-	diags          []rawDiagnostic
-	lexDiags       []rawDiagnostic
-	errNodes       []*rbssyntax.Node // local spans
-	limit          bool
-	depthExceeded  bool
-	limitExceeded  bool
-	limitDiagAdded bool
-	canceled       error
-	depth          int
-	typeCtx        typeContext
+	ctx                  context.Context
+	src                  []byte
+	opts                 Options
+	allTokens            []rbssyntax.Token
+	sig                  []int
+	pos                  int
+	res                  Result
+	diags                []rawDiagnostic
+	lexDiags             []rawDiagnostic
+	errNodes             []*rbssyntax.Node // local spans
+	limit                bool
+	depthExceeded        bool
+	limitExceeded        bool
+	limitDiagAdded       bool
+	canceled             error
+	depth                int
+	typeCtx              typeContext
+	nextTypeArgsOverride *typeContext
 }
 
 // typeContext tracks pinned RBS contextual base-type restrictions.
@@ -784,7 +785,11 @@ func (p *parser) parseClassDecl(annotations []rbssyntax.Annotation) *rbssyntax.D
 	d.TypeParams = p.parseTypeParams(true)
 	if p.matchOp("<") {
 		oldCtx := p.saveTypeContext(typeContext{})
+		overrideCtx := typeContext{voidAllowed: true, selfAllowed: false, classishAllowed: false}
+		oldOverride := p.nextTypeArgsOverride
+		p.nextTypeArgsOverride = &overrideCtx
 		d.Super = p.parseType(false)
+		p.nextTypeArgsOverride = oldOverride
 		p.typeCtx = oldCtx
 		if d.Super == nil {
 			p.expectedToken("superclass type")
@@ -1286,8 +1291,12 @@ func (p *parser) parseMixinMember(interfaceMode bool) *rbssyntax.Member {
 	start := p.cur().Span.Start
 	kw := p.advance().Lexeme
 	m := &rbssyntax.Member{Kind: rbssyntax.MemberMixin, MixinKind: kw}
-	oldCtx := p.saveTypeContext(typeContext{classishAllowed: true})
+	oldCtx := p.saveTypeContext(typeContext{})
+	argsCtx := typeContext{voidAllowed: true, selfAllowed: false, classishAllowed: !interfaceMode}
+	oldOverride := p.nextTypeArgsOverride
+	p.nextTypeArgsOverride = &argsCtx
 	t := p.parseType(false)
+	p.nextTypeArgsOverride = oldOverride
 	p.typeCtx = oldCtx
 	if t == nil {
 		p.expectedToken("mixin type")

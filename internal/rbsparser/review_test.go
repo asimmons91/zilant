@@ -638,3 +638,44 @@ func TestReviewRound6Fixes(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewRound7ContextsAndQuoting(t *testing.T) {
+	for _, src := range []string{
+		"class A\n  def f: () -> void?\nend\n",
+		"class A\n  def f: () -> (void | Integer)\nend\n",
+		"class A\n  def f: () -> (Integer | void)\nend\n",
+		"class A\n  def f: () -> [void]\nend\n",
+		"class A\n  def f: () -> { a: void }\nend\n",
+		"class A[T = void?]\nend\n",
+		"class A\n  def f: () { () -> void? } -> void\nend\n",
+		"class A\n  def f: () -> ^() -> void?\nend\n",
+		"interface _I\n  include _J[class]\nend\n",
+	} {
+		if r := parseRBS(t, src, Options{}); r.FullyParsed {
+			t.Errorf("invalid contextual type accepted:\n%s", src)
+		}
+	}
+	for _, src := range []string{
+		"type x = Array[self]\n",
+		"type x = Array[void]\n",
+		"type x = singleton(Foo)[void]\n",
+		"class A < Base[void]\nend\n",
+		"class A\n  include Mixin[void]\nend\n",
+		"class A\n  include Mixin[class]\nend\n",
+		"interface _I\n  include _J[void]\nend\n",
+		"class A\n  def f: () -> (void)\nend\n",
+		"class A\n  def f: () -> void\nend\n",
+	} {
+		if r := parseRBS(t, src, Options{}); !r.FullyParsed {
+			t.Errorf("pinned-valid contextual type rejected:\n%s\n%+v", src, r.Diagnostics)
+		}
+	}
+	for _, src := range []string{
+		"class A\n  def `a # b`: () -> void\nend\n",
+		"class A\n  def `a\t#b`: () -> void\nend\n",
+	} {
+		if r := parseRBS(t, src, Options{}); !r.FullyParsed {
+			t.Errorf("quoted method with # rejected: %q %+v", src, r.Diagnostics)
+		}
+	}
+}

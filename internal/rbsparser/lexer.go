@@ -549,8 +549,7 @@ func hexVal(c byte) int {
 func (l *rbsLexer) lexQuotedMethod() {
 	st := l.pos
 	// Pinned RBS lexer: a bare backtick is tOPERATOR, while tQIDENT is
-	// "`" [^ :\x00] [^`\x00]* "`". Match that shape so a backtick following a
-	// colon/space is a single operator token and comments/operators cannot pair.
+	// "`" [^ :\x00] [^`\x00]* "`". Match that shape on a single line.
 	if st+1 >= len(l.src) {
 		l.pos++
 		l.add(rbssyntax.TokenOperator, st, l.pos, 0, "", "")
@@ -562,21 +561,44 @@ func (l *rbsLexer) lexQuotedMethod() {
 		l.add(rbssyntax.TokenOperator, st, l.pos, 0, "", "")
 		return
 	}
+	close := -1
 	for i := st + 2; i < len(l.src); i++ {
 		if l.src[i] == 0 || l.src[i] == '\n' || l.src[i] == '\r' {
 			break
 		}
-		if l.src[i] == '#' && i > st+1 && (l.src[i-1] == ' ' || l.src[i-1] == '\t') {
+		if l.src[i] == '`' {
+			close = i
 			break
 		}
-		if l.src[i] == '`' {
-			l.pos = i + 1
-			l.add(rbssyntax.TokenQuotedMethod, st, l.pos, 0, "", "")
+	}
+	if close < 0 {
+		l.pos++
+		l.add(rbssyntax.TokenOperator, st, l.pos, 0, "", "")
+		return
+	}
+	// A trailing `# comment` with a backtick at end of line must stay a
+	// comment; a quoted method name containing `#` is accepted when followed
+	// by the rest of the method definition on the same line.
+	hasHash := false
+	for i := st + 1; i < close; i++ {
+		if l.src[i] == '#' && i > st+1 && (l.src[i-1] == ' ' || l.src[i-1] == '\t') {
+			hasHash = true
+			break
+		}
+	}
+	if hasHash {
+		j := close + 1
+		for j < len(l.src) && (l.src[j] == ' ' || l.src[j] == '\t') {
+			j++
+		}
+		if j >= len(l.src) || l.src[j] == '\n' || l.src[j] == '\r' {
+			l.pos++
+			l.add(rbssyntax.TokenOperator, st, l.pos, 0, "", "")
 			return
 		}
 	}
-	l.pos++
-	l.add(rbssyntax.TokenOperator, st, l.pos, 0, "", "")
+	l.pos = close + 1
+	l.add(rbssyntax.TokenQuotedMethod, st, l.pos, 0, "", "")
 }
 func (l *rbsLexer) lexAnnotation() {
 	st := l.pos

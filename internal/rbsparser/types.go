@@ -31,10 +31,20 @@ func (p *parser) parseType(stopAtBar bool) *rbssyntax.Type {
 			p.addDiag("rbs/limit-exceeded", p.cur().Span, "RBS maximum type nesting depth exceeded")
 			break
 		}
+		if left.Kind == rbssyntax.TypeBase && left.Base == "void" {
+			if p.typeCtx.voidAllowed {
+				p.addDiag("rbs/unexpected-token", left.Span, "void type is not allowed here")
+				p.addErrorNode(rbssyntax.NodeErrorNode, left.Span, "invalid void union member")
+			}
+		}
 		p.advance()
 		p.depth++
 		extra++
+		rightCtx := p.typeCtx
+		rightCtx.voidAllowed = false
+		oldCtx := p.saveTypeContext(rightCtx)
 		right := p.parseIntersection(false)
+		p.typeCtx = oldCtx
 		if right == nil {
 			p.expectedToken("union member type")
 			right = &rbssyntax.Type{Kind: rbssyntax.TypeBase, Base: "untyped", Span: p.closeSpan(start)}
@@ -59,10 +69,20 @@ func (p *parser) parseIntersection(stopAtBar bool) *rbssyntax.Type {
 			p.addDiag("rbs/limit-exceeded", p.cur().Span, "RBS maximum type nesting depth exceeded")
 			break
 		}
+		if left.Kind == rbssyntax.TypeBase && left.Base == "void" {
+			if p.typeCtx.voidAllowed {
+				p.addDiag("rbs/unexpected-token", left.Span, "void type is not allowed here")
+				p.addErrorNode(rbssyntax.NodeErrorNode, left.Span, "invalid void intersection member")
+			}
+		}
 		p.advance()
 		p.depth++
 		extra++
+		rightCtx := p.typeCtx
+		rightCtx.voidAllowed = false
+		oldCtx := p.saveTypeContext(rightCtx)
 		right := p.parseOptional()
+		p.typeCtx = oldCtx
 		if right == nil {
 			p.expectedToken("intersection member type")
 			right = &rbssyntax.Type{Kind: rbssyntax.TypeBase, Base: "untyped", Span: p.closeSpan(start)}
@@ -84,6 +104,14 @@ func (p *parser) parseOptional() *rbssyntax.Type {
 		if p.depth >= p.opts.MaxNestingDepth {
 			p.depthExceeded = true
 			p.addDiag("rbs/limit-exceeded", p.cur().Span, "RBS maximum type nesting depth exceeded")
+			break
+		}
+		if t.Kind == rbssyntax.TypeBase && t.Base == "void" {
+			if p.typeCtx.voidAllowed {
+				p.addDiag("rbs/unexpected-token", p.cur().Span, "void type is not allowed here")
+				p.addErrorNode(rbssyntax.NodeErrorNode, p.cur().Span, "invalid optional void type")
+			}
+			p.advance()
 			break
 		}
 		p.advance()
@@ -220,8 +248,17 @@ func (p *parser) parseNamedType() *rbssyntax.Type {
 	}
 	var args []*rbssyntax.Type
 	if p.atOp("[") {
+		argsCtx := typeContext{voidAllowed: true, selfAllowed: true, classishAllowed: true}
+		if p.nextTypeArgsOverride != nil {
+			argsCtx = *p.nextTypeArgsOverride
+			p.nextTypeArgsOverride = nil
+		}
+		oldCtx := p.saveTypeContext(argsCtx)
 		args = p.parseTypeArgs()
+		p.typeCtx = oldCtx
 		end = p.prevEnd()
+	} else {
+		p.nextTypeArgsOverride = nil
 	}
 	return &rbssyntax.Type{Kind: kind, Absolute: abs, Name: name, Args: args, Span: p.outSpan(rbssyntax.Span{Start: start, End: end})}
 }
@@ -285,7 +322,11 @@ func (p *parser) parseSingletonType() *rbssyntax.Type {
 	var args []*rbssyntax.Type
 	end := p.prevEnd()
 	if p.atOp("[") {
+		argsCtx := p.typeCtx
+		argsCtx.voidAllowed = true
+		oldCtx := p.saveTypeContext(argsCtx)
 		args = p.parseTypeArgs()
+		p.typeCtx = oldCtx
 		end = p.prevEnd()
 	}
 	_ = nspan
@@ -294,7 +335,11 @@ func (p *parser) parseSingletonType() *rbssyntax.Type {
 
 func (p *parser) parseTupleType() *rbssyntax.Type {
 	start := p.cur().Span.Start
+	baseCtx := p.typeCtx
+	defer func() { p.typeCtx = baseCtx }()
 	p.advance() // [
+	elemCtx := typeContext{selfAllowed: baseCtx.selfAllowed, classishAllowed: baseCtx.classishAllowed}
+	p.typeCtx = elemCtx
 	t := &rbssyntax.Type{Kind: rbssyntax.TypeTuple}
 	if p.matchOp("]") {
 		t.Span = p.closeSpan(start)
@@ -395,7 +440,10 @@ func (p *parser) parseRecordType() *rbssyntax.Type {
 		}
 		var ft *rbssyntax.Type
 		if !p.atOp(",") && !p.atOp("}") && !p.atEOF() {
+			fieldCtx := typeContext{selfAllowed: p.typeCtx.selfAllowed, classishAllowed: p.typeCtx.classishAllowed}
+			oldCtx := p.saveTypeContext(fieldCtx)
 			ft = p.parseType(false)
+			p.typeCtx = oldCtx
 		}
 		if ft == nil {
 			p.expectedToken("record field type")
