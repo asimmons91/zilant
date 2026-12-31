@@ -277,6 +277,18 @@ func verifyPackDirFiles(packRoot fs.FS, packDir string, expected map[string]bool
 	return nil
 }
 
+// ValidateSignaturePackFS runs the full loader validation (manifest hash/file
+// integrity, F13 parse/lossless check, declaration index comparison, and
+// manifest-vs-reference consistency) against a signature pack tree.
+func ValidateSignaturePackFS(packsRoot fs.FS, sp metadata.RBSSignaturePack) error {
+	p := &metadata.Pack{
+		ProfileID: sp.EngineProfileID, ReleaseVersion: sp.ReleaseVersion,
+		RBS: metadata.RBSCatalog{SignaturePacks: []metadata.RBSSignaturePack{sp}},
+	}
+	_, err := loadProfileFromFS(packsRoot, p)
+	return err
+}
+
 func loadProfileFromFS(packRoot fs.FS, p *metadata.Pack) (*ProfileView, error) {
 	if p == nil {
 		return nil, fmt.Errorf("nil metadata pack")

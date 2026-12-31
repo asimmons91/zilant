@@ -41,4 +41,19 @@ func TestIsInsideMainPathResolvesSymlinks(t *testing.T) {
 	if !isInsideMainPath(sdk, symlinkDotDot) {
 		t.Fatal("symlink followed by .. into SDK was not detected")
 	}
+	nestedBase := filepath.Join(sdk, "deep", "sub")
+	if err := os.MkdirAll(nestedBase, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	linkB := filepath.Join(base, "linkB")
+	if err := os.Symlink(nestedBase, linkB); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	linkA := filepath.Join(base, "linkA")
+	if err := os.Symlink("linkB/../inside.json", linkA); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	if !isInsideMainPath(sdk, linkA) {
+		t.Fatal("nested relative symlink target containing .. into SDK was not detected")
+	}
 }

@@ -512,7 +512,11 @@ func resolveBoundaryComponents(raw string, depth int) string {
 		if info, lerr := os.Lstat(next); lerr == nil && info.Mode()&os.ModeSymlink != 0 {
 			if target, rerr := os.Readlink(next); rerr == nil {
 				if !filepath.IsAbs(target) {
-					target = filepath.Join(cur, target)
+					if strings.HasSuffix(cur, string(filepath.Separator)) {
+						target = cur + target
+					} else {
+						target = cur + string(filepath.Separator) + target
+					}
 				}
 				next = resolveBoundaryComponents(target, depth+1)
 			}

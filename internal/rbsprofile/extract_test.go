@@ -350,7 +350,7 @@ func TestGenerateMiniTreeArtifactsJoinsAndDeterminism(t *testing.T) {
 	if err := os.WriteFile(otherCore, []byte("tampered\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := CheckOutputs(repo, out); err == nil || !strings.Contains(err.Error(), "hash mismatch") {
+	if err := CheckOutputs(repo, out); err == nil || !strings.Contains(err.Error(), "SHA-256 mismatch") {
 		t.Fatalf("other profile hash mismatch err = %v", err)
 	}
 	if err := os.WriteFile(otherCore, out.PackFiles["core/core.rbs"], 0o644); err != nil {
@@ -360,7 +360,7 @@ func TestGenerateMiniTreeArtifactsJoinsAndDeterminism(t *testing.T) {
 	if err := os.Remove(otherDragon); err != nil {
 		t.Fatal(err)
 	}
-	if err := CheckOutputs(repo, out); err == nil || !strings.Contains(err.Error(), "missing source") {
+	if err := CheckOutputs(repo, out); err == nil || !strings.Contains(err.Error(), "missing from signature pack") {
 		t.Fatalf("other profile missing source err = %v", err)
 	}
 	if err := os.WriteFile(otherDragon, out.PackFiles["dragonruby/dragonruby.rbs"], 0o644); err != nil {
