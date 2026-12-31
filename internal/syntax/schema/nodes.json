@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 1,
+  "nodes": [
+    {
+      "name": "Program",
+      "kind": "program"
+    },
+    {
+      "name": "StatementList",
+      "kind": "statement-list"
+    },
+    {
+      "name": "Statement",
+      "kind": "statement"
+    },
+    {
+      "name": "ClassDefinition",
+      "kind": "class-definition"
+    },
+    {
+      "name": "ModuleDefinition",
+      "kind": "module-definition"
+    },
+    {
+      "name": "MethodDefinition",
+      "kind": "method-definition"
+    },
+    {
+      "name": "SingletonMethodDefinition",
+      "kind": "singleton-method-definition"
+    },
+    {
+      "name": "CallExpression",
+      "kind": "call-expression"
+    },
+    {
+      "name": "CommandCall",
+      "kind": "command-call"
+    },
+    {
+      "name": "MethodCall",
+      "kind": "method-call"
+    },
+    {
+      "name": "SafeNavigationCall",
+      "kind": "safe-navigation-call"
+    },
+    {
+      "name": "RequireCall",
+      "kind": "require-call"
+    },
+    {
+      "name": "VariableReference",
+      "kind": "variable-reference"
+    },
+    {
+      "name": "ConstantReference",
+      "kind": "constant-reference"
+    },
+    {
+      "name": "Literal",
+      "kind": "literal"
+    },
+    {
+      "name": "StringLiteral",
+      "kind": "string-literal"
+    },
+    {
+      "name": "SymbolLiteral",
+      "kind": "symbol-literal"
+    },
+    {
+      "name": "NumericLiteral",
+      "kind": "numeric-literal"
+    },
+    {
+      "name": "RegexpLiteral",
+      "kind": "regexp-literal"
+    },
+    {
+      "name": "PercentLiteral",
+      "kind": "percent-literal"
+    },
+    {
+      "name": "HeredocLiteral",
+      "kind": "heredoc-literal"
+    },
+    {
+      "name": "ArrayLiteral",
+      "kind": "array-literal"
+    },
+    {
+      "name": "HashLiteral",
+      "kind": "hash-literal"
+    },
+    {
+      "name": "HashPair",
+      "kind": "hash-pair"
+    },
+    {
+      "name": "Block",
+      "kind": "block"
+    },
+    {
+      "name": "DoBlock",
+      "kind": "do-block"
+    },
+    {
+      "name": "Lambda",
+      "kind": "lambda"
+    },
+    {
+      "name": "Assignment",
+      "kind": "assignment"
+    },
+    {
+      "name": "OperatorExpression",
+      "kind": "operator-expression"
+    },
+    {
+      "name": "UnaryExpression",
+      "kind": "unary-expression"
+    },
+    {
+      "name": "ConditionalExpression",
+      "kind": "conditional-expression"
+    },
+    {
+      "name": "TernaryExpression",
+      "kind": "ternary-expression"
+    },
+    {
+      "name": "IfExpression",
+      "kind": "if-expression"
+    },
+    {
+      "name": "UnlessExpression",
+      "kind": "unless-expression"
+    },
+    {
+      "name": "WhileLoop",
+      "kind": "while-loop"
+    },
+    {
+      "name": "UntilLoop",
+      "kind": "until-loop"
+    },
+    {
+      "name": "ForLoop",
+      "kind": "for-loop"
+    },
+    {
+      "name": "CaseExpression",
+      "kind": "case-expression"
+    },
+    {
+      "name": "BeginRescue",
+      "kind": "begin-rescue"
+    },
+    {
+      "name": "ReturnStatement",
+      "kind": "return-statement"
+    },
+    {
+      "name": "YieldStatement",
+      "kind": "yield-statement"
+    },
+    {
+      "name": "BreakStatement",
+      "kind": "break-statement"
+    },
+    {
+      "name": "NextStatement",
+      "kind": "next-statement"
+    },
+    {
+      "name": "RedoStatement",
+      "kind": "redo-statement"
+    },
+    {
+      "name": "RetryStatement",
+      "kind": "retry-statement"
+    },
+    {
+      "name": "AliasStatement",
+      "kind": "alias-statement"
+    },
+    {
+      "name": "UndefStatement",
+      "kind": "undef-statement"
+    },
+    {
+      "name": "Parameter",
+      "kind": "parameter"
+    },
+    {
+      "name": "ParameterList",
+      "kind": "parameter-list"
+    },
+    {
+      "name": "ArgumentList",
+      "kind": "argument-list"
+    },
+    {
+      "name": "Body",
+      "kind": "body"
+    },
+    {
+      "name": "RescueClause",
+      "kind": "rescue-clause"
+    },
+    {
+      "name": "WhenClause",
+      "kind": "when-clause"
+    },
+    {
+      "name": "ElseClause",
+      "kind": "else-clause"
+    },
+    {
+      "name": "EnsureClause",
+      "kind": "ensure-clause"
+    },
+    {
+      "name": "ParenthesizedExpression",
+      "kind": "parenthesized-expression"
+    },
+    {
+      "name": "IndexExpression",
+      "kind": "index-expression"
+    },
+    {
+      "name": "RangeExpression",
+      "kind": "range-expression"
+    },
+    {
+      "name": "DefinedExpression",
+      "kind": "defined-expression"
+    },
+    {
+      "name": "StatementModifier",
+      "kind": "statement-modifier"
+    },
+    {
+      "name": "Comment",
+      "kind": "comment"
+    },
+    {
+      "name": "Token",
+      "kind": "token"
+    },
+    {
+      "name": "Trivia",
+      "kind": "trivia"
+    },
+    {
+      "name": "ErrorNode",
+      "kind": "error"
+    },
+    {
+      "name": "UnsupportedNode",
+      "kind": "unsupported-syntax"
+    },
+    {
+      "name": "MissingToken",
+      "kind": "missing"
+    },
+    {
+      "name": "UnknownNode",
+      "kind": "unknown"
+    },
+    {
+      "name": "MethodName",
+      "kind": "method-name"
+    }
+  ]
+}

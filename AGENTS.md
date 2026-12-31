@@ -2,15 +2,16 @@
 
 ## Current state
 
-- Repository is in the planning/requirements phase: no Go module, production code, CI workflows, or build/test commands exist yet.
-- Milestone 0 requirements `docs/requirements/f01-domain-research.md` through `f07-engine-profile-sdk-resolution.md` are approved (user sign-off 2026-12-30) and are the implementation contract.
-- Go is pinned to `1.27.5` in `mise.toml`; approved module path is `github.com/asimmons91/zilant`, matching origin `git@github.com:asimmons91/zilant.git`.
-- Do not assume build/test commands exist. When adding them, follow F02 (pure Go, `CGO_ENABLED=0`, no vendoring, pinned toolchain, GoReleaser OSS release engine).
+- Milestone 0 (F01–F07) and Milestone 1 (F08–F12 parser/language foundation) are implemented in pure Go with offline tests, fixtures, goldens, fuzz targets, benchmarks/baselines, and CI policy gates.
+- Milestone 0 requirements `f01`–`f07` (user sign-off 2026-12-30) and Milestone 1 requirements `f08`–`f12` (user sign-off 2026-12-31) are approved contracts; decision log `docs/requirements/milestone-1-decisions.md` and traceability/sign-off bundle `docs/requirements/milestone-1-traceability.md` record decisions/evidence.
+- Go is pinned to `1.27.5` in `mise.toml`; module path is `github.com/asimmons91/zilant`, matching origin `git@github.com:asimmons91/zilant.git`.
+- Verification: `go test -race ./...`, `go run ./cmd/zilant-tool verify`, `go run ./cmd/zilant-tool syntax-gen --check`, `go run ./cmd/zilant-tool f08-coverage --check`, `go run ./cmd/zilant-tool verify-policy`, `go run ./cmd/zilant-tool licenses --check`, `mise exec -- goreleaser check`. Metadata pack regeneration requires a local licensed SDK: `go run ./cmd/zilant-metadata-gen --sdk "$ZILANT_DRAGONRUBY_PATH" --check`.
+- Parser/language docs: `docs/parser.md`, `docs/diagnostics.md`, `docs/research/f08/`; keep these and metadata/config/cli/ci docs in sync when changing F08–F12 behavior.
 
 ## Authoritative sources
 
 - `docs/DESIGN.md` — high-level design and accepted cross-cutting decisions.
-- `docs/requirements/f01…f07` — approved detailed requirements, acceptance criteria, and resolved decision tables. Treat these as specifications; do not silently re-litigate locked choices.
+- `docs/requirements/f01…f12` — approved detailed requirements, acceptance criteria, and resolved decision tables. Treat these as specifications; do not silently re-litigate locked choices.
 - `docs/research/f01/` — source-cited DragonRuby `7.25` facts (`00-summary.md`, `01`–`09`), `source-manifest.yaml` hashes/revisions, and external source provenance.
 - `testdata/fixtures/f01/manifest.yaml` — committed fixture metadata (path/kind/source/revision/license/origin/purpose).
 - If an accepted decision changes, update the relevant requirement doc and `docs/DESIGN.md` (and research summary when applicable) rather than diverging in code/tests.

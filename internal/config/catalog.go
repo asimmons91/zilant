@@ -61,14 +61,34 @@ func CatalogFromMetadata(reg *metadata.Registry) RuleCatalog {
 }
 
 func (c metadataCatalog) HasRule(id string) bool {
-	return c.reg != nil && c.reg.HasRule(id)
+	if c.reg == nil {
+		return false
+	}
+	rule, ok := c.reg.Rule(id)
+	return ok && rule.Provider == "lint"
+}
+
+// NonConfigurableRule reports metadata rules that exist for CLI filters/SARIF
+// but cannot be configured through [lint.rules] (e.g. provider syntax rules).
+func (c metadataCatalog) NonConfigurableRule(id string) bool {
+	if c.reg == nil {
+		return false
+	}
+	rule, ok := c.reg.Rule(id)
+	return ok && rule.Provider != "lint"
 }
 
 func (c metadataCatalog) RuleIDs() []string {
 	if c.reg == nil {
 		return nil
 	}
-	return c.reg.RuleIDs()
+	var out []string
+	for _, id := range c.reg.RuleIDs() {
+		if rule, ok := c.reg.Rule(id); ok && rule.Provider == "lint" {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 func (c metadataCatalog) RuleOptionSchema(id string) (map[string]OptionSchema, bool) {
@@ -76,7 +96,7 @@ func (c metadataCatalog) RuleOptionSchema(id string) (map[string]OptionSchema, b
 		return nil, false
 	}
 	rule, ok := c.reg.Rule(id)
-	if !ok {
+	if !ok || rule.Provider != "lint" {
 		return nil, false
 	}
 	out := map[string]OptionSchema{}

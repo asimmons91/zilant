@@ -1,0 +1,3 @@
+def collect(&)
+  each(&)
+end

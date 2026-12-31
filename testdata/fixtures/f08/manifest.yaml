@@ -1,0 +1,226 @@
+schema-version: 1
+fixtures:
+  - path: corpus.json
+    kind: corpus-manifest
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; machine-readable conformance expectations and delta mapping."
+    purpose: "Manifested F08 corpus expectations/delta-mapping metadata validated by F12 schema."
+  - path: divergent/anonymous_block_forwarding.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "CRuby 3.1 anonymous block forwarding divergent exact/fallback fixture."
+  - path: divergent/hash_value_omission.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "CRuby 3.1 hash value omission divergent exact/fallback fixture."
+  - path: encoding/bom_crlf.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "UTF-8 BOM + CRLF + multibyte lossless encoding fixture."
+  - path: encoding/emacs_magic_alias.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Emacs -*- coding: utf8 -*- alias fixture."
+  - path: encoding/invalid_utf8_bom.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "BOM-aware invalid UTF-8 diagnostic fixture."
+  - path: encoding/invalid_utf8_mid.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Invalid UTF-8 middle-of-file diagnostic fixture."
+  - path: encoding/magic_non_utf8.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Non-UTF-8 magic encoding declaration warning fixture."
+  - path: encoding/shebang_magic_utf8.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Shebang + UTF-8 coding declaration fixture."
+  - path: encoding/standalone_cr_whitespace.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Standalone CR whitespace column fixture."
+  - path: limit/deep_nesting.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Parser nesting depth limit fixture (300 nested parens > default 256)."
+  - path: recovery/invalid_literal.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Recovery fixture: invalid hexadecimal literal."
+  - path: recovery/missing_end.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Recovery fixture: missing end terminator."
+  - path: recovery/missing_paren_call.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Recovery fixture: missing call argument close parenthesis."
+  - path: recovery/nested_malformed.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Recovery fixture: nested malformed def/if/array input."
+  - path: recovery/unclosed_delimiter.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Recovery fixture: unclosed array delimiter."
+  - path: recovery/unexpected_token.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Recovery fixture: unexpected stray delimiter token."
+  - path: recovery/unterminated_embdoc.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Recovery fixture: unterminated =begin/=end block comment."
+  - path: recovery/unterminated_heredoc.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Recovery fixture: unterminated heredoc."
+  - path: recovery/unterminated_string.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Recovery fixture: unterminated string literal."
+  - path: syntax/__end__.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "__END__/DATA trivia preservation fixture."
+  - path: syntax/blocks_lambdas.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Blocks, block parameters, lambdas, block arguments fixture."
+  - path: syntax/comments_trivia.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Comment kinds, embdoc, and raw directive/RBS-shaped comment preservation fixture."
+  - path: syntax/control_flow.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Control flow, rescue/ensure, modifiers, alias/undef, BEGIN/END fixture."
+  - path: syntax/endless_methods.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Patch 6/7 endless method definition fixture."
+  - path: syntax/herdocs_regex_percent.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Heredoc, regex/division context, percent literal fixture."
+  - path: syntax/it_block_parameter.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Patch 9 implicit it block parameter fixture."
+  - path: syntax/it_restrictions.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Patch 9 it formal-parameter restriction rejected fixture."
+  - path: syntax/literals.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Literals, operators, calls, splats, and variable forms fixture."
+  - path: syntax/require_calls.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Syntactic require/require_relative facts fixture."
+  - path: syntax/shared_core.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F08; original synthetic MIT fixture."
+    purpose: "Shared mRuby/DragonRuby core syntax and profile baseline fixture."
+  - path: upstream/mruby_syntax_excerpt.rb
+    kind: ruby
+    source: verified-permissive
+    revision: "0f45836b5954accf508f333f932741b925214471"
+    license: MIT
+    origin: "Copyright (c) 2010-2021 mruby developers; excerpted from https://github.com/mruby/mruby test/t/syntax.rb at commit 0f45836b5954accf508f333f932741b925214471 under MIT."
+    purpose: "Curated parser-relevant excerpt from upstream mruby 3.0.0 test/t/syntax.rb (lines 1-164) with attribution."

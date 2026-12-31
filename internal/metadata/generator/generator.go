@@ -110,6 +110,7 @@ func Generate(opts Options) (Result, error) {
 		Layout:                merged.Layout,
 		API:                   merged.API,
 		RBS:                   merged.RBS,
+		Language:              merged.Language,
 		Rules:                 merged.Rules,
 		TierSignals:           merged.TierSignals,
 		Coverage:              merged.Coverage,
@@ -298,6 +299,7 @@ func mergeOverlays(overlays []metadata.Overlay) (*metadata.Pack, error) {
 	haveHLSL := false
 	haveLayout := false
 	haveRBS := false
+	haveLanguage := false
 	haveSignals := false
 	for _, ov := range overlays {
 		for _, t := range ov.Tiers {
@@ -414,6 +416,17 @@ func mergeOverlays(overlays []metadata.Overlay) (*metadata.Pack, error) {
 			}
 			p.RBS = r
 		}
+		if ov.Language != nil {
+			if haveLanguage {
+				return nil, fmt.Errorf("conflicting language overlays")
+			}
+			haveLanguage = true
+			l := *ov.Language
+			if l.Reviewer == "" {
+				l.Reviewer = ov.Reviewer
+			}
+			p.Language = l
+		}
 		for _, r := range ov.Rules {
 			if seenRule[r.ID] {
 				return nil, fmt.Errorf("duplicate rule %q across overlays", r.ID)
@@ -444,8 +457,8 @@ func mergeOverlays(overlays []metadata.Overlay) (*metadata.Pack, error) {
 			}
 		}
 	}
-	if len(p.Tiers) == 0 || len(p.ConfigSchemas) == 0 || !haveAssets || !haveHLSL || !haveLayout || !haveAPI || !haveRBS || len(p.Rules) == 0 || !haveSignals {
-		return nil, fmt.Errorf("overlays must define all required sections (tiers, configSchemas, assetRegistry, hlsl, layout, api, rbs, rules, tierSignals)")
+	if len(p.Tiers) == 0 || len(p.ConfigSchemas) == 0 || !haveAssets || !haveHLSL || !haveLayout || !haveAPI || !haveRBS || !haveLanguage || len(p.Rules) == 0 || !haveSignals {
+		return nil, fmt.Errorf("overlays must define all required sections (tiers, configSchemas, assetRegistry, hlsl, layout, api, rbs, language, rules, tierSignals)")
 	}
 	return p, nil
 }
@@ -737,6 +750,7 @@ func computeCoverage(p metadata.Pack) []metadata.CoverageReport {
 		{Area: "hlsl", Counts: map[string]int{"stages": len(p.HLSL.Stages), "features": len(p.HLSL.Features), "builtins": len(p.HLSL.Builtins)}},
 		{Area: "layout", Counts: map[string]int{"layouts": len(p.Layout.Layouts), "exclusions": len(p.Layout.BuiltinExclusions), "fileRoles": len(p.Layout.FileRoles)}, Notes: []string{"config placement verified by 2026-12-30 packaging spike"}},
 		{Area: "rbs", Counts: map[string]int{"joinHooks": len(p.RBS.JoinHooks)}, Notes: []string{"signatures populated by F13-F15"}},
+		{Area: "language", Counts: map[string]int{"patchSeries": len(p.Language.PatchSeries), "grammarDeltas": len(p.Language.GrammarDeltas), "divergentSyntax": len(p.Language.DivergentSyntax), "unresolved": len(p.Language.Unresolved)}},
 		{Area: "tiers", Counts: map[string]int{"capabilities": len(p.Tiers), "uncertainCells": uncertainTiers, "tierSignals": len(p.TierSignals)}},
 	}
 }

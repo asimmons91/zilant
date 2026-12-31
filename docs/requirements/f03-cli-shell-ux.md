@@ -689,3 +689,15 @@ linter/formatter/LSP feature logic; those subsystems expose APIs consumed here.
 - **Status:** F03 detailed requirements approved; all ten review questions resolved
   and recorded. Implementation proceeds under these contracts; next detailed
   requirements are F04 (config subsystem).
+
+
+## Milestone 1 implementation note (2026-12-31)
+
+Default `lint`/`fmt` now parse `.rb` files through the F10/F11/F09 parser with
+per-target resolved profiles; syntax/encoding/profile/limit diagnostics use
+provider `syntax`, lint filters/threshold narrow report/exit only, and fmt
+refuses `!FullyParsed`/error files with no writes (warning-only magic
+declarations do not refuse). No CLI commands/flags or output schemas changed,
+and M0 injectable `Analyzer`/`Formatter` hooks remain compatible. See
+`docs/cli.md`, `docs/diagnostics.md`, and
+`docs/requirements/milestone-1-traceability.md`.

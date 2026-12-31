@@ -1,0 +1,26 @@
+schema-version: 1
+profile-id: dragonruby-7.25
+release-version: "7.25"
+mruby-base: "3.0.0"
+upstream-repository: https://github.com/mruby/mruby
+upstream-tag: "3.0.0"
+upstream-commit: 0f45836b5954accf508f333f932741b925214471
+upstream-archive-url: https://github.com/mruby/mruby/archive/0f45836b5954accf508f333f932741b925214471.tar.gz
+upstream-archive-sha256: 09a3430ebe65eadfbd9efdfd0b260bbb6fd75f25dee263324520ca541143553f
+upstream-source-tree-sha256: 528cdc1c255634f6488738186e10771de4cbffb2993c3a6569c51238aaefdfb9
+sdk-version: "7.25"
+patch-count: 10
+patch-1: dragonruby-mruby-1.patch sha256:370d980e346eba98d7339e6a8d0ea02e2be5ce05bfb822c0b5a8a82ddbf2f39a
+patch-2: dragonruby-mruby-2.patch sha256:f5177e25913f1ba8e5f72c3673ea5b8c012e6c2ed9884c6bd458403cea006514
+patch-3: dragonruby-mruby-3.patch sha256:aa17a0bb6d0fdaff582e0bf2d5395daaa58190d3e6fa65bfa992a697fde65fc4
+patch-4: dragonruby-mruby-4.patch sha256:ed4c9f587e4fd03e7ac3d88d1a2956ec2adeea84ba3e881706a46e120c644c85
+patch-5: dragonruby-mruby-5.patch sha256:5ac6e67bc24299e9ed8e1c0f238cf56841df48535a8d087fdc7766d916144432
+patch-6: dragonruby-mruby-6.patch sha256:1d37f5abb2b07ef52f3cc986a00a810754c0b296828b15e8601f1e0627096d30
+patch-7: dragonruby-mruby-7.patch sha256:f6569c3a8bfd49ab80596a9af69685950e63234d58955a68ecc7f41d26de41d6
+patch-8: dragonruby-mruby-8.patch sha256:df7a594fa32aa4008a3ebc28dd04b445ccb5e0d6d7abe3050af0ca3caf6e2fd6
+patch-9: dragonruby-mruby-9.patch sha256:7499b313c21d195d3b7d5a464185df247b6591d91721f6170a1a671cc9dda616
+patch-10: dragonruby-mruby-10.patch sha256:02fb817d5ab151f1024204055fbf1477706168900d8fcb6e80bc62c29906c2c8
+notes: |
+  Derived facts only. Patch contents, reference source, and binaries are never committed.
+  Local snapshot patches 2-10 include a mruby/ diff path prefix and patches 2/7 lack a trailing newline;
+  maintainer tooling verifies original hashes before external-workspace normalization.

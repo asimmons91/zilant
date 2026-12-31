@@ -128,6 +128,14 @@ func TestBenchmarkSmokeParseAndCompare(t *testing.T) {
 		t.Fatalf("smoke report = %+v err=%v", report, err)
 	}
 
+	// Benchmark lines with SetBytes include an intermediate MB/s metric; parse
+	// bytes/allocations after it as well.
+	withRate := `{"Action":"output","Package":"p","Test":"BenchmarkParse","Output":"BenchmarkParse-16 1 6607263 ns/op 2.69 MB/s 11292798 B/op 63120 allocs/op\n"}` + "\n"
+	rateSamples, rerr := ParseBenchmarkJSON(strings.NewReader(withRate), env, "abc", "2026-12-31")
+	if rerr != nil || len(rateSamples) != 1 || rateSamples[0].NsPerOp != 6607263 || rateSamples[0].BytesPerOp != 11292798 || rateSamples[0].AllocsPerOp != 63120 {
+		t.Fatalf("SetBytes benchmark parse = %+v err=%v", rateSamples, rerr)
+	}
+
 	id := samples[0].ID
 	base := BenchmarkBaseline{
 		ID: id, GOOS: "linux", GOARCH: "amd64", GoVersion: "go1.27.5", RunnerClass: "ci-linux",
@@ -176,5 +184,28 @@ func TestBenchmarkSmokeParseAndCompare(t *testing.T) {
 	cr = CompareBenchmarks(nil, map[string][]Measurement{id: meas(100, 64, 2)}, env, "cur")
 	if cr.Failed || len(cr.Results) != 0 {
 		t.Fatalf("no baselines = %+v", cr)
+	}
+}
+
+func TestCompareBenchmarksMatchesSuffixedSamplesToUnsuffixedBaseline(t *testing.T) {
+	env := BenchEnvironment{GOOS: "linux", GOARCH: "amd64", GoVersion: "go1.27.5", RunnerClass: "github-actions-linux-amd64"}
+	base := BenchmarkBaseline{
+		ID:   "github.com/asimmons91/zilant/internal/parser/BenchmarkParse1000Line",
+		GOOS: "linux", GOARCH: "amd64", GoVersion: "go1.27.5", RunnerClass: "github-actions-linux-amd64",
+		NsPerOp: 1000, BytesPerOp: 100, AllocsPerOp: 10, Samples: 5, TolerancePct: 20, MemoryGated: true, Provisional: false,
+	}
+	ms := []Measurement{{1050, 105, 11}, {1020, 101, 10}, {1010, 100, 10}, {1005, 99, 10}, {1001, 100, 10}}
+	cr := CompareBenchmarks([]BenchmarkBaseline{base}, map[string][]Measurement{
+		"github.com/asimmons91/zilant/internal/parser/BenchmarkParse1000Line-16": ms,
+	}, env, "cur")
+	if cr.Failed || len(cr.Results) != 1 || cr.Results[0].Status != "pass" {
+		t.Fatalf("unsuffixed baseline match = %+v", cr)
+	}
+	bad := []Measurement{{1300, 100, 10}}
+	cr = CompareBenchmarks([]BenchmarkBaseline{base}, map[string][]Measurement{
+		"github.com/asimmons91/zilant/internal/parser/BenchmarkParse1000Line-4": bad,
+	}, env, "cur")
+	if !cr.Failed || cr.Results[0].Metric != "ns/op" {
+		t.Fatalf("unsuffixed baseline regression = %+v", cr)
 	}
 }

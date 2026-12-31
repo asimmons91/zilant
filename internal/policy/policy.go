@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/asimmons91/zilant/internal/conformance"
 	"github.com/asimmons91/zilant/internal/fixtures"
 	"github.com/asimmons91/zilant/internal/tooling"
 )
@@ -24,6 +25,9 @@ var pinnedActionRe = regexp.MustCompile(`^[^@\s]+@[0-9a-f]{40}$`)
 func VerifyRepository(repoRoot string) error {
 	if err := fixtures.ValidateAll(repoRoot); err != nil {
 		return fmt.Errorf("fixture policy: %w", err)
+	}
+	if _, err := conformance.Load(repoRoot); err != nil {
+		return fmt.Errorf("F08 conformance manifest/corpus policy: %w", err)
 	}
 	if err := verifyTrackedSDKFree(repoRoot); err != nil {
 		return err

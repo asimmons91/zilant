@@ -1,0 +1,1085 @@
+{
+  "schemaVersion": 1,
+  "serializerVersion": 1,
+  "profileId": "dragonruby-7.25",
+  "profileVersion": "7.25",
+  "profileConfidence": "exact",
+  "versionSensitive": true,
+  "fullyParsed": true,
+  "contentSha256": "874eab051858418dcd4aec0dba5c5ff9fb199d11736765545abdad6891228832",
+  "root": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 72
+    },
+    "children": [
+      {
+        "kind": "comment",
+        "span": {
+          "start": 0,
+          "end": 17
+        },
+        "token": {
+          "kind": "comment",
+          "span": {
+            "start": 0,
+            "end": 17
+          },
+          "flags": [
+            "trivia",
+            "comment"
+          ],
+          "commentKind": "line",
+          "lexeme": "# leading comment"
+        }
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 17,
+          "end": 18
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 17,
+            "end": 18
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\n"
+        }
+      },
+      {
+        "kind": "statement-list",
+        "span": {
+          "start": 18,
+          "end": 71
+        },
+        "field": "body",
+        "children": [
+          {
+            "kind": "statement",
+            "span": {
+              "start": 18,
+              "end": 71
+            },
+            "children": [
+              {
+                "kind": "class-definition",
+                "span": {
+                  "start": 18,
+                  "end": 71
+                },
+                "field": "expression",
+                "children": [
+                  {
+                    "kind": "token",
+                    "span": {
+                      "start": 18,
+                      "end": 23
+                    },
+                    "token": {
+                      "kind": "keyword",
+                      "span": {
+                        "start": 18,
+                        "end": 23
+                      },
+                      "lexeme": "class"
+                    }
+                  },
+                  {
+                    "kind": "trivia",
+                    "span": {
+                      "start": 23,
+                      "end": 24
+                    },
+                    "token": {
+                      "kind": "whitespace",
+                      "span": {
+                        "start": 23,
+                        "end": 24
+                      },
+                      "flags": [
+                        "trivia"
+                      ],
+                      "lexeme": " "
+                    }
+                  },
+                  {
+                    "kind": "constant-reference",
+                    "span": {
+                      "start": 24,
+                      "end": 30
+                    },
+                    "field": "name",
+                    "children": [
+                      {
+                        "kind": "token",
+                        "span": {
+                          "start": 24,
+                          "end": 30
+                        },
+                        "token": {
+                          "kind": "constant",
+                          "span": {
+                            "start": 24,
+                            "end": 30
+                          },
+                          "lexeme": "Player"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "trivia",
+                    "span": {
+                      "start": 30,
+                      "end": 31
+                    },
+                    "token": {
+                      "kind": "newline",
+                      "span": {
+                        "start": 30,
+                        "end": 31
+                      },
+                      "flags": [
+                        "trivia"
+                      ],
+                      "lexeme": "\n"
+                    }
+                  },
+                  {
+                    "kind": "trivia",
+                    "span": {
+                      "start": 31,
+                      "end": 33
+                    },
+                    "token": {
+                      "kind": "whitespace",
+                      "span": {
+                        "start": 31,
+                        "end": 33
+                      },
+                      "flags": [
+                        "trivia"
+                      ],
+                      "lexeme": "  "
+                    }
+                  },
+                  {
+                    "kind": "body",
+                    "span": {
+                      "start": 33,
+                      "end": 68
+                    },
+                    "field": "body",
+                    "children": [
+                      {
+                        "kind": "statement-list",
+                        "span": {
+                          "start": 33,
+                          "end": 67
+                        },
+                        "field": "statements",
+                        "children": [
+                          {
+                            "kind": "statement",
+                            "span": {
+                              "start": 33,
+                              "end": 67
+                            },
+                            "children": [
+                              {
+                                "kind": "method-definition",
+                                "span": {
+                                  "start": 33,
+                                  "end": 67
+                                },
+                                "field": "expression",
+                                "children": [
+                                  {
+                                    "kind": "token",
+                                    "span": {
+                                      "start": 33,
+                                      "end": 36
+                                    },
+                                    "token": {
+                                      "kind": "keyword",
+                                      "span": {
+                                        "start": 33,
+                                        "end": 36
+                                      },
+                                      "lexeme": "def"
+                                    }
+                                  },
+                                  {
+                                    "kind": "trivia",
+                                    "span": {
+                                      "start": 36,
+                                      "end": 37
+                                    },
+                                    "token": {
+                                      "kind": "whitespace",
+                                      "span": {
+                                        "start": 36,
+                                        "end": 37
+                                      },
+                                      "flags": [
+                                        "trivia"
+                                      ],
+                                      "lexeme": " "
+                                    }
+                                  },
+                                  {
+                                    "kind": "method-name",
+                                    "span": {
+                                      "start": 37,
+                                      "end": 47
+                                    },
+                                    "field": "name",
+                                    "children": [
+                                      {
+                                        "kind": "token",
+                                        "span": {
+                                          "start": 37,
+                                          "end": 47
+                                        },
+                                        "token": {
+                                          "kind": "identifier",
+                                          "span": {
+                                            "start": 37,
+                                            "end": 47
+                                          },
+                                          "lexeme": "initialize"
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "parameter-list",
+                                    "span": {
+                                      "start": 47,
+                                      "end": 50
+                                    },
+                                    "field": "params",
+                                    "children": [
+                                      {
+                                        "kind": "token",
+                                        "span": {
+                                          "start": 47,
+                                          "end": 48
+                                        },
+                                        "token": {
+                                          "kind": "operator",
+                                          "span": {
+                                            "start": 47,
+                                            "end": 48
+                                          },
+                                          "lexeme": "("
+                                        }
+                                      },
+                                      {
+                                        "kind": "parameter",
+                                        "span": {
+                                          "start": 48,
+                                          "end": 49
+                                        },
+                                        "field": "param",
+                                        "extra": "required",
+                                        "children": [
+                                          {
+                                            "kind": "variable-reference",
+                                            "span": {
+                                              "start": 48,
+                                              "end": 49
+                                            },
+                                            "field": "name",
+                                            "children": [
+                                              {
+                                                "kind": "token",
+                                                "span": {
+                                                  "start": 48,
+                                                  "end": 49
+                                                },
+                                                "token": {
+                                                  "kind": "identifier",
+                                                  "span": {
+                                                    "start": 48,
+                                                    "end": 49
+                                                  },
+                                                  "lexeme": "x"
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "kind": "token",
+                                        "span": {
+                                          "start": 49,
+                                          "end": 50
+                                        },
+                                        "token": {
+                                          "kind": "operator",
+                                          "span": {
+                                            "start": 49,
+                                            "end": 50
+                                          },
+                                          "lexeme": ")"
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "trivia",
+                                    "span": {
+                                      "start": 50,
+                                      "end": 51
+                                    },
+                                    "token": {
+                                      "kind": "newline",
+                                      "span": {
+                                        "start": 50,
+                                        "end": 51
+                                      },
+                                      "flags": [
+                                        "trivia"
+                                      ],
+                                      "lexeme": "\n"
+                                    }
+                                  },
+                                  {
+                                    "kind": "trivia",
+                                    "span": {
+                                      "start": 51,
+                                      "end": 55
+                                    },
+                                    "token": {
+                                      "kind": "whitespace",
+                                      "span": {
+                                        "start": 51,
+                                        "end": 55
+                                      },
+                                      "flags": [
+                                        "trivia"
+                                      ],
+                                      "lexeme": "    "
+                                    }
+                                  },
+                                  {
+                                    "kind": "body",
+                                    "span": {
+                                      "start": 55,
+                                      "end": 62
+                                    },
+                                    "field": "body",
+                                    "children": [
+                                      {
+                                        "kind": "statement-list",
+                                        "span": {
+                                          "start": 55,
+                                          "end": 61
+                                        },
+                                        "field": "statements",
+                                        "children": [
+                                          {
+                                            "kind": "statement",
+                                            "span": {
+                                              "start": 55,
+                                              "end": 61
+                                            },
+                                            "children": [
+                                              {
+                                                "kind": "assignment",
+                                                "span": {
+                                                  "start": 55,
+                                                  "end": 61
+                                                },
+                                                "field": "expression",
+                                                "extra": "=",
+                                                "children": [
+                                                  {
+                                                    "kind": "variable-reference",
+                                                    "span": {
+                                                      "start": 55,
+                                                      "end": 57
+                                                    },
+                                                    "field": "left",
+                                                    "children": [
+                                                      {
+                                                        "kind": "token",
+                                                        "span": {
+                                                          "start": 55,
+                                                          "end": 57
+                                                        },
+                                                        "token": {
+                                                          "kind": "ivar",
+                                                          "span": {
+                                                            "start": 55,
+                                                            "end": 57
+                                                          },
+                                                          "lexeme": "@x"
+                                                        }
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "kind": "trivia",
+                                                    "span": {
+                                                      "start": 57,
+                                                      "end": 58
+                                                    },
+                                                    "token": {
+                                                      "kind": "whitespace",
+                                                      "span": {
+                                                        "start": 57,
+                                                        "end": 58
+                                                      },
+                                                      "flags": [
+                                                        "trivia"
+                                                      ],
+                                                      "lexeme": " "
+                                                    }
+                                                  },
+                                                  {
+                                                    "kind": "token",
+                                                    "span": {
+                                                      "start": 58,
+                                                      "end": 59
+                                                    },
+                                                    "token": {
+                                                      "kind": "operator",
+                                                      "span": {
+                                                        "start": 58,
+                                                        "end": 59
+                                                      },
+                                                      "lexeme": "="
+                                                    }
+                                                  },
+                                                  {
+                                                    "kind": "trivia",
+                                                    "span": {
+                                                      "start": 59,
+                                                      "end": 60
+                                                    },
+                                                    "token": {
+                                                      "kind": "whitespace",
+                                                      "span": {
+                                                        "start": 59,
+                                                        "end": 60
+                                                      },
+                                                      "flags": [
+                                                        "trivia"
+                                                      ],
+                                                      "lexeme": " "
+                                                    }
+                                                  },
+                                                  {
+                                                    "kind": "variable-reference",
+                                                    "span": {
+                                                      "start": 60,
+                                                      "end": 61
+                                                    },
+                                                    "field": "right",
+                                                    "children": [
+                                                      {
+                                                        "kind": "token",
+                                                        "span": {
+                                                          "start": 60,
+                                                          "end": 61
+                                                        },
+                                                        "token": {
+                                                          "kind": "identifier",
+                                                          "span": {
+                                                            "start": 60,
+                                                            "end": 61
+                                                          },
+                                                          "lexeme": "x"
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "kind": "trivia",
+                                        "span": {
+                                          "start": 61,
+                                          "end": 62
+                                        },
+                                        "token": {
+                                          "kind": "newline",
+                                          "span": {
+                                            "start": 61,
+                                            "end": 62
+                                          },
+                                          "flags": [
+                                            "trivia"
+                                          ],
+                                          "lexeme": "\n"
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "trivia",
+                                    "span": {
+                                      "start": 62,
+                                      "end": 64
+                                    },
+                                    "token": {
+                                      "kind": "whitespace",
+                                      "span": {
+                                        "start": 62,
+                                        "end": 64
+                                      },
+                                      "flags": [
+                                        "trivia"
+                                      ],
+                                      "lexeme": "  "
+                                    }
+                                  },
+                                  {
+                                    "kind": "token",
+                                    "span": {
+                                      "start": 64,
+                                      "end": 67
+                                    },
+                                    "token": {
+                                      "kind": "keyword",
+                                      "span": {
+                                        "start": 64,
+                                        "end": 67
+                                      },
+                                      "lexeme": "end"
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "trivia",
+                        "span": {
+                          "start": 67,
+                          "end": 68
+                        },
+                        "token": {
+                          "kind": "newline",
+                          "span": {
+                            "start": 67,
+                            "end": 68
+                          },
+                          "flags": [
+                            "trivia"
+                          ],
+                          "lexeme": "\n"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "token",
+                    "span": {
+                      "start": 68,
+                      "end": 71
+                    },
+                    "token": {
+                      "kind": "keyword",
+                      "span": {
+                        "start": 68,
+                        "end": 71
+                      },
+                      "lexeme": "end"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 71,
+          "end": 72
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 71,
+            "end": 72
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\n"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 72,
+          "end": 72
+        },
+        "token": {
+          "kind": "eof",
+          "span": {
+            "start": 72,
+            "end": 72
+          }
+        }
+      }
+    ]
+  },
+  "program": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 72
+    },
+    "children": [
+      {
+        "kind": "statement-list",
+        "span": {
+          "start": 18,
+          "end": 71
+        },
+        "field": "body",
+        "children": [
+          {
+            "kind": "statement",
+            "span": {
+              "start": 18,
+              "end": 71
+            },
+            "children": [
+              {
+                "kind": "class-definition",
+                "span": {
+                  "start": 18,
+                  "end": 71
+                },
+                "field": "expression",
+                "children": [
+                  {
+                    "kind": "constant-reference",
+                    "span": {
+                      "start": 24,
+                      "end": 30
+                    },
+                    "field": "name"
+                  },
+                  {
+                    "kind": "body",
+                    "span": {
+                      "start": 33,
+                      "end": 68
+                    },
+                    "field": "body",
+                    "children": [
+                      {
+                        "kind": "statement-list",
+                        "span": {
+                          "start": 33,
+                          "end": 67
+                        },
+                        "field": "statements",
+                        "children": [
+                          {
+                            "kind": "statement",
+                            "span": {
+                              "start": 33,
+                              "end": 67
+                            },
+                            "children": [
+                              {
+                                "kind": "method-definition",
+                                "span": {
+                                  "start": 33,
+                                  "end": 67
+                                },
+                                "field": "expression",
+                                "children": [
+                                  {
+                                    "kind": "method-name",
+                                    "span": {
+                                      "start": 37,
+                                      "end": 47
+                                    },
+                                    "field": "name"
+                                  },
+                                  {
+                                    "kind": "parameter-list",
+                                    "span": {
+                                      "start": 47,
+                                      "end": 50
+                                    },
+                                    "field": "params",
+                                    "children": [
+                                      {
+                                        "kind": "parameter",
+                                        "span": {
+                                          "start": 48,
+                                          "end": 49
+                                        },
+                                        "field": "param",
+                                        "extra": "required",
+                                        "children": [
+                                          {
+                                            "kind": "variable-reference",
+                                            "span": {
+                                              "start": 48,
+                                              "end": 49
+                                            },
+                                            "field": "name"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "body",
+                                    "span": {
+                                      "start": 55,
+                                      "end": 62
+                                    },
+                                    "field": "body",
+                                    "children": [
+                                      {
+                                        "kind": "statement-list",
+                                        "span": {
+                                          "start": 55,
+                                          "end": 61
+                                        },
+                                        "field": "statements",
+                                        "children": [
+                                          {
+                                            "kind": "statement",
+                                            "span": {
+                                              "start": 55,
+                                              "end": 61
+                                            },
+                                            "children": [
+                                              {
+                                                "kind": "assignment",
+                                                "span": {
+                                                  "start": 55,
+                                                  "end": 61
+                                                },
+                                                "field": "expression",
+                                                "extra": "=",
+                                                "children": [
+                                                  {
+                                                    "kind": "variable-reference",
+                                                    "span": {
+                                                      "start": 55,
+                                                      "end": 57
+                                                    },
+                                                    "field": "left"
+                                                  },
+                                                  {
+                                                    "kind": "variable-reference",
+                                                    "span": {
+                                                      "start": 60,
+                                                      "end": 61
+                                                    },
+                                                    "field": "right"
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "tokens": [
+    {
+      "kind": "comment",
+      "span": {
+        "start": 0,
+        "end": 17
+      },
+      "flags": [
+        "trivia",
+        "comment"
+      ],
+      "commentKind": "line",
+      "lexeme": "# leading comment"
+    },
+    {
+      "kind": "newline",
+      "span": {
+        "start": 17,
+        "end": 18
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "\n"
+    },
+    {
+      "kind": "keyword",
+      "span": {
+        "start": 18,
+        "end": 23
+      },
+      "lexeme": "class"
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 23,
+        "end": 24
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "constant",
+      "span": {
+        "start": 24,
+        "end": 30
+      },
+      "lexeme": "Player"
+    },
+    {
+      "kind": "newline",
+      "span": {
+        "start": 30,
+        "end": 31
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "\n"
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 31,
+        "end": 33
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "  "
+    },
+    {
+      "kind": "keyword",
+      "span": {
+        "start": 33,
+        "end": 36
+      },
+      "lexeme": "def"
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 36,
+        "end": 37
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "identifier",
+      "span": {
+        "start": 37,
+        "end": 47
+      },
+      "lexeme": "initialize"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 47,
+        "end": 48
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "identifier",
+      "span": {
+        "start": 48,
+        "end": 49
+      },
+      "lexeme": "x"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 49,
+        "end": 50
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "newline",
+      "span": {
+        "start": 50,
+        "end": 51
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "\n"
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 51,
+        "end": 55
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "    "
+    },
+    {
+      "kind": "ivar",
+      "span": {
+        "start": 55,
+        "end": 57
+      },
+      "lexeme": "@x"
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 57,
+        "end": 58
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 58,
+        "end": 59
+      },
+      "lexeme": "="
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 59,
+        "end": 60
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "identifier",
+      "span": {
+        "start": 60,
+        "end": 61
+      },
+      "lexeme": "x"
+    },
+    {
+      "kind": "newline",
+      "span": {
+        "start": 61,
+        "end": 62
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "\n"
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 62,
+        "end": 64
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "  "
+    },
+    {
+      "kind": "keyword",
+      "span": {
+        "start": 64,
+        "end": 67
+      },
+      "lexeme": "end"
+    },
+    {
+      "kind": "newline",
+      "span": {
+        "start": 67,
+        "end": 68
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "\n"
+    },
+    {
+      "kind": "keyword",
+      "span": {
+        "start": 68,
+        "end": 71
+      },
+      "lexeme": "end"
+    },
+    {
+      "kind": "newline",
+      "span": {
+        "start": 71,
+        "end": 72
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "\n"
+    },
+    {
+      "kind": "eof",
+      "span": {
+        "start": 72,
+        "end": 72
+      }
+    }
+  ]
+}

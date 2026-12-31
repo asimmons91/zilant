@@ -42,14 +42,46 @@ Sections in every pack:
   structures, asset-role annotations, explicit gap records, coverage summary.
 - `rbs`: additive inline-RBS v1/core-profile/join-hook reservations (signatures
   populated by F13–F15; no fabricated signatures).
-- `rules`: rule IDs/title/provider/defaultSeverity/preset/optionSchemas/summary/
-  provenance/reviewer (F05 initial baseline; F04 validates against this catalog).
+- `language`: additive Milestone 1 language/grammar profile facts (F08 owns
+  facts/overlay semantics; F05 owns schema/validation/generator/hash): profile
+  identity linked to engine profile/release version, mRuby base (`3.0.0`),
+  grammar version, accepted-syntax status (`complete-bundled-profile`), ordered
+  `dragonruby-mruby-1..10.patch` series with SHA-256 provenance, grammar-delta
+  inventory with classifications/citations/provenance (`LANG-DELTA-001..012`),
+  CRuby-only/divergent syntax inventory (`hash-value-omission`,
+  `anonymous-block-forwarding` with `mruby/unsupported-syntax` error contract and
+  exact-profile-only flag), explicit unresolved status list (empty for 7.25), and
+  reviewer/provenance. Validation rejects missing/mismatched profile identity,
+  unknown classifications/patch refs, duplicate IDs, invalid divergent contracts,
+  and malformed hashes; parser consumers receive an immutable read-only profile.
+- `rules`: 14 rule entries with IDs/title/provider/defaultSeverity/preset/
+  optionSchemas/summary/provenance/reviewer. Six provider-`lint` rules are
+  configurable via F04 (`correctness/duplicate-hash-key`,
+  `correctness/duplicate-method-definition`, `correctness/unused-local`,
+  `dragonruby/deprecated-api`, `dragonruby/tier-restricted-api`,
+  `mruby/missing-stdlib-api`). Eight provider-`syntax` entries align with the
+  generated F11/F10 descriptors (`syntax/invalid-utf8`, `syntax/unexpected-token`,
+  `syntax/expected-token`, `syntax/unterminated-construct`,
+  `syntax/invalid-literal`, `syntax/limit-exceeded`,
+  `syntax/non-utf8-encoding-declaration` warning, and parser/profile-owned
+  `mruby/unsupported-syntax`) and are preserved in metadata for CLI filters/
+  SARIF/docs while F04 rejects them as non-configurable lint rules.
 - `tierSignals`: future verified static SDK signal descriptors (empty in initial
   profile; never used to infer tier from a Pro SDK).
 - `coverage`: deterministic machine-readable coverage reports; committed summary
   also written to `docs/metadata-coverage.json`.
 - `contentSha256`: SHA-256 over canonical JSON with the hash omitted; loader
   verifies it and fails fast on corruption/tampering.
+
+## Evolution and versioning
+
+Schema version 1 evolves additively (for example the Milestone 1 `language`
+section and provider-`syntax` rule entries). Breaking shape changes require a new
+metadata schema major, explicit consumer migration, and updated generator/
+canonical/hash tests. New DragonRuby releases add a new profile pack with its own
+`language` facts/deltas/provenance/coverage through the same reviewed overlay/
+generator/reference workflow; older bundled profile packs remain pinned and
+unchanged (no heuristic fact reuse across profiles, no runtime fetch/update).
 
 ## IDs, statuses, provenance, and content rules
 
@@ -75,7 +107,10 @@ Sections in every pack:
   embedded via `go:embed`.
 - Curated source overlays live under `internal/metadata/overlays/` split by
   domain (`tiers.json`, `config-schemas.json`, `assets.json`, `hlsl.json`,
-  `layout.json`, `api.json`, `rbs.json`, `rules.json`, `tier-signals.json`).
+  `layout.json`, `api.json`, `rbs.json`, `language.json`, `rules.json`,
+  `tier-signals.json`). `language.json` holds F08-owned profile facts derived
+  from the F08 delta manifest/provenance; no SDK patch content or prose is
+  copied.
   Each overlay declares `layer`, `reviewer`, and `source` provenance; entries
   require provenance where applicable. Duplicate IDs/conflicting singletons/
   duplicate layers/missing required sections fail generation deterministically.
@@ -131,9 +166,11 @@ content limits, and fuzz seeds.
 
 ### Size and performance baseline (recorded 2026-12-30, Linux amd64, Go 1.27.5)
 
-- Committed `dragonruby-7.25` pack: ~679 KiB (1,856 API entities including
-  generated OSS structural methods, 9 docs mappings, 4 config schemas/46 keys,
-  10 asset rules, 7 tiers, 8 rules including `syntax/invalid-utf8`).
+- Committed `dragonruby-7.25` pack: ~675 KiB / 690,793 bytes (1,856 API
+  entities including generated OSS structural methods, 9 docs mappings, 4 config
+  schemas/46 keys, 10 asset rules, 7 tiers, 14 rules including all eight
+  provider-`syntax` diagnostics, 10 language patch hashes, 12 grammar deltas, and
+  2 divergent-syntax inventory entries).
 - `BenchmarkLoadCommittedPack` (strict decode + full validation/hash/index):
   ~23 ms/op, ~20.8 MiB allocs/op (one-time `metadata.Default()` cached via
   `sync.Once`; queries do not block request paths).
@@ -151,5 +188,9 @@ content limits, and fuzz seeds.
   defaults exist if registry unavailable).
 - F07: engine resolves targets against profile registry/Floor; reads tier
   signals descriptors; never duplicates profile tables or scans SDK metadata.
+- F08/F09–F12: `language` section facts feed parser profile injection
+  (exact/fallback confidence, divergent inventory, grammar delta IDs); F12
+  conformance validates profile IDs/release/patch hashes, delta coverage, and
+  corpus expectations offline; parser core never imports metadata/indexes.
 - F13–F15/F27–F36: read-only APIs for RBS hooks/config/asset/HLSL/rule metadata;
   sections remain data-only and do not implement parsers/linters/editors.

@@ -79,6 +79,9 @@ func ValidatePack(p *Pack) error {
 	if err := validateRBS(&p.RBS); err != nil {
 		return err
 	}
+	if err := validateLanguage(&p.Language, p.ProfileID, p.ReleaseVersion); err != nil {
+		return err
+	}
 	if err := validateRules(p.Rules); err != nil {
 		return err
 	}
@@ -669,6 +672,87 @@ func validateRBS(r *RBSCatalog) error {
 	}
 	if strings.TrimSpace(r.Reviewer) == "" {
 		return fmt.Errorf("rbs section missing reviewer")
+	}
+	return nil
+}
+
+func validateLanguage(l *LanguageProfile, profileID, releaseVersion string) error {
+	if l == nil {
+		return fmt.Errorf("language section is required")
+	}
+	if l.ProfileID != profileID || l.ReleaseVersion != releaseVersion {
+		return fmt.Errorf("language profile %q/%q does not match pack %q/%q", l.ProfileID, l.ReleaseVersion, profileID, releaseVersion)
+	}
+	if strings.TrimSpace(l.MRubyVersion) == "" || strings.TrimSpace(l.GrammarVersion) == "" {
+		return fmt.Errorf("language mrubyVersion and grammarVersion are required")
+	}
+	if strings.TrimSpace(l.AcceptedSyntaxStatus) == "" {
+		return fmt.Errorf("language acceptedSyntaxStatus is required")
+	}
+	patchNames := map[string]bool{}
+	for _, p := range l.PatchSeries {
+		if strings.TrimSpace(p.Name) == "" || !sha256HexRe.MatchString(p.SHA256) {
+			return fmt.Errorf("language patch series entry %q invalid name/hash", p.Name)
+		}
+		if patchNames[p.Name] {
+			return fmt.Errorf("duplicate language patch series entry %q", p.Name)
+		}
+		patchNames[p.Name] = true
+	}
+	allowedClass := map[string]bool{"accepted": true, "rejected": true, "divergent": true, "uncertain": true}
+	seenDelta := map[string]bool{}
+	for _, d := range l.GrammarDeltas {
+		if !gapIDRe.MatchString(d.ID) {
+			return fmt.Errorf("invalid language delta id %q", d.ID)
+		}
+		if seenDelta[d.ID] {
+			return fmt.Errorf("duplicate language delta id %q", d.ID)
+		}
+		seenDelta[d.ID] = true
+		if !allowedClass[d.Classification] {
+			return fmt.Errorf("language delta %q has unknown classification %q", d.ID, d.Classification)
+		}
+		if strings.TrimSpace(d.Summary) == "" {
+			return fmt.Errorf("language delta %q missing summary", d.ID)
+		}
+		for _, ref := range d.PatchRefs {
+			if !patchNames[ref] {
+				return fmt.Errorf("language delta %q references unknown patch %q", d.ID, ref)
+			}
+		}
+		if len(d.Provenance) == 0 {
+			return fmt.Errorf("language delta %q missing provenance", d.ID)
+		}
+	}
+	seenDiv := map[string]bool{}
+	for _, d := range l.DivergentSyntax {
+		if !gapIDRe.MatchString(d.ID) {
+			return fmt.Errorf("invalid divergent syntax id %q", d.ID)
+		}
+		if seenDiv[d.ID] {
+			return fmt.Errorf("duplicate divergent syntax id %q", d.ID)
+		}
+		seenDiv[d.ID] = true
+		if strings.TrimSpace(d.Construct) == "" || strings.TrimSpace(d.Description) == "" {
+			return fmt.Errorf("divergent syntax %q missing construct/description", d.ID)
+		}
+		if d.Diagnostic != "mruby/unsupported-syntax" || d.Severity != "error" || !d.ExactProfileOnly {
+			return fmt.Errorf("divergent syntax %q must target mruby/unsupported-syntax error at exact profile only", d.ID)
+		}
+		if len(d.Provenance) == 0 {
+			return fmt.Errorf("divergent syntax %q missing provenance", d.ID)
+		}
+	}
+	for _, u := range l.Unresolved {
+		if strings.TrimSpace(u) == "" {
+			return fmt.Errorf("language unresolved entry must be non-empty")
+		}
+	}
+	if len(l.Provenance) == 0 {
+		return fmt.Errorf("language section missing provenance")
+	}
+	if strings.TrimSpace(l.Reviewer) == "" {
+		return fmt.Errorf("language section missing reviewer")
 	}
 	return nil
 }

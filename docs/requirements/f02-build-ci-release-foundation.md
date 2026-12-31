@@ -720,3 +720,14 @@ requirements/runbook without blocking F02 approval.
 - **Status:** F02 requirements approved; all seven open review questions resolved and
   recorded. Implementation proceeds under the F02 milestones/workflows defined here;
   F03 detailed requirements are next.
+
+
+## Milestone 1 implementation note (2026-12-31)
+
+F08–F12 add no change to F02 CI/release policy. Required CI now also runs
+`zilant-tool syntax-gen --check`, `zilant-tool f08-coverage --check`, offline
+conformance corpus validation, `FuzzParse`/`FuzzLexer` smoke targets, parser
+goldens/benchmarks, and F08 fixture/license/NOTICE checks within the existing
+jobs/matrix; maintainer reference reconstruction remains outside required CI.
+See `docs/ci.md`, `docs/parser.md`, and
+`docs/requirements/milestone-1-traceability.md`.

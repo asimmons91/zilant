@@ -671,17 +671,22 @@ func ConvertRangeToUTF16(r Range, src []byte) Range {
 func splitLines(src []byte) [][]byte {
 	var lines [][]byte
 	start := 0
-	for i := 0; i < len(src); i++ {
+	// Exclude a leading UTF-8 BOM from line-1 columns (F09/D17).
+	if len(src) >= 3 && src[0] == 0xEF && src[1] == 0xBB && src[2] == 0xBF {
+		start = 3
+	}
+	lineStart := start
+	for i := start; i < len(src); i++ {
 		if src[i] == '\n' {
 			end := i
-			if end > start && src[end-1] == '\r' {
+			if end > lineStart && src[end-1] == '\r' {
 				end--
 			}
-			lines = append(lines, src[start:end])
-			start = i + 1
+			lines = append(lines, src[lineStart:end])
+			lineStart = i + 1
 		}
 	}
-	lines = append(lines, src[start:])
+	lines = append(lines, src[lineStart:])
 	return lines
 }
 

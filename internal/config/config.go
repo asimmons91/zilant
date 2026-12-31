@@ -452,6 +452,11 @@ func validateLint(eff *Effective, v any, catalog RuleCatalog, doc *document, add
 		for _, id := range sortedKeys(rules) {
 			rpath := "lint.rules." + id
 			if catalog == nil || !catalog.HasRule(id) {
+				if nc, ok := catalog.(interface{ NonConfigurableRule(string) bool }); ok && nc.NonConfigurableRule(id) {
+					msg := fmt.Sprintf("rule %q is a syntax diagnostic and cannot be configured in [lint.rules]", sanitizeKey(id))
+					add("config/unknown-rule", "", keyRange(rpath), rpath, "", msg)
+					continue
+				}
 				sug := closestSuggestion(id, catalogIDs)
 				msg := fmt.Sprintf("unknown lint rule %q", sanitizeKey(id))
 				if sug != "" {

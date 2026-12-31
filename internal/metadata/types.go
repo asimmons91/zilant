@@ -210,6 +210,43 @@ type RBSCatalog struct {
 	Reviewer    string           `json:"reviewer,omitempty"`
 }
 
+type LanguagePatchRef struct {
+	Name   string `json:"name"`
+	SHA256 string `json:"sha256"`
+}
+
+type LanguageDelta struct {
+	ID             string   `json:"id"`
+	Summary        string   `json:"summary,omitempty"`
+	Classification string   `json:"classification"` // accepted | rejected | divergent | uncertain
+	PatchRefs      []string `json:"patchRefs,omitempty"`
+	Provenance     []string `json:"provenance,omitempty"`
+}
+
+type DivergentSyntax struct {
+	ID               string   `json:"id"`
+	Construct        string   `json:"construct"`
+	Description      string   `json:"description,omitempty"`
+	Diagnostic       string   `json:"diagnostic,omitempty"`
+	Severity         string   `json:"severity,omitempty"`
+	ExactProfileOnly bool     `json:"exactProfileOnly,omitempty"`
+	Provenance       []string `json:"provenance,omitempty"`
+}
+
+type LanguageProfile struct {
+	ProfileID            string             `json:"profileId"`
+	ReleaseVersion       string             `json:"releaseVersion"`
+	MRubyVersion         string             `json:"mrubyVersion"`
+	GrammarVersion       string             `json:"grammarVersion"`
+	AcceptedSyntaxStatus string             `json:"acceptedSyntaxStatus,omitempty"`
+	PatchSeries          []LanguagePatchRef `json:"patchSeries,omitempty"`
+	GrammarDeltas        []LanguageDelta    `json:"grammarDeltas,omitempty"`
+	DivergentSyntax      []DivergentSyntax  `json:"divergentSyntax,omitempty"`
+	Unresolved           []string           `json:"unresolved,omitempty"`
+	Provenance           []string           `json:"provenance,omitempty"`
+	Reviewer             string             `json:"reviewer,omitempty"`
+}
+
 type CoverageReport struct {
 	Area   string         `json:"area"`
 	Counts map[string]int `json:"counts"`
@@ -228,6 +265,7 @@ type Pack struct {
 	Layout                LayoutProfile          `json:"layout"`
 	API                   APICatalog             `json:"api"`
 	RBS                   RBSCatalog             `json:"rbs"`
+	Language              LanguageProfile        `json:"language"`
 	Rules                 []RuleMetadata         `json:"rules"`
 	TierSignals           []TierSignalDescriptor `json:"tierSignals"`
 	Coverage              []CoverageReport       `json:"coverage"`
@@ -247,6 +285,7 @@ type Overlay struct {
 	Layout        *LayoutProfile          `json:"layout,omitempty"`
 	API           *APICatalog             `json:"api,omitempty"`
 	RBS           *RBSCatalog             `json:"rbs,omitempty"`
+	Language      *LanguageProfile        `json:"language,omitempty"`
 	Rules         []RuleMetadata          `json:"rules,omitempty"`
 	TierSignals   *[]TierSignalDescriptor `json:"tierSignals,omitempty"`
 }

@@ -1,0 +1,1453 @@
+{
+  "schemaVersion": 1,
+  "serializerVersion": 1,
+  "profileId": "dragonruby-7.25",
+  "profileVersion": "7.25",
+  "profileConfidence": "exact",
+  "versionSensitive": true,
+  "fullyParsed": false,
+  "contentSha256": "9f82bdf2e71267eb30ac729ec3dac950ee033c312da64c73a1f4fdfee4183bdb",
+  "root": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 42
+    },
+    "children": [
+      {
+        "kind": "statement-list",
+        "span": {
+          "start": 0,
+          "end": 7
+        },
+        "field": "body",
+        "children": [
+          {
+            "kind": "statement",
+            "span": {
+              "start": 0,
+              "end": 7
+            },
+            "children": [
+              {
+                "kind": "parenthesized-expression",
+                "span": {
+                  "start": 0,
+                  "end": 7
+                },
+                "field": "expression",
+                "children": [
+                  {
+                    "kind": "token",
+                    "span": {
+                      "start": 0,
+                      "end": 1
+                    },
+                    "token": {
+                      "kind": "operator",
+                      "span": {
+                        "start": 0,
+                        "end": 1
+                      },
+                      "lexeme": "("
+                    }
+                  },
+                  {
+                    "kind": "parenthesized-expression",
+                    "span": {
+                      "start": 1,
+                      "end": 7
+                    },
+                    "field": "expression",
+                    "children": [
+                      {
+                        "kind": "token",
+                        "span": {
+                          "start": 1,
+                          "end": 2
+                        },
+                        "token": {
+                          "kind": "operator",
+                          "span": {
+                            "start": 1,
+                            "end": 2
+                          },
+                          "lexeme": "("
+                        }
+                      },
+                      {
+                        "kind": "parenthesized-expression",
+                        "span": {
+                          "start": 2,
+                          "end": 7
+                        },
+                        "field": "expression",
+                        "children": [
+                          {
+                            "kind": "token",
+                            "span": {
+                              "start": 2,
+                              "end": 3
+                            },
+                            "token": {
+                              "kind": "operator",
+                              "span": {
+                                "start": 2,
+                                "end": 3
+                              },
+                              "lexeme": "("
+                            }
+                          },
+                          {
+                            "kind": "parenthesized-expression",
+                            "span": {
+                              "start": 3,
+                              "end": 7
+                            },
+                            "field": "expression",
+                            "children": [
+                              {
+                                "kind": "token",
+                                "span": {
+                                  "start": 3,
+                                  "end": 4
+                                },
+                                "token": {
+                                  "kind": "operator",
+                                  "span": {
+                                    "start": 3,
+                                    "end": 4
+                                  },
+                                  "lexeme": "("
+                                }
+                              },
+                              {
+                                "kind": "parenthesized-expression",
+                                "span": {
+                                  "start": 4,
+                                  "end": 7
+                                },
+                                "field": "expression",
+                                "children": [
+                                  {
+                                    "kind": "token",
+                                    "span": {
+                                      "start": 4,
+                                      "end": 5
+                                    },
+                                    "token": {
+                                      "kind": "operator",
+                                      "span": {
+                                        "start": 4,
+                                        "end": 5
+                                      },
+                                      "lexeme": "("
+                                    }
+                                  },
+                                  {
+                                    "kind": "parenthesized-expression",
+                                    "span": {
+                                      "start": 5,
+                                      "end": 7
+                                    },
+                                    "field": "expression",
+                                    "children": [
+                                      {
+                                        "kind": "token",
+                                        "span": {
+                                          "start": 5,
+                                          "end": 6
+                                        },
+                                        "token": {
+                                          "kind": "operator",
+                                          "span": {
+                                            "start": 5,
+                                            "end": 6
+                                          },
+                                          "lexeme": "("
+                                        }
+                                      },
+                                      {
+                                        "kind": "parenthesized-expression",
+                                        "span": {
+                                          "start": 6,
+                                          "end": 7
+                                        },
+                                        "field": "expression",
+                                        "children": [
+                                          {
+                                            "kind": "token",
+                                            "span": {
+                                              "start": 6,
+                                              "end": 7
+                                            },
+                                            "token": {
+                                              "kind": "operator",
+                                              "span": {
+                                                "start": 6,
+                                                "end": 7
+                                              },
+                                              "lexeme": "("
+                                            }
+                                          },
+                                          {
+                                            "kind": "missing",
+                                            "span": {
+                                              "start": 7,
+                                              "end": 7
+                                            },
+                                            "flags": [
+                                              "missing",
+                                              "synthetic"
+                                            ],
+                                            "field": "close",
+                                            "message": "expected )"
+                                          },
+                                          {
+                                            "kind": "error",
+                                            "span": {
+                                              "start": 7,
+                                              "end": 7
+                                            },
+                                            "flags": [
+                                              "error"
+                                            ],
+                                            "field": "expression",
+                                            "message": "maximum nesting depth exceeded"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "kind": "missing",
+                                        "span": {
+                                          "start": 7,
+                                          "end": 7
+                                        },
+                                        "flags": [
+                                          "missing",
+                                          "synthetic"
+                                        ],
+                                        "field": "close",
+                                        "message": "expected )"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "missing",
+                                    "span": {
+                                      "start": 7,
+                                      "end": 7
+                                    },
+                                    "flags": [
+                                      "missing",
+                                      "synthetic"
+                                    ],
+                                    "field": "close",
+                                    "message": "expected )"
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "missing",
+                                "span": {
+                                  "start": 7,
+                                  "end": 7
+                                },
+                                "flags": [
+                                  "missing",
+                                  "synthetic"
+                                ],
+                                "field": "close",
+                                "message": "expected )"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "missing",
+                            "span": {
+                              "start": 7,
+                              "end": 7
+                            },
+                            "flags": [
+                              "missing",
+                              "synthetic"
+                            ],
+                            "field": "close",
+                            "message": "expected )"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "missing",
+                        "span": {
+                          "start": 7,
+                          "end": 7
+                        },
+                        "flags": [
+                          "missing",
+                          "synthetic"
+                        ],
+                        "field": "close",
+                        "message": "expected )"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "missing",
+                    "span": {
+                      "start": 7,
+                      "end": 7
+                    },
+                    "flags": [
+                      "missing",
+                      "synthetic"
+                    ],
+                    "field": "close",
+                    "message": "expected )"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "error",
+        "span": {
+          "start": 7,
+          "end": 42
+        },
+        "flags": [
+          "error"
+        ],
+        "field": "error",
+        "message": "parser limit exceeded; remainder not parsed",
+        "children": [
+          {
+            "kind": "token",
+            "span": {
+              "start": 7,
+              "end": 8
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 7,
+                "end": 8
+              },
+              "lexeme": "("
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 8,
+              "end": 9
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 8,
+                "end": 9
+              },
+              "lexeme": "("
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 9,
+              "end": 10
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 9,
+                "end": 10
+              },
+              "lexeme": "("
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 10,
+              "end": 11
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 10,
+                "end": 11
+              },
+              "lexeme": "("
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 11,
+              "end": 12
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 11,
+                "end": 12
+              },
+              "lexeme": "("
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 12,
+              "end": 13
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 12,
+                "end": 13
+              },
+              "lexeme": "("
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 13,
+              "end": 14
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 13,
+                "end": 14
+              },
+              "lexeme": "("
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 14,
+              "end": 15
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 14,
+                "end": 15
+              },
+              "lexeme": "("
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 15,
+              "end": 16
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 15,
+                "end": 16
+              },
+              "lexeme": "("
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 16,
+              "end": 17
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 16,
+                "end": 17
+              },
+              "lexeme": "("
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 17,
+              "end": 18
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 17,
+                "end": 18
+              },
+              "lexeme": "("
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 18,
+              "end": 19
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 18,
+                "end": 19
+              },
+              "lexeme": "("
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 19,
+              "end": 20
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 19,
+                "end": 20
+              },
+              "lexeme": "("
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 20,
+              "end": 21
+            },
+            "token": {
+              "kind": "integer",
+              "span": {
+                "start": 20,
+                "end": 21
+              },
+              "lexeme": "1"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 21,
+              "end": 22
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 21,
+                "end": 22
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 22,
+              "end": 23
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 22,
+                "end": 23
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 23,
+              "end": 24
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 23,
+                "end": 24
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 24,
+              "end": 25
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 24,
+                "end": 25
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 25,
+              "end": 26
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 25,
+                "end": 26
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 26,
+              "end": 27
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 26,
+                "end": 27
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 27,
+              "end": 28
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 27,
+                "end": 28
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 28,
+              "end": 29
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 28,
+                "end": 29
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 29,
+              "end": 30
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 29,
+                "end": 30
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 30,
+              "end": 31
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 30,
+                "end": 31
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 31,
+              "end": 32
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 31,
+                "end": 32
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 32,
+              "end": 33
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 32,
+                "end": 33
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 33,
+              "end": 34
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 33,
+                "end": 34
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 34,
+              "end": 35
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 34,
+                "end": 35
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 35,
+              "end": 36
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 35,
+                "end": 36
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 36,
+              "end": 37
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 36,
+                "end": 37
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 37,
+              "end": 38
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 37,
+                "end": 38
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 38,
+              "end": 39
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 38,
+                "end": 39
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 39,
+              "end": 40
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 39,
+                "end": 40
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "token",
+            "span": {
+              "start": 40,
+              "end": 41
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 40,
+                "end": 41
+              },
+              "lexeme": ")"
+            }
+          },
+          {
+            "kind": "trivia",
+            "span": {
+              "start": 41,
+              "end": 42
+            },
+            "token": {
+              "kind": "newline",
+              "span": {
+                "start": 41,
+                "end": 42
+              },
+              "flags": [
+                "trivia"
+              ],
+              "lexeme": "\n"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 42,
+          "end": 42
+        },
+        "token": {
+          "kind": "eof",
+          "span": {
+            "start": 42,
+            "end": 42
+          }
+        }
+      }
+    ]
+  },
+  "program": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 42
+    },
+    "children": [
+      {
+        "kind": "statement-list",
+        "span": {
+          "start": 0,
+          "end": 7
+        },
+        "field": "body",
+        "children": [
+          {
+            "kind": "statement",
+            "span": {
+              "start": 0,
+              "end": 7
+            },
+            "children": [
+              {
+                "kind": "parenthesized-expression",
+                "span": {
+                  "start": 0,
+                  "end": 7
+                },
+                "field": "expression",
+                "children": [
+                  {
+                    "kind": "parenthesized-expression",
+                    "span": {
+                      "start": 1,
+                      "end": 7
+                    },
+                    "field": "expression",
+                    "children": [
+                      {
+                        "kind": "parenthesized-expression",
+                        "span": {
+                          "start": 2,
+                          "end": 7
+                        },
+                        "field": "expression",
+                        "children": [
+                          {
+                            "kind": "parenthesized-expression",
+                            "span": {
+                              "start": 3,
+                              "end": 7
+                            },
+                            "field": "expression",
+                            "children": [
+                              {
+                                "kind": "parenthesized-expression",
+                                "span": {
+                                  "start": 4,
+                                  "end": 7
+                                },
+                                "field": "expression",
+                                "children": [
+                                  {
+                                    "kind": "parenthesized-expression",
+                                    "span": {
+                                      "start": 5,
+                                      "end": 7
+                                    },
+                                    "field": "expression",
+                                    "children": [
+                                      {
+                                        "kind": "parenthesized-expression",
+                                        "span": {
+                                          "start": 6,
+                                          "end": 7
+                                        },
+                                        "field": "expression",
+                                        "children": [
+                                          {
+                                            "kind": "error",
+                                            "span": {
+                                              "start": 7,
+                                              "end": 7
+                                            },
+                                            "flags": [
+                                              "error"
+                                            ],
+                                            "field": "expression",
+                                            "message": "maximum nesting depth exceeded"
+                                          },
+                                          {
+                                            "kind": "missing",
+                                            "span": {
+                                              "start": 7,
+                                              "end": 7
+                                            },
+                                            "flags": [
+                                              "missing",
+                                              "synthetic"
+                                            ],
+                                            "field": "close",
+                                            "message": "expected )"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "kind": "missing",
+                                        "span": {
+                                          "start": 7,
+                                          "end": 7
+                                        },
+                                        "flags": [
+                                          "missing",
+                                          "synthetic"
+                                        ],
+                                        "field": "close",
+                                        "message": "expected )"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "missing",
+                                    "span": {
+                                      "start": 7,
+                                      "end": 7
+                                    },
+                                    "flags": [
+                                      "missing",
+                                      "synthetic"
+                                    ],
+                                    "field": "close",
+                                    "message": "expected )"
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "missing",
+                                "span": {
+                                  "start": 7,
+                                  "end": 7
+                                },
+                                "flags": [
+                                  "missing",
+                                  "synthetic"
+                                ],
+                                "field": "close",
+                                "message": "expected )"
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "missing",
+                            "span": {
+                              "start": 7,
+                              "end": 7
+                            },
+                            "flags": [
+                              "missing",
+                              "synthetic"
+                            ],
+                            "field": "close",
+                            "message": "expected )"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "missing",
+                        "span": {
+                          "start": 7,
+                          "end": 7
+                        },
+                        "flags": [
+                          "missing",
+                          "synthetic"
+                        ],
+                        "field": "close",
+                        "message": "expected )"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "missing",
+                    "span": {
+                      "start": 7,
+                      "end": 7
+                    },
+                    "flags": [
+                      "missing",
+                      "synthetic"
+                    ],
+                    "field": "close",
+                    "message": "expected )"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "error",
+        "span": {
+          "start": 7,
+          "end": 42
+        },
+        "flags": [
+          "error"
+        ],
+        "field": "error",
+        "message": "parser limit exceeded; remainder not parsed"
+      }
+    ]
+  },
+  "tokens": [
+    {
+      "kind": "operator",
+      "span": {
+        "start": 0,
+        "end": 1
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 1,
+        "end": 2
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 2,
+        "end": 3
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 3,
+        "end": 4
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 4,
+        "end": 5
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 5,
+        "end": 6
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 6,
+        "end": 7
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 7,
+        "end": 8
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 8,
+        "end": 9
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 9,
+        "end": 10
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 10,
+        "end": 11
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 11,
+        "end": 12
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 12,
+        "end": 13
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 13,
+        "end": 14
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 14,
+        "end": 15
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 15,
+        "end": 16
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 16,
+        "end": 17
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 17,
+        "end": 18
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 18,
+        "end": 19
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 19,
+        "end": 20
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "integer",
+      "span": {
+        "start": 20,
+        "end": 21
+      },
+      "lexeme": "1"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 21,
+        "end": 22
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 22,
+        "end": 23
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 23,
+        "end": 24
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 24,
+        "end": 25
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 25,
+        "end": 26
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 26,
+        "end": 27
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 27,
+        "end": 28
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 28,
+        "end": 29
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 29,
+        "end": 30
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 30,
+        "end": 31
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 31,
+        "end": 32
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 32,
+        "end": 33
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 33,
+        "end": 34
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 34,
+        "end": 35
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 35,
+        "end": 36
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 36,
+        "end": 37
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 37,
+        "end": 38
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 38,
+        "end": 39
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 39,
+        "end": 40
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 40,
+        "end": 41
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "newline",
+      "span": {
+        "start": 41,
+        "end": 42
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "\n"
+    },
+    {
+      "kind": "eof",
+      "span": {
+        "start": 42,
+        "end": 42
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "syntax/limit-exceeded",
+      "severity": "error",
+      "provider": "syntax",
+      "range": {
+        "start": {
+          "line": 1,
+          "column": 8
+        },
+        "end": {
+          "line": 1,
+          "column": 8
+        },
+        "startOffset": 7,
+        "endOffset": 7
+      },
+      "message": "maximum nesting depth exceeded"
+    }
+  ]
+}

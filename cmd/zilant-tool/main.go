@@ -16,9 +16,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/asimmons91/zilant/internal/conformance"
 	"github.com/asimmons91/zilant/internal/metadata"
 	"github.com/asimmons91/zilant/internal/metadata/generator"
 	"github.com/asimmons91/zilant/internal/policy"
+	"github.com/asimmons91/zilant/internal/reference"
+	"github.com/asimmons91/zilant/internal/syntaxgen"
 	"github.com/asimmons91/zilant/internal/tooling"
 )
 
@@ -65,6 +68,12 @@ func run(args []string) error {
 		return cmdSDKVerify(args[1:])
 	case "metadata-gen":
 		return cmdMetadataGen(args[1:])
+	case "syntax-gen":
+		return cmdSyntaxGen(args[1:])
+	case "f08-coverage":
+		return cmdF08Coverage(args[1:])
+	case "reference":
+		return cmdReference(args[1:])
 	default:
 		return fmt.Errorf("unknown subcommand %q\n%s", args[0], usageText())
 	}
@@ -92,6 +101,9 @@ Commands:
   release         snapshot/normalize/verify/preflight/postflight release operations
   sdk-verify      maintainer-only licensed SDK metadata regeneration check
   metadata-gen    metadata pack generator hook
+  syntax-gen      maintainer-only strict JSON syntax schema codegen/--check
+  f08-coverage    generate/check deterministic F08 delta/fixture coverage report
+  reference       maintainer-only pinned mRuby reference reconstruction workflow
   help            show this help
 `
 }
@@ -208,6 +220,8 @@ func cmdVerify(args []string) error {
 		return err
 	}
 	for _, step := range []func() error{
+		func() error { return cmdSyntaxGen([]string{"--check"}) },
+		func() error { return cmdF08Coverage([]string{"--check"}) },
 		func() error { return cmdExec(nil, "go", "vet", "./...") },
 		func() error { return cmdExec(nil, "go", "test", "./...") },
 		func() error { return cmdVerifyPolicy(nil) },
@@ -848,3 +862,138 @@ func cmdMetadataGen(args []string) error {
 
 var _ = errors.Is
 var _ = exec.Command
+
+func cmdSyntaxGen(args []string) error {
+	fs := flag.NewFlagSet("syntax-gen", flag.ContinueOnError)
+	schemaDir := fs.String("schema", "internal/syntax/schema", "syntax schema directory")
+	out := fs.String("out", "internal/syntax/generated.go", "generated Go file")
+	check := fs.Bool("check", false, "verify generated file is up to date without writing")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *check {
+		if err := syntaxgen.Check(*schemaDir, *out); err != nil {
+			return err
+		}
+		fmt.Printf("syntax schema generated code up to date: %s\n", *out)
+		return nil
+	}
+	if err := syntaxgen.Write(*schemaDir, *out); err != nil {
+		return err
+	}
+	fmt.Printf("wrote %s\n", *out)
+	return nil
+}
+
+func cmdF08Coverage(args []string) error {
+	fs := flag.NewFlagSet("f08-coverage", flag.ContinueOnError)
+	out := fs.String("out", "docs/research/f08/coverage.json", "deterministic F08 coverage report path")
+	check := fs.Bool("check", false, "verify committed coverage report is up to date without writing")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	loaded, err := conformance.Load(".")
+	if err != nil {
+		return err
+	}
+	if res := conformance.Verify(loaded); len(res.Failures) > 0 {
+		return fmt.Errorf("offline F08 conformance failures (%d): %s", len(res.Failures), strings.Join(res.Failures, "; "))
+	}
+	b, err := conformance.MarshalCoverage(conformance.BuildCoverage(loaded))
+	if err != nil {
+		return err
+	}
+	if *check {
+		existing, rerr := os.ReadFile(*out)
+		if rerr != nil {
+			return fmt.Errorf("read %s: %w", *out, rerr)
+		}
+		if string(existing) != string(b) {
+			return fmt.Errorf("%s is out of date; run zilant-tool f08-coverage", *out)
+		}
+		fmt.Printf("f08 coverage: OK (%s)\n", *out)
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(*out), 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(*out, b, 0o644); err != nil {
+		return err
+	}
+	fmt.Printf("wrote %s\n", *out)
+	return nil
+}
+
+func cmdReference(args []string) error {
+	if len(args) > 0 && args[0] == "cleanup" {
+		fs := flag.NewFlagSet("reference cleanup", flag.ContinueOnError)
+		workdir := fs.String("workdir", filepath.Join(os.TempDir(), "zilant-reference"), "external reference workspace to remove")
+		sdkPath := fs.String("sdk", os.Getenv("ZILANT_DRAGONRUBY_PATH"), "local SDK path (safety boundary only)")
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
+		root, err := repoRoot()
+		if err != nil {
+			return err
+		}
+		if err := reference.Cleanup(*workdir, root, *sdkPath); err != nil {
+			return err
+		}
+		fmt.Printf("reference cleanup: removed external workspace %s\n", *workdir)
+		return nil
+	}
+	if len(args) > 0 && (args[0] == "run" || args[0] == "verify" || args[0] == "check" || args[0] == "write") {
+		action := args[0]
+		args = args[1:]
+		fs := flag.NewFlagSet("reference", flag.ContinueOnError)
+		sdkPath := fs.String("sdk", os.Getenv("ZILANT_DRAGONRUBY_PATH"), "local licensed DragonRuby SDK path (read-only)")
+		workdir := fs.String("workdir", filepath.Join(os.TempDir(), "zilant-reference"), "external reference workspace outside checkout/SDK")
+		write := fs.Bool("write", action == "write", "explicitly write reviewed derived coverage artifact (otherwise check-only)")
+		check := fs.Bool("check", action == "check" || action == "verify", "check-only mode (default)")
+		keep := fs.Bool("keep-workdir", false, "keep external workspace after successful run for inspection")
+		if err := fs.Parse(args); err != nil {
+			return err
+		}
+		if *write && *check {
+			return fmt.Errorf("--write and --check are mutually exclusive")
+		}
+		root, err := repoRoot()
+		if err != nil {
+			return err
+		}
+		res, err := reference.Run(context.Background(), reference.Config{
+			SDKPath: *sdkPath, Workdir: *workdir, RepoRoot: root,
+			Write: *write, KeepWorkdir: *keep,
+		})
+		if res != nil {
+			fmt.Printf("reference: patches verified=%d applied=%d outcomes=%d mismatches=%d written=%v\n",
+				len(res.PatchesVerified), len(res.PatchesApplied), len(res.Outcomes), len(res.Mismatches), res.Written)
+		}
+		return err
+	}
+	fs := flag.NewFlagSet("reference", flag.ContinueOnError)
+	sdkPath := fs.String("sdk", os.Getenv("ZILANT_DRAGONRUBY_PATH"), "local licensed DragonRuby SDK path (read-only)")
+	workdir := fs.String("workdir", filepath.Join(os.TempDir(), "zilant-reference"), "external reference workspace outside checkout/SDK")
+	write := fs.Bool("write", false, "explicitly write reviewed derived coverage artifact")
+	check := fs.Bool("check", false, "check-only mode (default)")
+	keep := fs.Bool("keep-workdir", false, "keep external workspace after successful run")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *write && *check {
+		return fmt.Errorf("--write and --check are mutually exclusive")
+	}
+	root, err := repoRoot()
+	if err != nil {
+		return err
+	}
+	res, err := reference.Run(context.Background(), reference.Config{
+		SDKPath: *sdkPath, Workdir: *workdir, RepoRoot: root,
+		Write: *write, KeepWorkdir: *keep,
+	})
+	if res != nil {
+		fmt.Printf("reference: patches verified=%d applied=%d outcomes=%d mismatches=%d written=%v\n",
+			len(res.PatchesVerified), len(res.PatchesApplied), len(res.Outcomes), len(res.Mismatches), res.Written)
+	}
+	return err
+}

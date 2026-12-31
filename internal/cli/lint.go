@@ -1,9 +1,11 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -13,6 +15,8 @@ import (
 	"github.com/asimmons91/zilant/internal/fix"
 	"github.com/asimmons91/zilant/internal/formatio"
 	"github.com/asimmons91/zilant/internal/metadata"
+	"github.com/asimmons91/zilant/internal/parser"
+	"github.com/asimmons91/zilant/internal/syntax"
 )
 
 // Analyzer is the F03 shell analysis boundary; feature engines plug in here.
@@ -20,9 +24,53 @@ type Analyzer interface {
 	Analyze(path string, content []byte) ([]diag.Diagnostic, error)
 }
 
-type defaultAnalyzer struct{}
+// contextAnalyzer is the optional internal F10/F12 context/profile-aware hook
+// used only by shipped default wrappers; M0 Analyzer remains unchanged.
+type contextAnalyzer interface {
+	AnalyzeContext(ctx context.Context, path string, content []byte, profile syntax.Profile) ([]diag.Diagnostic, error)
+}
 
-func (defaultAnalyzer) Analyze(path string, content []byte) ([]diag.Diagnostic, error) {
+type defaultAnalyzer struct {
+	ctx     context.Context
+	profile func(path string) syntax.Profile
+}
+
+func (a defaultAnalyzer) Analyze(path string, content []byte) ([]diag.Diagnostic, error) {
+	var profile syntax.Profile
+	if a.profile != nil {
+		profile = a.profile(path)
+	}
+	if !isRubySourcePath(path) {
+		return validateNonRubyUTF8(path, content), nil
+	}
+	return analyzeRuby(a.ctx, content, profile)
+}
+
+func (a defaultAnalyzer) AnalyzeContext(ctx context.Context, path string, content []byte, profile syntax.Profile) ([]diag.Diagnostic, error) {
+	if !isRubySourcePath(path) {
+		return validateNonRubyUTF8(path, content), nil
+	}
+	return analyzeRuby(ctx, content, profile)
+}
+
+func analyzeRuby(ctx context.Context, content []byte, profile syntax.Profile) ([]diag.Diagnostic, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	res, err := parser.Parse(ctx, content, parser.Options{Profile: profile})
+	if err != nil {
+		return nil, err
+	}
+	return append([]diag.Diagnostic(nil), res.Diagnostics...), nil
+}
+
+func isRubySourcePath(path string) bool {
+	return strings.EqualFold(filepath.Ext(path), ".rb")
+}
+
+// validateNonRubyUTF8 preserves the M0 shell UTF-8 encoding check for
+// supported non-Ruby targets (RBS/HLSL/config) until their feature parsers land.
+func validateNonRubyUTF8(path string, content []byte) []diag.Diagnostic {
 	if line, col, _, ok := encoding.FirstInvalidUTF8(content); !ok {
 		return []diag.Diagnostic{{
 			Path: path,
@@ -30,13 +78,11 @@ func (defaultAnalyzer) Analyze(path string, content []byte) ([]diag.Diagnostic, 
 				Start: diag.Pos{Line: line, Column: col},
 				End:   diag.Pos{Line: line, Column: col + 1},
 			},
-			Severity: diag.SeverityError,
-			Code:     "syntax/invalid-utf8",
-			Message:  "invalid UTF-8 source encoding",
-			Provider: "syntax",
-		}}, nil
+			Severity: diag.SeverityError, Code: "syntax/invalid-utf8",
+			Message: "invalid UTF-8 source encoding", Provider: "syntax",
+		}}
 	}
-	return nil, nil
+	return nil
 }
 
 var documentedProviders = []string{"lint", "syntax", "types", "config", "hlsl", "asset"}
@@ -249,8 +295,12 @@ func runLint(opts *RunOptions, parsed *parsedCLI, p *printer, state *runState) i
 	rt.printVerbose(resolved.contexts, len(resolved.targets))
 
 	analyzer := opts.Analyzer
+	defaultAnalyzerUsed := false
 	if analyzer == nil {
-		analyzer = defaultAnalyzer{}
+		defaultAnalyzerUsed = true
+		analyzer = defaultAnalyzer{ctx: opts.Context, profile: func(path string) syntax.Profile {
+			return rt.syntaxProfileForPath(path, false)
+		}}
 	}
 
 	// Context threshold map by display path.
@@ -384,7 +434,18 @@ func runLint(opts *RunOptions, parsed *parsedCLI, p *printer, state *runState) i
 			}
 			filesProcessed++
 			contentsByDisplay[display] = content
-			ds, aerr := analyzer.Analyze(display, content)
+			var ds []diag.Diagnostic
+			var aerr error
+			if defaultAnalyzerUsed {
+				if ca, ok := analyzer.(contextAnalyzer); ok {
+					profile := rt.syntaxProfileForTarget(t, resolved)
+					ds, aerr = ca.AnalyzeContext(opts.Context, display, content, profile)
+				} else {
+					ds, aerr = analyzer.Analyze(display, content)
+				}
+			} else {
+				ds, aerr = analyzer.Analyze(display, content)
+			}
 			if aerr != nil {
 				if isCanceled(opts.Context) {
 					writeCanceled(p, *opts, cli)

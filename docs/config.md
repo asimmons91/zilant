@@ -25,7 +25,7 @@ these six tables (case-sensitive kebab-case keys, no aliases/coercion):
 |---|---|---|---|
 | `preset` | `recommended|none` | `recommended` | `recommended` enables preset membership; `none` disables preset rules unless explicitly enabled. |
 | `fail-on` | `error|warning|info|hint` | `warning` | CLI `--fail-on` overrides per invocation. |
-| `[lint.rules]` | table keyed by rule ID | empty | Rule IDs from injected F05/F27 catalog (e.g. quoted `"correctness/unused-local"`); unknown IDs are errors with closest-match suggestion. |
+| `[lint.rules]` | table keyed by rule ID | empty | Only configurable provider-`lint` rule IDs from injected F05/F27 catalog (e.g. quoted `"correctness/unused-local"`); unknown IDs get closest-match suggestions. Provider-`syntax` rules (`syntax/*` and parser-owned `mruby/unsupported-syntax`) remain in the metadata registry for CLI filters/SARIF but are rejected here as non-configurable syntax diagnostics. |
 
 Each rule value is either a severity string shorthand
 `"off"|"error"|"warning"|"info"|"hint"`, or an inline/standard table with only:
@@ -90,6 +90,10 @@ echoed (no secret/config value leakage). No partial semantic application occurs
 when errors exist: callers receive defaults with `config-error` status plus
 diagnostics. Suggestions are text/docs only and never auto-applied/written.
 Config parser tests include fuzz seeds; size limit 1 MiB; no panics/hangs.
+Parser/profile/encoding diagnostics always run when analyzing Ruby regardless of
+`preset = "none"` or `[lint.rules]` settings; CLI filters narrow reporting/exit
+only and never affect parsing or formatter refusal (see
+[docs/diagnostics.md](diagnostics.md)).
 Engine resolution warnings (unparseable/unbundled target version, SDK mismatch/
 invalid) are non-fatal F07 warnings separate from schema errors.
 
@@ -146,8 +150,11 @@ invalid) are non-fatal F07 warnings separate from schema errors.
 
 - F03: `ScopeManager`/`ConfigManager` snapshots, diagnostics, source/presence
   queries for doctor/lint/fmt/LSP, fatal config error rendering, overrides.
-- F05: metadata rule catalog adapter (`CatalogFromMetadata`) drives rule
-  validation/options without config importing metadata pack internals.
+- F05: metadata rule catalog adapter (`CatalogFromMetadata`) exposes only
+  provider-`lint` configurable rules/options without config importing metadata
+  pack internals; provider-`syntax` metadata entries are recognized as present
+  but non-configurable and produce a clear `config/unknown-rule` message
+  (`rule ... is a syntax diagnostic and cannot be configured in [lint.rules]`).
 - F06: `DiscoverConfig`, canonical paths/pattern roots, files/assets patterns.
 - F07: effective `engine.version`/`tier`/`sdk-path` values with source tracking
   and ranges; engine warnings delivered separately.

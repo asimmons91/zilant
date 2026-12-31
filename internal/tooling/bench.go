@@ -77,7 +77,7 @@ type benchEvent struct {
 	Output  string `json:"Output"`
 }
 
-var benchMetricRe = regexp.MustCompile(`^(Benchmark[^\s]+)\s+\d+\s+([0-9.]+)\s+ns/op(?:\s+([0-9.]+)\s+B/op)?(?:\s+([0-9.]+)\s+allocs/op)?`)
+var benchMetricRe = regexp.MustCompile(`^(Benchmark[^\s]+)\s+\d+\s+([0-9.]+)\s+ns/op(?:\s+([0-9.]+)\s+MB/s)?(?:\s+([0-9.]+)\s+B/op)?(?:\s+([0-9.]+)\s+allocs/op)?`)
 
 // ParseBenchmarkJSON parses `go test -bench -benchmem -json` output into
 // deterministic sanitized samples.
@@ -106,8 +106,8 @@ func ParseBenchmarkJSON(r io.Reader, env BenchEnvironment, commit, date string) 
 		if err1 != nil {
 			continue
 		}
-		bytesOp, _ := strconv.ParseFloat(m[3], 64)
-		allocs, _ := strconv.ParseFloat(m[4], 64)
+		bytesOp, _ := strconv.ParseFloat(m[4], 64)
+		allocs, _ := strconv.ParseFloat(m[5], 64)
 		id := m[1]
 		if ev.Package != "" {
 			id = ev.Package + "/" + m[1]
@@ -181,6 +181,22 @@ type CompareReport struct {
 // CompareBenchmarks compares median samples against same-runner/platform/Go
 // baselines. Default tolerance is 20%; provisional or absent baselines never
 // fail CI; memory gates apply bytes/allocs only when MemoryGated is true.
+func canonicalBenchmarkID(id string) string {
+	// Go's testing framework appends a GOMAXPROCS suffix (-N) to benchmark
+	// names. Baselines are recorded without the suffix so a matching
+	// runner/platform/go baseline still applies when CPU counts differ.
+	i := strings.LastIndex(id, "-")
+	if i <= 0 || i == len(id)-1 {
+		return id
+	}
+	for _, r := range id[i+1:] {
+		if r < '0' || r > '9' {
+			return id
+		}
+	}
+	return id[:i]
+}
+
 func CompareBenchmarks(baselines []BenchmarkBaseline, samples map[string][]Measurement, env BenchEnvironment, commit string) CompareReport {
 	report := CompareReport{Results: []CompareResult{}}
 	ids := make([]string, 0, len(baselines))
@@ -190,6 +206,11 @@ func CompareBenchmarks(baselines []BenchmarkBaseline, samples map[string][]Measu
 		byID[b.ID] = b
 	}
 	sort.Strings(ids)
+	// Index measurements by exact and canonical benchmark IDs.
+	canonicalSamples := map[string][]Measurement{}
+	for id, ms := range samples {
+		canonicalSamples[canonicalBenchmarkID(id)] = append(canonicalSamples[canonicalBenchmarkID(id)], ms...)
+	}
 	for _, id := range ids {
 		b := byID[id]
 		res := CompareResult{ID: id}
@@ -209,6 +230,9 @@ func CompareBenchmarks(baselines []BenchmarkBaseline, samples map[string][]Measu
 			// same commit comparison is still allowed; only informational
 		}
 		ms, ok := samples[id]
+		if !ok || len(ms) == 0 {
+			ms, ok = canonicalSamples[canonicalBenchmarkID(id)]
+		}
 		if !ok || len(ms) == 0 {
 			res.Status = "no-baseline"
 			res.Reason = "no current measurement for baseline id"

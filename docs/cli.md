@@ -129,19 +129,43 @@ comma), `--rule`, `--exclude-rule`, `--fail-on error|warning|info|hint`, `--fix`
   columns (`columnKind: "utf16CodeUnits"`), fixes with grouped
   `artifactChanges`/replacements and applicability; `run.properties` mirrors the
   JSON summary.
-- Default Milestone 0 analyzer checks shared UTF-8 validity
-  (`syntax/invalid-utf8`, provider `syntax`; deterministic range is zero-width
-  start at the first invalid byte's 1-based line and Unicode code-point column,
-  end column one greater; CRLF advances one line with no column and tabs count
-  as one; NULs are not linted as syntax by the shell default). Feature
-  analyzers plug into the same shell boundary.
+- Default analyzer (`defaultAnalyzer`) parses `.rb` files with the Milestone 1
+  pure-Go parser using the per-target resolved language profile (F07/F05) in
+  text/JSON/SARIF output. It reports encoding/syntax/profile/limit diagnostics
+  through provider `syntax` (`syntax/invalid-utf8`, `syntax/unexpected-token`,
+  `syntax/expected-token`, `syntax/unterminated-construct`,
+  `syntax/invalid-literal`, `syntax/limit-exceeded`,
+  `syntax/non-utf8-encoding-declaration` warning, and exact-profile
+  `mruby/unsupported-syntax`). Invalid syntax/encoding/limits exit `1`; valid
+  files report no diagnostics; valid UTF-8 with a non-UTF-8 magic encoding
+  comment reports a warning that exits `1` at default `warning` threshold (use
+  `--fail-on error` or `--rule`/`--exclude-rule`/`--provider` to narrow report/
+  exit). Supported non-Ruby targets (`.rbs`, HLSL, config) retain the shared
+  UTF-8 validation shell behavior until their feature parsers land. Parser
+  diagnostics are fixed provider `syntax` and are not configurable
+  in `[lint.rules]`; `preset = "none"` cannot disable them. Inline directives are
+  preserved raw and do not suppress them in M1. Injectable `RunOptions.Analyzer`
+  hooks still override the default unchanged. Syntax fixes are not emitted in
+  M1. See [docs/parser.md](parser.md) and [docs/diagnostics.md](diagnostics.md).
 
 ## Formatter (`fmt`)
 
 Flags: `--check`, `--diff` (compatible), `--stdin-filepath`; style is config-only.
-Default identity shell formatter validates UTF-8 and preserves content/BOM/CRLF;
-feature formatters plug into the same `Formatter` boundary and must preserve
-directives/line endings via `internal/formatio` helpers.
+Default formatter (`defaultFormatter`) parses `.rb` files before formatting with
+the per-target resolved language profile. If parsing is not `FullyParsed` or
+produces error-severity diagnostics (including targeted
+`mruby/unsupported-syntax` and structural errors on fallback profiles), the
+whole file is refused: parser diagnostics go to stderr, no writes/partial
+output occur, and exit is `1` for filesystem/stdin/`--check`/`--diff`. A
+warning-only non-UTF-8 magic encoding declaration does not refuse and is not
+printed on successful passthrough. Valid files remain byte-preserving
+passthrough (BOM/CRLF/trailing whitespace unchanged) until the formatter
+milestone; supported non-Ruby targets preserve UTF-8 validation/passthrough
+until their feature formatters land. Config, lint filters, and inline
+directives never affect refusal.
+Injectable `RunOptions.Formatter` hooks still override the default unchanged
+and validation reparses with the same target profile. See
+[docs/parser.md](parser.md) and [docs/diagnostics.md](diagnostics.md).
 
 - Default in-place: unchanged files are not written (no mtime churn); changed
   valid files are written atomically preserving permissions; summary (unless

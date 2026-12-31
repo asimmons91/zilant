@@ -46,6 +46,18 @@ func TestGoldenHelpVersionDoctorJSONSARIFAndDiff(t *testing.T) {
 	r = runMap(t, []string{"lint", "--format", "sarif", "app/bad.rb"}, badSetup, nil)
 	golden.Assert(t, filepath.Join(goldenDir(), "lint-sarif-invalid-utf8.json"), []byte(r.stdout))
 
+	// Syntax/profile diagnostic JSON, SARIF, and warning text goldens.
+	syntaxSetup := func(f *workspace.MapFS) {
+		f.AddFile("/ws/app/hash.rb", "x = { key: }\n")
+		f.AddFile("/ws/app/warn.rb", "# encoding: Shift_JIS\nputs 1\n")
+	}
+	r = runMap(t, []string{"lint", "--engine-version", "7.25", "--format", "json", "app/hash.rb"}, syntaxSetup, nil)
+	golden.Assert(t, filepath.Join(goldenDir(), "lint-json-unsupported-syntax.json"), []byte(r.stdout))
+	r = runMap(t, []string{"lint", "--engine-version", "7.25", "--format", "sarif", "app/hash.rb"}, syntaxSetup, nil)
+	golden.Assert(t, filepath.Join(goldenDir(), "lint-sarif-unsupported-syntax.json"), []byte(r.stdout))
+	r = runMap(t, []string{"lint", "app/warn.rb"}, syntaxSetup, nil)
+	golden.Assert(t, filepath.Join(goldenDir(), "lint-text-magic-warning.txt"), []byte(r.stdout))
+
 	// Unified diff golden.
 	r = runMapWith(t, func() *workspace.MapFS {
 		f := workspace.NewMapFS()

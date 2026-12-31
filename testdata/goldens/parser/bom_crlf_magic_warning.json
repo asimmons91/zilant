@@ -1,0 +1,448 @@
+{
+  "schemaVersion": 1,
+  "serializerVersion": 1,
+  "profileId": "dragonruby-7.25",
+  "profileVersion": "7.25",
+  "profileConfidence": "exact",
+  "versionSensitive": true,
+  "fullyParsed": true,
+  "contentSha256": "63ddc28b51baba966e54a009612375009f963b269fa7267729c8d5e3a19d0513",
+  "root": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 55
+    },
+    "children": [
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 0,
+          "end": 3
+        },
+        "token": {
+          "kind": "bom",
+          "span": {
+            "start": 0,
+            "end": 3
+          },
+          "flags": [
+            "trivia",
+            "bom"
+          ],
+          "lexeme": "﻿"
+        }
+      },
+      {
+        "kind": "comment",
+        "span": {
+          "start": 3,
+          "end": 22
+        },
+        "token": {
+          "kind": "comment",
+          "span": {
+            "start": 3,
+            "end": 22
+          },
+          "flags": [
+            "trivia",
+            "comment",
+            "shebang"
+          ],
+          "commentKind": "shebang",
+          "lexeme": "#!/usr/bin/env ruby"
+        }
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 22,
+          "end": 24
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 22,
+            "end": 24
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\r\n"
+        }
+      },
+      {
+        "kind": "comment",
+        "span": {
+          "start": 24,
+          "end": 45
+        },
+        "token": {
+          "kind": "comment",
+          "span": {
+            "start": 24,
+            "end": 45
+          },
+          "flags": [
+            "trivia",
+            "comment",
+            "magic-encoding"
+          ],
+          "commentKind": "magic",
+          "lexeme": "# encoding: Shift_JIS"
+        }
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 45,
+          "end": 47
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 45,
+            "end": 47
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\r\n"
+        }
+      },
+      {
+        "kind": "statement-list",
+        "span": {
+          "start": 47,
+          "end": 53
+        },
+        "field": "body",
+        "children": [
+          {
+            "kind": "statement",
+            "span": {
+              "start": 47,
+              "end": 53
+            },
+            "children": [
+              {
+                "kind": "command-call",
+                "span": {
+                  "start": 47,
+                  "end": 53
+                },
+                "field": "expression",
+                "children": [
+                  {
+                    "kind": "method-name",
+                    "span": {
+                      "start": 47,
+                      "end": 51
+                    },
+                    "field": "callee",
+                    "children": [
+                      {
+                        "kind": "token",
+                        "span": {
+                          "start": 47,
+                          "end": 51
+                        },
+                        "token": {
+                          "kind": "identifier",
+                          "span": {
+                            "start": 47,
+                            "end": 51
+                          },
+                          "lexeme": "puts"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "trivia",
+                    "span": {
+                      "start": 51,
+                      "end": 52
+                    },
+                    "token": {
+                      "kind": "whitespace",
+                      "span": {
+                        "start": 51,
+                        "end": 52
+                      },
+                      "flags": [
+                        "trivia"
+                      ],
+                      "lexeme": " "
+                    }
+                  },
+                  {
+                    "kind": "argument-list",
+                    "span": {
+                      "start": 52,
+                      "end": 53
+                    },
+                    "field": "args",
+                    "children": [
+                      {
+                        "kind": "numeric-literal",
+                        "span": {
+                          "start": 52,
+                          "end": 53
+                        },
+                        "field": "arg",
+                        "children": [
+                          {
+                            "kind": "token",
+                            "span": {
+                              "start": 52,
+                              "end": 53
+                            },
+                            "token": {
+                              "kind": "integer",
+                              "span": {
+                                "start": 52,
+                                "end": 53
+                              },
+                              "lexeme": "1"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 53,
+          "end": 55
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 53,
+            "end": 55
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\r\n"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 55,
+          "end": 55
+        },
+        "token": {
+          "kind": "eof",
+          "span": {
+            "start": 55,
+            "end": 55
+          }
+        }
+      }
+    ]
+  },
+  "program": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 55
+    },
+    "children": [
+      {
+        "kind": "statement-list",
+        "span": {
+          "start": 47,
+          "end": 53
+        },
+        "field": "body",
+        "children": [
+          {
+            "kind": "statement",
+            "span": {
+              "start": 47,
+              "end": 53
+            },
+            "children": [
+              {
+                "kind": "command-call",
+                "span": {
+                  "start": 47,
+                  "end": 53
+                },
+                "field": "expression",
+                "children": [
+                  {
+                    "kind": "method-name",
+                    "span": {
+                      "start": 47,
+                      "end": 51
+                    },
+                    "field": "callee"
+                  },
+                  {
+                    "kind": "argument-list",
+                    "span": {
+                      "start": 52,
+                      "end": 53
+                    },
+                    "field": "args",
+                    "children": [
+                      {
+                        "kind": "numeric-literal",
+                        "span": {
+                          "start": 52,
+                          "end": 53
+                        },
+                        "field": "arg"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "tokens": [
+    {
+      "kind": "bom",
+      "span": {
+        "start": 0,
+        "end": 3
+      },
+      "flags": [
+        "trivia",
+        "bom"
+      ],
+      "lexeme": "﻿"
+    },
+    {
+      "kind": "comment",
+      "span": {
+        "start": 3,
+        "end": 22
+      },
+      "flags": [
+        "trivia",
+        "comment",
+        "shebang"
+      ],
+      "commentKind": "shebang",
+      "lexeme": "#!/usr/bin/env ruby"
+    },
+    {
+      "kind": "newline",
+      "span": {
+        "start": 22,
+        "end": 24
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "\r\n"
+    },
+    {
+      "kind": "comment",
+      "span": {
+        "start": 24,
+        "end": 45
+      },
+      "flags": [
+        "trivia",
+        "comment",
+        "magic-encoding"
+      ],
+      "commentKind": "magic",
+      "lexeme": "# encoding: Shift_JIS"
+    },
+    {
+      "kind": "newline",
+      "span": {
+        "start": 45,
+        "end": 47
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "\r\n"
+    },
+    {
+      "kind": "identifier",
+      "span": {
+        "start": 47,
+        "end": 51
+      },
+      "lexeme": "puts"
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 51,
+        "end": 52
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "integer",
+      "span": {
+        "start": 52,
+        "end": 53
+      },
+      "lexeme": "1"
+    },
+    {
+      "kind": "newline",
+      "span": {
+        "start": 53,
+        "end": 55
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "\r\n"
+    },
+    {
+      "kind": "eof",
+      "span": {
+        "start": 55,
+        "end": 55
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "syntax/non-utf8-encoding-declaration",
+      "severity": "warning",
+      "provider": "syntax",
+      "range": {
+        "start": {
+          "line": 2,
+          "column": 1
+        },
+        "end": {
+          "line": 2,
+          "column": 22
+        },
+        "startOffset": 24,
+        "endOffset": 45
+      },
+      "message": "non-UTF-8 encoding declaration: Shift_JIS"
+    }
+  ]
+}

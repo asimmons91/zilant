@@ -1,0 +1,485 @@
+{
+  "schemaVersion": 1,
+  "serializerVersion": 1,
+  "profileId": "dragonruby-7.25",
+  "profileVersion": "7.25",
+  "profileConfidence": "exact",
+  "versionSensitive": true,
+  "fullyParsed": false,
+  "contentSha256": "caf98a31b9786997c2e007e3ee7e822a5f7e2a8c24bd68a3df9d27018d5662d5",
+  "root": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 15
+    },
+    "children": [
+      {
+        "kind": "statement-list",
+        "span": {
+          "start": 0,
+          "end": 15
+        },
+        "field": "body",
+        "children": [
+          {
+            "kind": "statement",
+            "span": {
+              "start": 0,
+              "end": 15
+            },
+            "children": [
+              {
+                "kind": "assignment",
+                "span": {
+                  "start": 0,
+                  "end": 15
+                },
+                "field": "expression",
+                "extra": "=",
+                "children": [
+                  {
+                    "kind": "variable-reference",
+                    "span": {
+                      "start": 0,
+                      "end": 6
+                    },
+                    "field": "left",
+                    "children": [
+                      {
+                        "kind": "token",
+                        "span": {
+                          "start": 0,
+                          "end": 6
+                        },
+                        "token": {
+                          "kind": "identifier",
+                          "span": {
+                            "start": 0,
+                            "end": 6
+                          },
+                          "lexeme": "values"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "trivia",
+                    "span": {
+                      "start": 6,
+                      "end": 7
+                    },
+                    "token": {
+                      "kind": "whitespace",
+                      "span": {
+                        "start": 6,
+                        "end": 7
+                      },
+                      "flags": [
+                        "trivia"
+                      ],
+                      "lexeme": " "
+                    }
+                  },
+                  {
+                    "kind": "token",
+                    "span": {
+                      "start": 7,
+                      "end": 8
+                    },
+                    "token": {
+                      "kind": "operator",
+                      "span": {
+                        "start": 7,
+                        "end": 8
+                      },
+                      "lexeme": "="
+                    }
+                  },
+                  {
+                    "kind": "trivia",
+                    "span": {
+                      "start": 8,
+                      "end": 9
+                    },
+                    "token": {
+                      "kind": "whitespace",
+                      "span": {
+                        "start": 8,
+                        "end": 9
+                      },
+                      "flags": [
+                        "trivia"
+                      ],
+                      "lexeme": " "
+                    }
+                  },
+                  {
+                    "kind": "array-literal",
+                    "span": {
+                      "start": 9,
+                      "end": 15
+                    },
+                    "field": "right",
+                    "children": [
+                      {
+                        "kind": "token",
+                        "span": {
+                          "start": 9,
+                          "end": 10
+                        },
+                        "token": {
+                          "kind": "operator",
+                          "span": {
+                            "start": 9,
+                            "end": 10
+                          },
+                          "lexeme": "["
+                        }
+                      },
+                      {
+                        "kind": "numeric-literal",
+                        "span": {
+                          "start": 10,
+                          "end": 11
+                        },
+                        "field": "element",
+                        "children": [
+                          {
+                            "kind": "token",
+                            "span": {
+                              "start": 10,
+                              "end": 11
+                            },
+                            "token": {
+                              "kind": "integer",
+                              "span": {
+                                "start": 10,
+                                "end": 11
+                              },
+                              "lexeme": "1"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "token",
+                        "span": {
+                          "start": 11,
+                          "end": 12
+                        },
+                        "token": {
+                          "kind": "operator",
+                          "span": {
+                            "start": 11,
+                            "end": 12
+                          },
+                          "lexeme": ","
+                        }
+                      },
+                      {
+                        "kind": "trivia",
+                        "span": {
+                          "start": 12,
+                          "end": 13
+                        },
+                        "token": {
+                          "kind": "whitespace",
+                          "span": {
+                            "start": 12,
+                            "end": 13
+                          },
+                          "flags": [
+                            "trivia"
+                          ],
+                          "lexeme": " "
+                        }
+                      },
+                      {
+                        "kind": "numeric-literal",
+                        "span": {
+                          "start": 13,
+                          "end": 14
+                        },
+                        "field": "element",
+                        "children": [
+                          {
+                            "kind": "token",
+                            "span": {
+                              "start": 13,
+                              "end": 14
+                            },
+                            "token": {
+                              "kind": "integer",
+                              "span": {
+                                "start": 13,
+                                "end": 14
+                              },
+                              "lexeme": "2"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "trivia",
+                        "span": {
+                          "start": 14,
+                          "end": 15
+                        },
+                        "token": {
+                          "kind": "newline",
+                          "span": {
+                            "start": 14,
+                            "end": 15
+                          },
+                          "flags": [
+                            "trivia"
+                          ],
+                          "lexeme": "\n"
+                        }
+                      },
+                      {
+                        "kind": "missing",
+                        "span": {
+                          "start": 15,
+                          "end": 15
+                        },
+                        "flags": [
+                          "missing",
+                          "synthetic"
+                        ],
+                        "field": "close",
+                        "message": "expected ]"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 15,
+          "end": 15
+        },
+        "token": {
+          "kind": "eof",
+          "span": {
+            "start": 15,
+            "end": 15
+          }
+        }
+      }
+    ]
+  },
+  "program": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 15
+    },
+    "children": [
+      {
+        "kind": "statement-list",
+        "span": {
+          "start": 0,
+          "end": 15
+        },
+        "field": "body",
+        "children": [
+          {
+            "kind": "statement",
+            "span": {
+              "start": 0,
+              "end": 15
+            },
+            "children": [
+              {
+                "kind": "assignment",
+                "span": {
+                  "start": 0,
+                  "end": 15
+                },
+                "field": "expression",
+                "extra": "=",
+                "children": [
+                  {
+                    "kind": "variable-reference",
+                    "span": {
+                      "start": 0,
+                      "end": 6
+                    },
+                    "field": "left"
+                  },
+                  {
+                    "kind": "array-literal",
+                    "span": {
+                      "start": 9,
+                      "end": 15
+                    },
+                    "field": "right",
+                    "children": [
+                      {
+                        "kind": "numeric-literal",
+                        "span": {
+                          "start": 10,
+                          "end": 11
+                        },
+                        "field": "element"
+                      },
+                      {
+                        "kind": "numeric-literal",
+                        "span": {
+                          "start": 13,
+                          "end": 14
+                        },
+                        "field": "element"
+                      },
+                      {
+                        "kind": "missing",
+                        "span": {
+                          "start": 15,
+                          "end": 15
+                        },
+                        "flags": [
+                          "missing",
+                          "synthetic"
+                        ],
+                        "field": "close",
+                        "message": "expected ]"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "tokens": [
+    {
+      "kind": "identifier",
+      "span": {
+        "start": 0,
+        "end": 6
+      },
+      "lexeme": "values"
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 6,
+        "end": 7
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 7,
+        "end": 8
+      },
+      "lexeme": "="
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 8,
+        "end": 9
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 9,
+        "end": 10
+      },
+      "lexeme": "["
+    },
+    {
+      "kind": "integer",
+      "span": {
+        "start": 10,
+        "end": 11
+      },
+      "lexeme": "1"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 11,
+        "end": 12
+      },
+      "lexeme": ","
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 12,
+        "end": 13
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "integer",
+      "span": {
+        "start": 13,
+        "end": 14
+      },
+      "lexeme": "2"
+    },
+    {
+      "kind": "newline",
+      "span": {
+        "start": 14,
+        "end": 15
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "\n"
+    },
+    {
+      "kind": "eof",
+      "span": {
+        "start": 15,
+        "end": 15
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "syntax/expected-token",
+      "severity": "error",
+      "provider": "syntax",
+      "range": {
+        "start": {
+          "line": 2,
+          "column": 1
+        },
+        "end": {
+          "line": 2,
+          "column": 1
+        },
+        "startOffset": 15,
+        "endOffset": 15
+      },
+      "message": "expected ]"
+    }
+  ]
+}

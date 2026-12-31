@@ -9,12 +9,12 @@ concurrency cancels superseded runs, and every job has `timeout-minutes`.
 
 | Job | Purpose |
 |---|---|
-| `format-vet-policy` | `gofmt` check, `go vet`, `go mod tidy -diff` (no vendor), fixture/license/workflow/repo policy checks, dependency license inventory, pinned GoReleaser config validation (`goreleaser check`, v2.20.7). |
-| `test` matrix (PR + main) | Native `go test ./...`, race tests where supported, native `--version` smoke, and native build on Linux: `ubuntu-24.04` (linux/amd64), `ubuntu-24.04-arm` (linux/arm64, required native job). Pull requests run only this Linux matrix to keep PR CI fast; `ubuntu-latest` is intentionally not used. |
+| `format-vet-policy` | `gofmt` check, `go vet`, `go mod tidy -diff` (no vendor), `zilant-tool syntax-gen --check` (strict schema/generated drift), `zilant-tool f08-coverage --check` (offline parser conformance + deterministic delta/fixture coverage), fixture/F08 corpus/license/workflow/repo policy checks, dependency license inventory, pinned GoReleaser config validation (`goreleaser check`, v2.20.7). |
+| `test` matrix (PR + main) | Native `go test ./...` (including F08 conformance corpus, parser/lexer/golden/parity/consumer tests, `FuzzParse`/`FuzzLexer` seeds), race tests where supported, native `--version` smoke, and native build on Linux: `ubuntu-24.04` (linux/amd64), `ubuntu-24.04-arm` (linux/arm64, required native job). Pull requests run only this Linux matrix to keep PR CI fast; `ubuntu-latest` is intentionally not used. |
 | `test-other` matrix (push to `main` only) | Full native verification for the remaining promised platforms using supported hosted labels: `macos-15` (darwin/arm64), `macos-15-intel` (darwin/amd64), `windows-2022` (windows/amd64). Skipped on pull requests; release preflight requires these checks on the release commit from `main`. |
 | `release-snapshot` | Builds all five targets reproducibly, deterministic archives/checksums, verifies reproducibility of at least one target, uploads only sanitized snapshot artifacts (binary archives + checksums, 7-day retention). |
-| `fuzz-smoke` | Linux amd64, 5-minute job timeout; runs every discovered `Fuzz*` target for `5s`; uploads a sanitized failing input artifact only on failure. |
-| `bench-smoke` | Linux amd64; runs report-only provisional benchmark smoke JSON (`-benchtime=1x`) and uploads the sanitized report. |
+| `fuzz-smoke` | Linux amd64, 5-minute job timeout; runs every discovered `Fuzz*` target (`FuzzParse`, `FuzzLexer`, plus config/encoding/tooling fuzz targets) for `5s`; uploads a sanitized failing input artifact only on failure. Required CI never fetches/builds/runs reference mRuby/SDK/network. |
+| `bench-smoke` | Linux amd64; runs report-only provisional benchmark smoke JSON (`-benchtime=1x`) including parser 1000-line/large-flat/malformed-recovery and lexer benchmarks with allocations, and uploads the sanitized report. Committed matching-platform baselines (`benchmarks/baselines.json`, go1.27.5/linux/amd64/`github-actions-linux-amd64`, five samples, 20% ns/bytes/allocs gate, 1000-line ≤30 ms envelope) are checked by comparator tests; non-matching platforms remain report-only. |
 
 Formatting/vet/tests/policy/fuzz/benchmark jobs run through `cmd/zilant-tool`
 so local and CI behavior share the same Go implementation. Required checks must
@@ -52,6 +52,9 @@ Not a required external PR check. Policy enforced by workflow-policy tests:
 Required public builds/tests never require SDKs or network licensed material.
 SDK-dependent tests skip cleanly when `ZILANT_DRAGONRUBY_PATH` is absent and
 fail only when explicitly configured invalid/incomplete (`internal/sdkhelp`).
+The maintainer-only `zilant-tool reference` reconstruction workflow is never
+invoked by required CI; required conformance uses committed derived facts/corpus/
+expectations only (`docs/research/f08/`, `testdata/fixtures/f08/`).
 
 ## Hosted runner provisioning and security model
 
@@ -78,10 +81,17 @@ packages containing anything other than the flat binary + `LICENSE` + `NOTICE`.
 
 ```sh
 go run ./cmd/zilant-tool verify
+go run ./cmd/zilant-tool syntax-gen --check
+go run ./cmd/zilant-tool f08-coverage --check
 go run ./cmd/zilant-tool fuzz-smoke --time 5s
 go run ./cmd/zilant-tool bench-smoke --out bench-report.json
 go run ./cmd/zilant-tool release snapshot --version 0.0.0-dev --out dist --verify-repro
 mise x goreleaser@2.20.7 -- goreleaser check
 ```
+
+Parser goldens are checked in normal tests and never auto-update in CI; update
+locally only with `UPDATE_GOLDENS=1 go test ./internal/parser -run TestParserGoldens`.
+Parser benchmark baselines refresh procedure and maintainer reference workflow
+prerequisites/commands are in [docs/contributing.md](contributing.md).
 
 Optional extended fuzz runs: `go run ./cmd/zilant-tool fuzz-smoke --time 60s`.

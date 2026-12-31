@@ -1,0 +1,905 @@
+{
+  "schemaVersion": 1,
+  "profileId": "dragonruby-7.25",
+  "releaseVersion": "7.25",
+  "fixtures": [
+    {
+      "id": "F08-CORE-001",
+      "path": "syntax/shared_core.rb",
+      "deltaIds": [
+        "LANG-DELTA-001",
+        "LANG-DELTA-002",
+        "LANG-DELTA-007",
+        "LANG-DELTA-008"
+      ],
+      "features": [
+        "core",
+        "class/module/def",
+        "parameters",
+        "assignment"
+      ],
+      "tags": [
+        "reference-accept"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "F08-LIT-001",
+      "path": "syntax/literals.rb",
+      "deltaIds": [
+        "LANG-DELTA-001",
+        "LANG-DELTA-002",
+        "LANG-DELTA-008"
+      ],
+      "features": [
+        "literals",
+        "operators",
+        "calls",
+        "splat"
+      ],
+      "tags": [
+        "reference-accept"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "F08-ENDLESS-001",
+      "path": "syntax/endless_methods.rb",
+      "deltaIds": [
+        "LANG-DELTA-003"
+      ],
+      "features": [
+        "endless-methods",
+        "command-body",
+        "singleton-method"
+      ],
+      "tags": [
+        "reference-accept",
+        "delta"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "F08-IT-001",
+      "path": "syntax/it_block_parameter.rb",
+      "deltaIds": [
+        "LANG-DELTA-005"
+      ],
+      "features": [
+        "it-parameter",
+        "block"
+      ],
+      "tags": [
+        "reference-accept",
+        "delta"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "F08-IT-002",
+      "path": "syntax/it_restrictions.rb",
+      "deltaIds": [
+        "LANG-DELTA-006"
+      ],
+      "features": [
+        "it-parameter",
+        "restriction"
+      ],
+      "tags": [
+        "reference-reject",
+        "delta"
+      ],
+      "expected": {
+        "outcome": "rejected",
+        "errorCodes": [
+          "syntax/unexpected-token"
+        ],
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "syntax/unexpected-token",
+            "severity": "error",
+            "startLine": 2,
+            "startColumn": 16,
+            "endLine": 2,
+            "endColumn": 18,
+            "startOffset": 87,
+            "endOffset": 89
+          }
+        ]
+      }
+    },
+    {
+      "id": "F08-CTRL-001",
+      "path": "syntax/control_flow.rb",
+      "deltaIds": [
+        "LANG-DELTA-001",
+        "LANG-DELTA-002"
+      ],
+      "features": [
+        "control-flow",
+        "rescue",
+        "modifiers",
+        "alias",
+        "BEGIN/END"
+      ],
+      "tags": [
+        "reference-accept"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "F08-BLOCK-001",
+      "path": "syntax/blocks_lambdas.rb",
+      "deltaIds": [
+        "LANG-DELTA-001",
+        "LANG-DELTA-002"
+      ],
+      "features": [
+        "blocks",
+        "lambdas",
+        "block-params"
+      ],
+      "tags": [
+        "reference-accept"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "F08-LITHER-001",
+      "path": "syntax/herdocs_regex_percent.rb",
+      "deltaIds": [
+        "LANG-DELTA-001",
+        "LANG-DELTA-004",
+        "LANG-DELTA-011"
+      ],
+      "features": [
+        "heredoc",
+        "regex",
+        "percent-literal"
+      ],
+      "tags": [
+        "reference-accept"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "F08-REQ-001",
+      "path": "syntax/require_calls.rb",
+      "deltaIds": [
+        "LANG-DELTA-001"
+      ],
+      "features": [
+        "require-facts"
+      ],
+      "tags": [
+        "zilant-syntax-facts"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "F08-COM-001",
+      "path": "syntax/comments_trivia.rb",
+      "deltaIds": [
+        "LANG-DELTA-001",
+        "LANG-DELTA-011"
+      ],
+      "features": [
+        "comments",
+        "embdoc",
+        "raw-directives"
+      ],
+      "tags": [
+        "reference-accept"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "F08-DATA-001",
+      "path": "syntax/__end__.rb",
+      "deltaIds": [
+        "LANG-DELTA-001"
+      ],
+      "features": [
+        "__END__",
+        "trivia"
+      ],
+      "tags": [
+        "reference-accept"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "F08-ENC-001",
+      "path": "encoding/bom_crlf.rb",
+      "deltaIds": [
+        "LANG-DELTA-011"
+      ],
+      "features": [
+        "encoding",
+        "bom",
+        "crlf",
+        "multibyte"
+      ],
+      "tags": [
+        "zilant-encoding"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "F08-ENC-002",
+      "path": "encoding/shebang_magic_utf8.rb",
+      "deltaIds": [
+        "LANG-DELTA-011"
+      ],
+      "features": [
+        "encoding",
+        "shebang",
+        "magic-comment"
+      ],
+      "tags": [
+        "zilant-encoding"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "F08-ENC-003",
+      "path": "encoding/emacs_magic_alias.rb",
+      "deltaIds": [
+        "LANG-DELTA-011"
+      ],
+      "features": [
+        "encoding",
+        "magic-comment"
+      ],
+      "tags": [
+        "zilant-encoding"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "F08-ENC-004",
+      "path": "encoding/magic_non_utf8.rb",
+      "deltaIds": [
+        "LANG-DELTA-011"
+      ],
+      "features": [
+        "encoding",
+        "magic-comment",
+        "warning"
+      ],
+      "tags": [
+        "zilant-encoding"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "warningCodes": [
+          "syntax/non-utf8-encoding-declaration"
+        ],
+        "diagnostics": [
+          {
+            "code": "syntax/non-utf8-encoding-declaration",
+            "severity": "warning",
+            "startLine": 1,
+            "startColumn": 1,
+            "endLine": 1,
+            "endColumn": 22,
+            "startOffset": 0,
+            "endOffset": 21
+          }
+        ],
+        "fullyParsed": true
+      }
+    },
+    {
+      "id": "F08-ENC-005",
+      "path": "encoding/standalone_cr_whitespace.rb",
+      "deltaIds": [
+        "LANG-DELTA-012"
+      ],
+      "features": [
+        "encoding",
+        "cr"
+      ],
+      "tags": [
+        "zilant-encoding"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "F08-ENC-006",
+      "path": "encoding/invalid_utf8_mid.rb",
+      "deltaIds": [
+        "LANG-DELTA-011"
+      ],
+      "features": [
+        "encoding",
+        "invalid-utf8"
+      ],
+      "tags": [
+        "zilant-encoding"
+      ],
+      "expected": {
+        "outcome": "rejected",
+        "errorCodes": [
+          "syntax/invalid-utf8"
+        ],
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "syntax/invalid-utf8",
+            "severity": "error",
+            "startLine": 2,
+            "startColumn": 5,
+            "endLine": 2,
+            "endColumn": 6,
+            "startOffset": 7,
+            "endOffset": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "F08-ENC-007",
+      "path": "encoding/invalid_utf8_bom.rb",
+      "deltaIds": [
+        "LANG-DELTA-011"
+      ],
+      "features": [
+        "encoding",
+        "invalid-utf8",
+        "bom"
+      ],
+      "tags": [
+        "zilant-encoding"
+      ],
+      "expected": {
+        "outcome": "rejected",
+        "errorCodes": [
+          "syntax/invalid-utf8"
+        ],
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "syntax/invalid-utf8",
+            "severity": "error",
+            "startLine": 2,
+            "startColumn": 1,
+            "endLine": 2,
+            "endColumn": 2,
+            "startOffset": 6,
+            "endOffset": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "F08-DIV-001",
+      "path": "divergent/hash_value_omission.rb",
+      "deltaIds": [
+        "LANG-DELTA-009"
+      ],
+      "features": [
+        "divergent",
+        "hash-value-omission"
+      ],
+      "tags": [
+        "reference-reject",
+        "divergent"
+      ],
+      "expected": {
+        "outcome": "rejected",
+        "errorCodes": [
+          "mruby/unsupported-syntax"
+        ],
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "mruby/unsupported-syntax",
+            "severity": "error",
+            "startLine": 1,
+            "startColumn": 13,
+            "endLine": 1,
+            "endColumn": 17,
+            "startOffset": 12,
+            "endOffset": 16
+          }
+        ]
+      },
+      "nonExact": {
+        "outcome": "rejected",
+        "errorCodes": [
+          "syntax/expected-token"
+        ],
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "syntax/expected-token",
+            "severity": "error",
+            "startLine": 1,
+            "startColumn": 18,
+            "endLine": 1,
+            "endColumn": 18,
+            "startOffset": 17,
+            "endOffset": 17
+          }
+        ]
+      }
+    },
+    {
+      "id": "F08-DIV-002",
+      "path": "divergent/anonymous_block_forwarding.rb",
+      "deltaIds": [
+        "LANG-DELTA-010"
+      ],
+      "features": [
+        "divergent",
+        "anonymous-block-forwarding"
+      ],
+      "tags": [
+        "reference-reject",
+        "divergent"
+      ],
+      "expected": {
+        "outcome": "rejected",
+        "errorCodes": [
+          "mruby/unsupported-syntax"
+        ],
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "mruby/unsupported-syntax",
+            "severity": "error",
+            "startLine": 1,
+            "startColumn": 13,
+            "endLine": 1,
+            "endColumn": 14,
+            "startOffset": 12,
+            "endOffset": 13
+          },
+          {
+            "code": "mruby/unsupported-syntax",
+            "severity": "error",
+            "startLine": 2,
+            "startColumn": 8,
+            "endLine": 2,
+            "endColumn": 9,
+            "startOffset": 22,
+            "endOffset": 23
+          }
+        ]
+      },
+      "nonExact": {
+        "outcome": "rejected",
+        "errorCodes": [
+          "syntax/expected-token"
+        ],
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "syntax/expected-token",
+            "severity": "error",
+            "startLine": 1,
+            "startColumn": 14,
+            "endLine": 1,
+            "endColumn": 14,
+            "startOffset": 13,
+            "endOffset": 13
+          },
+          {
+            "code": "syntax/expected-token",
+            "severity": "error",
+            "startLine": 2,
+            "startColumn": 9,
+            "endLine": 2,
+            "endColumn": 9,
+            "startOffset": 23,
+            "endOffset": 23
+          }
+        ]
+      }
+    },
+    {
+      "id": "F08-REC-001",
+      "path": "recovery/missing_end.rb",
+      "deltaIds": [],
+      "features": [
+        "recovery",
+        "missing-end"
+      ],
+      "tags": [
+        "zilant-recovery"
+      ],
+      "expected": {
+        "outcome": "rejected",
+        "errorCodes": [
+          "syntax/expected-token"
+        ],
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "syntax/expected-token",
+            "severity": "error",
+            "startLine": 3,
+            "startColumn": 1,
+            "endLine": 3,
+            "endColumn": 1,
+            "startOffset": 31,
+            "endOffset": 31
+          }
+        ]
+      }
+    },
+    {
+      "id": "F08-REC-002",
+      "path": "recovery/unterminated_string.rb",
+      "deltaIds": [],
+      "features": [
+        "recovery",
+        "unterminated-string"
+      ],
+      "tags": [
+        "zilant-recovery"
+      ],
+      "expected": {
+        "outcome": "rejected",
+        "errorCodes": [
+          "syntax/unterminated-construct"
+        ],
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "syntax/unterminated-construct",
+            "severity": "error",
+            "startLine": 1,
+            "startColumn": 5,
+            "endLine": 2,
+            "endColumn": 1,
+            "startOffset": 4,
+            "endOffset": 18
+          }
+        ]
+      }
+    },
+    {
+      "id": "F08-REC-003",
+      "path": "recovery/unclosed_delimiter.rb",
+      "deltaIds": [],
+      "features": [
+        "recovery",
+        "unclosed-delimiter"
+      ],
+      "tags": [
+        "zilant-recovery"
+      ],
+      "expected": {
+        "outcome": "rejected",
+        "errorCodes": [
+          "syntax/expected-token"
+        ],
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "syntax/expected-token",
+            "severity": "error",
+            "startLine": 2,
+            "startColumn": 1,
+            "endLine": 2,
+            "endColumn": 1,
+            "startOffset": 18,
+            "endOffset": 18
+          }
+        ]
+      }
+    },
+    {
+      "id": "F08-REC-004",
+      "path": "recovery/unexpected_token.rb",
+      "deltaIds": [],
+      "features": [
+        "recovery",
+        "unexpected-token"
+      ],
+      "tags": [
+        "zilant-recovery"
+      ],
+      "expected": {
+        "outcome": "rejected",
+        "errorCodes": [
+          "syntax/unexpected-token"
+        ],
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "syntax/unexpected-token",
+            "severity": "error",
+            "startLine": 1,
+            "startColumn": 7,
+            "endLine": 1,
+            "endColumn": 8,
+            "startOffset": 6,
+            "endOffset": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "F08-REC-005",
+      "path": "recovery/invalid_literal.rb",
+      "deltaIds": [],
+      "features": [
+        "recovery",
+        "invalid-literal"
+      ],
+      "tags": [
+        "zilant-recovery"
+      ],
+      "expected": {
+        "outcome": "rejected",
+        "errorCodes": [
+          "syntax/invalid-literal"
+        ],
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "syntax/invalid-literal",
+            "severity": "error",
+            "startLine": 1,
+            "startColumn": 8,
+            "endLine": 1,
+            "endColumn": 10,
+            "startOffset": 7,
+            "endOffset": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "F08-REC-006",
+      "path": "recovery/unterminated_embdoc.rb",
+      "deltaIds": [],
+      "features": [
+        "recovery",
+        "unterminated-embdoc"
+      ],
+      "tags": [
+        "zilant-recovery"
+      ],
+      "expected": {
+        "outcome": "rejected",
+        "errorCodes": [
+          "syntax/unterminated-construct"
+        ],
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "syntax/unterminated-construct",
+            "severity": "error",
+            "startLine": 1,
+            "startColumn": 1,
+            "endLine": 3,
+            "endColumn": 1,
+            "startOffset": 0,
+            "endOffset": 13
+          }
+        ]
+      }
+    },
+    {
+      "id": "F08-REC-007",
+      "path": "recovery/unterminated_heredoc.rb",
+      "deltaIds": [],
+      "features": [
+        "recovery",
+        "unterminated-heredoc"
+      ],
+      "tags": [
+        "zilant-recovery"
+      ],
+      "expected": {
+        "outcome": "rejected",
+        "errorCodes": [
+          "syntax/unterminated-construct"
+        ],
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "syntax/unterminated-construct",
+            "severity": "error",
+            "startLine": 2,
+            "startColumn": 1,
+            "endLine": 3,
+            "endColumn": 1,
+            "startOffset": 14,
+            "endOffset": 20
+          }
+        ]
+      }
+    },
+    {
+      "id": "F08-REC-008",
+      "path": "recovery/missing_paren_call.rb",
+      "deltaIds": [],
+      "features": [
+        "recovery",
+        "missing-delimiter"
+      ],
+      "tags": [
+        "zilant-recovery"
+      ],
+      "expected": {
+        "outcome": "rejected",
+        "errorCodes": [
+          "syntax/expected-token"
+        ],
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "syntax/expected-token",
+            "severity": "error",
+            "startLine": 2,
+            "startColumn": 1,
+            "endLine": 2,
+            "endColumn": 1,
+            "startOffset": 9,
+            "endOffset": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "F08-REC-009",
+      "path": "recovery/nested_malformed.rb",
+      "deltaIds": [],
+      "features": [
+        "recovery",
+        "nested-malformed"
+      ],
+      "tags": [
+        "zilant-recovery"
+      ],
+      "expected": {
+        "outcome": "rejected",
+        "errorCodes": [
+          "syntax/expected-token"
+        ],
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "syntax/expected-token",
+            "severity": "error",
+            "startLine": 2,
+            "startColumn": 3,
+            "endLine": 2,
+            "endColumn": 3,
+            "startOffset": 14,
+            "endOffset": 14
+          },
+          {
+            "code": "syntax/expected-token",
+            "severity": "error",
+            "startLine": 4,
+            "startColumn": 1,
+            "endLine": 4,
+            "endColumn": 1,
+            "startOffset": 29,
+            "endOffset": 29
+          }
+        ]
+      }
+    },
+    {
+      "id": "F08-LIM-001",
+      "path": "limit/deep_nesting.rb",
+      "deltaIds": [],
+      "features": [
+        "limit",
+        "nesting-depth"
+      ],
+      "tags": [
+        "zilant-limit"
+      ],
+      "expected": {
+        "outcome": "rejected",
+        "errorCodes": [
+          "syntax/limit-exceeded"
+        ],
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "syntax/limit-exceeded",
+            "severity": "error",
+            "startLine": 1,
+            "startColumn": 256,
+            "endLine": 1,
+            "endColumn": 256,
+            "startOffset": 255,
+            "endOffset": 255
+          }
+        ]
+      }
+    },
+    {
+      "id": "F08-UPSTREAM-001",
+      "path": "upstream/mruby_syntax_excerpt.rb",
+      "deltaIds": [
+        "LANG-DELTA-001",
+        "LANG-DELTA-002"
+      ],
+      "features": [
+        "upstream-mruby",
+        "core"
+      ],
+      "tags": [
+        "reference-accept",
+        "verified-permissive"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "diagnostics": []
+      },
+      "source": "verified-permissive",
+      "revision": "0f45836b5954accf508f333f932741b925214471",
+      "copyright": "Copyright (c) 2010-2021 mruby developers",
+      "attribution": "Copyright (c) 2010-2021 mruby developers; MIT License",
+      "license": "MIT"
+    }
+  ]
+}

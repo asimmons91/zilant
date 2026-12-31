@@ -1,0 +1,160 @@
+type serializedToken struct {
+	Kind    string   `json:"kind"`
+	Span    Span     `json:"span"`
+	Flags   []string `json:"flags,omitempty"`
+	Comment string   `json:"commentKind,omitempty"`
+	Text    string   `json:"lexeme,omitempty"`
+	Message string   `json:"message,omitempty"`
+}
+type serializedNode struct {
+	Kind     string            `json:"kind"`
+	Span     Span              `json:"span"`
+	Flags    []string          `json:"flags,omitempty"`
+	Field    string            `json:"field,omitempty"`
+	Token    *serializedToken  `json:"token,omitempty"`
+	Message  string            `json:"message,omitempty"`
+	Extra    string            `json:"extra,omitempty"`
+	Children []*serializedNode `json:"children,omitempty"`
+}
+type serializedPosition struct {
+	Line   int `json:"line"`
+	Column int `json:"column"`
+}
+type serializedRange struct {
+	Start       serializedPosition `json:"start"`
+	End         serializedPosition `json:"end"`
+	StartOffset int                `json:"startOffset"`
+	EndOffset   int                `json:"endOffset"`
+}
+type serializedDiagnostic struct {
+	Code     string          `json:"code"`
+	Severity string          `json:"severity"`
+	Provider string          `json:"provider"`
+	Range    serializedRange `json:"range"`
+	Message  string          `json:"message"`
+}
+type serializedTree struct {
+	SchemaVersion     int                    `json:"schemaVersion"`
+	SerializerVersion int                    `json:"serializerVersion"`
+	ProfileID         string                 `json:"profileId,omitempty"`
+	ProfileVersion    string                 `json:"profileVersion,omitempty"`
+	ProfileConfidence string                 `json:"profileConfidence,omitempty"`
+	VersionSensitive  bool                   `json:"versionSensitive,omitempty"`
+	FullyParsed       *bool                  `json:"fullyParsed,omitempty"`
+	ContentSHA256     string                 `json:"contentSha256,omitempty"`
+	Root              *serializedNode        `json:"root,omitempty"`
+	Program           *serializedNode        `json:"program,omitempty"`
+	Tokens            []serializedToken      `json:"tokens,omitempty"`
+	Diagnostics       []serializedDiagnostic `json:"diagnostics,omitempty"`
+}
+
+// SerializerSchemaVersion is the generated deterministic serializer version.
+const SerializerSchemaVersion = 1
+
+// SnapshotOptions controls which views a serialized result includes.
+type SnapshotOptions struct {
+	IncludeTree        bool
+	IncludeProgram     bool
+	IncludeTokens      bool
+	IncludeDiagnostics bool
+}
+
+// DefaultSnapshotOptions includes all views (used by parser goldens).
+func DefaultSnapshotOptions() SnapshotOptions {
+	return SnapshotOptions{IncludeTree: true, IncludeProgram: true, IncludeTokens: true, IncludeDiagnostics: true}
+}
+
+func serializeTok(t Token) serializedToken {
+	return serializedToken{Kind: string(t.Kind), Span: t.Span, Flags: TokenFlagsString(t.Flags), Comment: t.Comment, Text: t.Lexeme, Message: t.Message}
+}
+func serializeNode(n *Node) *serializedNode {
+	if n == nil {
+		return nil
+	}
+	sn := &serializedNode{Kind: string(n.Kind), Span: n.Span, Flags: NodeFlagsString(n.Flags), Field: n.Field, Message: n.Message, Extra: n.Extra}
+	if n.Token != nil {
+		st := serializeTok(*n.Token)
+		sn.Token = &st
+	}
+	for _, c := range n.Children {
+		if c == nil {
+			continue
+		}
+		sn.Children = append(sn.Children, serializeNode(c))
+	}
+	return sn
+}
+
+// SerializeJSON returns deterministic pretty/compact JSON for a tree/token
+// snapshot (compatibility helper; diagnostics omitted).
+func SerializeJSON(root *Node, tokens []Token, profile Profile, pretty bool) ([]byte, error) {
+	return SerializeResult(profile, root, nil, tokens, nil, nil, "", pretty, SnapshotOptions{IncludeTree: root != nil, IncludeTokens: tokens != nil})
+}
+
+// SerializeResult emits the deterministic versioned JSON serializer output for
+// parser results. Field/array order is fixed by struct declaration order;
+// diagnostics are sorted deterministically before serialization.
+func SerializeResult(profile Profile, treeRoot, programRoot *Node, tokens []Token, diags []diag.Diagnostic, fullyParsed *bool, contentHash string, pretty bool, opts SnapshotOptions) ([]byte, error) {
+	st := serializedTree{
+		SchemaVersion: 1, SerializerVersion: SerializerSchemaVersion,
+		ProfileID: profile.ID, ProfileVersion: profile.ReleaseVersion,
+		ProfileConfidence: profile.ConfidenceString(),
+		VersionSensitive:  profile.VersionSensitive, FullyParsed: fullyParsed,
+		ContentSHA256: contentHash,
+	}
+	if opts.IncludeTree {
+		st.Root = serializeNode(treeRoot)
+	}
+	if opts.IncludeProgram {
+		st.Program = serializeNode(programRoot)
+	}
+	if opts.IncludeTokens {
+		st.Tokens = make([]serializedToken, 0, len(tokens))
+		for _, t := range tokens {
+			st.Tokens = append(st.Tokens, serializeTok(t))
+		}
+	}
+	if opts.IncludeDiagnostics {
+		ds := append([]diag.Diagnostic(nil), diags...)
+		sort.SliceStable(ds, func(i, j int) bool {
+			if c := ds[i].Range.Compare(ds[j].Range); c != 0 {
+				return c < 0
+			}
+			if ds[i].Code != ds[j].Code {
+				return ds[i].Code < ds[j].Code
+			}
+			return ds[i].Message < ds[j].Message
+		})
+		st.Diagnostics = make([]serializedDiagnostic, 0, len(ds))
+		for _, d := range ds {
+			st.Diagnostics = append(st.Diagnostics, serializedDiagnostic{
+				Code: d.Code, Severity: string(d.Severity), Provider: d.Provider,
+				Range: serializedRange{
+					Start: serializedPosition{Line: d.Range.Start.Line, Column: d.Range.Start.Column},
+					End:   serializedPosition{Line: d.Range.End.Line, Column: d.Range.End.Column},
+					StartOffset: d.Range.StartOffset, EndOffset: d.Range.EndOffset,
+				},
+				Message: d.Message,
+			})
+		}
+	}
+	var b []byte
+	var err error
+	if pretty {
+		b, err = json.MarshalIndent(st, "", "  ")
+	} else {
+		b, err = json.Marshal(st)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return append(b, '\n'), nil
+}
+
+// StatementInfo is a lightweight statement anchor used for derived comment
+// attachment metadata.
+type StatementInfo struct {
+	Span  Span
+	Kind  NodeKind
+	Field string
+}
