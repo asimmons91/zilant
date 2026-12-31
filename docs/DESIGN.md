@@ -744,12 +744,12 @@ workspace by fetching upstream `mruby/mruby` at pinned `3.0.0` (MIT) and applyin
 the DragonRuby patches, building reference parser/`mruby`/`mrbc`, diffing the
 patched grammar/codegen into a grammar-delta fact sheet with patch citations and
 examples, and running upstream mRuby tests plus original patched-feature snippets
-as a conformance corpus. SDK patches are not committed unless licensing is
-confirmed; upstream tests reused retain MIT attribution; Prism overlap applies
-only where shared syntax agrees. The reference/oracle remains dev/CI-only:
-shipped zilant stays pure Go with no mRuby/DragonRuby runtime dependency, default
-CI runs committed derived fixtures without SDK/network, and rebuild jobs are
-maintainer-only/optional.
+as a conformance corpus. SDK patches and reference source/binaries are never
+committed; upstream tests reused retain MIT attribution; Prism overlap applies
+only where shared syntax agrees. The reference/oracle remains maintainer/dev-only
+and is never run in required CI: shipped zilant stays pure Go with no mRuby/
+DragonRuby runtime dependency, required CI runs committed derived fixtures
+without SDK/network, and reference rebuild jobs are maintainer-only/optional.
 
 Acceptance rules:
 

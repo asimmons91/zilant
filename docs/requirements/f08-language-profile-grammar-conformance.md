@@ -43,8 +43,8 @@ under the F01 policy.
   `mruby/mruby` `3.0.0` at a pinned commit plus SDK patches
   `dragonruby-mruby-1..10` in order; reconstruct in a development-only workspace
   outside the committed checkout; record patch/archive hashes/provenance; commit
-  derived facts/fixtures, never SDK patches/reference source/binaries unless
-  licensing is confirmed; the DragonRuby engine syntax checker (`@ffi_mrb.parse`)
+  only derived facts/fixtures, never SDK patches/reference source/binaries; the
+  DragonRuby engine syntax checker (`@ffi_mrb.parse`)
   is never a CI/conformance authority or required oracle; Prism is reference
   architecture/shared-syntax cross-check only, never authority where mRuby
   differs; no SDK/network/display dependency in required CI; no project/SDK code
