@@ -55,6 +55,20 @@ func TestCommittedParserBenchmarkBaselinesAndEnvelope(t *testing.T) {
 		if isM1Parser && (bl.RunnerClass != "github-actions-linux-amd64" || bl.Provisional) {
 			t.Errorf("M1 baseline platform/gate provenance = %+v", bl)
 		}
+		if isM2RBS {
+			switch bl.RunnerClass {
+			case "local-dev-linux-amd64":
+				if !bl.Provisional {
+					t.Errorf("local-dev RBS baseline must remain provisional: %+v", bl)
+				}
+			case "github-actions-linux-amd64":
+				if bl.Provisional {
+					t.Errorf("CI RBS baseline should be stable: %+v", bl)
+				}
+			default:
+				t.Errorf("RBS baseline runner class = %+v", bl)
+			}
+		}
 		if bl.Samples < 5 || bl.TolerancePct != 20 || !bl.MemoryGated {
 			t.Errorf("baseline gate policy = %+v", bl)
 		}

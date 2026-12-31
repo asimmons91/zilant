@@ -65,7 +65,7 @@
       "samples": 5,
       "tolerancePct": 20,
       "memoryGated": true,
-      "commit": "working-tree",
+      "commit": "a1da2de",
       "date": "2026-12-31",
       "provisional": true
     },
@@ -82,7 +82,7 @@
       "samples": 5,
       "tolerancePct": 20,
       "memoryGated": true,
-      "commit": "working-tree",
+      "commit": "a1da2de",
       "date": "2026-12-31",
       "provisional": true
     },
@@ -99,7 +99,7 @@
       "samples": 5,
       "tolerancePct": 20,
       "memoryGated": true,
-      "commit": "working-tree",
+      "commit": "a1da2de",
       "date": "2026-12-31",
       "provisional": true
     },
@@ -116,7 +116,7 @@
       "samples": 5,
       "tolerancePct": 20,
       "memoryGated": true,
-      "commit": "working-tree",
+      "commit": "a1da2de",
       "date": "2026-12-31",
       "provisional": true
     }

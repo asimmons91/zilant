@@ -1,0 +1,302 @@
+package rbsparser
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/asimmons91/zilant/internal/rbssyntax"
+)
+
+func TestReviewChainDepthAndCaps(t *testing.T) {
+	chain := "type x = Integer" + strings.Repeat("?", 2000) + "\n"
+	res, err := Parse(context.Background(), []byte(chain), Options{MaxNestingDepth: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.FullyParsed || !res.LimitExceeded() || !hasRBSCode(res, "rbs/limit-exceeded") {
+		t.Fatalf("optional chain limit: fully=%v limit=%v diags=%+v", res.FullyParsed, res.LimitExceeded(), res.Diagnostics)
+	}
+	// Diagnostics/error caps must be bounded and include one limit-exceeded diagnostic.
+	many := strings.Repeat("end\n", 300)
+	res = parseRBS(t, many, Options{})
+	if res.FullyParsed || !res.LimitExceeded() || len(res.Diagnostics) > DefaultMaxDiagnostics {
+		t.Fatalf("default cap: fully=%v limit=%v n=%d", res.FullyParsed, res.LimitExceeded(), len(res.Diagnostics))
+	}
+	limitCount := 0
+	for _, d := range res.Diagnostics {
+		if d.Code == "rbs/limit-exceeded" {
+			limitCount++
+		}
+	}
+	if limitCount != 1 {
+		t.Fatalf("limit diagnostic count = %d diags=%+v", limitCount, res.Diagnostics)
+	}
+	for _, opts := range []Options{{MaxDiagnostics: 5, MaxErrors: 100}, {MaxErrors: 1}, {MaxDiagnostics: 3}} {
+		r := parseRBS(t, many, opts)
+		max := opts.MaxDiagnostics
+		if max == 0 {
+			max = DefaultMaxDiagnostics
+		}
+		if len(r.Diagnostics) > max || !r.LimitExceeded() || !hasRBSCode(r, "rbs/limit-exceeded") {
+			t.Fatalf("caps %+v: n=%d limit=%v diags=%+v", opts, len(r.Diagnostics), r.LimitExceeded(), r.Diagnostics)
+		}
+		cnt := 0
+		for _, d := range r.Diagnostics {
+			if d.Code == "rbs/limit-exceeded" {
+				cnt++
+			}
+		}
+		if cnt != 1 {
+			t.Fatalf("caps %+v duplicate/missing limit diag: %+v", opts, r.Diagnostics)
+		}
+	}
+	// Control bytes must not hang or create unbounded diagnostics.
+	start := time.Now()
+	res = parseRBS(t, strings.Repeat("\x01", 20000), Options{})
+	if time.Since(start) > 3*time.Second {
+		t.Fatalf("control byte input too slow: %v", time.Since(start))
+	}
+	if res.FullyParsed || !res.LimitExceeded() || len(res.Diagnostics) > DefaultMaxDiagnostics || !hasRBSCode(res, "rbs/limit-exceeded") {
+		t.Fatalf("control byte result: fully=%v limit=%v n=%d", res.FullyParsed, res.LimitExceeded(), len(res.Diagnostics))
+	}
+}
+
+func hasRBSCode(res *Result, code string) bool {
+	for _, d := range res.Diagnostics {
+		if d.Code == code {
+			return true
+		}
+	}
+	return false
+}
+
+type cancelAfterCtx struct {
+	calls int
+	limit int
+	done  chan struct{}
+}
+
+func (c *cancelAfterCtx) Deadline() (time.Time, bool) { return time.Time{}, false }
+func (c *cancelAfterCtx) Done() <-chan struct{}       { return c.done }
+func (c *cancelAfterCtx) Value(any) any               { return nil }
+func (c *cancelAfterCtx) Err() error {
+	c.calls++
+	if c.calls >= c.limit {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestReviewCancellationDuringParse(t *testing.T) {
+	ctx := &cancelAfterCtx{limit: 40, done: make(chan struct{})}
+	src := []byte("type x = " + strings.Repeat("Integer | ", 500) + "Integer\n")
+	_, err := Parse(ctx, src, Options{})
+	if err != context.Canceled {
+		t.Fatalf("mid-parse cancellation err = %v (calls=%d)", err, ctx.calls)
+	}
+	// Empty fragments must not report success with nil models.
+	for name, fn := range map[string]func(context.Context, []byte, Options) (*Result, error){
+		"type":         ParseType,
+		"method type":  ParseMethodType,
+		"type params":  ParseTypeParams,
+		"method tpars": ParseMethodTypeParams,
+	} {
+		r, err := fn(context.Background(), []byte("  \n"), Options{})
+		if err != nil {
+			t.Fatalf("%s empty err: %v", name, err)
+		}
+		if r.FullyParsed || len(r.Diagnostics) == 0 {
+			t.Fatalf("%s empty fragment accepted: fully=%v diags=%+v", name, r.FullyParsed, r.Diagnostics)
+		}
+	}
+}
+
+func TestReviewOperatorsLiteralsAndSymbols(t *testing.T) {
+	src := `class Ops
+  def <=>: (Integer, Integer) -> Integer
+  def ===: (untyped) -> bool
+  def =~: (untyped) -> Integer
+  def !~: (untyped) -> bool
+end
+`
+	res := parseRBS(t, src, Options{})
+	if !res.FullyParsed {
+		t.Fatalf("operator methods rejected: %+v", res.Diagnostics)
+	}
+	nums := parseRBS(t, "type x = +42 | -42 | 1_000 | -1_000\n", Options{})
+	if !nums.FullyParsed {
+		t.Fatalf("numeric literals rejected: %+v", nums.Diagnostics)
+	}
+	spaced := parseRBS(t, "type x = - 42\n", Options{})
+	if spaced.FullyParsed {
+		t.Fatal("spaced sign accepted")
+	}
+	str := parseRBS(t, "type x = \"line1\nline2\" | \"\\u0123\\n\" | :$LOAD_PATH | :@foo | :@@bar | :`quoted`\n", Options{})
+	if !str.FullyParsed {
+		t.Fatalf("strings/symbols rejected: %+v", str.Diagnostics)
+	}
+	// Verify \u escape decoded to actual UTF-8 character.
+	foundDecoded := false
+	for _, d := range str.Declarations {
+		if d.Kind == rbssyntax.DeclTypeAlias && d.Type != nil {
+			var walk func(*rbssyntax.Type)
+			walk = func(ty *rbssyntax.Type) {
+				if ty == nil {
+					return
+				}
+				if ty.Kind == rbssyntax.TypeLiteral && ty.Value == "ģ\n" {
+					foundDecoded = true
+				}
+				walk(ty.Left)
+				walk(ty.Right)
+			}
+			walk(d.Type)
+		}
+	}
+	if !foundDecoded {
+		t.Fatal("unicode escape not decoded")
+	}
+	for _, bad := range []string{"type x = \"\\u12\"\n", "type x = \"\\xZZ\"\n"} {
+		r := parseRBS(t, bad, Options{})
+		if r.FullyParsed || !hasRBSCode(r, "rbs/invalid-literal") {
+			t.Fatalf("bad escape accepted: %s diags=%+v", bad, r.Diagnostics)
+		}
+	}
+	if r := parseRBS(t, "type x = Foo[]\n", Options{}); r.FullyParsed || !hasRBSCode(r, "rbs/expected-token") {
+		t.Fatalf("empty type args accepted: %+v", r.Diagnostics)
+	}
+	if r := parseRBS(t, "use ::*\n", Options{}); !r.FullyParsed {
+		t.Fatalf("use ::* rejected: %+v", r.Diagnostics)
+	}
+}
+
+func TestReviewGenericsAndContextValidation(t *testing.T) {
+	bad := []string{
+		"class A[T, T]\nend\n",
+		"class A[]\nend\n",
+		"def x: [] () -> void\n",
+		"def f: [T = Integer] (T) -> T\n",
+		"class A[T = Integer, U]\nend\n",
+		"class A < 123\nend\n",
+		"module M : 123\nend\n",
+		"module M : Integer | String\nend\n",
+		"class A\n  include 123\nend\n",
+		"class A\n  extend A | B\nend\n",
+		"interface _I\n  attr_reader x: Integer\nend\n",
+		"interface _I\n  @x: Integer\nend\n",
+		"interface _I\n  extend Foo\nend\n",
+		"class A = bar\n",
+		"type x = singleton(foo)\n",
+		"Foo::bar: Integer\n",
+		"$: Integer\n",
+		"class A\n  public def self?.f: () -> void\nend\n",
+		"type é = Integer\n",
+		"type x = 日本語\n",
+	}
+	for _, src := range bad {
+		res := parseRBS(t, src, Options{})
+		if res.FullyParsed || len(res.Diagnostics) == 0 {
+			t.Errorf("invalid RBS accepted: %q", src)
+		}
+	}
+	// Method-type self binding without a parameter list.
+	res := parseRBS(t, "class A\n  def x: [self: String] -> void\nend\n", Options{})
+	if !res.FullyParsed {
+		t.Fatalf("self binding without params rejected: %+v", res.Diagnostics)
+	}
+	m := res.Declarations[0].Members[0]
+	if len(m.MethodTypes) != 1 || m.MethodTypes[0].SelfBinding == nil || m.MethodTypes[0].SelfBinding.Name != "String" {
+		t.Fatalf("self binding = %+v", m.MethodTypes)
+	}
+}
+
+func TestReviewFragmentSpansAndASTInvariants(t *testing.T) {
+	parent := []byte("prefix\ntype x = Integer\nclass Foo = Bar\nmodule M = Kernel\nCONST: Integer\n")
+	frag := []byte("type x = Integer\nclass Foo = Bar\nmodule M = Kernel\nCONST: Integer\n")
+	base := len("prefix\n")
+	res, err := ParseDeclarations(context.Background(), frag, Options{Path: "f.rbs", ParentSource: parent, BaseOffset: base})
+	if err != nil || !res.FullyParsed {
+		t.Fatalf("fragment parse: %v diags=%+v", err, res.Diagnostics)
+	}
+	for _, d := range res.Declarations {
+		if got := string(parent[d.NameSpan.Start:d.NameSpan.End]); got != d.Name {
+			t.Errorf("NameSpan mismatch for %s: got %q span=%v", d.Name, got, d.NameSpan)
+		}
+		if d.Kind == rbssyntax.DeclClassAlias || d.Kind == rbssyntax.DeclModuleAlias {
+			if got := string(parent[d.AliasSpan.Start:d.AliasSpan.End]); got != d.AliasTarget {
+				t.Errorf("AliasSpan mismatch for %s: got %q span=%v", d.Name, got, d.AliasSpan)
+			}
+		}
+	}
+	// BaseOffset without ParentSource should still produce valid ranges.
+	bres, err := ParseDeclarations(context.Background(), []byte("type x = Integer\n"), Options{Path: "f.rbs", BaseOffset: 10})
+	if err != nil || !bres.FullyParsed {
+		t.Fatalf("base offset parse: %v diags=%+v", err, bres.Diagnostics)
+	}
+	if r := bres.Range(bres.Declarations[0].Span); r.StartOffset != 10 || r.EndOffset != 26 {
+		t.Fatalf("base offset range = %+v", r)
+	}
+	// Recovered spans must be ordered and contain all children/tokens.
+	for _, src := range []string{"[T, , U]", "( , Integer) -> void", "class A\n ???\nend\n", "%a{meta}\nclass B\nend\n"} {
+		r := parseRBS(t, src, Options{})
+		checkNodeSpans(t, r.Program.Root, r.Program.Root.Span)
+		for _, tok := range r.Tokens {
+			if tok.Span.Start > tok.Span.End {
+				t.Fatalf("inverted token span %+v for %q", tok, src)
+			}
+		}
+		if r.NodeAt(0) == nil {
+			t.Fatalf("NodeAt nil for %q", src)
+		}
+	}
+	// Error node reachable via NodeAt inside class.
+	errRes := parseRBS(t, "class A\n ???\nend\n", Options{})
+	off := strings.Index("class A\n ???\nend\n", "???")
+	if n := errRes.NodeAt(off); n == nil || !n.HasErrors() {
+		t.Fatalf("NodeAt did not reach error node: %+v", n)
+	}
+}
+
+func checkNodeSpans(t *testing.T, n *rbssyntax.Node, root rbssyntax.Span) {
+	t.Helper()
+	if n == nil {
+		return
+	}
+	if n.Span.Start > n.Span.End {
+		t.Fatalf("inverted node span: %+v", n.Span)
+	}
+	if n.Span.Start < root.Start || n.Span.End > root.End {
+		t.Fatalf("node %s span %+v outside root %+v", n.Kind, n.Span, root)
+	}
+	for _, c := range n.Children {
+		checkNodeSpans(t, c, root)
+		if c.Span.Start < n.Span.Start || c.Span.End > n.Span.End {
+			t.Fatalf("child %s span %+v outside parent %s %+v", c.Kind, c.Span, n.Kind, n.Span)
+		}
+	}
+}
+
+func TestReviewSerializerFlagsAndTypedModel(t *testing.T) {
+	res := parseRBS(t, "class A\n  def x: (Integer) -> String\nend\n", Options{})
+	out, err := res.SerializeJSON(true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(out)
+	for _, want := range []string{`"canFormat": true`, `"file": {`, `"declarations": [`, `"limitExceeded"`} {
+		if want == `"limitExceeded"` {
+			// limitExceeded is omitempty; validate via limited result below.
+			continue
+		}
+		if !strings.Contains(s, want) {
+			t.Fatalf("serializer missing %s:\n%s", want, s[:min(len(s), 400)])
+		}
+	}
+	lim := parseRBS(t, "class A\nend", Options{MaxInputBytes: 3})
+	lout, err := lim.SerializeJSON(false)
+	if err != nil || !strings.Contains(string(lout), `"limitExceeded":true`) {
+		t.Fatalf("limited serializer = %v %s", err, lout)
+	}
+}

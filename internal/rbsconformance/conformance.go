@@ -17,25 +17,37 @@ import (
 	"github.com/asimmons91/zilant/internal/metadata"
 	"github.com/asimmons91/zilant/internal/parser"
 	"github.com/asimmons91/zilant/internal/rbsparser"
+	"github.com/asimmons91/zilant/internal/rbssyntax"
 )
 
 type ExpectedDiagnostic struct {
-	Code     string `json:"code"`
-	Provider string `json:"provider"`
+	Code        string `json:"code"`
+	Provider    string `json:"provider"`
+	Severity    string `json:"severity"`
+	StartLine   int    `json:"startLine"`
+	StartColumn int    `json:"startColumn"`
+	EndLine     int    `json:"endLine"`
+	EndColumn   int    `json:"endColumn"`
+	StartOffset int    `json:"startOffset"`
+	EndOffset   int    `json:"endOffset"`
 }
 
 type Expected struct {
-	Outcome     string               `json:"outcome"`
-	FullyParsed *bool                `json:"fullyParsed,omitempty"`
-	Diagnostics []ExpectedDiagnostic `json:"diagnostics"`
+	Outcome      string               `json:"outcome"`
+	FullyParsed  *bool                `json:"fullyParsed"`
+	Enabled      *bool                `json:"enabled,omitempty"`
+	Declarations []string             `json:"declarations,omitempty"`
+	Members      []string             `json:"members,omitempty"`
+	Diagnostics  []ExpectedDiagnostic `json:"diagnostics"`
 }
 
 type FixtureSpec struct {
-	ID       string   `json:"id"`
-	Path     string   `json:"path"`
-	Kind     string   `json:"kind"`
-	Features []string `json:"features"`
-	Expected Expected `json:"expected"`
+	ID              string   `json:"id"`
+	Path            string   `json:"path"`
+	Kind            string   `json:"kind"`
+	Features        []string `json:"features"`
+	MaxNestingDepth int      `json:"maxNestingDepth,omitempty"`
+	Expected        Expected `json:"expected"`
 }
 
 type Corpus struct {
@@ -115,23 +127,54 @@ func Load(repoRoot string) (*Loaded, error) {
 			return nil, fmt.Errorf("f13 duplicate fixture path %q", f.Path)
 		}
 		seenPath[f.Path] = true
-		if _, ok := manifestSet[f.Path]; !ok {
+		mf, ok := manifestSet[f.Path]
+		if !ok {
 			return nil, fmt.Errorf("f13 fixture %q not manifested", f.Path)
 		}
 		switch f.Kind {
-		case "rbs", "ruby-inline":
+		case "rbs":
+			if mf.Kind != "rbs" {
+				return nil, fmt.Errorf("f13 fixture %q manifest kind %q does not match rbs", f.ID, mf.Kind)
+			}
+		case "ruby-inline":
+			if mf.Kind != "ruby" {
+				return nil, fmt.Errorf("f13 fixture %q manifest kind %q does not match ruby-inline", f.ID, mf.Kind)
+			}
 		default:
 			return nil, fmt.Errorf("f13 fixture %q invalid kind %q", f.ID, f.Kind)
 		}
-		if f.Expected.Outcome != "accepted" && f.Expected.Outcome != "rejected" {
+		if f.Expected.Outcome != "accepted" && f.Expected.Outcome != "rejected" && f.Expected.Outcome != "recovery" {
 			return nil, fmt.Errorf("f13 fixture %q invalid outcome %q", f.ID, f.Expected.Outcome)
 		}
-		if len(f.Expected.Diagnostics) == 0 && f.Expected.Outcome == "rejected" {
+		if f.Expected.FullyParsed == nil {
+			return nil, fmt.Errorf("f13 fixture %q missing expected.fullyParsed", f.ID)
+		}
+		if f.Expected.Outcome == "accepted" && !*f.Expected.FullyParsed {
+			return nil, fmt.Errorf("f13 fixture %q accepted outcome requires fullyParsed=true", f.ID)
+		}
+		if f.Expected.Outcome != "accepted" && *f.Expected.FullyParsed {
+			return nil, fmt.Errorf("f13 fixture %q rejected/recovery outcome requires fullyParsed=false", f.ID)
+		}
+		if f.Expected.Outcome != "accepted" && len(f.Expected.Diagnostics) == 0 {
 			return nil, fmt.Errorf("f13 fixture %q rejected without expected diagnostics", f.ID)
 		}
+		if f.Expected.Outcome == "accepted" && len(f.Expected.Diagnostics) != 0 {
+			return nil, fmt.Errorf("f13 fixture %q accepted with expected diagnostics", f.ID)
+		}
 		for _, d := range f.Expected.Diagnostics {
-			if !strings.HasPrefix(d.Code, "rbs/") || d.Provider != "rbs" {
-				return nil, fmt.Errorf("f13 fixture %q invalid expected diagnostic %+v", f.ID, d)
+			if d.Provider == "rbs" {
+				if !strings.HasPrefix(d.Code, "rbs/") {
+					return nil, fmt.Errorf("f13 fixture %q invalid rbs diagnostic %+v", f.ID, d)
+				}
+			} else if d.Provider == "syntax" {
+				if d.Code != "syntax/invalid-utf8" {
+					return nil, fmt.Errorf("f13 fixture %q invalid syntax diagnostic %+v", f.ID, d)
+				}
+			} else {
+				return nil, fmt.Errorf("f13 fixture %q invalid expected diagnostic provider %+v", f.ID, d)
+			}
+			if d.Severity != "error" || d.StartLine < 1 || d.StartColumn < 1 || d.EndLine < d.StartLine || d.EndColumn < 1 || d.StartOffset < 0 || d.EndOffset < d.StartOffset {
+				return nil, fmt.Errorf("f13 fixture %q invalid expected diagnostic range/severity %+v", f.ID, d)
 			}
 		}
 		if len(f.Features) == 0 {
@@ -161,6 +204,18 @@ type Result struct {
 	Checks   int
 }
 
+type actualDiagnostic struct {
+	Code        string
+	Provider    string
+	Severity    string
+	StartLine   int
+	StartColumn int
+	EndLine     int
+	EndColumn   int
+	StartOffset int
+	EndOffset   int
+}
+
 func Verify(l *Loaded) Result {
 	var res Result
 	if l == nil {
@@ -177,10 +232,13 @@ func Verify(l *Loaded) Result {
 			continue
 		}
 		var fully bool
-		var diags []struct{ Code, Provider string }
+		var enabled *bool
+		var declNames []string
+		var memberNames []string
+		var diags []actualDiagnostic
 		switch spec.Kind {
 		case "rbs":
-			pres, err := rbsparser.Parse(ctx, src, rbsparser.Options{Path: spec.Path})
+			pres, err := rbsparser.Parse(ctx, src, rbsparser.Options{Path: spec.Path, MaxNestingDepth: spec.MaxNestingDepth})
 			if err != nil {
 				res.Failures = append(res.Failures, fmt.Sprintf("%s: parse error: %v", spec.ID, err))
 				continue
@@ -189,8 +247,18 @@ func Verify(l *Loaded) Result {
 				res.Failures = append(res.Failures, fmt.Sprintf("%s: RBS source not lossless", spec.ID))
 			}
 			fully = pres.FullyParsed
+			for _, d := range pres.Declarations {
+				if d != nil {
+					declNames = append(declNames, d.Name)
+					for _, m := range d.Members {
+						if m != nil && m.Name != "" {
+							memberNames = append(memberNames, d.Name+"#"+m.Name)
+						}
+					}
+				}
+			}
 			for _, d := range pres.Diagnostics {
-				diags = append(diags, struct{ Code, Provider string }{d.Code, d.Provider})
+				diags = append(diags, actualDiagnostic{d.Code, d.Provider, string(d.Severity), d.Range.Start.Line, d.Range.Start.Column, d.Range.End.Line, d.Range.End.Column, d.Range.StartOffset, d.Range.EndOffset})
 			}
 		case "ruby-inline":
 			rr, err := parser.Parse(ctx, src, parser.Options{})
@@ -207,28 +275,81 @@ func Verify(l *Loaded) Result {
 				continue
 			}
 			fully = ires.FullyParsed
-			for _, d := range ires.Diagnostics {
-				diags = append(diags, struct{ Code, Provider string }{d.Code, d.Provider})
-			}
-		}
-		if spec.Expected.FullyParsed != nil && fully != *spec.Expected.FullyParsed {
-			res.Failures = append(res.Failures, fmt.Sprintf("%s: fullyParsed=%v want %v", spec.ID, fully, *spec.Expected.FullyParsed))
-		}
-		if spec.Expected.Outcome == "accepted" && len(diags) != 0 {
-			res.Failures = append(res.Failures, fmt.Sprintf("%s: accepted fixture produced diagnostics %+v", spec.ID, diags))
-		}
-		if spec.Expected.Outcome == "rejected" {
-			for _, want := range spec.Expected.Diagnostics {
-				found := false
-				for _, got := range diags {
-					if got.Code == want.Code && got.Provider == want.Provider {
-						found = true
-						break
+			en := ires.Enabled
+			enabled = &en
+			for _, d := range ires.Declarations {
+				if d != nil && d.Decl != nil {
+					declNames = append(declNames, d.Decl.Name)
+					for _, m := range d.Decl.Members {
+						if m != nil && m.Name != "" {
+							memberNames = append(memberNames, d.Decl.Name+"#"+m.Name)
+						}
 					}
 				}
-				if !found {
-					res.Failures = append(res.Failures, fmt.Sprintf("%s: missing expected diagnostic %s/%s; got %+v", spec.ID, want.Provider, want.Code, diags))
+			}
+			for _, d := range ires.Diagnostics {
+				diags = append(diags, actualDiagnostic{d.Code, d.Provider, string(d.Severity), d.Range.Start.Line, d.Range.Start.Column, d.Range.End.Line, d.Range.End.Column, d.Range.StartOffset, d.Range.EndOffset})
+			}
+		}
+		// Validate diagnostic catalog/range invariants and deterministic order.
+		for _, d := range diags {
+			if d.StartLine < 1 || d.StartColumn < 1 || d.EndLine < d.StartLine || d.EndColumn < 1 || d.StartOffset < 0 || d.EndOffset < d.StartOffset || d.EndOffset > len(src) {
+				res.Failures = append(res.Failures, fmt.Sprintf("%s: invalid diagnostic range %+v", spec.ID, d))
+			}
+			if d.Provider == "rbs" {
+				if _, ok := rbssyntax.DiagnosticSpecs[d.Code]; !ok {
+					res.Failures = append(res.Failures, fmt.Sprintf("%s: unknown rbs diagnostic code %q", spec.ID, d.Code))
 				}
+			} else if !(d.Provider == "syntax" && d.Code == "syntax/invalid-utf8") {
+				res.Failures = append(res.Failures, fmt.Sprintf("%s: unexpected diagnostic provider/code %s/%s", spec.ID, d.Provider, d.Code))
+			}
+		}
+		if fully != *spec.Expected.FullyParsed {
+			res.Failures = append(res.Failures, fmt.Sprintf("%s: fullyParsed=%v want %v", spec.ID, fully, *spec.Expected.FullyParsed))
+		}
+		if spec.Expected.Enabled != nil && (enabled == nil || *enabled != *spec.Expected.Enabled) {
+			res.Failures = append(res.Failures, fmt.Sprintf("%s: enabled mismatch want=%v got=%v", spec.ID, *spec.Expected.Enabled, enabled))
+		}
+		for _, wantName := range spec.Expected.Declarations {
+			found := false
+			for _, got := range declNames {
+				if got == wantName {
+					found = true
+					break
+				}
+			}
+			if !found {
+				res.Failures = append(res.Failures, fmt.Sprintf("%s: missing expected declaration %q (got %v)", spec.ID, wantName, declNames))
+			}
+		}
+		for _, wantMember := range spec.Expected.Members {
+			found := false
+			for _, got := range memberNames {
+				if got == wantMember {
+					found = true
+					break
+				}
+			}
+			if !found {
+				res.Failures = append(res.Failures, fmt.Sprintf("%s: missing expected member %q (got %v)", spec.ID, wantMember, memberNames))
+			}
+		}
+		if spec.Expected.Outcome == "accepted" {
+			if len(diags) != 0 {
+				res.Failures = append(res.Failures, fmt.Sprintf("%s: accepted fixture produced diagnostics %+v", spec.ID, diags))
+			}
+			continue
+		}
+		if len(diags) != len(spec.Expected.Diagnostics) {
+			res.Failures = append(res.Failures, fmt.Sprintf("%s: diagnostic count=%d want %d (got=%+v)", spec.ID, len(diags), len(spec.Expected.Diagnostics), diags))
+		}
+		for i, want := range spec.Expected.Diagnostics {
+			if i >= len(diags) {
+				break
+			}
+			got := diags[i]
+			if got.Code != want.Code || got.Provider != want.Provider || got.Severity != want.Severity || got.StartLine != want.StartLine || got.StartColumn != want.StartColumn || got.EndLine != want.EndLine || got.EndColumn != want.EndColumn || got.StartOffset != want.StartOffset || got.EndOffset != want.EndOffset {
+				res.Failures = append(res.Failures, fmt.Sprintf("%s: diagnostic[%d] got %+v want %+v", spec.ID, i, got, want))
 			}
 		}
 	}

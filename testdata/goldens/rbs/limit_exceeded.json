@@ -2,6 +2,8 @@
   "schemaVersion": 1,
   "serializerVersion": 1,
   "fullyParsed": false,
+  "canFormat": false,
+  "limitExceeded": true,
   "contentSha256": "1baf86ef10f7405e63d24123c2faeeb5e7b05dc943dc9f142029ad40afa2a2c5",
   "root": {
     "kind": "program",
@@ -14,7 +16,7 @@
         "kind": "declaration-list",
         "span": {
           "start": 0,
-          "end": 41
+          "end": 14
         },
         "field": "body",
         "children": [
@@ -196,6 +198,18 @@
                     }
                   },
                   {
+                    "kind": "error",
+                    "span": {
+                      "start": 13,
+                      "end": 13
+                    },
+                    "flags": [
+                      "error"
+                    ],
+                    "field": "error",
+                    "message": "RBS maximum nesting depth exceeded"
+                  },
+                  {
                     "kind": "token",
                     "span": {
                       "start": 13,
@@ -209,11 +223,93 @@
                       },
                       "lexeme": "("
                     }
+                  },
+                  {
+                    "kind": "missing",
+                    "span": {
+                      "start": 14,
+                      "end": 14
+                    },
+                    "flags": [
+                      "missing"
+                    ],
+                    "field": "error",
+                    "message": "expected type",
+                    "children": [
+                      {
+                        "kind": "missing",
+                        "span": {
+                          "start": 14,
+                          "end": 14
+                        },
+                        "flags": [
+                          "missing"
+                        ],
+                        "field": "error",
+                        "message": "expected `)`",
+                        "children": [
+                          {
+                            "kind": "missing",
+                            "span": {
+                              "start": 14,
+                              "end": 14
+                            },
+                            "flags": [
+                              "missing"
+                            ],
+                            "field": "error",
+                            "message": "expected `)`",
+                            "children": [
+                              {
+                                "kind": "missing",
+                                "span": {
+                                  "start": 14,
+                                  "end": 14
+                                },
+                                "flags": [
+                                  "missing"
+                                ],
+                                "field": "error",
+                                "message": "expected `)`",
+                                "children": [
+                                  {
+                                    "kind": "missing",
+                                    "span": {
+                                      "start": 14,
+                                      "end": 14
+                                    },
+                                    "flags": [
+                                      "missing"
+                                    ],
+                                    "field": "error",
+                                    "message": "expected `)`"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               }
             ]
-          },
+          }
+        ]
+      },
+      {
+        "kind": "error",
+        "span": {
+          "start": 14,
+          "end": 15
+        },
+        "flags": [
+          "error"
+        ],
+        "field": "error",
+        "message": "expected end of RBS input: unexpected RBS token `(`",
+        "children": [
           {
             "kind": "token",
             "span": {
@@ -228,479 +324,311 @@
               },
               "lexeme": "("
             }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 15,
-              "end": 16
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 15,
-                "end": 16
-              },
-              "lexeme": "("
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 16,
-              "end": 17
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 16,
-                "end": 17
-              },
-              "lexeme": "("
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 17,
-              "end": 18
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 17,
-                "end": 18
-              },
-              "lexeme": "("
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 18,
-              "end": 19
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 18,
-                "end": 19
-              },
-              "lexeme": "("
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 19,
-              "end": 20
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 19,
-                "end": 20
-              },
-              "lexeme": "("
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 20,
-              "end": 21
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 20,
-                "end": 21
-              },
-              "lexeme": "("
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 21,
-              "end": 28
-            },
-            "token": {
-              "kind": "constant",
-              "span": {
-                "start": 21,
-                "end": 28
-              },
-              "lexeme": "Integer"
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 28,
-              "end": 29
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 28,
-                "end": 29
-              },
-              "lexeme": ")"
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 29,
-              "end": 30
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 29,
-                "end": 30
-              },
-              "lexeme": ")"
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 30,
-              "end": 31
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 30,
-                "end": 31
-              },
-              "lexeme": ")"
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 31,
-              "end": 32
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 31,
-                "end": 32
-              },
-              "lexeme": ")"
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 32,
-              "end": 33
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 32,
-                "end": 33
-              },
-              "lexeme": ")"
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 33,
-              "end": 34
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 33,
-                "end": 34
-              },
-              "lexeme": ")"
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 34,
-              "end": 35
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 34,
-                "end": 35
-              },
-              "lexeme": ")"
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 35,
-              "end": 36
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 35,
-                "end": 36
-              },
-              "lexeme": ")"
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 36,
-              "end": 37
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 36,
-                "end": 37
-              },
-              "lexeme": ")"
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 37,
-              "end": 38
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 37,
-                "end": 38
-              },
-              "lexeme": ")"
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 38,
-              "end": 39
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 38,
-                "end": 39
-              },
-              "lexeme": ")"
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 39,
-              "end": 40
-            },
-            "token": {
-              "kind": "operator",
-              "span": {
-                "start": 39,
-                "end": 40
-              },
-              "lexeme": ")"
-            }
-          },
-          {
-            "kind": "trivia",
-            "span": {
-              "start": 40,
-              "end": 41
-            },
-            "token": {
-              "kind": "newline",
-              "span": {
-                "start": 40,
-                "end": 41
-              },
-              "flags": [
-                "trivia"
-              ],
-              "lexeme": "\n"
-            }
           }
         ]
       },
       {
-        "kind": "error",
-        "span": {
-          "start": 13,
-          "end": 13
-        },
-        "flags": [
-          "error"
-        ],
-        "field": "error",
-        "message": "RBS maximum nesting depth exceeded"
-      },
-      {
-        "kind": "missing",
-        "span": {
-          "start": 14,
-          "end": 14
-        },
-        "flags": [
-          "missing"
-        ],
-        "field": "error",
-        "message": "expected type"
-      },
-      {
-        "kind": "missing",
-        "span": {
-          "start": 14,
-          "end": 14
-        },
-        "flags": [
-          "missing"
-        ],
-        "field": "error",
-        "message": "expected `)`"
-      },
-      {
-        "kind": "missing",
-        "span": {
-          "start": 14,
-          "end": 14
-        },
-        "flags": [
-          "missing"
-        ],
-        "field": "error",
-        "message": "expected `)`"
-      },
-      {
-        "kind": "missing",
-        "span": {
-          "start": 14,
-          "end": 14
-        },
-        "flags": [
-          "missing"
-        ],
-        "field": "error",
-        "message": "expected `)`"
-      },
-      {
-        "kind": "missing",
-        "span": {
-          "start": 14,
-          "end": 14
-        },
-        "flags": [
-          "missing"
-        ],
-        "field": "error",
-        "message": "expected `)`"
-      },
-      {
-        "kind": "error",
-        "span": {
-          "start": 14,
-          "end": 15
-        },
-        "flags": [
-          "error"
-        ],
-        "field": "error",
-        "message": "expected RBS declaration: unexpected RBS token `(`"
-      },
-      {
-        "kind": "error",
+        "kind": "token",
         "span": {
           "start": 15,
           "end": 16
         },
-        "flags": [
-          "error"
-        ],
-        "field": "error",
-        "message": "expected RBS declaration: unexpected RBS token `(`"
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 15,
+            "end": 16
+          },
+          "lexeme": "("
+        }
       },
       {
-        "kind": "error",
+        "kind": "token",
         "span": {
           "start": 16,
           "end": 17
         },
-        "flags": [
-          "error"
-        ],
-        "field": "error",
-        "message": "expected RBS declaration: unexpected RBS token `(`"
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 16,
+            "end": 17
+          },
+          "lexeme": "("
+        }
       },
       {
-        "kind": "error",
+        "kind": "token",
         "span": {
           "start": 17,
           "end": 18
         },
-        "flags": [
-          "error"
-        ],
-        "field": "error",
-        "message": "expected RBS declaration: unexpected RBS token `(`"
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 17,
+            "end": 18
+          },
+          "lexeme": "("
+        }
       },
       {
-        "kind": "error",
+        "kind": "token",
         "span": {
           "start": 18,
           "end": 19
         },
-        "flags": [
-          "error"
-        ],
-        "field": "error",
-        "message": "expected RBS declaration: unexpected RBS token `(`"
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 18,
+            "end": 19
+          },
+          "lexeme": "("
+        }
       },
       {
-        "kind": "error",
+        "kind": "token",
         "span": {
           "start": 19,
           "end": 20
         },
-        "flags": [
-          "error"
-        ],
-        "field": "error",
-        "message": "expected RBS declaration: unexpected RBS token `(`"
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 19,
+            "end": 20
+          },
+          "lexeme": "("
+        }
       },
       {
-        "kind": "error",
+        "kind": "token",
         "span": {
           "start": 20,
           "end": 21
         },
-        "flags": [
-          "error"
-        ],
-        "field": "error",
-        "message": "expected RBS declaration: unexpected RBS token `(`"
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 20,
+            "end": 21
+          },
+          "lexeme": "("
+        }
       },
       {
-        "kind": "missing",
+        "kind": "token",
         "span": {
-          "start": 28,
+          "start": 21,
           "end": 28
         },
-        "flags": [
-          "missing"
-        ],
-        "field": "error",
-        "message": "expected `:` after constant name"
+        "token": {
+          "kind": "constant",
+          "span": {
+            "start": 21,
+            "end": 28
+          },
+          "lexeme": "Integer"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 28,
+          "end": 29
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 28,
+            "end": 29
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 29,
+          "end": 30
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 29,
+            "end": 30
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 30,
+          "end": 31
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 30,
+            "end": 31
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 31,
+          "end": 32
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 31,
+            "end": 32
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 32,
+          "end": 33
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 32,
+            "end": 33
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 33,
+          "end": 34
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 33,
+            "end": 34
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 34,
+          "end": 35
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 34,
+            "end": 35
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 35,
+          "end": 36
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 35,
+            "end": 36
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 36,
+          "end": 37
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 36,
+            "end": 37
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 37,
+          "end": 38
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 37,
+            "end": 38
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 38,
+          "end": 39
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 38,
+            "end": 39
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 39,
+          "end": 40
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 39,
+            "end": 40
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 40,
+          "end": 41
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 40,
+            "end": 41
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\n"
+        }
       },
       {
         "kind": "token",
@@ -729,7 +657,7 @@
         "kind": "declaration-list",
         "span": {
           "start": 0,
-          "end": 41
+          "end": 14
         },
         "field": "body",
         "children": [
@@ -749,83 +677,93 @@
                   "end": 14
                 },
                 "field": "type",
-                "extra": "untyped"
+                "extra": "untyped",
+                "children": [
+                  {
+                    "kind": "error",
+                    "span": {
+                      "start": 13,
+                      "end": 13
+                    },
+                    "flags": [
+                      "error"
+                    ],
+                    "field": "error",
+                    "message": "RBS maximum nesting depth exceeded"
+                  },
+                  {
+                    "kind": "missing",
+                    "span": {
+                      "start": 14,
+                      "end": 14
+                    },
+                    "flags": [
+                      "missing"
+                    ],
+                    "field": "error",
+                    "message": "expected type",
+                    "children": [
+                      {
+                        "kind": "missing",
+                        "span": {
+                          "start": 14,
+                          "end": 14
+                        },
+                        "flags": [
+                          "missing"
+                        ],
+                        "field": "error",
+                        "message": "expected `)`",
+                        "children": [
+                          {
+                            "kind": "missing",
+                            "span": {
+                              "start": 14,
+                              "end": 14
+                            },
+                            "flags": [
+                              "missing"
+                            ],
+                            "field": "error",
+                            "message": "expected `)`",
+                            "children": [
+                              {
+                                "kind": "missing",
+                                "span": {
+                                  "start": 14,
+                                  "end": 14
+                                },
+                                "flags": [
+                                  "missing"
+                                ],
+                                "field": "error",
+                                "message": "expected `)`",
+                                "children": [
+                                  {
+                                    "kind": "missing",
+                                    "span": {
+                                      "start": 14,
+                                      "end": 14
+                                    },
+                                    "flags": [
+                                      "missing"
+                                    ],
+                                    "field": "error",
+                                    "message": "expected `)`"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           }
         ]
-      },
-      {
-        "kind": "error",
-        "span": {
-          "start": 13,
-          "end": 13
-        },
-        "flags": [
-          "error"
-        ],
-        "field": "error",
-        "message": "RBS maximum nesting depth exceeded"
-      },
-      {
-        "kind": "missing",
-        "span": {
-          "start": 14,
-          "end": 14
-        },
-        "flags": [
-          "missing"
-        ],
-        "field": "error",
-        "message": "expected type"
-      },
-      {
-        "kind": "missing",
-        "span": {
-          "start": 14,
-          "end": 14
-        },
-        "flags": [
-          "missing"
-        ],
-        "field": "error",
-        "message": "expected `)`"
-      },
-      {
-        "kind": "missing",
-        "span": {
-          "start": 14,
-          "end": 14
-        },
-        "flags": [
-          "missing"
-        ],
-        "field": "error",
-        "message": "expected `)`"
-      },
-      {
-        "kind": "missing",
-        "span": {
-          "start": 14,
-          "end": 14
-        },
-        "flags": [
-          "missing"
-        ],
-        "field": "error",
-        "message": "expected `)`"
-      },
-      {
-        "kind": "missing",
-        "span": {
-          "start": 14,
-          "end": 14
-        },
-        "flags": [
-          "missing"
-        ],
-        "field": "error",
-        "message": "expected `)`"
       },
       {
         "kind": "error",
@@ -837,91 +775,7 @@
           "error"
         ],
         "field": "error",
-        "message": "expected RBS declaration: unexpected RBS token `(`"
-      },
-      {
-        "kind": "error",
-        "span": {
-          "start": 15,
-          "end": 16
-        },
-        "flags": [
-          "error"
-        ],
-        "field": "error",
-        "message": "expected RBS declaration: unexpected RBS token `(`"
-      },
-      {
-        "kind": "error",
-        "span": {
-          "start": 16,
-          "end": 17
-        },
-        "flags": [
-          "error"
-        ],
-        "field": "error",
-        "message": "expected RBS declaration: unexpected RBS token `(`"
-      },
-      {
-        "kind": "error",
-        "span": {
-          "start": 17,
-          "end": 18
-        },
-        "flags": [
-          "error"
-        ],
-        "field": "error",
-        "message": "expected RBS declaration: unexpected RBS token `(`"
-      },
-      {
-        "kind": "error",
-        "span": {
-          "start": 18,
-          "end": 19
-        },
-        "flags": [
-          "error"
-        ],
-        "field": "error",
-        "message": "expected RBS declaration: unexpected RBS token `(`"
-      },
-      {
-        "kind": "error",
-        "span": {
-          "start": 19,
-          "end": 20
-        },
-        "flags": [
-          "error"
-        ],
-        "field": "error",
-        "message": "expected RBS declaration: unexpected RBS token `(`"
-      },
-      {
-        "kind": "error",
-        "span": {
-          "start": 20,
-          "end": 21
-        },
-        "flags": [
-          "error"
-        ],
-        "field": "error",
-        "message": "expected RBS declaration: unexpected RBS token `(`"
-      },
-      {
-        "kind": "missing",
-        "span": {
-          "start": 28,
-          "end": 28
-        },
-        "flags": [
-          "missing"
-        ],
-        "field": "error",
-        "message": "expected `:` after constant name"
+        "message": "expected end of RBS input: unexpected RBS token `(`"
       }
     ]
   },
@@ -1220,186 +1074,105 @@
         "endOffset": 13
       },
       "message": "RBS maximum nesting depth exceeded"
+    }
+  ],
+  "file": {
+    "Span": {
+      "start": 0,
+      "end": 41
     },
+    "Uses": null,
+    "Declarations": [
+      {
+        "Kind": "type-alias",
+        "Span": {
+          "start": 0,
+          "end": 14
+        },
+        "Name": "x",
+        "NameSpan": {
+          "start": 5,
+          "end": 6
+        },
+        "TypeParams": null,
+        "Super": null,
+        "ModuleSelf": null,
+        "Members": null,
+        "Type": {
+          "Kind": "base",
+          "Span": {
+            "start": 9,
+            "end": 14
+          },
+          "Name": "",
+          "Absolute": false,
+          "Args": null,
+          "LiteralKind": "",
+          "Value": "",
+          "Elements": null,
+          "Fields": null,
+          "Left": null,
+          "Right": null,
+          "Inner": null,
+          "Proc": null,
+          "Base": "untyped"
+        },
+        "AliasTarget": "",
+        "AliasSpan": {
+          "start": 0,
+          "end": 0
+        },
+        "Visibility": "",
+        "Annotations": null,
+        "Comments": null
+      }
+    ],
+    "Comments": null,
+    "Annotations": null
+  },
+  "declarations": [
     {
-      "code": "rbs/expected-token",
-      "severity": "error",
-      "provider": "rbs",
-      "range": {
-        "start": {
-          "line": 1,
-          "column": 15
-        },
-        "end": {
-          "line": 1,
-          "column": 15
-        },
-        "startOffset": 14,
-        "endOffset": 14
+      "Kind": "type-alias",
+      "Span": {
+        "start": 0,
+        "end": 14
       },
-      "message": "expected `)`"
-    },
-    {
-      "code": "rbs/expected-token",
-      "severity": "error",
-      "provider": "rbs",
-      "range": {
-        "start": {
-          "line": 1,
-          "column": 15
-        },
-        "end": {
-          "line": 1,
-          "column": 15
-        },
-        "startOffset": 14,
-        "endOffset": 14
+      "Name": "x",
+      "NameSpan": {
+        "start": 5,
+        "end": 6
       },
-      "message": "expected type"
-    },
-    {
-      "code": "rbs/unexpected-token",
-      "severity": "error",
-      "provider": "rbs",
-      "range": {
-        "start": {
-          "line": 1,
-          "column": 15
+      "TypeParams": null,
+      "Super": null,
+      "ModuleSelf": null,
+      "Members": null,
+      "Type": {
+        "Kind": "base",
+        "Span": {
+          "start": 9,
+          "end": 14
         },
-        "end": {
-          "line": 1,
-          "column": 16
-        },
-        "startOffset": 14,
-        "endOffset": 15
+        "Name": "",
+        "Absolute": false,
+        "Args": null,
+        "LiteralKind": "",
+        "Value": "",
+        "Elements": null,
+        "Fields": null,
+        "Left": null,
+        "Right": null,
+        "Inner": null,
+        "Proc": null,
+        "Base": "untyped"
       },
-      "message": "expected RBS declaration: unexpected RBS token `(`"
-    },
-    {
-      "code": "rbs/unexpected-token",
-      "severity": "error",
-      "provider": "rbs",
-      "range": {
-        "start": {
-          "line": 1,
-          "column": 16
-        },
-        "end": {
-          "line": 1,
-          "column": 17
-        },
-        "startOffset": 15,
-        "endOffset": 16
+      "AliasTarget": "",
+      "AliasSpan": {
+        "start": 0,
+        "end": 0
       },
-      "message": "expected RBS declaration: unexpected RBS token `(`"
-    },
-    {
-      "code": "rbs/unexpected-token",
-      "severity": "error",
-      "provider": "rbs",
-      "range": {
-        "start": {
-          "line": 1,
-          "column": 17
-        },
-        "end": {
-          "line": 1,
-          "column": 18
-        },
-        "startOffset": 16,
-        "endOffset": 17
-      },
-      "message": "expected RBS declaration: unexpected RBS token `(`"
-    },
-    {
-      "code": "rbs/unexpected-token",
-      "severity": "error",
-      "provider": "rbs",
-      "range": {
-        "start": {
-          "line": 1,
-          "column": 18
-        },
-        "end": {
-          "line": 1,
-          "column": 19
-        },
-        "startOffset": 17,
-        "endOffset": 18
-      },
-      "message": "expected RBS declaration: unexpected RBS token `(`"
-    },
-    {
-      "code": "rbs/unexpected-token",
-      "severity": "error",
-      "provider": "rbs",
-      "range": {
-        "start": {
-          "line": 1,
-          "column": 19
-        },
-        "end": {
-          "line": 1,
-          "column": 20
-        },
-        "startOffset": 18,
-        "endOffset": 19
-      },
-      "message": "expected RBS declaration: unexpected RBS token `(`"
-    },
-    {
-      "code": "rbs/unexpected-token",
-      "severity": "error",
-      "provider": "rbs",
-      "range": {
-        "start": {
-          "line": 1,
-          "column": 20
-        },
-        "end": {
-          "line": 1,
-          "column": 21
-        },
-        "startOffset": 19,
-        "endOffset": 20
-      },
-      "message": "expected RBS declaration: unexpected RBS token `(`"
-    },
-    {
-      "code": "rbs/unexpected-token",
-      "severity": "error",
-      "provider": "rbs",
-      "range": {
-        "start": {
-          "line": 1,
-          "column": 21
-        },
-        "end": {
-          "line": 1,
-          "column": 22
-        },
-        "startOffset": 20,
-        "endOffset": 21
-      },
-      "message": "expected RBS declaration: unexpected RBS token `(`"
-    },
-    {
-      "code": "rbs/expected-token",
-      "severity": "error",
-      "provider": "rbs",
-      "range": {
-        "start": {
-          "line": 1,
-          "column": 29
-        },
-        "end": {
-          "line": 1,
-          "column": 29
-        },
-        "startOffset": 28,
-        "endOffset": 28
-      },
-      "message": "expected `:` after constant name"
+      "Visibility": "",
+      "Annotations": null,
+      "Comments": null
     }
   ]
 }

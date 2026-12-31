@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "serializerVersion": 1,
   "fullyParsed": false,
+  "canFormat": false,
   "contentSha256": "833c5df1f6f6db69a818f8528774e280f7f9c3b3347b098671cad6bc06634ea3",
   "root": {
     "kind": "program",
@@ -22,7 +23,7 @@
             "kind": "type-alias-decl",
             "span": {
               "start": 0,
-              "end": 27
+              "end": 28
             },
             "field": "declaration",
             "extra": "broken",
@@ -127,70 +128,52 @@
                 }
               },
               {
+                "kind": "missing",
+                "span": {
+                  "start": 14,
+                  "end": 14
+                },
+                "flags": [
+                  "missing"
+                ],
+                "field": "error",
+                "message": "expected RBS type"
+              },
+              {
                 "kind": "error",
                 "span": {
                   "start": 14,
-                  "end": 27
+                  "end": 28
                 },
                 "token": {
                   "kind": "error",
                   "span": {
                     "start": 14,
-                    "end": 27
+                    "end": 28
                   },
                   "flags": [
                     "error",
                     "unterminated"
                   ],
-                  "lexeme": "\"unterminated",
+                  "lexeme": "\"unterminated\n",
                   "message": "unterminated RBS string"
                 }
+              },
+              {
+                "kind": "missing",
+                "span": {
+                  "start": 28,
+                  "end": 28
+                },
+                "flags": [
+                  "missing"
+                ],
+                "field": "error",
+                "message": "expected type alias RHS"
               }
             ]
-          },
-          {
-            "kind": "trivia",
-            "span": {
-              "start": 27,
-              "end": 28
-            },
-            "token": {
-              "kind": "newline",
-              "span": {
-                "start": 27,
-                "end": 28
-              },
-              "flags": [
-                "trivia"
-              ],
-              "lexeme": "\n"
-            }
           }
         ]
-      },
-      {
-        "kind": "missing",
-        "span": {
-          "start": 14,
-          "end": 14
-        },
-        "flags": [
-          "missing"
-        ],
-        "field": "error",
-        "message": "expected RBS type"
-      },
-      {
-        "kind": "missing",
-        "span": {
-          "start": 28,
-          "end": 28
-        },
-        "flags": [
-          "missing"
-        ],
-        "field": "error",
-        "message": "expected type alias RHS"
       },
       {
         "kind": "token",
@@ -227,36 +210,38 @@
             "kind": "type-alias-decl",
             "span": {
               "start": 0,
-              "end": 27
+              "end": 28
             },
             "field": "declaration",
-            "extra": "broken"
+            "extra": "broken",
+            "children": [
+              {
+                "kind": "missing",
+                "span": {
+                  "start": 14,
+                  "end": 14
+                },
+                "flags": [
+                  "missing"
+                ],
+                "field": "error",
+                "message": "expected RBS type"
+              },
+              {
+                "kind": "missing",
+                "span": {
+                  "start": 28,
+                  "end": 28
+                },
+                "flags": [
+                  "missing"
+                ],
+                "field": "error",
+                "message": "expected type alias RHS"
+              }
+            ]
           }
         ]
-      },
-      {
-        "kind": "missing",
-        "span": {
-          "start": 14,
-          "end": 14
-        },
-        "flags": [
-          "missing"
-        ],
-        "field": "error",
-        "message": "expected RBS type"
-      },
-      {
-        "kind": "missing",
-        "span": {
-          "start": 28,
-          "end": 28
-        },
-        "flags": [
-          "missing"
-        ],
-        "field": "error",
-        "message": "expected type alias RHS"
       }
     ]
   },
@@ -322,25 +307,14 @@
       "kind": "error",
       "span": {
         "start": 14,
-        "end": 27
+        "end": 28
       },
       "flags": [
         "error",
         "unterminated"
       ],
-      "lexeme": "\"unterminated",
+      "lexeme": "\"unterminated\n",
       "message": "unterminated RBS string"
-    },
-    {
-      "kind": "newline",
-      "span": {
-        "start": 27,
-        "end": 28
-      },
-      "flags": [
-        "trivia"
-      ],
-      "lexeme": "\n"
     },
     {
       "kind": "eof",
@@ -379,11 +353,11 @@
           "column": 15
         },
         "end": {
-          "line": 1,
-          "column": 28
+          "line": 2,
+          "column": 1
         },
         "startOffset": 14,
-        "endOffset": 27
+        "endOffset": 28
       },
       "message": "unterminated RBS string"
     },
@@ -404,6 +378,69 @@
         "endOffset": 28
       },
       "message": "expected type alias RHS"
+    }
+  ],
+  "file": {
+    "Span": {
+      "start": 0,
+      "end": 28
+    },
+    "Uses": null,
+    "Declarations": [
+      {
+        "Kind": "type-alias",
+        "Span": {
+          "start": 0,
+          "end": 28
+        },
+        "Name": "broken",
+        "NameSpan": {
+          "start": 5,
+          "end": 11
+        },
+        "TypeParams": null,
+        "Super": null,
+        "ModuleSelf": null,
+        "Members": null,
+        "Type": null,
+        "AliasTarget": "",
+        "AliasSpan": {
+          "start": 0,
+          "end": 0
+        },
+        "Visibility": "",
+        "Annotations": null,
+        "Comments": null
+      }
+    ],
+    "Comments": null,
+    "Annotations": null
+  },
+  "declarations": [
+    {
+      "Kind": "type-alias",
+      "Span": {
+        "start": 0,
+        "end": 28
+      },
+      "Name": "broken",
+      "NameSpan": {
+        "start": 5,
+        "end": 11
+      },
+      "TypeParams": null,
+      "Super": null,
+      "ModuleSelf": null,
+      "Members": null,
+      "Type": null,
+      "AliasTarget": "",
+      "AliasSpan": {
+        "start": 0,
+        "end": 0
+      },
+      "Visibility": "",
+      "Annotations": null,
+      "Comments": null
     }
   ]
 }

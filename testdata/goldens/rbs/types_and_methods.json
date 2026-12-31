@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "serializerVersion": 1,
   "fullyParsed": true,
+  "canFormat": true,
   "contentSha256": "ac04a40d077230c27dcdbbbf4a6489b249846fd06e25e02b954bf0e94ea493fb",
   "root": {
     "kind": "program",
@@ -14,7 +15,7 @@
         "kind": "declaration-list",
         "span": {
           "start": 0,
-          "end": 213
+          "end": 212
         },
         "field": "body",
         "children": [
@@ -2072,26 +2073,26 @@
                 }
               }
             ]
-          },
-          {
-            "kind": "trivia",
-            "span": {
-              "start": 212,
-              "end": 213
-            },
-            "token": {
-              "kind": "newline",
-              "span": {
-                "start": 212,
-                "end": 213
-              },
-              "flags": [
-                "trivia"
-              ],
-              "lexeme": "\n"
-            }
           }
         ]
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 212,
+          "end": 213
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 212,
+            "end": 213
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\n"
+        }
       },
       {
         "kind": "token",
@@ -2120,7 +2121,7 @@
         "kind": "declaration-list",
         "span": {
           "start": 0,
-          "end": 213
+          "end": 212
         },
         "field": "body",
         "children": [
@@ -3447,6 +3448,1163 @@
         "start": 213,
         "end": 213
       }
+    }
+  ],
+  "file": {
+    "Span": {
+      "start": 0,
+      "end": 213
+    },
+    "Uses": null,
+    "Declarations": [
+      {
+        "Kind": "type-alias",
+        "Span": {
+          "start": 0,
+          "end": 37
+        },
+        "Name": "list",
+        "NameSpan": {
+          "start": 5,
+          "end": 9
+        },
+        "TypeParams": [
+          {
+            "Span": {
+              "start": 10,
+              "end": 15
+            },
+            "Name": "T",
+            "Variance": "out",
+            "Unchecked": false,
+            "Upper": null,
+            "Lower": null,
+            "Default": null
+          }
+        ],
+        "Super": null,
+        "ModuleSelf": null,
+        "Members": null,
+        "Type": {
+          "Kind": "union",
+          "Span": {
+            "start": 19,
+            "end": 37
+          },
+          "Name": "",
+          "Absolute": false,
+          "Args": null,
+          "LiteralKind": "",
+          "Value": "",
+          "Elements": null,
+          "Fields": null,
+          "Left": {
+            "Kind": "tuple",
+            "Span": {
+              "start": 19,
+              "end": 31
+            },
+            "Name": "",
+            "Absolute": false,
+            "Args": null,
+            "LiteralKind": "",
+            "Value": "",
+            "Elements": [
+              {
+                "Kind": "class",
+                "Span": {
+                  "start": 20,
+                  "end": 21
+                },
+                "Name": "T",
+                "Absolute": false,
+                "Args": null,
+                "LiteralKind": "",
+                "Value": "",
+                "Elements": null,
+                "Fields": null,
+                "Left": null,
+                "Right": null,
+                "Inner": null,
+                "Proc": null,
+                "Base": ""
+              },
+              {
+                "Kind": "alias",
+                "Span": {
+                  "start": 23,
+                  "end": 30
+                },
+                "Name": "list",
+                "Absolute": false,
+                "Args": [
+                  {
+                    "Kind": "class",
+                    "Span": {
+                      "start": 28,
+                      "end": 29
+                    },
+                    "Name": "T",
+                    "Absolute": false,
+                    "Args": null,
+                    "LiteralKind": "",
+                    "Value": "",
+                    "Elements": null,
+                    "Fields": null,
+                    "Left": null,
+                    "Right": null,
+                    "Inner": null,
+                    "Proc": null,
+                    "Base": ""
+                  }
+                ],
+                "LiteralKind": "",
+                "Value": "",
+                "Elements": null,
+                "Fields": null,
+                "Left": null,
+                "Right": null,
+                "Inner": null,
+                "Proc": null,
+                "Base": ""
+              }
+            ],
+            "Fields": null,
+            "Left": null,
+            "Right": null,
+            "Inner": null,
+            "Proc": null,
+            "Base": ""
+          },
+          "Right": {
+            "Kind": "base",
+            "Span": {
+              "start": 34,
+              "end": 37
+            },
+            "Name": "",
+            "Absolute": false,
+            "Args": null,
+            "LiteralKind": "",
+            "Value": "",
+            "Elements": null,
+            "Fields": null,
+            "Left": null,
+            "Right": null,
+            "Inner": null,
+            "Proc": null,
+            "Base": "nil"
+          },
+          "Inner": null,
+          "Proc": null,
+          "Base": ""
+        },
+        "AliasTarget": "",
+        "AliasSpan": {
+          "start": 0,
+          "end": 0
+        },
+        "Visibility": "",
+        "Annotations": null,
+        "Comments": null
+      },
+      {
+        "Kind": "type-alias",
+        "Span": {
+          "start": 38,
+          "end": 82
+        },
+        "Name": "record",
+        "NameSpan": {
+          "start": 43,
+          "end": 49
+        },
+        "TypeParams": null,
+        "Super": null,
+        "ModuleSelf": null,
+        "Members": null,
+        "Type": {
+          "Kind": "record",
+          "Span": {
+            "start": 52,
+            "end": 82
+          },
+          "Name": "",
+          "Absolute": false,
+          "Args": null,
+          "LiteralKind": "",
+          "Value": "",
+          "Elements": null,
+          "Fields": [
+            {
+              "Span": {
+                "start": 54,
+                "end": 65
+              },
+              "Name": "id",
+              "Optional": false,
+              "Type": {
+                "Kind": "class",
+                "Span": {
+                  "start": 58,
+                  "end": 65
+                },
+                "Name": "Integer",
+                "Absolute": false,
+                "Args": null,
+                "LiteralKind": "",
+                "Value": "",
+                "Elements": null,
+                "Fields": null,
+                "Left": null,
+                "Right": null,
+                "Inner": null,
+                "Proc": null,
+                "Base": ""
+              }
+            },
+            {
+              "Span": {
+                "start": 67,
+                "end": 80
+              },
+              "Name": "name",
+              "Optional": false,
+              "Type": {
+                "Kind": "optional",
+                "Span": {
+                  "start": 73,
+                  "end": 80
+                },
+                "Name": "",
+                "Absolute": false,
+                "Args": null,
+                "LiteralKind": "",
+                "Value": "",
+                "Elements": null,
+                "Fields": null,
+                "Left": null,
+                "Right": null,
+                "Inner": {
+                  "Kind": "class",
+                  "Span": {
+                    "start": 73,
+                    "end": 79
+                  },
+                  "Name": "String",
+                  "Absolute": false,
+                  "Args": null,
+                  "LiteralKind": "",
+                  "Value": "",
+                  "Elements": null,
+                  "Fields": null,
+                  "Left": null,
+                  "Right": null,
+                  "Inner": null,
+                  "Proc": null,
+                  "Base": ""
+                },
+                "Proc": null,
+                "Base": ""
+              }
+            }
+          ],
+          "Left": null,
+          "Right": null,
+          "Inner": null,
+          "Proc": null,
+          "Base": ""
+        },
+        "AliasTarget": "",
+        "AliasSpan": {
+          "start": 0,
+          "end": 0
+        },
+        "Visibility": "",
+        "Annotations": null,
+        "Comments": null
+      },
+      {
+        "Kind": "class",
+        "Span": {
+          "start": 83,
+          "end": 212
+        },
+        "Name": "Foo",
+        "NameSpan": {
+          "start": 89,
+          "end": 92
+        },
+        "TypeParams": null,
+        "Super": null,
+        "ModuleSelf": null,
+        "Members": [
+          {
+            "Kind": "method",
+            "Span": {
+              "start": 95,
+              "end": 147
+            },
+            "Visibility": "public",
+            "Name": "map",
+            "NameSpan": {
+              "start": 99,
+              "end": 102
+            },
+            "Target": "",
+            "TargetSpan": {
+              "start": 0,
+              "end": 0
+            },
+            "MethodKind": "instance",
+            "MethodTypes": [
+              {
+                "Span": {
+                  "start": 104,
+                  "end": 147
+                },
+                "TypeParams": [
+                  {
+                    "Span": {
+                      "start": 105,
+                      "end": 106
+                    },
+                    "Name": "X",
+                    "Variance": "",
+                    "Unchecked": false,
+                    "Upper": null,
+                    "Lower": null,
+                    "Default": null
+                  }
+                ],
+                "Params": [
+                  {
+                    "Span": {
+                      "start": 109,
+                      "end": 116
+                    },
+                    "Kind": "req",
+                    "Name": "",
+                    "Keyword": "",
+                    "Type": {
+                      "Kind": "class",
+                      "Span": {
+                        "start": 109,
+                        "end": 116
+                      },
+                      "Name": "Integer",
+                      "Absolute": false,
+                      "Args": null,
+                      "LiteralKind": "",
+                      "Value": "",
+                      "Elements": null,
+                      "Fields": null,
+                      "Left": null,
+                      "Right": null,
+                      "Inner": null,
+                      "Proc": null,
+                      "Base": ""
+                    },
+                    "NoType": false
+                  }
+                ],
+                "Block": {
+                  "Span": {
+                    "start": 118,
+                    "end": 135
+                  },
+                  "Optional": false,
+                  "Params": [
+                    {
+                      "Span": {
+                        "start": 121,
+                        "end": 127
+                      },
+                      "Kind": "req",
+                      "Name": "",
+                      "Keyword": "",
+                      "Type": {
+                        "Kind": "class",
+                        "Span": {
+                          "start": 121,
+                          "end": 127
+                        },
+                        "Name": "String",
+                        "Absolute": false,
+                        "Args": null,
+                        "LiteralKind": "",
+                        "Value": "",
+                        "Elements": null,
+                        "Fields": null,
+                        "Left": null,
+                        "Right": null,
+                        "Inner": null,
+                        "Proc": null,
+                        "Base": ""
+                      },
+                      "NoType": false
+                    }
+                  ],
+                  "SelfBinding": null,
+                  "Return": {
+                    "Kind": "class",
+                    "Span": {
+                      "start": 132,
+                      "end": 133
+                    },
+                    "Name": "X",
+                    "Absolute": false,
+                    "Args": null,
+                    "LiteralKind": "",
+                    "Value": "",
+                    "Elements": null,
+                    "Fields": null,
+                    "Left": null,
+                    "Right": null,
+                    "Inner": null,
+                    "Proc": null,
+                    "Base": ""
+                  },
+                  "UntypedArgs": false
+                },
+                "SelfBinding": null,
+                "Return": {
+                  "Kind": "class",
+                  "Span": {
+                    "start": 139,
+                    "end": 147
+                  },
+                  "Name": "Array",
+                  "Absolute": false,
+                  "Args": [
+                    {
+                      "Kind": "class",
+                      "Span": {
+                        "start": 145,
+                        "end": 146
+                      },
+                      "Name": "X",
+                      "Absolute": false,
+                      "Args": null,
+                      "LiteralKind": "",
+                      "Value": "",
+                      "Elements": null,
+                      "Fields": null,
+                      "Left": null,
+                      "Right": null,
+                      "Inner": null,
+                      "Proc": null,
+                      "Base": ""
+                    }
+                  ],
+                  "LiteralKind": "",
+                  "Value": "",
+                  "Elements": null,
+                  "Fields": null,
+                  "Left": null,
+                  "Right": null,
+                  "Inner": null,
+                  "Proc": null,
+                  "Base": ""
+                },
+                "UntypedArgs": false,
+                "Annotations": null
+              }
+            ],
+            "OverloadInherit": false,
+            "Type": null,
+            "IvarName": "",
+            "IvarOmitted": false,
+            "AttrKind": "",
+            "SingletonAttr": false,
+            "MixinKind": "",
+            "MixinTarget": "",
+            "Override": false,
+            "Unannotated": false,
+            "Annotations": null,
+            "Comments": null
+          },
+          {
+            "Kind": "method",
+            "Span": {
+              "start": 150,
+              "end": 208
+            },
+            "Visibility": "public",
+            "Name": "overloaded",
+            "NameSpan": {
+              "start": 154,
+              "end": 164
+            },
+            "Target": "",
+            "TargetSpan": {
+              "start": 0,
+              "end": 0
+            },
+            "MethodKind": "instance",
+            "MethodTypes": [
+              {
+                "Span": {
+                  "start": 166,
+                  "end": 185
+                },
+                "TypeParams": null,
+                "Params": [
+                  {
+                    "Span": {
+                      "start": 167,
+                      "end": 174
+                    },
+                    "Kind": "req",
+                    "Name": "",
+                    "Keyword": "",
+                    "Type": {
+                      "Kind": "class",
+                      "Span": {
+                        "start": 167,
+                        "end": 174
+                      },
+                      "Name": "Integer",
+                      "Absolute": false,
+                      "Args": null,
+                      "LiteralKind": "",
+                      "Value": "",
+                      "Elements": null,
+                      "Fields": null,
+                      "Left": null,
+                      "Right": null,
+                      "Inner": null,
+                      "Proc": null,
+                      "Base": ""
+                    },
+                    "NoType": false
+                  }
+                ],
+                "Block": null,
+                "SelfBinding": null,
+                "Return": {
+                  "Kind": "class",
+                  "Span": {
+                    "start": 179,
+                    "end": 185
+                  },
+                  "Name": "String",
+                  "Absolute": false,
+                  "Args": null,
+                  "LiteralKind": "",
+                  "Value": "",
+                  "Elements": null,
+                  "Fields": null,
+                  "Left": null,
+                  "Right": null,
+                  "Inner": null,
+                  "Proc": null,
+                  "Base": ""
+                },
+                "UntypedArgs": false,
+                "Annotations": null
+              }
+            ],
+            "OverloadInherit": true,
+            "Type": null,
+            "IvarName": "",
+            "IvarOmitted": false,
+            "AttrKind": "",
+            "SingletonAttr": false,
+            "MixinKind": "",
+            "MixinTarget": "",
+            "Override": false,
+            "Unannotated": false,
+            "Annotations": null,
+            "Comments": null
+          }
+        ],
+        "Type": null,
+        "AliasTarget": "",
+        "AliasSpan": {
+          "start": 0,
+          "end": 0
+        },
+        "Visibility": "",
+        "Annotations": null,
+        "Comments": null
+      }
+    ],
+    "Comments": null,
+    "Annotations": null
+  },
+  "declarations": [
+    {
+      "Kind": "type-alias",
+      "Span": {
+        "start": 0,
+        "end": 37
+      },
+      "Name": "list",
+      "NameSpan": {
+        "start": 5,
+        "end": 9
+      },
+      "TypeParams": [
+        {
+          "Span": {
+            "start": 10,
+            "end": 15
+          },
+          "Name": "T",
+          "Variance": "out",
+          "Unchecked": false,
+          "Upper": null,
+          "Lower": null,
+          "Default": null
+        }
+      ],
+      "Super": null,
+      "ModuleSelf": null,
+      "Members": null,
+      "Type": {
+        "Kind": "union",
+        "Span": {
+          "start": 19,
+          "end": 37
+        },
+        "Name": "",
+        "Absolute": false,
+        "Args": null,
+        "LiteralKind": "",
+        "Value": "",
+        "Elements": null,
+        "Fields": null,
+        "Left": {
+          "Kind": "tuple",
+          "Span": {
+            "start": 19,
+            "end": 31
+          },
+          "Name": "",
+          "Absolute": false,
+          "Args": null,
+          "LiteralKind": "",
+          "Value": "",
+          "Elements": [
+            {
+              "Kind": "class",
+              "Span": {
+                "start": 20,
+                "end": 21
+              },
+              "Name": "T",
+              "Absolute": false,
+              "Args": null,
+              "LiteralKind": "",
+              "Value": "",
+              "Elements": null,
+              "Fields": null,
+              "Left": null,
+              "Right": null,
+              "Inner": null,
+              "Proc": null,
+              "Base": ""
+            },
+            {
+              "Kind": "alias",
+              "Span": {
+                "start": 23,
+                "end": 30
+              },
+              "Name": "list",
+              "Absolute": false,
+              "Args": [
+                {
+                  "Kind": "class",
+                  "Span": {
+                    "start": 28,
+                    "end": 29
+                  },
+                  "Name": "T",
+                  "Absolute": false,
+                  "Args": null,
+                  "LiteralKind": "",
+                  "Value": "",
+                  "Elements": null,
+                  "Fields": null,
+                  "Left": null,
+                  "Right": null,
+                  "Inner": null,
+                  "Proc": null,
+                  "Base": ""
+                }
+              ],
+              "LiteralKind": "",
+              "Value": "",
+              "Elements": null,
+              "Fields": null,
+              "Left": null,
+              "Right": null,
+              "Inner": null,
+              "Proc": null,
+              "Base": ""
+            }
+          ],
+          "Fields": null,
+          "Left": null,
+          "Right": null,
+          "Inner": null,
+          "Proc": null,
+          "Base": ""
+        },
+        "Right": {
+          "Kind": "base",
+          "Span": {
+            "start": 34,
+            "end": 37
+          },
+          "Name": "",
+          "Absolute": false,
+          "Args": null,
+          "LiteralKind": "",
+          "Value": "",
+          "Elements": null,
+          "Fields": null,
+          "Left": null,
+          "Right": null,
+          "Inner": null,
+          "Proc": null,
+          "Base": "nil"
+        },
+        "Inner": null,
+        "Proc": null,
+        "Base": ""
+      },
+      "AliasTarget": "",
+      "AliasSpan": {
+        "start": 0,
+        "end": 0
+      },
+      "Visibility": "",
+      "Annotations": null,
+      "Comments": null
+    },
+    {
+      "Kind": "type-alias",
+      "Span": {
+        "start": 38,
+        "end": 82
+      },
+      "Name": "record",
+      "NameSpan": {
+        "start": 43,
+        "end": 49
+      },
+      "TypeParams": null,
+      "Super": null,
+      "ModuleSelf": null,
+      "Members": null,
+      "Type": {
+        "Kind": "record",
+        "Span": {
+          "start": 52,
+          "end": 82
+        },
+        "Name": "",
+        "Absolute": false,
+        "Args": null,
+        "LiteralKind": "",
+        "Value": "",
+        "Elements": null,
+        "Fields": [
+          {
+            "Span": {
+              "start": 54,
+              "end": 65
+            },
+            "Name": "id",
+            "Optional": false,
+            "Type": {
+              "Kind": "class",
+              "Span": {
+                "start": 58,
+                "end": 65
+              },
+              "Name": "Integer",
+              "Absolute": false,
+              "Args": null,
+              "LiteralKind": "",
+              "Value": "",
+              "Elements": null,
+              "Fields": null,
+              "Left": null,
+              "Right": null,
+              "Inner": null,
+              "Proc": null,
+              "Base": ""
+            }
+          },
+          {
+            "Span": {
+              "start": 67,
+              "end": 80
+            },
+            "Name": "name",
+            "Optional": false,
+            "Type": {
+              "Kind": "optional",
+              "Span": {
+                "start": 73,
+                "end": 80
+              },
+              "Name": "",
+              "Absolute": false,
+              "Args": null,
+              "LiteralKind": "",
+              "Value": "",
+              "Elements": null,
+              "Fields": null,
+              "Left": null,
+              "Right": null,
+              "Inner": {
+                "Kind": "class",
+                "Span": {
+                  "start": 73,
+                  "end": 79
+                },
+                "Name": "String",
+                "Absolute": false,
+                "Args": null,
+                "LiteralKind": "",
+                "Value": "",
+                "Elements": null,
+                "Fields": null,
+                "Left": null,
+                "Right": null,
+                "Inner": null,
+                "Proc": null,
+                "Base": ""
+              },
+              "Proc": null,
+              "Base": ""
+            }
+          }
+        ],
+        "Left": null,
+        "Right": null,
+        "Inner": null,
+        "Proc": null,
+        "Base": ""
+      },
+      "AliasTarget": "",
+      "AliasSpan": {
+        "start": 0,
+        "end": 0
+      },
+      "Visibility": "",
+      "Annotations": null,
+      "Comments": null
+    },
+    {
+      "Kind": "class",
+      "Span": {
+        "start": 83,
+        "end": 212
+      },
+      "Name": "Foo",
+      "NameSpan": {
+        "start": 89,
+        "end": 92
+      },
+      "TypeParams": null,
+      "Super": null,
+      "ModuleSelf": null,
+      "Members": [
+        {
+          "Kind": "method",
+          "Span": {
+            "start": 95,
+            "end": 147
+          },
+          "Visibility": "public",
+          "Name": "map",
+          "NameSpan": {
+            "start": 99,
+            "end": 102
+          },
+          "Target": "",
+          "TargetSpan": {
+            "start": 0,
+            "end": 0
+          },
+          "MethodKind": "instance",
+          "MethodTypes": [
+            {
+              "Span": {
+                "start": 104,
+                "end": 147
+              },
+              "TypeParams": [
+                {
+                  "Span": {
+                    "start": 105,
+                    "end": 106
+                  },
+                  "Name": "X",
+                  "Variance": "",
+                  "Unchecked": false,
+                  "Upper": null,
+                  "Lower": null,
+                  "Default": null
+                }
+              ],
+              "Params": [
+                {
+                  "Span": {
+                    "start": 109,
+                    "end": 116
+                  },
+                  "Kind": "req",
+                  "Name": "",
+                  "Keyword": "",
+                  "Type": {
+                    "Kind": "class",
+                    "Span": {
+                      "start": 109,
+                      "end": 116
+                    },
+                    "Name": "Integer",
+                    "Absolute": false,
+                    "Args": null,
+                    "LiteralKind": "",
+                    "Value": "",
+                    "Elements": null,
+                    "Fields": null,
+                    "Left": null,
+                    "Right": null,
+                    "Inner": null,
+                    "Proc": null,
+                    "Base": ""
+                  },
+                  "NoType": false
+                }
+              ],
+              "Block": {
+                "Span": {
+                  "start": 118,
+                  "end": 135
+                },
+                "Optional": false,
+                "Params": [
+                  {
+                    "Span": {
+                      "start": 121,
+                      "end": 127
+                    },
+                    "Kind": "req",
+                    "Name": "",
+                    "Keyword": "",
+                    "Type": {
+                      "Kind": "class",
+                      "Span": {
+                        "start": 121,
+                        "end": 127
+                      },
+                      "Name": "String",
+                      "Absolute": false,
+                      "Args": null,
+                      "LiteralKind": "",
+                      "Value": "",
+                      "Elements": null,
+                      "Fields": null,
+                      "Left": null,
+                      "Right": null,
+                      "Inner": null,
+                      "Proc": null,
+                      "Base": ""
+                    },
+                    "NoType": false
+                  }
+                ],
+                "SelfBinding": null,
+                "Return": {
+                  "Kind": "class",
+                  "Span": {
+                    "start": 132,
+                    "end": 133
+                  },
+                  "Name": "X",
+                  "Absolute": false,
+                  "Args": null,
+                  "LiteralKind": "",
+                  "Value": "",
+                  "Elements": null,
+                  "Fields": null,
+                  "Left": null,
+                  "Right": null,
+                  "Inner": null,
+                  "Proc": null,
+                  "Base": ""
+                },
+                "UntypedArgs": false
+              },
+              "SelfBinding": null,
+              "Return": {
+                "Kind": "class",
+                "Span": {
+                  "start": 139,
+                  "end": 147
+                },
+                "Name": "Array",
+                "Absolute": false,
+                "Args": [
+                  {
+                    "Kind": "class",
+                    "Span": {
+                      "start": 145,
+                      "end": 146
+                    },
+                    "Name": "X",
+                    "Absolute": false,
+                    "Args": null,
+                    "LiteralKind": "",
+                    "Value": "",
+                    "Elements": null,
+                    "Fields": null,
+                    "Left": null,
+                    "Right": null,
+                    "Inner": null,
+                    "Proc": null,
+                    "Base": ""
+                  }
+                ],
+                "LiteralKind": "",
+                "Value": "",
+                "Elements": null,
+                "Fields": null,
+                "Left": null,
+                "Right": null,
+                "Inner": null,
+                "Proc": null,
+                "Base": ""
+              },
+              "UntypedArgs": false,
+              "Annotations": null
+            }
+          ],
+          "OverloadInherit": false,
+          "Type": null,
+          "IvarName": "",
+          "IvarOmitted": false,
+          "AttrKind": "",
+          "SingletonAttr": false,
+          "MixinKind": "",
+          "MixinTarget": "",
+          "Override": false,
+          "Unannotated": false,
+          "Annotations": null,
+          "Comments": null
+        },
+        {
+          "Kind": "method",
+          "Span": {
+            "start": 150,
+            "end": 208
+          },
+          "Visibility": "public",
+          "Name": "overloaded",
+          "NameSpan": {
+            "start": 154,
+            "end": 164
+          },
+          "Target": "",
+          "TargetSpan": {
+            "start": 0,
+            "end": 0
+          },
+          "MethodKind": "instance",
+          "MethodTypes": [
+            {
+              "Span": {
+                "start": 166,
+                "end": 185
+              },
+              "TypeParams": null,
+              "Params": [
+                {
+                  "Span": {
+                    "start": 167,
+                    "end": 174
+                  },
+                  "Kind": "req",
+                  "Name": "",
+                  "Keyword": "",
+                  "Type": {
+                    "Kind": "class",
+                    "Span": {
+                      "start": 167,
+                      "end": 174
+                    },
+                    "Name": "Integer",
+                    "Absolute": false,
+                    "Args": null,
+                    "LiteralKind": "",
+                    "Value": "",
+                    "Elements": null,
+                    "Fields": null,
+                    "Left": null,
+                    "Right": null,
+                    "Inner": null,
+                    "Proc": null,
+                    "Base": ""
+                  },
+                  "NoType": false
+                }
+              ],
+              "Block": null,
+              "SelfBinding": null,
+              "Return": {
+                "Kind": "class",
+                "Span": {
+                  "start": 179,
+                  "end": 185
+                },
+                "Name": "String",
+                "Absolute": false,
+                "Args": null,
+                "LiteralKind": "",
+                "Value": "",
+                "Elements": null,
+                "Fields": null,
+                "Left": null,
+                "Right": null,
+                "Inner": null,
+                "Proc": null,
+                "Base": ""
+              },
+              "UntypedArgs": false,
+              "Annotations": null
+            }
+          ],
+          "OverloadInherit": true,
+          "Type": null,
+          "IvarName": "",
+          "IvarOmitted": false,
+          "AttrKind": "",
+          "SingletonAttr": false,
+          "MixinKind": "",
+          "MixinTarget": "",
+          "Override": false,
+          "Unannotated": false,
+          "Annotations": null,
+          "Comments": null
+        }
+      ],
+      "Type": null,
+      "AliasTarget": "",
+      "AliasSpan": {
+        "start": 0,
+        "end": 0
+      },
+      "Visibility": "",
+      "Annotations": null,
+      "Comments": null
     }
   ]
 }

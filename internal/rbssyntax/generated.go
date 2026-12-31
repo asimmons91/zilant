@@ -218,6 +218,6 @@ func WalkEnterLeave(root *Node, v EnterLeaveVisitor) {
 const SerializerSchemaVersion = 1
 
 // SerializeResult emits deterministic versioned JSON for an RBS parse result.
-func SerializeResult(sourceSHA256 string, treeRoot, programRoot *Node, tokens []Token, diags []diag.Diagnostic, fullyParsed *bool, pretty bool, opts SnapshotOptions) ([]byte, error) {
-	return serializeResult(sourceSHA256, treeRoot, programRoot, tokens, diags, fullyParsed, pretty, opts)
+func SerializeResult(meta SerializeMeta, treeRoot, programRoot *Node, tokens []Token, diags []diag.Diagnostic, pretty bool, opts SnapshotOptions) ([]byte, error) {
+	return serializeResult(meta, treeRoot, programRoot, tokens, diags, pretty, opts)
 }

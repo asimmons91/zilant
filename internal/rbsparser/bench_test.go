@@ -63,6 +63,9 @@ func TestRBSBenchmarkFixturesShapeAndDeterminism(t *testing.T) {
 			t.Fatalf("%s expected malformed", name)
 		}
 	}
+	if string(benchmarkRBS1000LineSource()) != string(benchmarkRBS1000LineSource()) || string(benchmarkRBSLargeFlatSource()) != string(benchmarkRBSLargeFlatSource()) || string(benchmarkRBSMalformedSource()) != string(benchmarkRBSMalformedSource()) {
+		t.Fatal("benchmark fixtures are not deterministic")
+	}
 	if lines := strings.Count(string(benchmarkRBS1000LineSource()), "\n"); lines < 950 || lines > 1100 {
 		t.Fatalf("1000-line fixture lines = %d", lines)
 	}

@@ -85,7 +85,7 @@ func TestRBSSchemaValidationRejectsInvalidInputs(t *testing.T) {
 		{"unknown field", `{"schemaVersion":1,"tokens":[{"name":"EOF","kind":"eof","bogus":1}]}`, validNodes, validDiags, "unknown field"},
 		{"duplicate key", `{"schemaVersion":1,"schemaVersion":1,"tokens":[{"name":"EOF","kind":"eof"}]}`, validNodes, validDiags, "duplicate JSON key"},
 		{"duplicate identifier", `{"schemaVersion":1,"tokens":[{"name":"EOF","kind":"eof"},{"name":"EOF","kind":"eof2"}]}`, validNodes, validDiags, "duplicate schema identifier"},
-		{"reserved identifier", `{"schemaVersion":1,"tokens":[{"name":"Visitor","kind":"eof"}]}`, validNodes, validDiags, "reserved schema identifier"},
+		{"reserved generated identifier", `{"schemaVersion":1,"tokens":[{"name":"Kind","kind":"eof"}]}`, validNodes, validDiags, "reserved schema identifier"},
 		{"duplicate kind", `{"schemaVersion":1,"tokens":[{"name":"A","kind":"x"},{"name":"B","kind":"x"}]}`, validNodes, validDiags, "duplicate token kind"},
 		{"node duplicate kind", validTokens, `{"schemaVersion":1,"nodes":[{"name":"A","kind":"x"},{"name":"B","kind":"x"}]}`, validDiags, "duplicate node kind"},
 		{"bad identifier", `{"schemaVersion":1,"tokens":[{"name":"bad-name","kind":"eof"}]}`, validNodes, validDiags, "invalid Go identifier"},
@@ -95,6 +95,9 @@ func TestRBSSchemaValidationRejectsInvalidInputs(t *testing.T) {
 		{"bad severity", validTokens, validNodes, `{"schemaVersion":1,"diagnostics":[{"code":"rbs/x","title":"T","summary":"S","defaultSeverity":"fatal","provider":"rbs"}]}`, "invalid severity/provider"},
 		{"bad provider", validTokens, validNodes, `{"schemaVersion":1,"diagnostics":[{"code":"rbs/x","title":"T","summary":"S","defaultSeverity":"error","provider":"syntax"}]}`, "invalid severity/provider"},
 		{"empty schema", `{"schemaVersion":1,"tokens":[]}`, validNodes, validDiags, "must define tokens"},
+		{"node reserved identifier", validTokens, `{"schemaVersion":1,"nodes":[{"name":"Flags","kind":"flags"}]}`, validDiags, "reserved schema identifier"},
+		{"diagnostic provider prefix mismatch", validTokens, validNodes, `{"schemaVersion":1,"diagnostics":[{"code":"syntax/x","title":"T","summary":"S","defaultSeverity":"error","provider":"rbs"}]}`, "code/provider mismatch"},
+		{"diagnostic rbs must be error", validTokens, validNodes, `{"schemaVersion":1,"diagnostics":[{"code":"rbs/x","title":"T","summary":"S","defaultSeverity":"warning","provider":"rbs"}]}`, "must have error severity"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

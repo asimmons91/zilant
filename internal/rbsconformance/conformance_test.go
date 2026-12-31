@@ -75,7 +75,7 @@ func TestVerifyDetectsTamperedFixtureExpectation(t *testing.T) {
 	}
 	write("a.rbs", "type broken =\n")
 	write("manifest.yaml", "schema-version: 1\nfixtures:\n  - path: corpus.json\n    kind: corpus-manifest\n    source: original\n    revision: null\n    license: MIT\n    origin: test\n    purpose: test\n  - path: a.rbs\n    kind: rbs\n    source: original\n    revision: null\n    license: MIT\n    origin: test\n    purpose: test\n")
-	write("corpus.json", `{"schemaVersion":1,"profileId":"rbs-4.4.1","inlineDialect":"zilant-inline-rbs-v1","requiredFeatures":["f"],"fixtures":[{"id":"F13-A","path":"a.rbs","kind":"rbs","features":["f"],"expected":{"outcome":"rejected","fullyParsed":false,"diagnostics":[{"code":"rbs/unexpected-token","provider":"rbs"}]}}]}`)
+	write("corpus.json", `{"schemaVersion":1,"profileId":"rbs-4.4.1","inlineDialect":"zilant-inline-rbs-v1","requiredFeatures":["f"],"fixtures":[{"id":"F13-A","path":"a.rbs","kind":"rbs","features":["f"],"expected":{"outcome":"rejected","fullyParsed":false,"diagnostics":[{"code":"rbs/unexpected-token","provider":"rbs","severity":"error","startLine":1,"startColumn":1,"endLine":1,"endColumn":1,"startOffset":0,"endOffset":0}]}}]}`)
 	loaded, err := Load(root)
 	if err != nil {
 		t.Fatal(err)
@@ -83,5 +83,34 @@ func TestVerifyDetectsTamperedFixtureExpectation(t *testing.T) {
 	res := Verify(loaded)
 	if len(res.Failures) == 0 {
 		t.Fatal("wrong expected diagnostic should fail verify")
+	}
+}
+
+func TestVerifyRejectsEmptiedInlineFixture(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "testdata", "fixtures", "f13")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write := func(name, content string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("empty.rb", "\n")
+	write("manifest.yaml", "schema-version: 1\nfixtures:\n  - path: corpus.json\n    kind: corpus-manifest\n    source: original\n    revision: null\n    license: MIT\n    origin: test\n    purpose: test\n  - path: empty.rb\n    kind: ruby\n    source: original\n    revision: null\n    license: MIT\n    origin: test\n    purpose: test\n")
+	write("corpus.json", `{"schemaVersion":1,"profileId":"rbs-4.4.1","inlineDialect":"zilant-inline-rbs-v1","requiredFeatures":["f"],"fixtures":[{"id":"F13-INLINE-TAMPER","path":"empty.rb","kind":"ruby-inline","features":["f"],"expected":{"outcome":"accepted","fullyParsed":true,"enabled":true,"declarations":["ExpectedClass"]}}]}`)
+	loaded, err := Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res := Verify(loaded); len(res.Failures) == 0 {
+		t.Fatal("empty fixture missing expected declaration should fail verification")
+	}
+	// Manifest/corpus kind mismatch must fail loading.
+	write("manifest.yaml", "schema-version: 1\nfixtures:\n  - path: corpus.json\n    kind: corpus-manifest\n    source: original\n    revision: null\n    license: MIT\n    origin: test\n    purpose: test\n  - path: empty.rb\n    kind: rbs\n    source: original\n    revision: null\n    license: MIT\n    origin: test\n    purpose: test\n")
+	if _, err := Load(root); err == nil || !strings.Contains(err.Error(), "manifest kind") {
+		t.Fatalf("manifest kind mismatch error = %v", err)
 	}
 }

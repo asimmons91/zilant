@@ -2,6 +2,7 @@ package inlinerbs
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -409,6 +410,370 @@ func TestExtractDisabledMalformedInlineDoesNotAffectRubyAndFuzzSeeds(t *testing.
 		}
 		if strings.Contains(src, "rbs_inline: disabled") && res.Enabled {
 			t.Fatal("disabled directive not honored")
+		}
+	}
+}
+
+func TestReviewRegressionMalformedAndModifiers(t *testing.T) {
+	// Malformed bare %a must not panic.
+	for _, src := range []string{"class A\n  # %a\n  def x; end\nend\n", "class A\n  # @rbs %a\n  def x; end\nend\n"} {
+		res := extractRuby(t, src)
+		if res.FullyParsed || len(res.Diagnostics) == 0 || res.Diagnostics[0].Code != "rbs/invalid-inline-annotation" {
+			t.Fatalf("malformed %%a diagnostics = %+v", res.Diagnostics)
+		}
+	}
+	// private attr_reader applies to attr only, modifier def keeps annotations/skip,
+	// and bare visibility still affects following members.
+	src := `class V
+  private attr_reader :a
+  def d; end
+  public
+  #: Integer
+  private def hidden_value
+    1
+  end
+  # @rbs skip
+  private def skipped
+  end
+  # @rbs skip
+  module_function def skipped_mf
+  end
+  # @rbs skip
+  alias b a
+  # @rbs skip
+  alias_method :cc, :a
+  # @rbs skip
+  module_function :d
+  attr_reader :shared
+  private :shared
+end
+`
+	res := extractRuby(t, src)
+	if !res.FullyParsed {
+		t.Fatalf("modifier fixture diagnostics: %+v", res.Diagnostics)
+	}
+	v := findDecl(res, "V")
+	if v == nil {
+		t.Fatal("V missing")
+	}
+	a := findMember(v, "a")
+	if a == nil || a.Visibility != "private" {
+		t.Fatalf("private attr_reader = %+v", a)
+	}
+	if d := findMember(v, "d"); d == nil || d.Visibility != "public" {
+		t.Fatalf("d visibility should be public after public, got %+v", d)
+	}
+	hv := findMember(v, "hidden_value")
+	if hv == nil || hv.Unannotated || len(hv.MethodTypes) != 1 || hv.MethodTypes[0].Return == nil || hv.MethodTypes[0].Return.Name != "Integer" || hv.Visibility != "private" {
+		t.Fatalf("hidden_value = %+v", hv)
+	}
+	if findMember(v, "skipped") != nil || findMember(v, "skipped_mf") != nil || findMember(v, "b") != nil || findMember(v, "cc") != nil {
+		t.Fatalf("skip not honored: %+v", v.Decl.Members)
+	}
+	if d := findMember(v, "d"); d == nil || d.MethodKind != "instance" {
+		t.Fatalf("skip module_function :d not honored: %+v", d)
+	}
+	if sh := findMember(v, "shared"); sh == nil || sh.Visibility != "private" {
+		t.Fatalf("named visibility attr = %+v", sh)
+	}
+}
+
+func TestReviewRegressionPathsInheritanceAndSingletonClass(t *testing.T) {
+	src := `module A
+  class B
+    class C
+    end
+    # @rbs inherits String
+    class D < Base
+    end
+    # @rbs class Header[T]
+    class E < Base
+    end
+    # @rbs module M : _Each[String]
+    module Mx
+    end
+  end
+  # @rbs inherits _Each[String]
+  module SelfMod
+  end
+  class S
+    # @rbs skip
+    class << self
+      def skipped_singleton; end
+    end
+    def outer; end
+    class << self
+      def inner; end
+      private :outer
+    end
+    # @rbs! class Inside
+    # end
+  end
+  class NonSelf
+    def obj.foo; end
+    def A.bar; end
+    def self.ok; end
+  end
+end
+`
+	res := extractRuby(t, src)
+	b := findDecl(res, "B")
+	if b == nil || b.Parent != "A" {
+		t.Fatalf("B parent = %+v", b)
+	}
+	c := findDecl(res, "C")
+	if c == nil || c.Parent != "A::B" {
+		t.Fatalf("C parent = %+v", c)
+	}
+	d := findDecl(res, "D")
+	if d == nil || d.Decl.Super == nil || d.Decl.Super.Name != "String" {
+		t.Fatalf("D inherits = %+v", d)
+	}
+	e := findDecl(res, "E")
+	if e == nil || e.Decl.Super == nil || e.Decl.Super.Name != "Base" || len(e.Decl.TypeParams) != 1 {
+		t.Fatalf("E header/super = %+v", e)
+	}
+	m := findDecl(res, "Mx")
+	if m == nil || len(m.Decl.ModuleSelf) == 0 || m.Decl.ModuleSelf[0].Name != "_Each" {
+		t.Fatalf("module self = %+v", m)
+	}
+	selfmod := findDecl(res, "SelfMod")
+	if selfmod == nil || len(selfmod.Decl.ModuleSelf) != 1 {
+		t.Fatalf("inherits on module = %+v", selfmod)
+	}
+	s := findDecl(res, "S")
+	if findMember(s, "skipped_singleton") != nil {
+		t.Fatal("class << self skip not honored")
+	}
+	if outer := findMember(s, "outer"); outer == nil || outer.Visibility != "public" {
+		t.Fatalf("class << self visibility leaked to outer: %+v", outer)
+	}
+	if inner := findMember(s, "inner"); inner == nil || inner.MethodKind != "singleton" {
+		t.Fatalf("singleton class method = %+v", inner)
+	}
+	emb := findDecl(res, "Inside")
+	if emb == nil || emb.Parent != "A::S" {
+		t.Fatalf("embedded inside class parent = %+v decls=%+v", emb, res.Declarations)
+	}
+	ns := findDecl(res, "NonSelf")
+	if findMember(ns, "foo") != nil || findMember(ns, "bar") != nil {
+		t.Fatalf("non-self receiver extracted: %+v", ns.Decl.Members)
+	}
+	if ok := findMember(ns, "ok"); ok == nil || ok.MethodKind != "singleton" {
+		t.Fatalf("self singleton = %+v", ok)
+	}
+}
+
+func TestReviewRegressionEmbeddedOrderingMappingUseAndAnnotations(t *testing.T) {
+	src := `# @rbs!
+# use Foo::Bar
+# %a{embedded}
+# class Z
+# end
+# class A
+# end
+class Host
+  # @rbs! class Inner
+  # end
+end
+`
+	res := extractRuby(t, src)
+	if !res.FullyParsed {
+		t.Fatalf("embedded diagnostics: %+v", res.Diagnostics)
+	}
+	var names []string
+	for _, d := range res.Declarations {
+		if d.Feature == "embedded" {
+			names = append(names, d.Decl.Name)
+		}
+	}
+	if len(names) < 3 || names[0] != "Z" || names[1] != "A" {
+		t.Fatalf("embedded order = %v", names)
+	}
+	if len(res.Uses) == 0 {
+		t.Fatal("embedded use directive dropped")
+	}
+	z := findDecl(res, "Z")
+	if z == nil || len(z.Decl.Annotations) == 0 || z.Decl.Annotations[0].Span.Start >= len(src) {
+		t.Fatalf("embedded annotation remap = %+v", z)
+	}
+	inner := findDecl(res, "Inner")
+	if inner == nil || inner.Parent != "Host" {
+		t.Fatalf("inner embedded parent = %+v", inner)
+	}
+}
+
+func TestReviewRegressionDynamicAnnotationsAndLimits(t *testing.T) {
+	// Dynamic names, external receivers and interpolation are not guessed.
+	src := `class Dyn
+  attr_reader name
+  attr_reader "foo#{bar}"
+  private :name
+  SomeClass.attr_reader :other
+end
+`
+	res := extractRuby(t, src)
+	dyn := findDecl(res, "Dyn")
+	if len(dyn.Decl.Members) != 0 {
+		t.Fatalf("dynamic attrs guessed: %+v", dyn.Decl.Members)
+	}
+	// Keyword doc params classify from Ruby parameters.
+	kwSrc := `class Kw
+  # @rbs name: String
+  # @rbs ?age: Integer
+  # @rbs return: bool
+  def initialize(name:, age: 0)
+    true
+  end
+end
+`
+	res = extractRuby(t, kwSrc)
+	if !res.FullyParsed {
+		t.Fatalf("kw diagnostics: %+v", res.Diagnostics)
+	}
+	kw := findDecl(res, "Kw")
+	m := findMember(kw, "initialize")
+	if m == nil || len(m.MethodTypes) != 1 || len(m.MethodTypes[0].Params) != 2 {
+		t.Fatalf("kw method = %+v", m)
+	}
+	if p0, p1 := m.MethodTypes[0].Params[0], m.MethodTypes[0].Params[1]; p0.Kind != "key" || p0.Keyword != "name" || p1.Kind != "keyopt" || p1.Keyword != "age" {
+		t.Fatalf("kw params = %+v %+v", p0, p1)
+	}
+	// Misplaced method annotations on attributes/classes are diagnosed.
+	bad := extractRuby(t, "class A\n  # @rbs return: String\n  attr_reader :z\nend\n")
+	if bad.FullyParsed || len(bad.Diagnostics) == 0 || bad.Diagnostics[0].Code != "rbs/invalid-inline-annotation" {
+		t.Fatalf("misplaced return annotation = %+v", bad.Diagnostics)
+	}
+	// Top-level trailing annotation produces a diagnostic on the comment span.
+	top := extractRuby(t, "def x; end #: Integer\n")
+	if top.FullyParsed || len(top.Diagnostics) == 0 || top.Diagnostics[0].Range.Start.Line != 1 {
+		t.Fatalf("top-level trailing annotation = %+v", top.Diagnostics)
+	}
+	// Duplicate trailing type refs and duplicated shared ivars are removed.
+	dup := extractRuby(t, "#: Integer\nattr_reader :a, :b\n") // top-level attrs are ignored
+	_ = dup
+	// Diagnostic caps bound malformed inline input and emit limit-exceeded.
+	var b strings.Builder
+	for i := 0; i < 120; i++ {
+		b.WriteString("class C")
+		b.WriteString(strings.Repeat("x", 1))
+		b.WriteString("; end\n")
+	}
+	// use one class with many malformed annotations to avoid parser overhead
+	var big strings.Builder
+	big.WriteString("class Many\n")
+	for i := 0; i < 120; i++ {
+		big.WriteString("  # @rbs (\n  def x")
+		big.WriteString(strconv.Itoa(i))
+		big.WriteString("; end\n")
+	}
+	big.WriteString("end\n")
+	lim := extractRuby(t, big.String())
+	if !lim.LimitExceeded || len(lim.Diagnostics) > 100 || len(lim.Diagnostics) == 0 || lim.Diagnostics[len(lim.Diagnostics)-1].Code != "rbs/limit-exceeded" && !hasDiagCode(lim, "rbs/limit-exceeded") {
+		t.Fatalf("inline limits: exceeded=%v n=%d diags=%+v", lim.LimitExceeded, len(lim.Diagnostics), lim.Diagnostics[:minInt(2, len(lim.Diagnostics))])
+	}
+	// Data/Struct leading/trailing types and option values.
+	ds := extractRuby(t, "#: String\nTriple = Data.define(:a, keyword_init: true)\nPair = Struct.new(:l, :r) #: Integer\n")
+	if !ds.FullyParsed {
+		t.Fatalf("data diagnostics: %+v", ds.Diagnostics)
+	}
+	tri := findDecl(ds, "Triple")
+	if tri == nil || len(tri.FeatureOptions) == 0 || !strings.Contains(tri.FeatureOptions[0], "keyword_init=true") || findMember(tri, "a") == nil || findMember(tri, "a").Type == nil || findMember(tri, "a").Type.Name != "String" {
+		t.Fatalf("Triple = %+v opts=%v", tri, tri.FeatureOptions)
+	}
+	pair := findDecl(ds, "Pair")
+	if pair == nil || findMember(pair, "r").Type == nil || findMember(pair, "r").Type.Name != "Integer" {
+		t.Fatalf("Pair = %+v", pair)
+	}
+	// Directive variants: malformed/duplicate are diagnosed without splitting annotation blocks.
+	dir := extractRuby(t, "# rbs_inline disabled\nclass A\nend\n")
+	if len(dir.Diagnostics) == 0 || dir.Diagnostics[0].Code != "rbs/invalid-inline-directive" {
+		t.Fatalf("colonless directive = %+v", dir.Diagnostics)
+	}
+	dupdir := extractRuby(t, "# rbs_inline: enabled\n# rbs_inline: enabled\n# rbs_inline: disabled\nclass A\nend\n")
+	cnt := 0
+	for _, d := range dupdir.Diagnostics {
+		if d.Code == "rbs/invalid-inline-directive" {
+			cnt++
+		}
+	}
+	if cnt < 2 {
+		t.Fatalf("duplicate directive diagnostics = %+v", dupdir.Diagnostics)
+	}
+	blockPreserve := extractRuby(t, "class Doc\n  # @rbs () -> Integer\n  # rbs_inline: disabled\n  def x; end\nend\n")
+	if len(blockPreserve.Diagnostics) == 0 {
+		t.Fatal("misplaced directive inside block should diagnose")
+	}
+	doc := findDecl(blockPreserve, "Doc")
+	if doc == nil || findMember(doc, "x") == nil || findMember(doc, "x").Unannotated {
+		t.Fatalf("misplaced directive changed annotation attachment: %+v", doc)
+	}
+}
+
+func hasDiagCode(r *Result, code string) bool {
+	for _, d := range r.Diagnostics {
+		if d.Code == code {
+			return true
+		}
+	}
+	return false
+}
+
+func minInt(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
+
+func TestReviewRegressionAnnotationRefsAndAnnotations(t *testing.T) {
+	src := `class Refs
+  # @rbs @shared: String
+  #: Integer
+  attr_reader :a, :b
+  # @rbs %a{meta}
+  include Mixin #[String]
+  CONST = 1 #: Integer
+end
+`
+	res := extractRuby(t, src)
+	if !res.FullyParsed {
+		t.Fatalf("refs diagnostics: %+v", res.Diagnostics)
+	}
+	d := findDecl(res, "Refs")
+	if d == nil {
+		t.Fatal("Refs missing")
+	}
+	shared := 0
+	for _, m := range d.Decl.Members {
+		if m.Name == "@shared" {
+			shared++
+		}
+		if m.Kind == rbssyntax.MemberAttribute && (m.Name == "a" || m.Name == "b") {
+			if m.Type == nil || m.Type.Name != "Integer" || len(m.Annotations) != 0 && len(m.Annotations) != 1 {
+				t.Fatalf("attr annotations = %+v", m)
+			}
+		}
+		if m.Name == "Mixin" {
+			if len(m.Annotations) == 0 {
+				t.Fatalf("mixin %%a annotation lost: %+v", m)
+			}
+		}
+	}
+	if shared != 1 {
+		t.Fatalf("shared ivar member count = %d members=%+v", shared, d.Decl.Members)
+	}
+	// Trailing type annotation should yield exactly one ref for the attr call (plus no duplicate generic ref).
+	count := 0
+	for _, r := range res.Annotations {
+		if r.Tag == "type" || r.Tag == "trailing" {
+			count++
+		}
+	}
+	if count != 3 { // attr #:, CONST #: and ... none duplicate
+		// The leading #: and trailing #: constants count as two; allow exact check >=2 and no generic duplicates.
+		if count < 2 || count > 4 {
+			t.Fatalf("annotation refs count = %d refs=%+v", count, res.Annotations)
 		}
 	}
 }

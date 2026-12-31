@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "serializerVersion": 1,
   "fullyParsed": true,
+  "canFormat": true,
   "contentSha256": "b1d3812e08a460c381b8b10a5d131fd09963c17576b69c4d07a47c7bf5948d46",
   "root": {
     "kind": "program",
@@ -14,7 +15,7 @@
         "kind": "declaration-list",
         "span": {
           "start": 0,
-          "end": 160
+          "end": 159
         },
         "field": "body",
         "children": [
@@ -1208,26 +1209,26 @@
                 ]
               }
             ]
-          },
-          {
-            "kind": "trivia",
-            "span": {
-              "start": 159,
-              "end": 160
-            },
-            "token": {
-              "kind": "newline",
-              "span": {
-                "start": 159,
-                "end": 160
-              },
-              "flags": [
-                "trivia"
-              ],
-              "lexeme": "\n"
-            }
           }
         ]
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 159,
+          "end": 160
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 159,
+            "end": 160
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\n"
+        }
       },
       {
         "kind": "token",
@@ -1256,7 +1257,7 @@
         "kind": "declaration-list",
         "span": {
           "start": 0,
-          "end": 160
+          "end": 159
         },
         "field": "body",
         "children": [
@@ -2021,6 +2022,617 @@
         "start": 160,
         "end": 160
       }
+    }
+  ],
+  "file": {
+    "Span": {
+      "start": 0,
+      "end": 160
+    },
+    "Uses": [
+      {
+        "Span": {
+          "start": 0,
+          "end": 31
+        },
+        "Clauses": [
+          {
+            "Span": {
+              "start": 4,
+              "end": 18
+            },
+            "Path": "RBS::Namespace",
+            "Wildcard": false,
+            "Alias": ""
+          },
+          {
+            "Span": {
+              "start": 20,
+              "end": 31
+            },
+            "Path": "RBS::AST::*",
+            "Wildcard": true,
+            "Alias": ""
+          }
+        ],
+        "Annotations": null
+      }
+    ],
+    "Declarations": [
+      {
+        "Kind": "module",
+        "Span": {
+          "start": 32,
+          "end": 81
+        },
+        "Name": "Mixin",
+        "NameSpan": {
+          "start": 39,
+          "end": 44
+        },
+        "TypeParams": [
+          {
+            "Span": {
+              "start": 45,
+              "end": 46
+            },
+            "Name": "A",
+            "Variance": "",
+            "Unchecked": false,
+            "Upper": null,
+            "Lower": null,
+            "Default": null
+          }
+        ],
+        "Super": null,
+        "ModuleSelf": [
+          {
+            "Kind": "interface",
+            "Span": {
+              "start": 50,
+              "end": 58
+            },
+            "Name": "_Each",
+            "Absolute": false,
+            "Args": [
+              {
+                "Kind": "class",
+                "Span": {
+                  "start": 56,
+                  "end": 57
+                },
+                "Name": "A",
+                "Absolute": false,
+                "Args": null,
+                "LiteralKind": "",
+                "Value": "",
+                "Elements": null,
+                "Fields": null,
+                "Left": null,
+                "Right": null,
+                "Inner": null,
+                "Proc": null,
+                "Base": ""
+              }
+            ],
+            "LiteralKind": "",
+            "Value": "",
+            "Elements": null,
+            "Fields": null,
+            "Left": null,
+            "Right": null,
+            "Inner": null,
+            "Proc": null,
+            "Base": ""
+          }
+        ],
+        "Members": [
+          {
+            "Kind": "mixin",
+            "Span": {
+              "start": 61,
+              "end": 77
+            },
+            "Visibility": "",
+            "Name": "_Each",
+            "NameSpan": {
+              "start": 69,
+              "end": 77
+            },
+            "Target": "",
+            "TargetSpan": {
+              "start": 0,
+              "end": 0
+            },
+            "MethodKind": "",
+            "MethodTypes": null,
+            "OverloadInherit": false,
+            "Type": {
+              "Kind": "interface",
+              "Span": {
+                "start": 69,
+                "end": 77
+              },
+              "Name": "_Each",
+              "Absolute": false,
+              "Args": [
+                {
+                  "Kind": "class",
+                  "Span": {
+                    "start": 75,
+                    "end": 76
+                  },
+                  "Name": "A",
+                  "Absolute": false,
+                  "Args": null,
+                  "LiteralKind": "",
+                  "Value": "",
+                  "Elements": null,
+                  "Fields": null,
+                  "Left": null,
+                  "Right": null,
+                  "Inner": null,
+                  "Proc": null,
+                  "Base": ""
+                }
+              ],
+              "LiteralKind": "",
+              "Value": "",
+              "Elements": null,
+              "Fields": null,
+              "Left": null,
+              "Right": null,
+              "Inner": null,
+              "Proc": null,
+              "Base": ""
+            },
+            "IvarName": "",
+            "IvarOmitted": false,
+            "AttrKind": "",
+            "SingletonAttr": false,
+            "MixinKind": "include",
+            "MixinTarget": "_Each",
+            "Override": false,
+            "Unannotated": false,
+            "Annotations": null,
+            "Comments": null
+          }
+        ],
+        "Type": null,
+        "AliasTarget": "",
+        "AliasSpan": {
+          "start": 0,
+          "end": 0
+        },
+        "Visibility": "",
+        "Annotations": null,
+        "Comments": null
+      },
+      {
+        "Kind": "module-alias",
+        "Span": {
+          "start": 82,
+          "end": 103
+        },
+        "Name": "Alias",
+        "NameSpan": {
+          "start": 89,
+          "end": 94
+        },
+        "TypeParams": null,
+        "Super": null,
+        "ModuleSelf": null,
+        "Members": null,
+        "Type": null,
+        "AliasTarget": "Kernel",
+        "AliasSpan": {
+          "start": 97,
+          "end": 103
+        },
+        "Visibility": "",
+        "Annotations": null,
+        "Comments": null
+      },
+      {
+        "Kind": "class-alias",
+        "Span": {
+          "start": 104,
+          "end": 128
+        },
+        "Name": "ArrayAlias",
+        "NameSpan": {
+          "start": 110,
+          "end": 120
+        },
+        "TypeParams": null,
+        "Super": null,
+        "ModuleSelf": null,
+        "Members": null,
+        "Type": null,
+        "AliasTarget": "Array",
+        "AliasSpan": {
+          "start": 123,
+          "end": 128
+        },
+        "Visibility": "",
+        "Annotations": null,
+        "Comments": null
+      },
+      {
+        "Kind": "constant",
+        "Span": {
+          "start": 129,
+          "end": 142
+        },
+        "Name": "CONST",
+        "NameSpan": {
+          "start": 129,
+          "end": 134
+        },
+        "TypeParams": null,
+        "Super": null,
+        "ModuleSelf": null,
+        "Members": null,
+        "Type": {
+          "Kind": "class",
+          "Span": {
+            "start": 136,
+            "end": 142
+          },
+          "Name": "String",
+          "Absolute": false,
+          "Args": null,
+          "LiteralKind": "",
+          "Value": "",
+          "Elements": null,
+          "Fields": null,
+          "Left": null,
+          "Right": null,
+          "Inner": null,
+          "Proc": null,
+          "Base": ""
+        },
+        "AliasTarget": "",
+        "AliasSpan": {
+          "start": 0,
+          "end": 0
+        },
+        "Visibility": "",
+        "Annotations": null,
+        "Comments": null
+      },
+      {
+        "Kind": "global",
+        "Span": {
+          "start": 143,
+          "end": 159
+        },
+        "Name": "$global",
+        "NameSpan": {
+          "start": 143,
+          "end": 150
+        },
+        "TypeParams": null,
+        "Super": null,
+        "ModuleSelf": null,
+        "Members": null,
+        "Type": {
+          "Kind": "class",
+          "Span": {
+            "start": 152,
+            "end": 159
+          },
+          "Name": "Integer",
+          "Absolute": false,
+          "Args": null,
+          "LiteralKind": "",
+          "Value": "",
+          "Elements": null,
+          "Fields": null,
+          "Left": null,
+          "Right": null,
+          "Inner": null,
+          "Proc": null,
+          "Base": ""
+        },
+        "AliasTarget": "",
+        "AliasSpan": {
+          "start": 0,
+          "end": 0
+        },
+        "Visibility": "",
+        "Annotations": null,
+        "Comments": null
+      }
+    ],
+    "Comments": null,
+    "Annotations": null
+  },
+  "declarations": [
+    {
+      "Kind": "module",
+      "Span": {
+        "start": 32,
+        "end": 81
+      },
+      "Name": "Mixin",
+      "NameSpan": {
+        "start": 39,
+        "end": 44
+      },
+      "TypeParams": [
+        {
+          "Span": {
+            "start": 45,
+            "end": 46
+          },
+          "Name": "A",
+          "Variance": "",
+          "Unchecked": false,
+          "Upper": null,
+          "Lower": null,
+          "Default": null
+        }
+      ],
+      "Super": null,
+      "ModuleSelf": [
+        {
+          "Kind": "interface",
+          "Span": {
+            "start": 50,
+            "end": 58
+          },
+          "Name": "_Each",
+          "Absolute": false,
+          "Args": [
+            {
+              "Kind": "class",
+              "Span": {
+                "start": 56,
+                "end": 57
+              },
+              "Name": "A",
+              "Absolute": false,
+              "Args": null,
+              "LiteralKind": "",
+              "Value": "",
+              "Elements": null,
+              "Fields": null,
+              "Left": null,
+              "Right": null,
+              "Inner": null,
+              "Proc": null,
+              "Base": ""
+            }
+          ],
+          "LiteralKind": "",
+          "Value": "",
+          "Elements": null,
+          "Fields": null,
+          "Left": null,
+          "Right": null,
+          "Inner": null,
+          "Proc": null,
+          "Base": ""
+        }
+      ],
+      "Members": [
+        {
+          "Kind": "mixin",
+          "Span": {
+            "start": 61,
+            "end": 77
+          },
+          "Visibility": "",
+          "Name": "_Each",
+          "NameSpan": {
+            "start": 69,
+            "end": 77
+          },
+          "Target": "",
+          "TargetSpan": {
+            "start": 0,
+            "end": 0
+          },
+          "MethodKind": "",
+          "MethodTypes": null,
+          "OverloadInherit": false,
+          "Type": {
+            "Kind": "interface",
+            "Span": {
+              "start": 69,
+              "end": 77
+            },
+            "Name": "_Each",
+            "Absolute": false,
+            "Args": [
+              {
+                "Kind": "class",
+                "Span": {
+                  "start": 75,
+                  "end": 76
+                },
+                "Name": "A",
+                "Absolute": false,
+                "Args": null,
+                "LiteralKind": "",
+                "Value": "",
+                "Elements": null,
+                "Fields": null,
+                "Left": null,
+                "Right": null,
+                "Inner": null,
+                "Proc": null,
+                "Base": ""
+              }
+            ],
+            "LiteralKind": "",
+            "Value": "",
+            "Elements": null,
+            "Fields": null,
+            "Left": null,
+            "Right": null,
+            "Inner": null,
+            "Proc": null,
+            "Base": ""
+          },
+          "IvarName": "",
+          "IvarOmitted": false,
+          "AttrKind": "",
+          "SingletonAttr": false,
+          "MixinKind": "include",
+          "MixinTarget": "_Each",
+          "Override": false,
+          "Unannotated": false,
+          "Annotations": null,
+          "Comments": null
+        }
+      ],
+      "Type": null,
+      "AliasTarget": "",
+      "AliasSpan": {
+        "start": 0,
+        "end": 0
+      },
+      "Visibility": "",
+      "Annotations": null,
+      "Comments": null
+    },
+    {
+      "Kind": "module-alias",
+      "Span": {
+        "start": 82,
+        "end": 103
+      },
+      "Name": "Alias",
+      "NameSpan": {
+        "start": 89,
+        "end": 94
+      },
+      "TypeParams": null,
+      "Super": null,
+      "ModuleSelf": null,
+      "Members": null,
+      "Type": null,
+      "AliasTarget": "Kernel",
+      "AliasSpan": {
+        "start": 97,
+        "end": 103
+      },
+      "Visibility": "",
+      "Annotations": null,
+      "Comments": null
+    },
+    {
+      "Kind": "class-alias",
+      "Span": {
+        "start": 104,
+        "end": 128
+      },
+      "Name": "ArrayAlias",
+      "NameSpan": {
+        "start": 110,
+        "end": 120
+      },
+      "TypeParams": null,
+      "Super": null,
+      "ModuleSelf": null,
+      "Members": null,
+      "Type": null,
+      "AliasTarget": "Array",
+      "AliasSpan": {
+        "start": 123,
+        "end": 128
+      },
+      "Visibility": "",
+      "Annotations": null,
+      "Comments": null
+    },
+    {
+      "Kind": "constant",
+      "Span": {
+        "start": 129,
+        "end": 142
+      },
+      "Name": "CONST",
+      "NameSpan": {
+        "start": 129,
+        "end": 134
+      },
+      "TypeParams": null,
+      "Super": null,
+      "ModuleSelf": null,
+      "Members": null,
+      "Type": {
+        "Kind": "class",
+        "Span": {
+          "start": 136,
+          "end": 142
+        },
+        "Name": "String",
+        "Absolute": false,
+        "Args": null,
+        "LiteralKind": "",
+        "Value": "",
+        "Elements": null,
+        "Fields": null,
+        "Left": null,
+        "Right": null,
+        "Inner": null,
+        "Proc": null,
+        "Base": ""
+      },
+      "AliasTarget": "",
+      "AliasSpan": {
+        "start": 0,
+        "end": 0
+      },
+      "Visibility": "",
+      "Annotations": null,
+      "Comments": null
+    },
+    {
+      "Kind": "global",
+      "Span": {
+        "start": 143,
+        "end": 159
+      },
+      "Name": "$global",
+      "NameSpan": {
+        "start": 143,
+        "end": 150
+      },
+      "TypeParams": null,
+      "Super": null,
+      "ModuleSelf": null,
+      "Members": null,
+      "Type": {
+        "Kind": "class",
+        "Span": {
+          "start": 152,
+          "end": 159
+        },
+        "Name": "Integer",
+        "Absolute": false,
+        "Args": null,
+        "LiteralKind": "",
+        "Value": "",
+        "Elements": null,
+        "Fields": null,
+        "Left": null,
+        "Right": null,
+        "Inner": null,
+        "Proc": null,
+        "Base": ""
+      },
+      "AliasTarget": "",
+      "AliasSpan": {
+        "start": 0,
+        "end": 0
+      },
+      "Visibility": "",
+      "Annotations": null,
+      "Comments": null
     }
   ]
 }

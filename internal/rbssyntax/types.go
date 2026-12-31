@@ -18,10 +18,16 @@ func (s Span) Contains(off int) bool {
 	return off >= s.Start && off < s.End
 }
 func (s Span) Union(o Span) Span {
-	if o.Empty() && s.Empty() {
+	if s.Empty() && o.Empty() {
 		if o.Start < s.Start {
 			return o
 		}
+		return s
+	}
+	if s.Empty() {
+		return o
+	}
+	if o.Empty() {
 		return s
 	}
 	start, end := s.Start, s.End

@@ -187,7 +187,13 @@ func (r *Result) SerializeJSONOptions(pretty bool, opts rbssyntax.SnapshotOption
 	if r.Program != nil {
 		progRoot = r.Program.Root
 	}
-	return rbssyntax.SerializeResult(r.SourceSHA256, treeRoot, progRoot, r.Tokens, r.Diagnostics, &fully, pretty, opts)
+	canFormat := r.CanFormat
+	meta := rbssyntax.SerializeMeta{
+		SourceSHA256: r.SourceSHA256, FullyParsed: &fully, CanFormat: &canFormat,
+		LimitExceeded: r.limitExceeded, File: r.File, Declarations: r.Declarations,
+		Type: r.Type, MethodType: r.MethodType, TypeParams: r.TypeParams,
+	}
+	return rbssyntax.SerializeResult(meta, treeRoot, progRoot, r.Tokens, r.Diagnostics, pretty, opts)
 }
 
 // Parse parses a full RBS signature file.
@@ -245,6 +251,14 @@ func parseWithMode(ctx context.Context, src []byte, opts Options, mode parseMode
 	if norm.ParentSource != nil {
 		rangeSrc = norm.ParentSource
 		lineIdx = encoding.NewLineIndex(norm.ParentSource)
+	} else if norm.BaseOffset > 0 {
+		padded := make([]byte, norm.BaseOffset+len(owned))
+		for i := 0; i < norm.BaseOffset; i++ {
+			padded[i] = ' '
+		}
+		copy(padded[norm.BaseOffset:], owned)
+		rangeSrc = padded
+		lineIdx = encoding.NewLineIndex(padded)
 	}
 	if _, _, off, ok := encoding.FirstInvalidUTF8(owned); !ok {
 		end := off + 1
@@ -304,9 +318,15 @@ func parseWithMode(ctx context.Context, src []byte, opts Options, mode parseMode
 	switch mode {
 	case modeType:
 		p.res.Type = p.parseType(false)
+		if p.res.Type == nil && !p.limit {
+			p.expectedToken("RBS type")
+		}
 		p.expectEOF()
 	case modeMethodType:
 		p.res.MethodType = p.parseMethodType()
+		if p.res.MethodType == nil && !p.limit {
+			p.expectedToken("method type")
+		}
 		p.expectEOF()
 	case modeDeclarations:
 		p.res.File = p.parseFileBody()
@@ -338,8 +358,33 @@ func parseWithMode(ctx context.Context, src []byte, opts Options, mode parseMode
 	if p.canceled != nil {
 		return nil, p.canceled
 	}
-	if p.limitExceeded {
-		p.limitExceeded = true
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	// Synthesize diagnostics for non-trivia error tokens that did not already
+	// receive a lexer diagnostic, bounded by parser diagnostic/error caps.
+	for _, tok := range p.allTokens {
+		if p.limitDiagAdded || p.limit {
+			break
+		}
+		if p.checkCanceled() {
+			break
+		}
+		if tok.Kind == rbssyntax.TokenError && tok.Flags&rbssyntax.TokenFlagUnterminated == 0 {
+			found := false
+			for _, rd := range p.lexDiags {
+				if rd.Span.Start >= tok.Span.Start && rd.Span.End <= tok.Span.End {
+					found = true
+					break
+				}
+			}
+			if !found {
+				p.addDiag("rbs/unexpected-token", tok.Span, firstNonEmpty(tok.Message, "unexpected RBS token"))
+			}
+		}
+	}
+	if p.canceled != nil {
+		return nil, p.canceled
 	}
 	// Diagnostics are collected in local fragment spans and mapped with the
 	// configured base offset before shifting tokens for output.
@@ -349,32 +394,59 @@ func parseWithMode(ctx context.Context, src []byte, opts Options, mode parseMode
 	for _, rd := range allRaw {
 		ds = append(ds, toDiag(p.opts, lineIdx, rd))
 	}
-	for _, tok := range p.allTokens {
-		if tok.Kind == rbssyntax.TokenError && tok.Flags&rbssyntax.TokenFlagUnterminated == 0 {
-			found := false
-			for _, rd := range allRaw {
-				if rd.Span.Start >= tok.Span.Start && rd.Span.End <= tok.Span.End {
-					found = true
-					break
+	ds = diag.Normalize(ds)
+	limitNeeded := p.limitExceeded || p.limitDiagAdded || p.depthExceeded || len(ds) > p.opts.MaxDiagnostics
+	if limitNeeded || len(ds) > p.opts.MaxDiagnostics {
+		var limitD *diag.Diagnostic
+		others := make([]diag.Diagnostic, 0, len(ds))
+		for _, d := range ds {
+			if d.Code == "rbs/limit-exceeded" {
+				dd := d
+				if limitD == nil {
+					limitD = &dd
+				}
+				continue
+			}
+			others = append(others, d)
+		}
+		if limitD == nil {
+			limitD = &diag.Diagnostic{
+				Path: p.opts.Path, Range: diag.Range{},
+				Severity: diag.SeverityError, Code: "rbs/limit-exceeded",
+				Message: "RBS diagnostic/error limit exceeded", Provider: "rbs",
+			}
+			if len(ds) > 0 {
+				limitD.Range = ds[0].Range
+			}
+			if lineIdx != nil {
+				// Zero-width at start if no prior diagnostic had a range.
+				if limitD.Range == (diag.Range{}) {
+					limitD.Range = lineIdx.Range(norm.BaseOffset, norm.BaseOffset)
 				}
 			}
-			if !found {
-				ds = append(ds, toDiag(p.opts, lineIdx, rawDiagnostic{
-					Code: "rbs/unexpected-token", Severity: "error", Span: tok.Span,
-					Message: firstNonEmpty(tok.Message, "unexpected RBS token"),
-				}))
-			}
 		}
-	}
-	ds = diag.Normalize(ds)
-	if len(ds) > p.opts.MaxDiagnostics {
-		ds = ds[:p.opts.MaxDiagnostics]
+		maxOthers := p.opts.MaxDiagnostics - 1
+		if maxOthers < 0 {
+			maxOthers = 0
+		}
+		if len(others) > maxOthers {
+			others = others[:maxOthers]
+		}
+		ds = append(others, *limitD)
+		ds = diag.Normalize(ds)
+		p.limitExceeded = true
 	}
 	p.shiftOutSpans()
 	progRoot := p.buildProgram()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	p.res.Program = &rbssyntax.Program{Root: progRoot}
 	// Build lossless CST over shifted tokens and AST nodes.
-	cstRoot := buildCST(progRoot, p.allTokens)
+	cstRoot := buildCST(ctx, progRoot, p.allTokens)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if cstRoot == nil {
 		cstRoot = &rbssyntax.Node{Kind: rbssyntax.NodeProgram, Span: rbssyntax.Span{Start: p.opts.BaseOffset, End: p.opts.BaseOffset + len(p.src)}}
 	}
@@ -466,8 +538,11 @@ func copyNode(n *rbssyntax.Node) *rbssyntax.Node {
 }
 
 // buildCST weaves trivia/token leaves and semantic nodes into a lossless CST.
-func buildCST(ast *rbssyntax.Node, tokens []rbssyntax.Token) *rbssyntax.Node {
-	if ast == nil {
+func buildCST(ctx context.Context, ast *rbssyntax.Node, tokens []rbssyntax.Token) *rbssyntax.Node {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if ast == nil || ctx.Err() != nil {
 		return nil
 	}
 	eofIdx := -1
@@ -479,7 +554,7 @@ func buildCST(ast *rbssyntax.Node, tokens []rbssyntax.Token) *rbssyntax.Node {
 		}
 		nonEOF = append(nonEOF, t)
 	}
-	root := buildCSTNode(ast, nonEOF)
+	root := buildCSTNode(ctx, ast, nonEOF)
 	if eofIdx >= 0 {
 		t := tokens[eofIdx]
 		leaf := &rbssyntax.Node{Kind: rbssyntax.NodeToken, Span: t.Span, Token: &t}
@@ -488,7 +563,10 @@ func buildCST(ast *rbssyntax.Node, tokens []rbssyntax.Token) *rbssyntax.Node {
 	return root
 }
 
-func buildCSTNode(ast *rbssyntax.Node, tokens []rbssyntax.Token) *rbssyntax.Node {
+func buildCSTNode(ctx context.Context, ast *rbssyntax.Node, tokens []rbssyntax.Token) *rbssyntax.Node {
+	if ctx.Err() != nil {
+		return nil
+	}
 	cst := &rbssyntax.Node{Kind: ast.Kind, Span: ast.Span, Flags: ast.Flags, Field: ast.Field, Message: ast.Message, Extra: ast.Extra}
 	children := append([]*rbssyntax.Node(nil), ast.Children...)
 	sort.SliceStable(children, func(i, j int) bool {
@@ -560,7 +638,7 @@ func buildCSTNode(ast *rbssyntax.Node, tokens []rbssyntax.Token) *rbssyntax.Node
 			break
 		}
 		childTokens := tokens[ti:cj]
-		childCST := buildCSTNode(child, childTokens)
+		childCST := buildCSTNode(ctx, child, childTokens)
 		items = append(items, item{start: child.Span.Start, end: child.Span.End, order: len(items), node: childCST})
 		ti = cj
 	}

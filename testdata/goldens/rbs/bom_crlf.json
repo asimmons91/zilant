@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "serializerVersion": 1,
   "fullyParsed": true,
+  "canFormat": true,
   "contentSha256": "e4c862a164ce90a7c88acccbaf3afa8fb9c5419bc56cbb64968eb4a4e1f1ed6f",
   "root": {
     "kind": "program",
@@ -11,71 +12,71 @@
     },
     "children": [
       {
-        "kind": "declaration-list",
+        "kind": "trivia",
         "span": {
           "start": 0,
-          "end": 63
+          "end": 3
+        },
+        "token": {
+          "kind": "bom",
+          "span": {
+            "start": 0,
+            "end": 3
+          },
+          "flags": [
+            "trivia",
+            "bom"
+          ],
+          "commentKind": "bom",
+          "lexeme": "﻿"
+        }
+      },
+      {
+        "kind": "comment",
+        "span": {
+          "start": 3,
+          "end": 17
+        },
+        "token": {
+          "kind": "comment",
+          "span": {
+            "start": 3,
+            "end": 17
+          },
+          "flags": [
+            "trivia",
+            "comment"
+          ],
+          "commentKind": "line",
+          "lexeme": "# CRLF fixture"
+        }
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 17,
+          "end": 19
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 17,
+            "end": 19
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\r\n"
+        }
+      },
+      {
+        "kind": "declaration-list",
+        "span": {
+          "start": 19,
+          "end": 61
         },
         "field": "body",
         "children": [
-          {
-            "kind": "trivia",
-            "span": {
-              "start": 0,
-              "end": 3
-            },
-            "token": {
-              "kind": "bom",
-              "span": {
-                "start": 0,
-                "end": 3
-              },
-              "flags": [
-                "trivia",
-                "bom"
-              ],
-              "commentKind": "bom",
-              "lexeme": "﻿"
-            }
-          },
-          {
-            "kind": "comment",
-            "span": {
-              "start": 3,
-              "end": 17
-            },
-            "token": {
-              "kind": "comment",
-              "span": {
-                "start": 3,
-                "end": 17
-              },
-              "flags": [
-                "trivia",
-                "comment"
-              ],
-              "commentKind": "line",
-              "lexeme": "# CRLF fixture"
-            }
-          },
-          {
-            "kind": "trivia",
-            "span": {
-              "start": 17,
-              "end": 19
-            },
-            "token": {
-              "kind": "newline",
-              "span": {
-                "start": 17,
-                "end": 19
-              },
-              "flags": [
-                "trivia"
-              ],
-              "lexeme": "\r\n"
-            }
-          },
           {
             "kind": "class-decl",
             "span": {
@@ -422,26 +423,26 @@
                 }
               }
             ]
-          },
-          {
-            "kind": "trivia",
-            "span": {
-              "start": 61,
-              "end": 63
-            },
-            "token": {
-              "kind": "newline",
-              "span": {
-                "start": 61,
-                "end": 63
-              },
-              "flags": [
-                "trivia"
-              ],
-              "lexeme": "\r\n"
-            }
           }
         ]
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 61,
+          "end": 63
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 61,
+            "end": 63
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\r\n"
+        }
       },
       {
         "kind": "token",
@@ -469,8 +470,8 @@
       {
         "kind": "declaration-list",
         "span": {
-          "start": 0,
-          "end": 63
+          "start": 19,
+          "end": 61
         },
         "field": "body",
         "children": [
@@ -752,6 +753,208 @@
         "start": 63,
         "end": 63
       }
+    }
+  ],
+  "file": {
+    "Span": {
+      "start": 0,
+      "end": 63
+    },
+    "Uses": null,
+    "Declarations": [
+      {
+        "Kind": "class",
+        "Span": {
+          "start": 19,
+          "end": 61
+        },
+        "Name": "Crlf",
+        "NameSpan": {
+          "start": 25,
+          "end": 29
+        },
+        "TypeParams": null,
+        "Super": null,
+        "ModuleSelf": null,
+        "Members": [
+          {
+            "Kind": "method",
+            "Span": {
+              "start": 33,
+              "end": 56
+            },
+            "Visibility": "public",
+            "Name": "value",
+            "NameSpan": {
+              "start": 37,
+              "end": 42
+            },
+            "Target": "",
+            "TargetSpan": {
+              "start": 0,
+              "end": 0
+            },
+            "MethodKind": "instance",
+            "MethodTypes": [
+              {
+                "Span": {
+                  "start": 44,
+                  "end": 56
+                },
+                "TypeParams": null,
+                "Params": null,
+                "Block": null,
+                "SelfBinding": null,
+                "Return": {
+                  "Kind": "class",
+                  "Span": {
+                    "start": 50,
+                    "end": 56
+                  },
+                  "Name": "String",
+                  "Absolute": false,
+                  "Args": null,
+                  "LiteralKind": "",
+                  "Value": "",
+                  "Elements": null,
+                  "Fields": null,
+                  "Left": null,
+                  "Right": null,
+                  "Inner": null,
+                  "Proc": null,
+                  "Base": ""
+                },
+                "UntypedArgs": false,
+                "Annotations": null
+              }
+            ],
+            "OverloadInherit": false,
+            "Type": null,
+            "IvarName": "",
+            "IvarOmitted": false,
+            "AttrKind": "",
+            "SingletonAttr": false,
+            "MixinKind": "",
+            "MixinTarget": "",
+            "Override": false,
+            "Unannotated": false,
+            "Annotations": null,
+            "Comments": null
+          }
+        ],
+        "Type": null,
+        "AliasTarget": "",
+        "AliasSpan": {
+          "start": 0,
+          "end": 0
+        },
+        "Visibility": "",
+        "Annotations": null,
+        "Comments": null
+      }
+    ],
+    "Comments": [
+      {
+        "kind": "line",
+        "text": "# CRLF fixture",
+        "span": {
+          "start": 3,
+          "end": 17
+        }
+      }
+    ],
+    "Annotations": null
+  },
+  "declarations": [
+    {
+      "Kind": "class",
+      "Span": {
+        "start": 19,
+        "end": 61
+      },
+      "Name": "Crlf",
+      "NameSpan": {
+        "start": 25,
+        "end": 29
+      },
+      "TypeParams": null,
+      "Super": null,
+      "ModuleSelf": null,
+      "Members": [
+        {
+          "Kind": "method",
+          "Span": {
+            "start": 33,
+            "end": 56
+          },
+          "Visibility": "public",
+          "Name": "value",
+          "NameSpan": {
+            "start": 37,
+            "end": 42
+          },
+          "Target": "",
+          "TargetSpan": {
+            "start": 0,
+            "end": 0
+          },
+          "MethodKind": "instance",
+          "MethodTypes": [
+            {
+              "Span": {
+                "start": 44,
+                "end": 56
+              },
+              "TypeParams": null,
+              "Params": null,
+              "Block": null,
+              "SelfBinding": null,
+              "Return": {
+                "Kind": "class",
+                "Span": {
+                  "start": 50,
+                  "end": 56
+                },
+                "Name": "String",
+                "Absolute": false,
+                "Args": null,
+                "LiteralKind": "",
+                "Value": "",
+                "Elements": null,
+                "Fields": null,
+                "Left": null,
+                "Right": null,
+                "Inner": null,
+                "Proc": null,
+                "Base": ""
+              },
+              "UntypedArgs": false,
+              "Annotations": null
+            }
+          ],
+          "OverloadInherit": false,
+          "Type": null,
+          "IvarName": "",
+          "IvarOmitted": false,
+          "AttrKind": "",
+          "SingletonAttr": false,
+          "MixinKind": "",
+          "MixinTarget": "",
+          "Override": false,
+          "Unannotated": false,
+          "Annotations": null,
+          "Comments": null
+        }
+      ],
+      "Type": null,
+      "AliasTarget": "",
+      "AliasSpan": {
+        "start": 0,
+        "end": 0
+      },
+      "Visibility": "",
+      "Annotations": null,
+      "Comments": null
     }
   ]
 }

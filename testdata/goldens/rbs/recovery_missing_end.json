@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "serializerVersion": 1,
   "fullyParsed": false,
+  "canFormat": false,
   "contentSha256": "1746d4e83c5858e83bc78de78e48f684e4edcfec9e6cb3919236f832c53a3219",
   "root": {
     "kind": "program",
@@ -14,7 +15,7 @@
         "kind": "declaration-list",
         "span": {
           "start": 0,
-          "end": 39
+          "end": 38
         },
         "field": "body",
         "children": [
@@ -331,26 +332,26 @@
                 ]
               }
             ]
-          },
-          {
-            "kind": "trivia",
-            "span": {
-              "start": 38,
-              "end": 39
-            },
-            "token": {
-              "kind": "newline",
-              "span": {
-                "start": 38,
-                "end": 39
-              },
-              "flags": [
-                "trivia"
-              ],
-              "lexeme": "\n"
-            }
           }
         ]
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 38,
+          "end": 39
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 38,
+            "end": 39
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\n"
+        }
       },
       {
         "kind": "missing",
@@ -391,7 +392,7 @@
         "kind": "declaration-list",
         "span": {
           "start": 0,
-          "end": 39
+          "end": 38
         },
         "field": "body",
         "children": [
@@ -649,6 +650,199 @@
         "endOffset": 39
       },
       "message": "expected `end`"
+    }
+  ],
+  "file": {
+    "Span": {
+      "start": 0,
+      "end": 39
+    },
+    "Uses": null,
+    "Declarations": [
+      {
+        "Kind": "class",
+        "Span": {
+          "start": 0,
+          "end": 38
+        },
+        "Name": "Broken",
+        "NameSpan": {
+          "start": 6,
+          "end": 12
+        },
+        "TypeParams": null,
+        "Super": null,
+        "ModuleSelf": null,
+        "Members": [
+          {
+            "Kind": "method",
+            "Span": {
+              "start": 15,
+              "end": 38
+            },
+            "Visibility": "public",
+            "Name": "value",
+            "NameSpan": {
+              "start": 19,
+              "end": 24
+            },
+            "Target": "",
+            "TargetSpan": {
+              "start": 0,
+              "end": 0
+            },
+            "MethodKind": "instance",
+            "MethodTypes": [
+              {
+                "Span": {
+                  "start": 26,
+                  "end": 38
+                },
+                "TypeParams": null,
+                "Params": null,
+                "Block": null,
+                "SelfBinding": null,
+                "Return": {
+                  "Kind": "class",
+                  "Span": {
+                    "start": 32,
+                    "end": 38
+                  },
+                  "Name": "String",
+                  "Absolute": false,
+                  "Args": null,
+                  "LiteralKind": "",
+                  "Value": "",
+                  "Elements": null,
+                  "Fields": null,
+                  "Left": null,
+                  "Right": null,
+                  "Inner": null,
+                  "Proc": null,
+                  "Base": ""
+                },
+                "UntypedArgs": false,
+                "Annotations": null
+              }
+            ],
+            "OverloadInherit": false,
+            "Type": null,
+            "IvarName": "",
+            "IvarOmitted": false,
+            "AttrKind": "",
+            "SingletonAttr": false,
+            "MixinKind": "",
+            "MixinTarget": "",
+            "Override": false,
+            "Unannotated": false,
+            "Annotations": null,
+            "Comments": null
+          }
+        ],
+        "Type": null,
+        "AliasTarget": "",
+        "AliasSpan": {
+          "start": 0,
+          "end": 0
+        },
+        "Visibility": "",
+        "Annotations": null,
+        "Comments": null
+      }
+    ],
+    "Comments": null,
+    "Annotations": null
+  },
+  "declarations": [
+    {
+      "Kind": "class",
+      "Span": {
+        "start": 0,
+        "end": 38
+      },
+      "Name": "Broken",
+      "NameSpan": {
+        "start": 6,
+        "end": 12
+      },
+      "TypeParams": null,
+      "Super": null,
+      "ModuleSelf": null,
+      "Members": [
+        {
+          "Kind": "method",
+          "Span": {
+            "start": 15,
+            "end": 38
+          },
+          "Visibility": "public",
+          "Name": "value",
+          "NameSpan": {
+            "start": 19,
+            "end": 24
+          },
+          "Target": "",
+          "TargetSpan": {
+            "start": 0,
+            "end": 0
+          },
+          "MethodKind": "instance",
+          "MethodTypes": [
+            {
+              "Span": {
+                "start": 26,
+                "end": 38
+              },
+              "TypeParams": null,
+              "Params": null,
+              "Block": null,
+              "SelfBinding": null,
+              "Return": {
+                "Kind": "class",
+                "Span": {
+                  "start": 32,
+                  "end": 38
+                },
+                "Name": "String",
+                "Absolute": false,
+                "Args": null,
+                "LiteralKind": "",
+                "Value": "",
+                "Elements": null,
+                "Fields": null,
+                "Left": null,
+                "Right": null,
+                "Inner": null,
+                "Proc": null,
+                "Base": ""
+              },
+              "UntypedArgs": false,
+              "Annotations": null
+            }
+          ],
+          "OverloadInherit": false,
+          "Type": null,
+          "IvarName": "",
+          "IvarOmitted": false,
+          "AttrKind": "",
+          "SingletonAttr": false,
+          "MixinKind": "",
+          "MixinTarget": "",
+          "Override": false,
+          "Unannotated": false,
+          "Annotations": null,
+          "Comments": null
+        }
+      ],
+      "Type": null,
+      "AliasTarget": "",
+      "AliasSpan": {
+        "start": 0,
+        "end": 0
+      },
+      "Visibility": "",
+      "Annotations": null,
+      "Comments": null
     }
   ]
 }

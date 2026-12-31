@@ -25,10 +25,13 @@ allowed) is recognized:
 - `enabled` is accepted explicitly and is the default.
 - `disabled` suppresses all inline extraction and inline diagnostics for that
   file. Comments remain raw and untouched for formatter/lint preservation.
-- Directive-shaped comments that are malformed, duplicated, conflicting,
-  indented after code, or outside the header produce
+- Directive-shaped comments that are malformed (including a missing `:`
+  after `rbs_inline`), duplicated (every additional directive is diagnosed),
+  conflicting, indented after code, or outside the header produce
   `rbs/invalid-inline-directive`. An invalid directive set leaves extraction
-  enabled (safe default).
+  enabled (safe default). Directive lines remain in comment blocks only for
+  adjacency, so invalid/misplaced directives are skipped during annotation
+  parsing without detaching surrounding annotations.
 - Directive lines are never interpreted as inline annotations or suppressed by
   config/lint rules.
 
@@ -36,20 +39,26 @@ allowed) is recognized:
 
 - Only line comments (`# ...`) are considered. Comments are truncated to their
   exact source bytes/spans; no normalization of line endings or whitespace.
+- Line boundaries follow the shared F09 source-position contract: LF and CRLF
+  are line terminators; a standalone CR is whitespace (one code-point column)
+  and does not split comment blocks/lines.
 - A **whole-line comment block** is one or more immediately adjacent comment-only
   lines with the same leading indentation and no blank or code line between
   them. A block immediately above a Ruby declaration/statement with the same
   indentation (ending on the line directly before it) is that target's leading
-  block.
+  block. Directive lines remain part of a comment block for adjacency but are
+  skipped as annotations, so an invalid/misplaced directive does not change
+  extraction attachment.
 - A **trailing comment** is a comment on the same line after Ruby code. A
   trailing `#: ...` annotation or `#[...]` mixin type-argument annotation
   attaches to the construct starting on that line (or, for multiline
   declarations, the declaration's end line when present). Ordinary trailing
   comments are ignored.
 - A leading block may contain annotation lines, documentation lines, and/or a
-  leading `#: ...` type line (used for attribute/Data/Struct declarations). A
-  leading `#: ...` line is treated as the same type annotation form as trailing
-  `#:` for the following target.
+  leading `#: ...` type line (used for attribute/Data/Struct/constant/method
+  return annotations). A leading `#: ...` line is treated as the same type
+  annotation form as trailing `#:` for the following target. For Data/Struct
+  constant assignments the type applies to all literal attribute arguments.
 - Blocks are consumed by at most one target; comments are not modified or
   moved. Ambiguous/unrecognized annotation-shaped lines produce
   `rbs/invalid-inline-annotation` rather than silent misattachment.
@@ -71,7 +80,11 @@ expression, including when parsed with the RBS fragment parser. Supported forms:
   Multiple method-type lines on one target accumulate overloads.
 - Doc-style parameter annotations:
   `# @rbs name: Type`, `# @rbs ?name: Type`, `# @rbs *name: Type`,
-  `# @rbs **name: Type`, `# @rbs &name: Type`.
+  `# @rbs **name: Type`, `# @rbs &name: Type`. Parameter kinds combine with the
+  Ruby method parameter list: names matching keyword/keyword-optional/rest/
+  keyword-rest/block parameters become `key`/`keyopt`/`rest`/`keyrest`/`block`
+  with `Param.Keyword` populated for keyword parameters; otherwise plain names
+  remain positional `req` (and `?` becomes `opt`).
 - Doc-style return annotation: `# @rbs return: Type`.
 - Markers:
   - `# @rbs skip` suppresses extraction of the following declaration/member/block
@@ -86,10 +99,12 @@ expression, including when parsed with the RBS fragment parser. Supported forms:
   clauses with exact clause spans.
 - `# @rbs class Name[params] < Super` / `# @rbs module Name[params] : Self`:
   declaration headers attached to a Ruby block (`class_methods do ... end`, etc.)
-  or a Ruby class/module. On a block they define a named declaration; generic
-  parameters, superclass, and module-self types are preserved. Annotated blocks
-  require a valid declaration header; unannotated blocks are transparent inside
-  an enclosing declaration and produce no declaration at top level.
+  or a Ruby class/module. On a block they define a named declaration; on a Ruby
+  class/module they contribute header generic parameters/superclass/module-self
+  fields without replacing a Ruby superclass unless the header supplies one.
+  Annotated blocks require a valid declaration header; unannotated blocks are
+  transparent inside an enclosing declaration and produce no declaration at top
+  level.
 - Instance/class variable declarations:
   `# @rbs @name: Type`, `# @rbs self.@name: Type`,
   `# @rbs @@name: Type`. These attach as ivar/cvar members to the enclosing
@@ -118,10 +133,13 @@ expression, including when parsed with the RBS fragment parser. Supported forms:
 A comment line starting `@rbs!` begins an embedded RBS fragment. The rest of
 that comment line, plus following comment lines in the same block with their
 `# ` prefixes stripped, are parsed by the RBS declaration-fragment parser.
-Embedded declarations are emitted with `Feature: "embedded"` and spans mapped
-back to the originating comment lines. RBS parser diagnostics inside embedded
-content retain their RBS parser codes (`rbs/*`) and ranges; malformed embedded
-content does not alter Ruby bytes/parse state.
+Embedded declarations are emitted with `Feature: "embedded"` in mapped source
+order and spans/annotations mapped back to the originating comment lines; their
+parent path is the enclosing class/module/block scope (a standalone embedded
+block inside a declaration attaches to that declaration, not the file root).
+Embedded `use` directives are added to `Result.Uses`; RBS parser diagnostics
+inside embedded content retain their RBS parser codes (`rbs/*`) and mapped
+ranges. Malformed embedded content does not alter Ruby bytes/parse state.
 
 ## 4. Ruby declaration extraction
 
@@ -149,33 +167,49 @@ content does not alter Ruby bytes/parse state.
 - Visibility: bare `private`/`public` statements change the default visibility
   for following members in that class/module; `private :name`/`public :name`
   update named methods/attributes; modifier forms before `def`/`attr_*` apply
-  only to that member. Visibility annotations on methods/attributes are kept in
-  the model.
+  only to that member (`private attr_reader :a` keeps following members at the
+  previous visibility; `private def foo` keeps the method's annotations/skip).
+  Named visibility modifiers apply to attributes as well as methods. Visibility
+  annotations on methods/attributes are kept in the model.
 - `module_function` (bare or with method names) marks following/named instance
   methods as `MethodKind: "module_function"`; explicit `def self.` remains
   singleton unless annotated.
 - `alias new old` and `alias_method :new, :old` create alias members with
   target spans.
-- Top-level method inline annotations are rejected with
-  `rbs/invalid-inline-annotation` (official inline limitation); no top-level
-  method declaration is extracted.
+- Non-self singleton receivers (`def obj.foo`, `def A.bar`) are not extracted;
+  annotations attached to them produce `rbs/invalid-inline-annotation`.
+- `class << self ... end` is transparent for singleton members; a leading
+  `# @rbs skip` suppresses the whole singleton-class body. Other annotation
+  content directly on `class << self` produces `rbs/invalid-inline-annotation`
+  (annotations belong on enclosed members).
+- `# @rbs skip` suppresses the following declaration, block, method, attribute,
+  alias (`alias`/`alias_method`), or visibility/`module_function` statement.
+- Top-level method inline annotations (leading or trailing) are rejected with
+  `rbs/invalid-inline-annotation` on the comment/annotation span (official
+  inline limitation); no top-level method declaration is extracted.
 
 ### Attributes, mixins, ivars, Data/Struct
 
-- `attr_reader`/`attr_writer`/`attr_accessor` with symbol/string literal names
-  create attribute members; default ivar `@name`, kind, singleton context,
-  optional type, visibility, and unannotated state are recorded. Dynamic
-  attribute names are not guessed.
-- `include`/`extend`/`prepend` with constant arguments create mixin members with
-  target name/kind/type arguments (from `#[...]`); dynamic/complex arguments and
-  multiple-argument forms are not fabricated. Interface-shaped names beginning
-  with `_` are typed as interfaces; others as class applications.
-- `Data.define(:a, :b) do ... end` and `Struct.new(:a, :b)` constant assignments
-  produce class declarations tagged `Feature: "data"`/`"struct"` with
-  `Conditional: true`, literal attribute members, and block members if present.
-  Their semantic availability is gated by the resolved engine profile
-  (F14/F15), not by F13; F13 never reports unsupported-feature errors for them.
-  Struct/Data option keywords seen on the call are preserved as feature options.
+- `attr_reader`/`attr_writer`/`attr_accessor` with symbol/non-interpolated string
+  literal names create attribute members; default ivar `@name`, kind, singleton
+  context, optional type, visibility, and unannotated state are recorded.
+  Dynamic/interpolated attribute names and calls with explicit receivers are
+  not guessed.
+- `include`/`extend`/`prepend` require exactly one constant argument and create a
+  mixin member with target name/kind/type arguments (from `#[...]`); dynamic,
+  complex, or multiple-argument forms produce `rbs/invalid-inline-annotation`.
+  Interface-shaped names beginning with `_` are typed as interfaces; others as
+  class applications.
+- `Data.define(:a, :b) do ... end` and `Struct.new(:a, :b, keyword_init: true)`
+  constant assignments produce class declarations tagged
+  `Feature: "data"`/`"struct"` with `Conditional: true`, literal attribute
+  members, and block members if present. Leading/trailing `#: Type` applies to
+  all literal attribute arguments. Option keyword pairs are preserved in
+  `FeatureOptions` as `key` or `key=value` strings (for example
+  `keyword_init=true`); `%a` annotation metadata is preserved on the declaration
+  and members. Their semantic availability is gated by the resolved engine
+  profile (F14/F15), not by F13; F13 never reports unsupported-feature errors
+  for them.
 - Unknown/dynamic Ruby expressions (metaprogramming, `define_method`, computed
   constants/attrs/mixins) are left unknown and never turned into guessed
   declarations.
@@ -183,7 +217,10 @@ content does not alter Ruby bytes/parse state.
 ## 5. Diagnostics and extraction result
 
 - All inline diagnostics use provider `rbs`, severity `error`, fixed
-  non-configurable rules:
+  non-configurable rules and are bounded by `Options.MaxDiagnostics`/
+  `MaxErrors` (default 100 each); exceeding a cap emits one
+  `rbs/limit-exceeded` diagnostic, sets `Result.LimitExceeded`, and keeps the
+  total bounded:
   - `rbs/invalid-inline-annotation`: malformed/unknown/misplaced/conflicting
     annotation syntax or semantic form, malformed annotation type/method
     type/generic/use/class/module header, malformed `%a`, or top-level method
@@ -198,9 +235,14 @@ content does not alter Ruby bytes/parse state.
   `FullyParsed=false`.
 - Extraction result is immutable/deterministic and exposes enabled/directive
   state, uses, declarations (with Ruby/name/parent/feature/annotation spans),
-  top-level members, annotation refs, embedded RBS records, diagnostics, and
-  `FullyParsed` (true when extraction has no inline diagnostics; malformed Ruby
-  from an existing partial M1 parse does not itself create inline diagnostics).
+  top-level members, deduplicated annotation refs, embedded RBS records,
+  diagnostics, `FullyParsed` (true when extraction has no inline diagnostics
+  and did not hit a limit; malformed Ruby from an existing partial M1 parse does
+  not itself create inline diagnostics), and `LimitExceeded`.
+- Misplaced/method-only annotations on non-method targets (for example
+  `return:`/doc params/method types on attributes or classes, generics on
+  methods, declaration headers on methods/aliases/constants) produce
+  `rbs/invalid-inline-annotation` rather than being silently ignored/reused.
 - Inline annotations never cause Ruby formatter refusal (F15 wires formatter
   integration); malformed annotations are reported by lint/API consumers.
 
@@ -225,7 +267,8 @@ content does not alter Ruby bytes/parse state.
   beyond the forms listed above are not part of v1; annotation-shaped comments
   using unsupported `@rbs` tags produce `rbs/invalid-inline-annotation`.
 - Non-self singleton receivers (`def obj.foo`), computed class/module names,
-  dynamic mixin/attribute arguments, and non-constant class/module paths are not
-  extracted.
+  dynamic/interpolated mixin/attribute/alias/visibility arguments, and
+  non-constant class/module paths are not extracted or guessed; explicit
+  receivers on DSL calls are ignored as non-declarations.
 - No inline-suppression semantics for RBS/type diagnostics; no annotation
   formatting/rewrites; all comments remain byte-preserved.

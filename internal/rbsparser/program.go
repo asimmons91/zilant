@@ -12,12 +12,25 @@ func (p *parser) buildProgram() *rbssyntax.Node {
 	root.Span = rbssyntax.Span{Start: p.opts.BaseOffset, End: p.opts.BaseOffset + len(p.src)}
 	if p.res.File != nil {
 		list := &rbssyntax.Node{Kind: rbssyntax.NodeDeclarationList, Field: "body"}
-		list.Span = p.res.File.Span
 		for _, u := range p.res.File.Uses {
+			if p.checkCanceled() {
+				return nil
+			}
 			list.AddChild(nodeFromUse(u))
 		}
 		for _, d := range p.res.File.Declarations {
+			if p.checkCanceled() {
+				return nil
+			}
 			list.AddChild(nodeFromDecl(d))
+		}
+		if len(list.Children) > 0 {
+			list.Span = list.Children[0].Span
+			for _, c := range list.Children[1:] {
+				list.Span = list.Span.Union(c.Span)
+			}
+		} else {
+			list.Span = rbssyntax.Span{Start: p.opts.BaseOffset, End: p.opts.BaseOffset}
 		}
 		root.AddChild(list)
 	} else if p.res.MethodType != nil {
@@ -36,10 +49,13 @@ func (p *parser) buildProgram() *rbssyntax.Node {
 		root.AddChild(list)
 	}
 	for _, errN := range p.errNodes {
+		if p.checkCanceled() {
+			return nil
+		}
 		cp := copyNode(errN)
 		cp.Span = p.outSpan(errN.Span)
 		cp.Field = "error"
-		root.AddChild(cp)
+		attachErrorNode(root, cp)
 	}
 	// Sort root children deterministically by source order, with errors after
 	// same-start structural nodes.
@@ -54,6 +70,40 @@ func (p *parser) buildProgram() *rbssyntax.Node {
 		return a.Field < b.Field
 	})
 	return root
+}
+
+func spanContains(parent, child rbssyntax.Span) bool {
+	if child.Empty() {
+		return parent.Start <= child.Start && child.Start <= parent.End
+	}
+	return parent.Start <= child.Start && child.End <= parent.End
+}
+
+func attachErrorNode(parent, errNode *rbssyntax.Node) {
+	if parent == nil || errNode == nil {
+		return
+	}
+	// Choose the deepest existing non-error node whose span contains the error.
+	var best *rbssyntax.Node
+	var walk func(n *rbssyntax.Node)
+	walk = func(n *rbssyntax.Node) {
+		if n == nil || n.Flags&rbssyntax.NodeFlagError != 0 {
+			return
+		}
+		if spanContains(n.Span, errNode.Span) {
+			if best == nil || (n.Span.End-n.Span.Start) <= (best.Span.End-best.Span.Start) {
+				best = n
+			}
+		}
+		for _, c := range n.Children {
+			walk(c)
+		}
+	}
+	walk(parent)
+	if best == nil {
+		best = parent
+	}
+	best.AddChild(errNode)
 }
 
 func nodeFromAnnotations(anns []rbssyntax.Annotation, parent *rbssyntax.Node) {
@@ -118,18 +168,38 @@ func nodeFromDecl(d *rbssyntax.Declaration) *rbssyntax.Node {
 	return n
 }
 
-func spanOfTypeParams(ps []rbssyntax.TypeParam) rbssyntax.Span {
-	if len(ps) == 0 {
+func coveringSpan(spans []rbssyntax.Span) rbssyntax.Span {
+	if len(spans) == 0 {
 		return rbssyntax.Span{}
 	}
-	return ps[0].Span.Union(ps[len(ps)-1].Span)
+	start, end := spans[0].Start, spans[0].End
+	for _, sp := range spans[1:] {
+		if sp.Start < start {
+			start = sp.Start
+		}
+		if sp.End > end {
+			end = sp.End
+		}
+	}
+	return rbssyntax.Span{Start: start, End: end}
+}
+
+func spanOfTypeParams(ps []rbssyntax.TypeParam) rbssyntax.Span {
+	spans := make([]rbssyntax.Span, 0, len(ps))
+	for _, p := range ps {
+		spans = append(spans, p.Span)
+	}
+	return coveringSpan(spans)
 }
 
 func spanOfMembers(ms []*rbssyntax.Member) rbssyntax.Span {
-	if len(ms) == 0 {
-		return rbssyntax.Span{}
+	spans := make([]rbssyntax.Span, 0, len(ms))
+	for _, m := range ms {
+		if m != nil {
+			spans = append(spans, m.Span)
+		}
 	}
-	return ms[0].Span.Union(ms[len(ms)-1].Span)
+	return coveringSpan(spans)
 }
 
 func declNodeKind(k rbssyntax.DeclKind) rbssyntax.NodeKind {

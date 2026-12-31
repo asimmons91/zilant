@@ -65,7 +65,8 @@ var (
 		"AllTokenKinds": true, "AllNodeKinds": true, "AllDiagnosticSpecs": true,
 		"Walk": true, "Visitor": true, "EnterLeaveVisitor": true, "WalkEnterLeave": true,
 		"SerializerSchemaVersion": true, "SnapshotOptions": true, "DefaultSnapshotOptions": true,
-		"SerializeResult": true, "SerializeJSON": true,
+		"SerializeResult": true, "SerializeJSON": true, "Token": true, "Node": true,
+		"Span": true, "TokenFlags": true, "NodeFlags": true, "SerializeMeta": true,
 	}
 )
 
@@ -119,14 +120,17 @@ func (s *Schema) Validate() error {
 		if !kindRe.MatchString(kind) {
 			return fmt.Errorf("%s: invalid kind %q", name, kind)
 		}
-		if reserved[name] {
-			return fmt.Errorf("reserved schema identifier %q", name)
+		genPrefix := "Token"
+		if label == "node" {
+			genPrefix = "Node"
+		}
+		if reserved[genPrefix+name] {
+			return fmt.Errorf("reserved schema identifier %q", genPrefix+name)
 		}
 		if seen[name] {
 			return fmt.Errorf("duplicate schema identifier %q", name)
 		}
 		seen[name] = true
-		_ = label
 		return nil
 	}
 	seenTokens, tokValues := map[string]bool{}, map[string]bool{}
@@ -163,6 +167,12 @@ func (s *Schema) Validate() error {
 		}
 		if !severity[d.DefaultSeverity] || !providers[d.Provider] {
 			return fmt.Errorf("diagnostic %q invalid severity/provider", d.Code)
+		}
+		if !strings.HasPrefix(d.Code, d.Provider+"/") {
+			return fmt.Errorf("diagnostic %q code/provider mismatch (provider %q)", d.Code, d.Provider)
+		}
+		if d.Provider == "rbs" && d.DefaultSeverity != "error" {
+			return fmt.Errorf("diagnostic %q must have error severity for provider rbs", d.Code)
 		}
 		if d.Preset != "" && d.Preset != "recommended" && d.Preset != "none" {
 			return fmt.Errorf("diagnostic %q invalid preset %q", d.Code, d.Preset)
@@ -250,8 +260,8 @@ func WalkEnterLeave(root *Node, v EnterLeaveVisitor) {
 const SerializerSchemaVersion = 1
 
 // SerializeResult emits deterministic versioned JSON for an RBS parse result.
-func SerializeResult(sourceSHA256 string, treeRoot, programRoot *Node, tokens []Token, diags []diag.Diagnostic, fullyParsed *bool, pretty bool, opts SnapshotOptions) ([]byte, error) {
-	return serializeResult(sourceSHA256, treeRoot, programRoot, tokens, diags, fullyParsed, pretty, opts)
+func SerializeResult(meta SerializeMeta, treeRoot, programRoot *Node, tokens []Token, diags []diag.Diagnostic, pretty bool, opts SnapshotOptions) ([]byte, error) {
+	return serializeResult(meta, treeRoot, programRoot, tokens, diags, pretty, opts)
 }
 `)
 	out, err := format.Source(b.Bytes())

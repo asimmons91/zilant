@@ -49,11 +49,13 @@ Implemented categories include:
 
 - Types: class/interface/alias instances and type applications, singleton
   types (including singleton instance type arguments), string/symbol/integer/
-  boolean literal types, unions (`|`), intersections (`&`), optionals (`?`),
-  records, tuples, type variables (`T` parsed as named type resolved later by
-  F15), base types `self`/`instance`/`class`/`bool`/`boolish`/`untyped`/`nil`/
-  `top`/`bot`/`void`, and proc types with parameters, optional/rest/keyword
-  params, self bindings, optional blocks, and block signatures.
+  boolean literal types (including signed/underscored integers and double/single
+  quoted escapes with UTF-8 `\uXXXX`/`\x` validation and decoding), unions (`|`),
+  intersections (`&`), optionals (`?`), records, tuples, type variables (`T`
+  parsed as named type resolved later by F15), base types `self`/`instance`/
+  `class`/`bool`/`boolish`/`untyped`/`nil`/`top`/`bot`/`void`, and proc types
+  with parameters, optional/rest/keyword params, self bindings (including
+  `[self: T]` without a parameter list), optional blocks, and block signatures.
 - Method types: optional/untyped `(?)` parameters, required/optional/rest/
   trailing/keyword/keyword-rest parameters with optional variable names,
   generic method type parameters with bounds, block types/self bindings,
@@ -61,7 +63,8 @@ Implemented categories include:
   method types.
 - Members: instance/class/global variables (`@x`, `self.@x`, `@@x`),
   instance/singleton/module-function methods (`def`, `def self.`, `def self?.`),
-  quoted/operator/setter method names, `public`/`private` modifiers and
+  quoted/operator/setter method names (including `<=>`, `===`, `=~`, `!~`,
+  `[]`, `[]=`, `+@`, `-@`), `public`/`private` modifiers and
   visibility members, `attr_reader`/`attr_writer`/`attr_accessor` including
   singleton attributes and ivar naming/omission, `include`/`extend`/`prepend`,
   and `alias` members (including `self.` targets).
@@ -71,13 +74,21 @@ Implemented categories include:
   lower bounds and defaults, `use` directives (aliases and `::*` wildcards),
   line comments, and `%a` annotations in all five delimiters.
 - Encoding: shared UTF-8/US-ASCII contract from F09/D17: optional UTF-8 BOM is
-  preserved/lossless and excluded from line-1 columns, LF/CRLF/CR are preserved,
-  invalid UTF-8 emits shared `syntax/invalid-utf8` (provider `syntax`) with no
-  speculative RBS parse; `\uXXXX` string escapes follow UTF-8 semantics.
-- Local validation: malformed/duplicate generic parameters, invalid interface
-  singleton methods/class includes, visibility member same-line misuse, and
-  malformed annotations/declarations produce `rbs/*` errors. Cross-file
-  namespace/type resolution and layer conflicts belong to F15.
+  preserved/lossless and excluded from line-1 columns, LF/CRLF line terminators
+  and standalone CR whitespace are preserved losslessly, invalid UTF-8 emits
+  shared `syntax/invalid-utf8` (provider `syntax`) with no speculative RBS
+  parse; `\uXXXX` string escapes follow UTF-8 semantics. Raw NUL in quoted
+  literals is rejected as invalid literal; quoted literals may span lines per
+  pinned RBS lexical rules.
+- Local validation: malformed/duplicate/empty generic parameters, method
+  generic defaults/variance, default ordering, invalid type arguments, invalid
+  superclass/module-self/mixin/interface member categories, invalid class
+  alias/singleton/constant/global names, non-ASCII-leading class/interface/
+  alias names, module-function visibility modifiers, visibility member same-line
+  misuse, and malformed annotations/declarations produce `rbs/*` errors.
+  Separator colons follow pinned RBS tokenization (`:word`/`:operator` is a
+  symbol and needs spacing when used as a separator). Cross-file namespace/type
+  resolution and layer conflicts belong to F15.
 
 ## Parser API
 
@@ -101,8 +112,16 @@ typed `File`/`Declarations`, fragment `Type`/`MethodType`/`TypeParams`, and
 deterministic `SerializeJSON(pretty)`/`SerializeJSONOptions`.
 
 `FullyParsed`/`CanFormat` are true only when there are no `rbs` error
-diagnostics, no error/missing nodes/tokens, and no limit exceedance. Partial
-recovery trees remain byte-lossless via `Tree.Reconstruct()`.
+diagnostics, no error/missing nodes/tokens, and no limit exceedance. Empty
+fragment requests (`ParseType`/`ParseMethodType`/type-parameter fragments)
+produce diagnostics rather than success with nil models. Partial recovery trees
+remain byte-lossless via `Tree.Reconstruct()`. Serializer snapshots include
+flags (`fullyParsed`, `canFormat`, `limitExceeded`, content hash), lossless
+CST/tokens, normalized semantic tree, diagnostics, and typed
+file/declaration/type/method-type/type-parameter models. Error nodes are
+attached to the deepest containing semantic node so `NodeAt` can reach them.
+Annotations are contained within their declaration/member spans; recovered
+spans are always ordered (`Start <= End`).
 
 ## Diagnostics
 
@@ -130,11 +149,15 @@ metadata. F13 emits no fixes and does not add `types/*` rules (F15).
 
 Defaults match Milestone 1: `MaxInputBytes` 16 MiB, `MaxNestingDepth` 256,
 `MaxTokens` 1,000,000, `MaxDiagnostics` 100, `MaxErrors` 100; overridable per
-call with no globals/config keys. Input/token/depth/diagnostic caps return a
-non-nil byte-reconstructible partial result with `rbs/limit-exceeded` and
-`FullyParsed=false`. Context cancellation is checked in bounded loops and
-returns the context error; there is no wall-clock timeout, streaming mode, or
-incremental/cache API.
+call with no globals/config keys. Input/token/nesting/type-chain/diagnostic/
+error caps return a non-nil byte-reconstructible partial result with exactly
+one `rbs/limit-exceeded` diagnostic, `LimitExceeded()==true`, and
+`FullyParsed=false` (diagnostics are bounded and never silently truncated
+without the limit code). Chained `?`/`|`/`&` type operators count toward depth
+and stop at `MaxNestingDepth` to prevent quadratic AST/CST depth/memory cost.
+Context cancellation is checked in lexer/parser/type/parameter/declaration/
+tree-building loops and returns the context error promptly; there is no
+wall-clock timeout, streaming mode, or incremental/cache API.
 
 ## Fixtures, conformance, goldens, fuzz, and benchmarks
 
@@ -151,6 +174,11 @@ incremental/cache API.
   deterministic coverage report at `docs/research/f13/coverage.json`. Policy
   verification (`zilant-tool verify-policy`) also runs the F13 corpus,
   expectations, manifest/license checks, and coverage drift check.
+- The corpus expectations record exact outcome classes, enabled state, required
+  declaration names, diagnostic provider/code/severity and full ranges, and are
+  cross-checked against manifest kinds/catalog/range invariants; tampering a
+  fixture (for example emptying an inline file or changing diagnostics) fails
+  verification.
 - Parser goldens live under `testdata/goldens/rbs/` using the generated
   deterministic serializer. Update intentionally with:
   `UPDATE_GOLDENS=1 go test ./internal/rbsparser -run TestParserGoldens`.
@@ -164,10 +192,12 @@ incremental/cache API.
   `BenchmarkRBSParseMalformedRecovery`, and `BenchmarkRBSInlineExtract` use
   deterministic synthetic MIT fixtures with `ReportAllocs` and run in
   `bench-smoke`. Initial RBS/inline benchmark entries are committed as
-  provisional (`runnerClass: local-dev-linux-amd64`, Go 1.27.5, Linux amd64,
-  5 samples) so they do not gate CI until promoted to the shared
-  `github-actions-linux-amd64` runner policy. Combined lint/type-check
-  performance envelopes and baseline validation are finalized in F15.
+  provisional (`runnerClass: local-dev-linux-amd64`, commit `a1da2de`, Go
+  1.27.5, Linux amd64, 5 samples) so they do not gate CI until promoted to the
+  shared `github-actions-linux-amd64` runner policy; the baseline contract test
+  enforces that local-dev entries remain provisional and official-runner entries
+  are non-provisional. Combined lint/type-check performance envelopes and
+  baseline validation are finalized in F15.
 
 ## Maintainer differential workflow
 

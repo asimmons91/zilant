@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "serializerVersion": 1,
   "fullyParsed": false,
+  "canFormat": false,
   "contentSha256": "b7f8efe7ae8eabb6e4a7275b8bd08168c01628de1f6eb2e24682d3c80b0e5acf",
   "root": {
     "kind": "program",

@@ -2,12 +2,13 @@ package rbsparser
 
 import (
 	"strings"
+	"unicode/utf8"
 
 	"github.com/asimmons91/zilant/internal/rbssyntax"
 )
 
 func (p *parser) parseType(stopAtBar bool) *rbssyntax.Type {
-	if p.atEOF() || p.limit || p.canceled != nil {
+	if p.atEOF() || p.limit || p.canceled != nil || p.checkCanceled() {
 		return nil
 	}
 	if !p.enterDepth() {
@@ -22,14 +23,23 @@ func (p *parser) parseType(stopAtBar bool) *rbssyntax.Type {
 	if left == nil {
 		return nil
 	}
-	for !stopAtBar && p.atOp("|") && !p.limit {
+	extra := 0
+	defer func() { p.depth -= extra }()
+	for !stopAtBar && p.atOp("|") && !p.limit && !p.checkCanceled() {
+		if p.depth >= p.opts.MaxNestingDepth {
+			p.depthExceeded = true
+			p.addDiag("rbs/limit-exceeded", p.cur().Span, "RBS maximum type nesting depth exceeded")
+			break
+		}
 		p.advance()
+		p.depth++
+		extra++
 		right := p.parseIntersection(false)
 		if right == nil {
 			p.expectedToken("union member type")
-			right = &rbssyntax.Type{Kind: rbssyntax.TypeBase, Base: "untyped", Span: p.spanFrom(start)}
+			right = &rbssyntax.Type{Kind: rbssyntax.TypeBase, Base: "untyped", Span: p.closeSpan(start)}
 		}
-		left = &rbssyntax.Type{Kind: rbssyntax.TypeUnion, Left: left, Right: right, Span: p.outSpan(rbssyntax.Span{Start: start, End: p.prevEnd()})}
+		left = &rbssyntax.Type{Kind: rbssyntax.TypeUnion, Left: left, Right: right, Span: p.closeSpan(start)}
 	}
 	return left
 }
@@ -41,14 +51,23 @@ func (p *parser) parseIntersection(stopAtBar bool) *rbssyntax.Type {
 	if left == nil {
 		return nil
 	}
-	for p.atOp("&") && !p.limit {
+	extra := 0
+	defer func() { p.depth -= extra }()
+	for p.atOp("&") && !p.limit && !p.checkCanceled() {
+		if p.depth >= p.opts.MaxNestingDepth {
+			p.depthExceeded = true
+			p.addDiag("rbs/limit-exceeded", p.cur().Span, "RBS maximum type nesting depth exceeded")
+			break
+		}
 		p.advance()
+		p.depth++
+		extra++
 		right := p.parseOptional()
 		if right == nil {
 			p.expectedToken("intersection member type")
-			right = &rbssyntax.Type{Kind: rbssyntax.TypeBase, Base: "untyped", Span: p.spanFrom(start)}
+			right = &rbssyntax.Type{Kind: rbssyntax.TypeBase, Base: "untyped", Span: p.closeSpan(start)}
 		}
-		left = &rbssyntax.Type{Kind: rbssyntax.TypeIntersection, Left: left, Right: right, Span: p.outSpan(rbssyntax.Span{Start: start, End: p.prevEnd()})}
+		left = &rbssyntax.Type{Kind: rbssyntax.TypeIntersection, Left: left, Right: right, Span: p.closeSpan(start)}
 	}
 	return left
 }
@@ -59,13 +78,21 @@ func (p *parser) parseOptional() *rbssyntax.Type {
 	if t == nil {
 		return nil
 	}
-	for p.atOp("?") && !p.limit {
+	extra := 0
+	defer func() { p.depth -= extra }()
+	for p.atOp("?") && !p.limit && !p.checkCanceled() {
+		if p.depth >= p.opts.MaxNestingDepth {
+			p.depthExceeded = true
+			p.addDiag("rbs/limit-exceeded", p.cur().Span, "RBS maximum type nesting depth exceeded")
+			break
+		}
 		p.advance()
-		t = &rbssyntax.Type{Kind: rbssyntax.TypeOptional, Inner: t, Span: p.outSpan(rbssyntax.Span{Start: start, End: p.prevEnd()})}
+		p.depth++
+		extra++
+		t = &rbssyntax.Type{Kind: rbssyntax.TypeOptional, Inner: t, Span: p.closeSpan(start)}
 	}
 	return t
 }
-
 func (p *parser) parsePrimary() *rbssyntax.Type {
 	if p.atEOF() || p.limit || p.canceled != nil {
 		return nil
@@ -89,10 +116,10 @@ func (p *parser) parsePrimary() *rbssyntax.Type {
 	switch t.Kind {
 	case rbssyntax.TokenString:
 		p.advance()
-		return &rbssyntax.Type{Kind: rbssyntax.TypeLiteral, LiteralKind: "string", Value: t.Lexeme, Span: p.outSpan(t.Span)}
+		return &rbssyntax.Type{Kind: rbssyntax.TypeLiteral, LiteralKind: "string", Value: decodeRBSLiteral(t.Lexeme), Span: p.outSpan(t.Span)}
 	case rbssyntax.TokenSymbol:
 		p.advance()
-		return &rbssyntax.Type{Kind: rbssyntax.TypeLiteral, LiteralKind: "symbol", Value: t.Lexeme, Span: p.outSpan(t.Span)}
+		return &rbssyntax.Type{Kind: rbssyntax.TypeLiteral, LiteralKind: "symbol", Value: decodeRBSSymbol(t.Lexeme), Span: p.outSpan(t.Span)}
 	case rbssyntax.TokenInteger:
 		p.advance()
 		return &rbssyntax.Type{Kind: rbssyntax.TypeLiteral, LiteralKind: "integer", Value: t.Lexeme, Span: p.outSpan(t.Span)}
@@ -107,7 +134,7 @@ func (p *parser) parsePrimary() *rbssyntax.Type {
 			}
 			p.expectOp(")")
 			cp := *inner
-			cp.Span = p.outSpan(rbssyntax.Span{Start: start, End: p.prevEnd()})
+			cp.Span = p.closeSpan(start)
 			return &cp
 		case "[":
 			return p.parseTupleType()
@@ -115,12 +142,9 @@ func (p *parser) parsePrimary() *rbssyntax.Type {
 			return p.parseRecordType()
 		case "^":
 			return p.parseProcType(false)
-		case "-":
-			if p.peek(1).Kind == rbssyntax.TokenInteger {
-				p.advance()
-				num := p.advance()
-				return &rbssyntax.Type{Kind: rbssyntax.TypeLiteral, LiteralKind: "integer", Value: "-" + num.Lexeme, Span: p.outSpan(rbssyntax.Span{Start: start, End: num.Span.End})}
-			}
+		case "-", "+":
+			// Signs are part of numeric literal tokens in RBS; a separated sign is
+			// not a valid type primary.
 		case "::":
 			return p.parseNamedType()
 		}
@@ -166,6 +190,11 @@ func (p *parser) parseNamedType() *rbssyntax.Type {
 		if name == "boolish" && !abs {
 			return &rbssyntax.Type{Kind: rbssyntax.TypeBase, Base: "boolish", Span: p.outSpan(rbssyntax.Span{Start: start, End: end})}
 		}
+		lastSeg := parts[len(parts)-1]
+		if len(lastSeg) == 0 || lastSeg[0] < 'a' || lastSeg[0] > 'z' {
+			p.addDiag("rbs/unexpected-token", rbssyntax.Span{Start: start, End: end}, "invalid type alias name `"+clipText(name, 40)+"`")
+			p.addErrorNode(rbssyntax.NodeErrorNode, rbssyntax.Span{Start: start, End: end}, "invalid type name")
+		}
 		kind = rbssyntax.TypeAlias
 	}
 	var args []*rbssyntax.Type
@@ -183,9 +212,10 @@ func (p *parser) parseTypeArgs() []*rbssyntax.Type {
 	p.advance()
 	var out []*rbssyntax.Type
 	if p.matchOp("]") {
+		p.expectedToken("type argument")
 		return out
 	}
-	for !p.atOp("]") && !p.atEOF() && !p.limit {
+	for !p.atOp("]") && !p.atEOF() && !p.limit && !p.checkCanceled() {
 		before := p.pos
 		t := p.parseType(false)
 		if t != nil {
@@ -221,9 +251,12 @@ func (p *parser) parseSingletonType() *rbssyntax.Type {
 	start := p.cur().Span.Start
 	p.advance() // singleton
 	p.expectOp("(")
-	name, nspan, _, ok := p.parseQualifiedName()
+	name, nspan, lastKind, ok := p.parseQualifiedName()
 	if !ok {
 		p.expectedToken("singleton class name")
+	} else if lastKind != rbssyntax.TokenConstant || !isASCIIUpperPath(name) {
+		p.addDiag("rbs/unexpected-token", nspan, "invalid singleton class name `"+clipText(name, 40)+"`")
+		p.addErrorNode(rbssyntax.NodeErrorNode, nspan, "invalid singleton class name")
 	}
 	p.expectOp(")")
 	abs := strings.HasPrefix(name, "::")
@@ -243,10 +276,10 @@ func (p *parser) parseTupleType() *rbssyntax.Type {
 	p.advance() // [
 	t := &rbssyntax.Type{Kind: rbssyntax.TypeTuple}
 	if p.matchOp("]") {
-		t.Span = p.outSpan(rbssyntax.Span{Start: start, End: p.prevEnd()})
+		t.Span = p.closeSpan(start)
 		return t
 	}
-	for !p.atOp("]") && !p.atEOF() && !p.limit {
+	for !p.atOp("]") && !p.atEOF() && !p.limit && !p.checkCanceled() {
 		before := p.pos
 		elem := p.parseType(false)
 		if elem != nil {
@@ -275,7 +308,7 @@ func (p *parser) parseTupleType() *rbssyntax.Type {
 		}
 	}
 	p.expectOp("]")
-	t.Span = p.outSpan(rbssyntax.Span{Start: start, End: p.prevEnd()})
+	t.Span = p.closeSpan(start)
 	return t
 }
 
@@ -283,7 +316,7 @@ func (p *parser) parseRecordType() *rbssyntax.Type {
 	start := p.cur().Span.Start
 	p.advance() // {
 	t := &rbssyntax.Type{Kind: rbssyntax.TypeRecord}
-	for !p.atOp("}") && !p.atEOF() && !p.limit {
+	for !p.atOp("}") && !p.atEOF() && !p.limit && !p.checkCanceled() {
 		before := p.pos
 		fieldStart := p.cur().Span.Start
 		optional := p.matchOp("?")
@@ -336,7 +369,7 @@ func (p *parser) parseRecordType() *rbssyntax.Type {
 		}
 	}
 	p.expectOp("}")
-	t.Span = p.outSpan(rbssyntax.Span{Start: start, End: p.prevEnd()})
+	t.Span = p.closeSpan(start)
 	return t
 }
 
@@ -363,6 +396,107 @@ func (p *parser) parseProcType(stopAtBar bool) *rbssyntax.Type {
 	} else {
 		p.expectedToken("`->` in proc type")
 	}
-	mt.Span = p.outSpan(rbssyntax.Span{Start: start, End: p.prevEnd()})
+	mt.Span = p.closeSpan(start)
 	return &rbssyntax.Type{Kind: rbssyntax.TypeProc, Proc: mt, Span: mt.Span}
+}
+
+func decodeRBSSymbol(lit string) string {
+	if strings.HasPrefix(lit, ":\"") || strings.HasPrefix(lit, ":'") {
+		return decodeRBSLiteral(lit[1:])
+	}
+	return strings.TrimPrefix(lit, ":")
+}
+
+func decodeRBSLiteral(lit string) string {
+	if len(lit) < 2 {
+		return lit
+	}
+	quote := lit[0]
+	if quote != '\'' && quote != '"' {
+		return lit
+	}
+	body := lit[1 : len(lit)-1]
+	if quote == '\'' {
+		body = strings.ReplaceAll(body, "\\'", "'")
+		body = strings.ReplaceAll(body, "\\\\", "\\")
+		return body
+	}
+	var b strings.Builder
+	for i := 0; i < len(body); i++ {
+		if body[i] != '\\' {
+			b.WriteByte(body[i])
+			continue
+		}
+		i++
+		if i >= len(body) {
+			break
+		}
+		switch body[i] {
+		case 'n':
+			b.WriteByte('\n')
+		case 'r':
+			b.WriteByte('\r')
+		case 't':
+			b.WriteByte('\t')
+		case 'b':
+			b.WriteByte('\b')
+		case 'f':
+			b.WriteByte('\f')
+		case 'v':
+			b.WriteByte('\v')
+		case 'a':
+			b.WriteByte('\a')
+		case 'e':
+			b.WriteByte(0x1b)
+		case 'u':
+			if i+4 < len(body) {
+				val := 0
+				ok := true
+				for j := 0; j < 4; j++ {
+					c := body[i+1+j]
+					if !isHex(c) {
+						ok = false
+						break
+					}
+					val = val*16 + hexVal(c)
+				}
+				if ok {
+					b.WriteRune(rune(val))
+					i += 4
+					continue
+				}
+			}
+			b.WriteByte('u')
+		case 'x':
+			n := 0
+			val := 0
+			for n < 2 && i+1+n < len(body) && isHex(body[i+1+n]) {
+				val = val*16 + hexVal(body[i+1+n])
+				n++
+			}
+			if n > 0 {
+				b.WriteByte(byte(val))
+				i += n
+			} else {
+				b.WriteByte('x')
+			}
+		case '0', '1', '2', '3', '4', '5', '6', '7':
+			val := int(body[i] - '0')
+			n := 1
+			for n < 3 && i+n < len(body) && body[i+n] >= '0' && body[i+n] <= '7' {
+				val = val*8 + int(body[i+n]-'0')
+				n++
+			}
+			b.WriteByte(byte(val))
+			i += n - 1
+		default:
+			r, _ := utf8.DecodeRuneInString(body[i:])
+			if r != utf8.RuneError {
+				b.WriteRune(r)
+			} else {
+				b.WriteByte(body[i])
+			}
+		}
+	}
+	return b.String()
 }

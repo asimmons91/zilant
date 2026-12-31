@@ -3,7 +3,6 @@ package rbsparser
 import (
 	"context"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/asimmons91/zilant/internal/rbssyntax"
@@ -41,9 +40,17 @@ var rbsKeywords = map[string]bool{
 	"as": true, "__todo__": true, "@rbs": true, "skip": true, "return": true,
 }
 
-func isWordStart(r rune) bool { return r == '_' || unicode.IsLetter(r) }
+func isWordStart(r rune) bool {
+	if r >= 0x80 {
+		return true
+	}
+	return r == '_' || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')
+}
 func isWordPart(r rune) bool {
-	return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r)
+	if r >= 0x80 {
+		return true
+	}
+	return r == '_' || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9')
 }
 func isASCIIUpper(b byte) bool { return b >= 'A' && b <= 'Z' }
 
@@ -59,19 +66,27 @@ func lexRBS(ctx context.Context, src []byte, opts lexOptions) lexResult {
 }
 
 type rbsLexer struct {
-	ctx           context.Context
-	src           []byte
-	opts          lexOptions
-	pos           int
-	tokens        []rbssyntax.Token
-	diags         []rawDiagnostic
-	limit         bool
-	lastSigKind   rbssyntax.TokenKind
-	lastSigEnd    int
-	lastSigLexeme string
+	ctx            context.Context
+	src            []byte
+	opts           lexOptions
+	pos            int
+	tokens         []rbssyntax.Token
+	diags          []rawDiagnostic
+	limit          bool
+	diagLimitAdded bool
+	diagLimitHit   bool
+	steps          int
+	lastSigKind    rbssyntax.TokenKind
+	lastSigEnd     int
+	lastSigLexeme  string
 }
 
 func (l *rbsLexer) canceled() bool { return l.ctx.Err() != nil }
+
+func (l *rbsLexer) tick() bool {
+	l.steps++
+	return l.steps&1023 == 0 && l.canceled()
+}
 
 func (l *rbsLexer) add(kind rbssyntax.TokenKind, start, end int, flags rbssyntax.TokenFlags, comment, msg string) {
 	if end < start {
@@ -100,8 +115,31 @@ func (l *rbsLexer) add(kind rbssyntax.TokenKind, start, end int, flags rbssyntax
 	}
 }
 
+func (l *rbsLexer) ensureLimitDiag(span rbssyntax.Span) {
+	if l.diagLimitAdded {
+		l.diagLimitHit = true
+		return
+	}
+	l.diagLimitAdded = true
+	l.diagLimitHit = true
+	d := rawDiagnostic{Code: "rbs/limit-exceeded", Severity: "error", Span: span, Message: "RBS diagnostic/error limit exceeded"}
+	if l.opts.maxDiagnostics > 0 && len(l.diags) >= l.opts.maxDiagnostics {
+		l.diags[l.opts.maxDiagnostics-1] = d
+		return
+	}
+	l.diags = append(l.diags, d)
+}
+
 func (l *rbsLexer) diag(code string, span rbssyntax.Span, msg string) {
-	if len(l.diags) >= l.opts.maxDiagnostics {
+	if code == "rbs/limit-exceeded" {
+		l.ensureLimitDiag(span)
+		return
+	}
+	if l.diagLimitHit {
+		return
+	}
+	if len(l.diags) >= l.opts.maxDiagnostics-1 {
+		l.ensureLimitDiag(span)
 		return
 	}
 	l.diags = append(l.diags, rawDiagnostic{Code: code, Severity: "error", Span: span, Message: msg})
@@ -140,6 +178,9 @@ func (l *rbsLexer) run() lexResult {
 		case c == '#':
 			l.pos++
 			for l.pos < len(l.src) && l.src[l.pos] != '\n' && l.src[l.pos] != '\r' {
+				if l.tick() {
+					return lexResult{Tokens: l.tokens, Diagnostics: l.diags, Canceled: l.ctx.Err()}
+				}
 				l.pos++
 			}
 			l.add(rbssyntax.TokenComment, st, l.pos, rbssyntax.TokenFlagTrivia|rbssyntax.TokenFlagComment, "line", "")
@@ -148,6 +189,8 @@ func (l *rbsLexer) run() lexResult {
 		case c == '"' || c == '\'':
 			l.lexString()
 		case c >= '0' && c <= '9':
+			l.lexNumber()
+		case (c == '+' || c == '-') && l.pos+1 < len(l.src) && l.src[l.pos+1] >= '0' && l.src[l.pos+1] <= '9':
 			l.lexNumber()
 		case c == '@':
 			if l.hasLiteralPrefix(l.pos, "@rbs") {
@@ -179,20 +222,19 @@ func (l *rbsLexer) run() lexResult {
 			}
 		case c == '$':
 			l.pos++
-			l.consumeWord()
-			l.add(rbssyntax.TokenGVar, st, l.pos, 0, "", "")
+			if l.pos < len(l.src) && isWordStart(func() rune { r, _ := utf8.DecodeRune(l.src[l.pos:]); return r }()) {
+				l.consumeWord()
+				l.add(rbssyntax.TokenGVar, st, l.pos, 0, "", "")
+			} else {
+				l.add(rbssyntax.TokenError, st, l.pos, rbssyntax.TokenFlagError, "", "invalid global variable name")
+			}
 		case c == '`':
 			l.lexQuotedMethod()
 		case c == ':' && l.pos+1 < len(l.src) && l.src[l.pos+1] == ':':
 			l.pos += 2
 			l.add(rbssyntax.TokenOperator, st, l.pos, 0, "", "")
 		case c == ':':
-			if l.colonIsToken() {
-				l.pos++
-				l.add(rbssyntax.TokenOperator, st, l.pos, 0, "", "")
-			} else {
-				l.lexSymbol()
-			}
+			l.lexSymbol()
 		case l.isWordByteStart():
 			l.lexWord()
 		default:
@@ -212,7 +254,7 @@ func (l *rbsLexer) run() lexResult {
 	if !l.limit {
 		l.add(rbssyntax.TokenEOF, len(l.src), len(l.src), 0, "", "")
 	}
-	return lexResult{Tokens: l.tokens, Diagnostics: l.diags, LimitExceeded: l.limit}
+	return lexResult{Tokens: l.tokens, Diagnostics: l.diags, LimitExceeded: l.limit || l.diagLimitHit}
 }
 
 func (l *rbsLexer) hasLiteralPrefix(off int, s string) bool {
@@ -272,29 +314,50 @@ func (l *rbsLexer) lexWord() {
 
 func (l *rbsLexer) lexNumber() {
 	st := l.pos
-	for l.pos < len(l.src) && l.src[l.pos] >= '0' && l.src[l.pos] <= '9' {
+	if l.pos < len(l.src) && (l.src[l.pos] == '+' || l.src[l.pos] == '-') {
 		l.pos++
 	}
-	kind := rbssyntax.TokenInteger
+	frac := false
+	exp := false
+	digits := func() int {
+		n := 0
+		for l.pos < len(l.src) {
+			c := l.src[l.pos]
+			if c >= '0' && c <= '9' {
+				l.pos++
+				n++
+				continue
+			}
+			if c == '_' && n > 0 && l.pos+1 < len(l.src) && l.src[l.pos+1] >= '0' && l.src[l.pos+1] <= '9' {
+				l.pos++
+				continue
+			}
+			break
+		}
+		return n
+	}
+	if digits() == 0 {
+		l.add(rbssyntax.TokenInvalidLiteral, st, l.pos, rbssyntax.TokenFlagError, "", "invalid RBS numeric literal")
+		l.diag("rbs/invalid-literal", rbssyntax.Span{Start: st, End: l.pos}, "invalid RBS numeric literal")
+		return
+	}
 	if l.pos+1 < len(l.src) && l.src[l.pos] == '.' && l.src[l.pos+1] >= '0' && l.src[l.pos+1] <= '9' {
-		kind = rbssyntax.TokenFloat
+		frac = true
 		l.pos++
-		for l.pos < len(l.src) && l.src[l.pos] >= '0' && l.src[l.pos] <= '9' {
-			l.pos++
+		if digits() == 0 {
+			l.add(rbssyntax.TokenInvalidLiteral, st, l.pos, rbssyntax.TokenFlagError, "", "invalid RBS numeric literal")
+			l.diag("rbs/invalid-literal", rbssyntax.Span{Start: st, End: l.pos}, "invalid RBS numeric literal")
+			return
 		}
 	}
 	if l.pos < len(l.src) && (l.src[l.pos] == 'e' || l.src[l.pos] == 'E') {
-		kind = rbssyntax.TokenFloat
+		exp = true
 		l.pos++
 		if l.pos < len(l.src) && (l.src[l.pos] == '+' || l.src[l.pos] == '-') {
 			l.pos++
 		}
-		d := l.pos
-		for l.pos < len(l.src) && l.src[l.pos] >= '0' && l.src[l.pos] <= '9' {
-			l.pos++
-		}
-		if l.pos == d {
-			l.add(rbssyntax.TokenInvalidLiteral, st, l.pos, 0, "", "invalid RBS numeric literal")
+		if digits() == 0 {
+			l.add(rbssyntax.TokenInvalidLiteral, st, l.pos, rbssyntax.TokenFlagError, "", "invalid RBS numeric literal")
 			l.diag("rbs/invalid-literal", rbssyntax.Span{Start: st, End: l.pos}, "invalid RBS numeric literal")
 			return
 		}
@@ -309,23 +372,77 @@ func (l *rbsLexer) lexNumber() {
 				}
 				l.pos += size
 			}
-			l.add(rbssyntax.TokenInvalidLiteral, st, l.pos, 0, "", "invalid RBS numeric literal")
+			l.add(rbssyntax.TokenInvalidLiteral, st, l.pos, rbssyntax.TokenFlagError, "", "invalid RBS numeric literal")
 			l.diag("rbs/invalid-literal", rbssyntax.Span{Start: st, End: l.pos}, "invalid RBS numeric literal")
 			return
 		}
 	}
+	kind := rbssyntax.TokenInteger
+	if frac || exp {
+		kind = rbssyntax.TokenFloat
+	}
 	l.add(kind, st, l.pos, 0, "", "")
 }
-
 func (l *rbsLexer) lexString() {
 	st := l.pos
 	quote := l.src[l.pos]
 	l.pos++
+	invalidSpan := rbssyntax.Span{}
 	for l.pos < len(l.src) {
+		if l.tick() {
+			return
+		}
 		c := l.src[l.pos]
-		if c == '\\' {
+		if c == 0 {
+			if invalidSpan.End == invalidSpan.Start {
+				invalidSpan = rbssyntax.Span{Start: l.pos, End: l.pos + 1}
+			}
 			l.pos++
-			if l.pos < len(l.src) {
+			continue
+		}
+		if c == '\\' {
+			escStart := l.pos
+			l.pos++
+			if l.pos >= len(l.src) {
+				break
+			}
+			e := l.src[l.pos]
+			switch {
+			case e == 'u':
+				l.pos++
+				ok := true
+				val := 0
+				for i := 0; i < 4; i++ {
+					if l.pos >= len(l.src) || !isHex(l.src[l.pos]) {
+						ok = false
+						break
+					}
+					val = val*16 + hexVal(l.src[l.pos])
+					l.pos++
+				}
+				if ok && val >= 0xD800 && val <= 0xDFFF {
+					ok = false
+				}
+				if !ok {
+					invalidSpan = rbssyntax.Span{Start: escStart, End: l.pos}
+				}
+			case e == 'x':
+				l.pos++
+				n := 0
+				for n < 2 && l.pos < len(l.src) && isHex(l.src[l.pos]) {
+					l.pos++
+					n++
+				}
+				if n == 0 {
+					invalidSpan = rbssyntax.Span{Start: escStart, End: l.pos}
+				}
+			case e >= '0' && e <= '7':
+				n := 0
+				for n < 3 && l.pos < len(l.src) && l.src[l.pos] >= '0' && l.src[l.pos] <= '7' {
+					l.pos++
+					n++
+				}
+			default:
 				_, size := utf8.DecodeRune(l.src[l.pos:])
 				if size <= 0 {
 					size = 1
@@ -337,10 +454,10 @@ func (l *rbsLexer) lexString() {
 		if c == quote {
 			l.pos++
 			l.add(rbssyntax.TokenString, st, l.pos, 0, "", "")
+			if invalidSpan.End > invalidSpan.Start {
+				l.diag("rbs/invalid-literal", invalidSpan, "invalid RBS string escape")
+			}
 			return
-		}
-		if c == '\n' || c == '\r' {
-			break
 		}
 		_, size := utf8.DecodeRune(l.src[l.pos:])
 		if size <= 0 {
@@ -352,10 +469,26 @@ func (l *rbsLexer) lexString() {
 	l.diag("rbs/unterminated-construct", rbssyntax.Span{Start: st, End: l.pos}, "unterminated RBS string")
 }
 
+func isHex(c byte) bool {
+	return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
+}
+func hexVal(c byte) int {
+	switch {
+	case c >= '0' && c <= '9':
+		return int(c - '0')
+	case c >= 'a' && c <= 'f':
+		return int(c-'a') + 10
+	default:
+		return int(c-'A') + 10
+	}
+}
 func (l *rbsLexer) lexQuotedMethod() {
 	st := l.pos
 	l.pos++
 	for l.pos < len(l.src) {
+		if l.tick() {
+			return
+		}
 		if l.src[l.pos] == '`' {
 			l.pos++
 			l.add(rbssyntax.TokenQuotedMethod, st, l.pos, 0, "", "")
@@ -387,6 +520,9 @@ func (l *rbsLexer) lexAnnotation() {
 	}
 	l.pos += 3
 	for l.pos < len(l.src) && l.src[l.pos] != close {
+		if l.tick() {
+			return
+		}
 		_, size := utf8.DecodeRune(l.src[l.pos:])
 		if size <= 0 {
 			size = 1
@@ -402,19 +538,6 @@ func (l *rbsLexer) lexAnnotation() {
 	l.add(rbssyntax.TokenAnnotation, st, l.pos, 0, "", "")
 }
 
-func (l *rbsLexer) colonIsToken() bool {
-	if l.lastSigEnd != l.pos {
-		return false
-	}
-	switch l.lastSigKind {
-	case rbssyntax.TokenIdentifier, rbssyntax.TokenConstant, rbssyntax.TokenInterface,
-		rbssyntax.TokenKeyword, rbssyntax.TokenIVar, rbssyntax.TokenCVar, rbssyntax.TokenGVar,
-		rbssyntax.TokenString, rbssyntax.TokenQuotedMethod, rbssyntax.TokenInteger:
-		return true
-	}
-	return false
-}
-
 func (l *rbsLexer) lexSymbol() {
 	st := l.pos
 	l.pos++ // ':'
@@ -426,14 +549,61 @@ func (l *rbsLexer) lexSymbol() {
 	if c == '"' || c == '\'' {
 		quote := c
 		l.pos++
+		invalidSpan := rbssyntax.Span{}
 		for l.pos < len(l.src) {
+			if l.tick() {
+				return
+			}
 			if l.src[l.pos] == '\\' {
-				l.pos += 2
+				escStart := l.pos
+				l.pos++
+				if l.pos >= len(l.src) {
+					break
+				}
+				e := l.src[l.pos]
+				if e == 'u' {
+					l.pos++
+					ok := true
+					val := 0
+					for i := 0; i < 4; i++ {
+						if l.pos >= len(l.src) || !isHex(l.src[l.pos]) {
+							ok = false
+							break
+						}
+						val = val*16 + hexVal(l.src[l.pos])
+						l.pos++
+					}
+					if ok && val >= 0xD800 && val <= 0xDFFF {
+						ok = false
+					}
+					if !ok {
+						invalidSpan = rbssyntax.Span{Start: escStart, End: l.pos}
+					}
+				} else if e == 'x' {
+					l.pos++
+					n := 0
+					for n < 2 && l.pos < len(l.src) && isHex(l.src[l.pos]) {
+						l.pos++
+						n++
+					}
+					if n == 0 {
+						invalidSpan = rbssyntax.Span{Start: escStart, End: l.pos}
+					}
+				} else {
+					_, size := utf8.DecodeRune(l.src[l.pos:])
+					if size <= 0 {
+						size = 1
+					}
+					l.pos += size
+				}
 				continue
 			}
 			if l.src[l.pos] == quote {
 				l.pos++
 				l.add(rbssyntax.TokenSymbol, st, l.pos, 0, "", "")
+				if invalidSpan.End > invalidSpan.Start {
+					l.diag("rbs/invalid-literal", invalidSpan, "invalid RBS symbol escape")
+				}
 				return
 			}
 			_, size := utf8.DecodeRune(l.src[l.pos:])
@@ -455,18 +625,54 @@ func (l *rbsLexer) lexSymbol() {
 		l.add(rbssyntax.TokenSymbol, st, l.pos, 0, "", "")
 		return
 	}
-	for _, op := range []string{"[]=", "[]", "<=>", "===", "=~", "!==", "==", "!=", "!~", "<<", ">>", "<=", ">=", "**", "+@", "-@", "+", "-", "*", "/", "%", "&", "|", "^", "~", "!", "<", ">"} {
-		if l.pos+len(op) <= len(l.src) && string(l.src[l.pos:l.pos+len(op)]) == op {
-			l.pos += len(op)
-			l.add(rbssyntax.TokenSymbol, st, l.pos, 0, "", "")
-			return
+	if c == '$' || c == '@' {
+		l.pos++
+		if c == '@' && l.pos < len(l.src) && l.src[l.pos] == '@' {
+			l.pos++
+		}
+		if l.pos < len(l.src) {
+			if rr, _ := utf8.DecodeRune(l.src[l.pos:]); isWordStart(rr) {
+				l.consumeWord()
+				l.add(rbssyntax.TokenSymbol, st, l.pos, 0, "", "")
+				return
+			}
+		}
+		l.pos = st
+	}
+	if c == '`' {
+		l.pos++
+		for l.pos < len(l.src) {
+			if l.src[l.pos] == '`' {
+				l.pos++
+				l.add(rbssyntax.TokenSymbol, st, l.pos, 0, "", "")
+				return
+			}
+			_, size := utf8.DecodeRune(l.src[l.pos:])
+			if size <= 0 {
+				size = 1
+			}
+			l.pos += size
+		}
+		l.add(rbssyntax.TokenError, st, l.pos, rbssyntax.TokenFlagError|rbssyntax.TokenFlagUnterminated, "", "unterminated RBS symbol")
+		l.diag("rbs/unterminated-construct", rbssyntax.Span{Start: st, End: l.pos}, "unterminated RBS symbol")
+		return
+	}
+	if strings.ContainsRune("+-*/%&|^~!<>=[]", rune(c)) {
+		for _, op := range []string{"[]=", "[]", "<=>", "===", "=~", "!==", "==", "!=", "!~", "<<", ">>", "<=", ">=", "**", "+@", "-@", "+", "-", "*", "/", "%", "&", "|", "^", "~", "!", "<", ">"} {
+			if l.pos+len(op) <= len(l.src) && string(l.src[l.pos:l.pos+len(op)]) == op {
+				l.pos += len(op)
+				l.add(rbssyntax.TokenSymbol, st, l.pos, 0, "", "")
+				return
+			}
 		}
 	}
-	l.add(rbssyntax.TokenOperator, st, st+1, 0, "", "")
+	l.pos = st
+	l.pos++
+	l.add(rbssyntax.TokenOperator, st, l.pos, 0, "", "")
 }
 
 var rbsOperators = []string{
-	"...", "->", "::", "**", "<=", ">=", "==", "!=", "&&", "||", "<<", ">>", "..",
+	"...", "<=>", "===", "->", "::", "=~", "!==", "!~", "**", "<=", ">=", "==", "!=", "&&", "||", "<<", ">>", "..",
 	"+", "-", "*", "/", "%", "=", "<", ">", "|", "&", "^", "?", "!", "~", ":", ".", ",", ";", "(", ")", "[", "]", "{", "}",
 }
 

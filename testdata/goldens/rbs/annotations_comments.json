@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "serializerVersion": 1,
   "fullyParsed": true,
+  "canFormat": true,
   "contentSha256": "530777d3ac660869d8cfbe6557ee933d1dc3f3d2e9a5b61ba89355946648d565",
   "root": {
     "kind": "program",
@@ -11,88 +12,55 @@
     },
     "children": [
       {
-        "kind": "declaration-list",
+        "kind": "comment",
         "span": {
           "start": 0,
-          "end": 94
+          "end": 16
+        },
+        "token": {
+          "kind": "comment",
+          "span": {
+            "start": 0,
+            "end": 16
+          },
+          "flags": [
+            "trivia",
+            "comment"
+          ],
+          "commentKind": "line",
+          "lexeme": "# header comment"
+        }
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 16,
+          "end": 17
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 16,
+            "end": 17
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\n"
+        }
+      },
+      {
+        "kind": "declaration-list",
+        "span": {
+          "start": 17,
+          "end": 93
         },
         "field": "body",
         "children": [
           {
-            "kind": "comment",
-            "span": {
-              "start": 0,
-              "end": 16
-            },
-            "token": {
-              "kind": "comment",
-              "span": {
-                "start": 0,
-                "end": 16
-              },
-              "flags": [
-                "trivia",
-                "comment"
-              ],
-              "commentKind": "line",
-              "lexeme": "# header comment"
-            }
-          },
-          {
-            "kind": "trivia",
-            "span": {
-              "start": 16,
-              "end": 17
-            },
-            "token": {
-              "kind": "newline",
-              "span": {
-                "start": 16,
-                "end": 17
-              },
-              "flags": [
-                "trivia"
-              ],
-              "lexeme": "\n"
-            }
-          },
-          {
-            "kind": "token",
-            "span": {
-              "start": 17,
-              "end": 25
-            },
-            "token": {
-              "kind": "annotation",
-              "span": {
-                "start": 17,
-                "end": 25
-              },
-              "lexeme": "%a{meta}"
-            }
-          },
-          {
-            "kind": "trivia",
-            "span": {
-              "start": 25,
-              "end": 26
-            },
-            "token": {
-              "kind": "newline",
-              "span": {
-                "start": 25,
-                "end": 26
-              },
-              "flags": [
-                "trivia"
-              ],
-              "lexeme": "\n"
-            }
-          },
-          {
             "kind": "class-decl",
             "span": {
-              "start": 26,
+              "start": 17,
               "end": 93
             },
             "field": "declaration",
@@ -105,7 +73,42 @@
                   "end": 25
                 },
                 "field": "annotation",
-                "extra": "%a{meta}"
+                "extra": "%a{meta}",
+                "children": [
+                  {
+                    "kind": "token",
+                    "span": {
+                      "start": 17,
+                      "end": 25
+                    },
+                    "token": {
+                      "kind": "annotation",
+                      "span": {
+                        "start": 17,
+                        "end": 25
+                      },
+                      "lexeme": "%a{meta}"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "trivia",
+                "span": {
+                  "start": 25,
+                  "end": 26
+                },
+                "token": {
+                  "kind": "newline",
+                  "span": {
+                    "start": 25,
+                    "end": 26
+                  },
+                  "flags": [
+                    "trivia"
+                  ],
+                  "lexeme": "\n"
+                }
               },
               {
                 "kind": "token",
@@ -192,60 +195,9 @@
                 }
               },
               {
-                "kind": "token",
-                "span": {
-                  "start": 44,
-                  "end": 52
-                },
-                "token": {
-                  "kind": "annotation",
-                  "span": {
-                    "start": 44,
-                    "end": 52
-                  },
-                  "lexeme": "%a(meta)"
-                }
-              },
-              {
-                "kind": "trivia",
-                "span": {
-                  "start": 52,
-                  "end": 53
-                },
-                "token": {
-                  "kind": "newline",
-                  "span": {
-                    "start": 52,
-                    "end": 53
-                  },
-                  "flags": [
-                    "trivia"
-                  ],
-                  "lexeme": "\n"
-                }
-              },
-              {
-                "kind": "trivia",
-                "span": {
-                  "start": 53,
-                  "end": 55
-                },
-                "token": {
-                  "kind": "whitespace",
-                  "span": {
-                    "start": 53,
-                    "end": 55
-                  },
-                  "flags": [
-                    "trivia"
-                  ],
-                  "lexeme": "  "
-                }
-              },
-              {
                 "kind": "member-list",
                 "span": {
-                  "start": 55,
+                  "start": 44,
                   "end": 89
                 },
                 "field": "members",
@@ -253,7 +205,7 @@
                   {
                     "kind": "method-member",
                     "span": {
-                      "start": 55,
+                      "start": 44,
                       "end": 89
                     },
                     "field": "member",
@@ -266,7 +218,60 @@
                           "end": 52
                         },
                         "field": "annotation",
-                        "extra": "%a(meta)"
+                        "extra": "%a(meta)",
+                        "children": [
+                          {
+                            "kind": "token",
+                            "span": {
+                              "start": 44,
+                              "end": 52
+                            },
+                            "token": {
+                              "kind": "annotation",
+                              "span": {
+                                "start": 44,
+                                "end": 52
+                              },
+                              "lexeme": "%a(meta)"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "trivia",
+                        "span": {
+                          "start": 52,
+                          "end": 53
+                        },
+                        "token": {
+                          "kind": "newline",
+                          "span": {
+                            "start": 52,
+                            "end": 53
+                          },
+                          "flags": [
+                            "trivia"
+                          ],
+                          "lexeme": "\n"
+                        }
+                      },
+                      {
+                        "kind": "trivia",
+                        "span": {
+                          "start": 53,
+                          "end": 55
+                        },
+                        "token": {
+                          "kind": "whitespace",
+                          "span": {
+                            "start": 53,
+                            "end": 55
+                          },
+                          "flags": [
+                            "trivia"
+                          ],
+                          "lexeme": "  "
+                        }
                       },
                       {
                         "kind": "token",
@@ -548,26 +553,26 @@
                 }
               }
             ]
-          },
-          {
-            "kind": "trivia",
-            "span": {
-              "start": 93,
-              "end": 94
-            },
-            "token": {
-              "kind": "newline",
-              "span": {
-                "start": 93,
-                "end": 94
-              },
-              "flags": [
-                "trivia"
-              ],
-              "lexeme": "\n"
-            }
           }
         ]
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 93,
+          "end": 94
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 93,
+            "end": 94
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\n"
+        }
       },
       {
         "kind": "token",
@@ -595,15 +600,15 @@
       {
         "kind": "declaration-list",
         "span": {
-          "start": 0,
-          "end": 94
+          "start": 17,
+          "end": 93
         },
         "field": "body",
         "children": [
           {
             "kind": "class-decl",
             "span": {
-              "start": 26,
+              "start": 17,
               "end": 93
             },
             "field": "declaration",
@@ -621,7 +626,7 @@
               {
                 "kind": "member-list",
                 "span": {
-                  "start": 55,
+                  "start": 44,
                   "end": 89
                 },
                 "field": "members",
@@ -629,7 +634,7 @@
                   {
                     "kind": "method-member",
                     "span": {
-                      "start": 55,
+                      "start": 44,
                       "end": 89
                     },
                     "field": "member",
@@ -960,6 +965,268 @@
         "start": 94,
         "end": 94
       }
+    }
+  ],
+  "file": {
+    "Span": {
+      "start": 0,
+      "end": 94
+    },
+    "Uses": null,
+    "Declarations": [
+      {
+        "Kind": "class",
+        "Span": {
+          "start": 17,
+          "end": 93
+        },
+        "Name": "Annotated",
+        "NameSpan": {
+          "start": 32,
+          "end": 41
+        },
+        "TypeParams": null,
+        "Super": null,
+        "ModuleSelf": null,
+        "Members": [
+          {
+            "Kind": "method",
+            "Span": {
+              "start": 44,
+              "end": 89
+            },
+            "Visibility": "public",
+            "Name": "value",
+            "NameSpan": {
+              "start": 59,
+              "end": 64
+            },
+            "Target": "",
+            "TargetSpan": {
+              "start": 0,
+              "end": 0
+            },
+            "MethodKind": "instance",
+            "MethodTypes": [
+              {
+                "Span": {
+                  "start": 66,
+                  "end": 89
+                },
+                "TypeParams": null,
+                "Params": null,
+                "Block": null,
+                "SelfBinding": null,
+                "Return": {
+                  "Kind": "class",
+                  "Span": {
+                    "start": 82,
+                    "end": 89
+                  },
+                  "Name": "Integer",
+                  "Absolute": false,
+                  "Args": null,
+                  "LiteralKind": "",
+                  "Value": "",
+                  "Elements": null,
+                  "Fields": null,
+                  "Left": null,
+                  "Right": null,
+                  "Inner": null,
+                  "Proc": null,
+                  "Base": ""
+                },
+                "UntypedArgs": false,
+                "Annotations": [
+                  {
+                    "Span": {
+                      "start": 66,
+                      "end": 75
+                    },
+                    "Raw": "%a{inner}",
+                    "Text": "inner",
+                    "Kind": "brace"
+                  }
+                ]
+              }
+            ],
+            "OverloadInherit": false,
+            "Type": null,
+            "IvarName": "",
+            "IvarOmitted": false,
+            "AttrKind": "",
+            "SingletonAttr": false,
+            "MixinKind": "",
+            "MixinTarget": "",
+            "Override": false,
+            "Unannotated": false,
+            "Annotations": [
+              {
+                "Span": {
+                  "start": 44,
+                  "end": 52
+                },
+                "Raw": "%a(meta)",
+                "Text": "meta",
+                "Kind": "paren"
+              }
+            ],
+            "Comments": null
+          }
+        ],
+        "Type": null,
+        "AliasTarget": "",
+        "AliasSpan": {
+          "start": 0,
+          "end": 0
+        },
+        "Visibility": "",
+        "Annotations": [
+          {
+            "Span": {
+              "start": 17,
+              "end": 25
+            },
+            "Raw": "%a{meta}",
+            "Text": "meta",
+            "Kind": "brace"
+          }
+        ],
+        "Comments": null
+      }
+    ],
+    "Comments": [
+      {
+        "kind": "line",
+        "text": "# header comment",
+        "span": {
+          "start": 0,
+          "end": 16
+        }
+      }
+    ],
+    "Annotations": null
+  },
+  "declarations": [
+    {
+      "Kind": "class",
+      "Span": {
+        "start": 17,
+        "end": 93
+      },
+      "Name": "Annotated",
+      "NameSpan": {
+        "start": 32,
+        "end": 41
+      },
+      "TypeParams": null,
+      "Super": null,
+      "ModuleSelf": null,
+      "Members": [
+        {
+          "Kind": "method",
+          "Span": {
+            "start": 44,
+            "end": 89
+          },
+          "Visibility": "public",
+          "Name": "value",
+          "NameSpan": {
+            "start": 59,
+            "end": 64
+          },
+          "Target": "",
+          "TargetSpan": {
+            "start": 0,
+            "end": 0
+          },
+          "MethodKind": "instance",
+          "MethodTypes": [
+            {
+              "Span": {
+                "start": 66,
+                "end": 89
+              },
+              "TypeParams": null,
+              "Params": null,
+              "Block": null,
+              "SelfBinding": null,
+              "Return": {
+                "Kind": "class",
+                "Span": {
+                  "start": 82,
+                  "end": 89
+                },
+                "Name": "Integer",
+                "Absolute": false,
+                "Args": null,
+                "LiteralKind": "",
+                "Value": "",
+                "Elements": null,
+                "Fields": null,
+                "Left": null,
+                "Right": null,
+                "Inner": null,
+                "Proc": null,
+                "Base": ""
+              },
+              "UntypedArgs": false,
+              "Annotations": [
+                {
+                  "Span": {
+                    "start": 66,
+                    "end": 75
+                  },
+                  "Raw": "%a{inner}",
+                  "Text": "inner",
+                  "Kind": "brace"
+                }
+              ]
+            }
+          ],
+          "OverloadInherit": false,
+          "Type": null,
+          "IvarName": "",
+          "IvarOmitted": false,
+          "AttrKind": "",
+          "SingletonAttr": false,
+          "MixinKind": "",
+          "MixinTarget": "",
+          "Override": false,
+          "Unannotated": false,
+          "Annotations": [
+            {
+              "Span": {
+                "start": 44,
+                "end": 52
+              },
+              "Raw": "%a(meta)",
+              "Text": "meta",
+              "Kind": "paren"
+            }
+          ],
+          "Comments": null
+        }
+      ],
+      "Type": null,
+      "AliasTarget": "",
+      "AliasSpan": {
+        "start": 0,
+        "end": 0
+      },
+      "Visibility": "",
+      "Annotations": [
+        {
+          "Span": {
+            "start": 17,
+            "end": 25
+          },
+          "Raw": "%a{meta}",
+          "Text": "meta",
+          "Kind": "brace"
+        }
+      ],
+      "Comments": null
     }
   ]
 }

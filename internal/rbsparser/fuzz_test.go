@@ -3,6 +3,7 @@ package rbsparser
 import (
 	"bytes"
 	"context"
+	"reflect"
 	"testing"
 
 	"github.com/asimmons91/zilant/internal/diag"
@@ -33,9 +34,13 @@ func FuzzRBSParse(f *testing.F) {
 		if len(src) > 1<<16 {
 			t.Skip()
 		}
+		before := append([]byte(nil), src...)
 		res, err := Parse(context.Background(), src, Options{Path: "fuzz.rbs"})
 		if err != nil {
 			t.Fatalf("Parse returned unexpected error: %v", err)
+		}
+		if !bytes.Equal(before, src) {
+			t.Fatal("Parse mutated input source bytes")
 		}
 		if res == nil || res.Tree == nil || res.Program == nil {
 			t.Fatal("nil result/tree/program")
@@ -47,7 +52,7 @@ func FuzzRBSParse(f *testing.F) {
 			t.Fatalf("diagnostics not bounded: %d", len(res.Diagnostics))
 		}
 		norm := diag.Normalize(append([]diag.Diagnostic(nil), res.Diagnostics...))
-		if len(norm) != len(res.Diagnostics) {
+		if !reflect.DeepEqual(norm, res.Diagnostics) {
 			t.Fatalf("diagnostics not normalized/sorted/deduped")
 		}
 		for _, d := range res.Diagnostics {
@@ -75,6 +80,10 @@ func FuzzRBSParse(f *testing.F) {
 				t.Fatal("FullyParsed tree has error nodes")
 			}
 		}
+		if res.LimitExceeded() && !hasRBSCode(res, "rbs/limit-exceeded") {
+			t.Fatal("LimitExceeded without rbs/limit-exceeded diagnostic")
+		}
+		checkNodeSpans(t, res.Program.Root, res.Program.Root.Span)
 		a, err1 := res.SerializeJSON(false)
 		b, err2 := res.SerializeJSON(false)
 		if err1 != nil || err2 != nil || !bytes.Equal(a, b) {

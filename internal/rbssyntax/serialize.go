@@ -47,11 +47,32 @@ type serializedFile struct {
 	SchemaVersion     int                    `json:"schemaVersion"`
 	SerializerVersion int                    `json:"serializerVersion"`
 	FullyParsed       *bool                  `json:"fullyParsed,omitempty"`
+	CanFormat         *bool                  `json:"canFormat,omitempty"`
+	LimitExceeded     bool                   `json:"limitExceeded,omitempty"`
 	ContentSHA256     string                 `json:"contentSha256,omitempty"`
 	Root              *serializedNode        `json:"root,omitempty"`
 	Program           *serializedNode        `json:"program,omitempty"`
 	Tokens            []serializedToken      `json:"tokens,omitempty"`
 	Diagnostics       []serializedDiagnostic `json:"diagnostics,omitempty"`
+	File              *File                  `json:"file,omitempty"`
+	Declarations      []*Declaration         `json:"declarations,omitempty"`
+	Type              *Type                  `json:"type,omitempty"`
+	MethodType        *MethodType            `json:"methodType,omitempty"`
+	TypeParams        []TypeParam            `json:"typeParams,omitempty"`
+}
+
+// SerializeMeta carries result flags and typed model views into the generated
+// deterministic serializer.
+type SerializeMeta struct {
+	SourceSHA256  string
+	FullyParsed   *bool
+	CanFormat     *bool
+	LimitExceeded bool
+	File          *File
+	Declarations  []*Declaration
+	Type          *Type
+	MethodType    *MethodType
+	TypeParams    []TypeParam
 }
 
 func serializeTok(t Token) serializedToken {
@@ -75,10 +96,13 @@ func serializeNode(n *Node) *serializedNode {
 	return sn
 }
 
-func serializeResult(sourceSHA256 string, treeRoot, programRoot *Node, tokens []Token, diags []diag.Diagnostic, fullyParsed *bool, pretty bool, opts SnapshotOptions) ([]byte, error) {
+func serializeResult(meta SerializeMeta, treeRoot, programRoot *Node, tokens []Token, diags []diag.Diagnostic, pretty bool, opts SnapshotOptions) ([]byte, error) {
 	sf := serializedFile{
 		SchemaVersion: 1, SerializerVersion: SerializerSchemaVersion,
-		FullyParsed: fullyParsed, ContentSHA256: sourceSHA256,
+		FullyParsed: meta.FullyParsed, CanFormat: meta.CanFormat,
+		LimitExceeded: meta.LimitExceeded, ContentSHA256: meta.SourceSHA256,
+		File: meta.File, Declarations: meta.Declarations, Type: meta.Type,
+		MethodType: meta.MethodType, TypeParams: meta.TypeParams,
 	}
 	if opts.IncludeTree {
 		sf.Root = serializeNode(treeRoot)
@@ -123,7 +147,7 @@ func serializeResult(sourceSHA256 string, treeRoot, programRoot *Node, tokens []
 
 // SerializeJSON emits a deterministic snapshot for an RBS result.
 func SerializeJSON(treeRoot *Node, tokens []Token, pretty bool) ([]byte, error) {
-	return serializeResult("", treeRoot, nil, tokens, nil, nil, pretty, SnapshotOptions{IncludeTree: treeRoot != nil, IncludeTokens: tokens != nil})
+	return serializeResult(SerializeMeta{}, treeRoot, nil, tokens, nil, pretty, SnapshotOptions{IncludeTree: treeRoot != nil, IncludeTokens: tokens != nil})
 }
 
 // SortDiagnostics is a small helper used by callers before serializer output.

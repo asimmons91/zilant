@@ -13,6 +13,10 @@ class Document
   end
 
   # @rbs %a{meta: value}
+  # @rbs %a(meta)
+  # @rbs %a[meta]
+  # @rbs %a|meta|
+  # @rbs %a<meta>
   # @rbs (Integer) -> String
   def annotated(x)
     x.to_s

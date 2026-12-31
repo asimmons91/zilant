@@ -23,6 +23,10 @@ class Player < Entity
   def hidden
   end
   public
+  # @rbs self.@kind: Symbol
+  # @rbs @@count: Integer
+  alias collect convert
+  def endless = 1
   class << self
     def build
     end
