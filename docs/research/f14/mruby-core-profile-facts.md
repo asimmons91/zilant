@@ -1,8 +1,10 @@
 # F14 — mRuby Core Profile and Signature Curation Research Facts
 
 - **Captured:** 2026-12-31
-- **Status:** Milestone 2 fact-pinning research spike; facts only, no committed
-  `mruby-core-profile` or bundled signatures yet.
+- **Status:** Milestone 2 F14 fact-pinning research spike plus implemented F14
+  artifacts. Sections 3–5 retain the pre-implementation planning scan/baseline
+  as historical context; section 6 records the committed derived artifacts and
+  current counts.
 - **Machine-readable source pins:** [`source-manifest.yaml`](source-manifest.yaml)
 - **Related:** `docs/research/f08/delta-manifest.json`,
   `docs/research/f01/03-language-and-parser.md`,
@@ -108,9 +110,9 @@ methods) produced:
   deterministic source/presym extraction script for the authoritative
   inventory.
 
-## 4. Metadata API baseline and signature join facts
+## 4. Metadata API baseline and signature join facts (pre-F14 snapshot)
 
-Derived from committed `internal/metadata/packs/dragonruby-7.25.json`:
+Derived from the pre-F14 committed `internal/metadata/packs/dragonruby-7.25.json` (historical planning snapshot; current typed `rbs` metadata/signature/join counts are in section 6 and `docs/rbs-coverage.json`):
 
 - **1,856 API entities** (all `kind: method`, provider `dragonruby`), across
   **111 owner namespaces**; 1,729 IDs use instance `Owner#method` form, 127 use
@@ -164,7 +166,7 @@ Derived from committed `internal/metadata/packs/dragonruby-7.25.json`:
 ## 6. F14 implementation artifacts (derived)
 
 - **Typed metadata overlay:** `internal/metadata/overlays/rbs.json` (generated from reviewed curation + pinned facts) and embedded canonical pack `internal/metadata/packs/dragonruby-7.25.json` carry the typed `rbs` section: inline RBS v1 metadata, `mruby-core-profile` inventory/evidence/coverage, embedded signature-pack references/hashes/indexes/attribution, and API/core joins.
-- **Committed core profile snapshot:** 1014 entities (class 64, constant 9, instance-method 787, module 8, module-function 26, singleton-method 120) with availability `available=422`, `uncertain=591`, `absent=1` (`Data`); `Struct` remains `uncertain`; 591 uncertain entities are upstream default-gembox gem definitions pending DragonRuby build confirmation. Core `src`/`mrblib` definitions are source-grounded; 313 patch-changed entities and provenance are recorded; exact counts live in `docs/rbs-coverage.json`.
-- **Embedded signature packs:** `internal/rbssigs/packs/dragonruby-7.25/` contains strict `manifest.json` plus canonical `core/core.rbs` and `dragonruby/dragonruby.rbs`; 159 declarations and 2,230 methods total (core layer 48 declarations/374 methods; dragonruby layer 111 owner declarations/1,856 API methods), with curated/adapted RBS 4.4.1 references, conservative untyped defaults/rationales, and no CRuby-only/absent/uncertain declarations in available layers.
-- **Joins/coverage:** `docs/rbs-coverage.json` (schema version 1) records deterministic availability, signature/join coverage, pack sizes/hashes/attribution, uncertain/absent and patch-changed lists, and excluded CRuby/unavailable policies. 111 owner joins and 2,278 join rows cover all 1,856 API entities plus all 422 available core entities.
+- **Committed core profile snapshot:** 1013 entities (class 67, constant 9, instance-method 787, module 8, module-function 26, singleton-method 116) with availability `available=386`, `uncertain=626`, `absent=1` (`Data`); `Struct` remains `uncertain`; 626 uncertain entities include upstream default-gembox gem definitions and preprocessor-conditional registrations pending DragonRuby build-config confirmation. Core `src`/`mrblib` unconditional definitions are source-grounded; 313 patch-changed entities and provenance are recorded; exact counts live in `docs/rbs-coverage.json`.
+- **Embedded signature packs:** `internal/rbssigs/packs/dragonruby-7.25/` contains strict `manifest.json` plus canonical `core/core.rbs` and `dragonruby/dragonruby.rbs`; 161 declarations and 2,192 methods total (core layer 50 declarations/336 methods; dragonruby layer 111 owner declarations/1,856 API methods), with curated/adapted RBS 4.4.1 references, conservative untyped defaults/rationales, and no CRuby-only/absent/uncertain declarations in available layers.
+- **Joins/coverage:** `docs/rbs-coverage.json` (schema version 1) records deterministic availability, signature/join coverage, pack sizes/hashes/attribution, uncertain/absent and patch-changed lists, and excluded CRuby/unavailable policies. 111 owner joins and 2,242 join rows cover all 1,856 API entities plus all 386 available core entities.
 - **Maintainer workflow:** `zilant-tool rbs-profile` (static reconstruction verification, extraction/generation, check/write/cleanup, optional reference-build verification, advisory sanitized probe reconciliation) and offline `zilant-tool rbs-packs --check` (used by `verify`, `verify-policy`, and required CI). No SDK/upstream/SDK content is committed or consulted at runtime/required CI.

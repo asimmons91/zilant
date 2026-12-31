@@ -88,6 +88,16 @@ func TestEmbeddedLoadImmutabilityConcurrencyAndNoOverrides(t *testing.T) {
 	if got := dragon.Declarations()[0].ID; got == "Mutated" {
 		t.Fatal("layer declarations share mutable data")
 	}
+	parsed := dragon.ParsedResults()
+	if len(parsed) == 0 || len(parsed[0].Source) == 0 || len(parsed[0].Declarations) == 0 {
+		t.Fatal("parsed results missing")
+	}
+	parsed[0].Source[0] = 'X'
+	parsed[0].Declarations[0].Name = "Mutated"
+	parsedAgain := dragon.ParsedResults()
+	if parsedAgain[0].Source[0] == 'X' || parsedAgain[0].Declarations[0].Name == "Mutated" {
+		t.Fatal("ParsedResults shares mutable parser state across calls")
+	}
 	// Environment variables and working directory must not redirect or override
 	// embedded loading; no repository or external files are consulted.
 	dir := t.TempDir()
@@ -233,8 +243,17 @@ func TestLoadProfileFromFSRejectsCorruption(t *testing.T) {
 			missing[k] = v
 		}
 	}
-	if _, err := loadProfileFromFS(missing, pack); err == nil || !strings.Contains(err.Error(), "read embedded signature file") {
+	if _, err := loadProfileFromFS(missing, pack); err == nil || !strings.Contains(err.Error(), "missing from signature pack") {
 		t.Fatalf("missing file err = %v", err)
+	}
+	// Unmanifested extra file in the pack directory.
+	extra := fstest.MapFS{}
+	for k, v := range fsys {
+		extra[k] = v
+	}
+	extra["dragonruby-7.25/extra.rbs"] = &fstest.MapFile{Data: []byte("class Extra\nend\n")}
+	if _, err := loadProfileFromFS(extra, pack); err == nil || !strings.Contains(err.Error(), "unmanifested file") {
+		t.Fatalf("extra file err = %v", err)
 	}
 	// Invalid RBS source with consistent hashes.
 	badFS, badPack := buildMapPack(t, "class Object\n  def broken(:\nend\n", dragonSrc, coreDecls, dragonDecls, nil)

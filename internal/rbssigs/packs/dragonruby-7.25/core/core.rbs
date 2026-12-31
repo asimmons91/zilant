@@ -119,41 +119,7 @@ class FalseClass
   def |: (?) -> untyped
 end
 class Float
-  def %: (?) -> untyped
-  def &: (?) -> untyped
-  def *: (?) -> untyped
-  def **: (?) -> untyped
-  def +: (?) -> untyped
-  def -: (?) -> untyped
-  def /: (?) -> untyped
-  def <: (?) -> untyped
-  def <<: (?) -> untyped
-  def <=: (?) -> untyped
-  def <=>: (?) -> untyped
-  def ==: (?) -> untyped
-  def >: (?) -> untyped
-  def >=: (?) -> untyped
-  def >>: (?) -> untyped
-  def ^: (?) -> untyped
-  def ceil: (?) -> untyped
-  def div: (?) -> untyped
-  def divmod: (?) -> untyped
-  def eql?: (?) -> untyped
-  def finite?: (?) -> untyped
-  def floor: (?) -> untyped
-  def infinite?: (?) -> untyped
-  def inspect: (?) -> untyped
-  def nan?: (?) -> untyped
-  def quo: (?) -> untyped
-  def round: (?) -> untyped
   def step: (?) -> untyped
-  def to_f: () -> Float
-  def to_i: () -> Integer
-  def to_int: (?) -> untyped
-  def to_s: (?) -> untyped
-  def truncate: (?) -> untyped
-  def |: (?) -> untyped
-  def ~: (?) -> untyped
 end
 class FloatDomainError
 end
@@ -243,14 +209,11 @@ class Integer
   def inspect: (?) -> untyped
   def next: (?) -> untyped
   def quo: (?) -> untyped
-  def round: (?) -> untyped
   def step: (?) -> untyped
   def times: (?) -> untyped
-  def to_f: () -> Float
   def to_i: () -> Integer
   def to_int: (?) -> untyped
   def to_s: (?Integer) -> String
-  def truncate: (?) -> untyped
   def upto: (?) -> untyped
   def |: (?) -> untyped
   def ~: (?) -> untyped
@@ -391,6 +354,8 @@ class RangeError
 end
 class RegexpError
 end
+class RuntimeError
+end
 class ScriptError
 end
 class StandardError
@@ -441,7 +406,6 @@ class String
   def split: (?) -> untyped
   def sub: (?) -> untyped
   def sub!: (?) -> untyped
-  def to_f: (?) -> untyped
   def to_i: () -> Integer
   def to_s: () -> String
   def to_str: (?) -> untyped
@@ -457,6 +421,8 @@ class Symbol
   def to_s: () -> String
   def to_sym: (?) -> untyped
   alias intern to_sym
+end
+class SyntaxError
 end
 class SystemStackError
 end

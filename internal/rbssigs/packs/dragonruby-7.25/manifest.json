@@ -27,26 +27,26 @@
     "dragonruby-api",
     "inline-rbs-v1"
   ],
-  "combinedContentSha256": "4d7123882221b1efd915ef38c0a073f0b78aa3e629d280aa06bc279f3e7e11d5",
+  "combinedContentSha256": "f75b589b7b1a2d904a7aa73bd8500980dbad2a534f2f33bb0142a67e856ae93f",
   "counts": {
-    "declarations": 159,
+    "declarations": 161,
     "deferred": 0,
-    "methods": 2230,
-    "signed": 180,
-    "untyped": 2209
+    "methods": 2192,
+    "signed": 179,
+    "untyped": 2174
   },
   "embeddedAsset": "internal/rbssigs/packs/dragonruby-7.25",
   "engineProfileId": "dragonruby-7.25",
   "id": "sigpack-dragonruby-7.25",
   "layers": [
     {
-      "contentSha256": "5c5c49de626e7432fcb05e840c2f59dc97e3dbea2c4176707f195ac0e79a4acb",
+      "contentSha256": "b772c5513786653778dea36ec1e70ea79833436275ba43202b558bb9afb4d256",
       "counts": {
-        "declarations": 48,
+        "declarations": 50,
         "deferred": 0,
-        "methods": 374,
-        "signed": 66,
-        "untyped": 356
+        "methods": 336,
+        "signed": 65,
+        "untyped": 321
       },
       "declarations": [
         {
@@ -680,211 +680,7 @@
           "status": "signed"
         },
         {
-          "id": "Float#%",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#&",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#*",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#**",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#+",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#-",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#/",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#<",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#<<",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#<=",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#<=>",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#==",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#>",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#>=",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#>>",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#^",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#ceil",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#div",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#divmod",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#eql?",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#finite?",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#floor",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#infinite?",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#inspect",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#nan?",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#quo",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#round",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
           "id": "Float#step",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#to_f",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "signed"
-        },
-        {
-          "id": "Float#to_i",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "signed"
-        },
-        {
-          "id": "Float#to_int",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#to_s",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#truncate",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#|",
-          "kind": "instance-method",
-          "owner": "Float",
-          "status": "untyped"
-        },
-        {
-          "id": "Float#~",
           "kind": "instance-method",
           "owner": "Float",
           "status": "untyped"
@@ -1373,12 +1169,6 @@
           "status": "untyped"
         },
         {
-          "id": "Integer#round",
-          "kind": "instance-method",
-          "owner": "Integer",
-          "status": "untyped"
-        },
-        {
           "id": "Integer#step",
           "kind": "instance-method",
           "owner": "Integer",
@@ -1389,12 +1179,6 @@
           "kind": "instance-method",
           "owner": "Integer",
           "status": "untyped"
-        },
-        {
-          "id": "Integer#to_f",
-          "kind": "instance-method",
-          "owner": "Integer",
-          "status": "signed"
         },
         {
           "id": "Integer#to_i",
@@ -1413,12 +1197,6 @@
           "kind": "instance-method",
           "owner": "Integer",
           "status": "signed"
-        },
-        {
-          "id": "Integer#truncate",
-          "kind": "instance-method",
-          "owner": "Integer",
-          "status": "untyped"
         },
         {
           "id": "Integer#upto",
@@ -2177,6 +1955,11 @@
           "status": "signed"
         },
         {
+          "id": "RuntimeError",
+          "kind": "class",
+          "status": "signed"
+        },
+        {
           "id": "ScriptError",
           "kind": "class",
           "status": "signed"
@@ -2455,12 +2238,6 @@
           "status": "untyped"
         },
         {
-          "id": "String#to_f",
-          "kind": "instance-method",
-          "owner": "String",
-          "status": "untyped"
-        },
-        {
           "id": "String#to_i",
           "kind": "instance-method",
           "owner": "String",
@@ -2541,6 +2318,11 @@
           "status": "untyped"
         },
         {
+          "id": "SyntaxError",
+          "kind": "class",
+          "status": "signed"
+        },
+        {
           "id": "SystemStackError",
           "kind": "class",
           "status": "signed"
@@ -2594,12 +2376,13 @@
       "id": "core",
       "order": 1,
       "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
         "Zilant-owned filtered/adapted RBS 4.4.1 core type reference for mRuby 3.0.0 + DragonRuby 7.25 patches"
       ],
       "sourceFiles": [
         {
           "path": "core/core.rbs",
-          "sha256": "c834b7847204ccd65764004b8fcc87bf449e838c2438fa81e94ad80eb19222c3"
+          "sha256": "7493cb90b5bafa71f90090fe90498801de0137ab58b78879b5dcab2a9b204bdb"
         }
       ]
     },
@@ -14308,7 +14091,15 @@
       "id": "dragonruby",
       "order": 2,
       "provenance": [
-        "Zilant-owned conservative untyped/curated DragonRuby API signatures derived from metadata API facts"
+        "F14 curated metadata API overlay",
+        "Zilant-owned conservative untyped/curated DragonRuby API signatures derived from metadata API facts",
+        "internal/metadata/overlays/api.json (curated DR.read_file contract)",
+        "internal/metadata/overlays/api.json (curated DR.write_file entity)",
+        "internal/metadata/overlays/api.json (curated GTK::Args#outputs entity)",
+        "internal/metadata/overlays/api.json (curated GTK::Outputs#shader entity)",
+        "internal/metadata/overlays/api.json (curated GTK::Outputs#sprites entity)",
+        "internal/metadata/overlays/api.json (curated Kernel#tick_count contract)",
+        "internal/metadata/overlays/api.json (curated Kernel#version_pro? contract)"
       ],
       "sourceFiles": [
         {
@@ -14321,8 +14112,20 @@
   "parserLanguage": "rbs-4.4.1",
   "parserSchemaVersion": 1,
   "provenance": [
+    "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
+    "F14 curated metadata API overlay",
+    "docs/requirements/f14-mruby-core-profile-and-signature-packs.md",
+    "docs/research/f01/08-rbs-and-types.md",
     "docs/research/f14/mruby-core-profile-facts.md",
-    "generated by maintainer zilant-tool rbs-profile from pinned source facts and reviewed overlays"
+    "docs/research/f14/mruby-core-profile-facts.md",
+    "generated by maintainer zilant-tool rbs-profile from pinned source facts and reviewed overlays",
+    "internal/metadata/overlays/api.json (curated DR.read_file contract)",
+    "internal/metadata/overlays/api.json (curated DR.write_file entity)",
+    "internal/metadata/overlays/api.json (curated GTK::Args#outputs entity)",
+    "internal/metadata/overlays/api.json (curated GTK::Outputs#shader entity)",
+    "internal/metadata/overlays/api.json (curated GTK::Outputs#sprites entity)",
+    "internal/metadata/overlays/api.json (curated Kernel#tick_count contract)",
+    "internal/metadata/overlays/api.json (curated Kernel#version_pro? contract)"
   ],
   "releaseVersion": "7.25",
   "reviewer": "zilant-f14-curation",

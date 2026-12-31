@@ -4,12 +4,12 @@
     "coreProfile": {
       "coverage": {
         "absent": 1,
-        "available": 422,
+        "available": 386,
         "byKind": {
           "class": {
             "absent": 1,
-            "available": 35,
-            "uncertain": 28
+            "available": 37,
+            "uncertain": 29
           },
           "constant": {
             "absent": 0,
@@ -18,8 +18,8 @@
           },
           "instance-method": {
             "absent": 0,
-            "available": 356,
-            "uncertain": 431
+            "available": 318,
+            "uncertain": 469
           },
           "module": {
             "absent": 0,
@@ -34,12 +34,12 @@
           "singleton-method": {
             "absent": 0,
             "available": 17,
-            "uncertain": 103
+            "uncertain": 99
           }
         },
         "patchChanged": 313,
-        "total": 1014,
-        "uncertain": 591
+        "total": 1013,
+        "uncertain": 626
       },
       "engineProfileId": "dragonruby-7.25",
       "id": "mruby-core-profile",
@@ -360,6 +360,24 @@
               "status": "uncertain"
             },
             {
+              "id": "FiberError",
+              "kind": "class",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-fiber"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-fiber/src/fiber.c:425"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "File",
               "kind": "class",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -413,6 +431,7 @@
             {
               "id": "Float",
               "kind": "class",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -882,6 +901,18 @@
               "status": "available"
             },
             {
+              "id": "RuntimeError",
+              "kind": "class",
+              "provenance": [
+                {
+                  "kind": "source",
+                  "ref": "src/error.c:644"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "available"
+            },
+            {
               "id": "ScriptError",
               "kind": "class",
               "provenance": [
@@ -1075,6 +1106,18 @@
               "status": "available"
             },
             {
+              "id": "SyntaxError",
+              "kind": "class",
+              "provenance": [
+                {
+                  "kind": "source",
+                  "ref": "src/error.c:646"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "available"
+            },
+            {
               "id": "SystemStackError",
               "kind": "class",
               "provenance": [
@@ -1099,6 +1142,10 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-socket/mrblib/socket.rb:267"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/socket.c:898"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -1188,6 +1235,10 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-socket/mrblib/socket.rb:309"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/socket.c:900"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -1224,6 +1275,10 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-socket/mrblib/socket.rb:470"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/socket.c:921"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -3597,6 +3652,9 @@
               "status": "uncertain"
             },
             {
+              "aliases": [
+                "Complex#quo"
+              ],
               "id": "Complex#/",
               "kind": "instance-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -3609,6 +3667,10 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-complex/mrblib/complex.rb:46"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-complex/mrblib/complex.rb:53"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -3651,6 +3713,9 @@
               "status": "uncertain"
             },
             {
+              "aliases": [
+                "Complex#magnitude"
+              ],
               "id": "Complex#abs",
               "kind": "instance-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -3663,6 +3728,10 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-complex/mrblib/complex.rb:63"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-complex/mrblib/complex.rb:66"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -3687,6 +3756,10 @@
               "status": "uncertain"
             },
             {
+              "aliases": [
+                "Complex#angle",
+                "Complex#phase"
+              ],
               "id": "Complex#arg",
               "kind": "instance-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -3699,12 +3772,23 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-complex/mrblib/complex.rb:72"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-complex/mrblib/complex.rb:75"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-complex/mrblib/complex.rb:76"
                 }
               ],
               "reviewer": "zilant-f14-curation",
               "status": "uncertain"
             },
             {
+              "aliases": [
+                "Complex#conj"
+              ],
               "id": "Complex#conjugate",
               "kind": "instance-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -3717,6 +3801,10 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-complex/mrblib/complex.rb:78"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-complex/mrblib/complex.rb:81"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -3741,6 +3829,9 @@
               "status": "uncertain"
             },
             {
+              "aliases": [
+                "Complex#imag"
+              ],
               "id": "Complex#imaginary",
               "kind": "instance-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -3749,6 +3840,10 @@
                   "kind": "mrbgem",
                   "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
                   "ref": "mrbgems/mruby-complex"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-complex/mrblib/complex.rb:105"
                 },
                 {
                   "kind": "source",
@@ -3831,6 +3926,9 @@
               "status": "uncertain"
             },
             {
+              "aliases": [
+                "Complex#rect"
+              ],
               "id": "Complex#rectangular",
               "kind": "instance-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -3843,6 +3941,10 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-complex/mrblib/complex.rb:95"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-complex/mrblib/complex.rb:98"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -5790,6 +5892,7 @@
             {
               "id": "Float#%",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -5800,11 +5903,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#&",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -5815,11 +5919,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#*",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -5830,11 +5935,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#**",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -5845,11 +5951,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#+",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -5860,11 +5967,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#-",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -5875,11 +5983,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#/",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -5890,11 +5999,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#<",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -5905,11 +6015,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#<<",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -5920,11 +6031,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#<=",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -5935,11 +6047,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#<=>",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -5950,11 +6063,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#==",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -5965,11 +6079,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#>",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -5980,11 +6095,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#>=",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -5995,11 +6111,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#>>",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6010,11 +6127,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#^",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6025,11 +6143,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#ceil",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6040,11 +6159,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#div",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6055,11 +6175,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#divmod",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6070,11 +6191,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#eql?",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6085,11 +6207,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#finite?",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6100,11 +6223,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#floor",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6115,11 +6239,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#infinite?",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6130,11 +6255,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#inspect",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6145,11 +6271,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#nan?",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6160,11 +6287,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#quo",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6175,11 +6303,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#round",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6190,7 +6319,7 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#step",
@@ -6207,6 +6336,7 @@
             {
               "id": "Float#to_f",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6217,11 +6347,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#to_i",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6232,11 +6363,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#to_int",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6247,11 +6379,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#to_s",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6262,11 +6395,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#truncate",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6277,11 +6411,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#|",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6292,11 +6427,12 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Float#~",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -6307,7 +6443,7 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Hash#<",
@@ -7481,6 +7617,9 @@
               "status": "uncertain"
             },
             {
+              "aliases": [
+                "IO#eof"
+              ],
               "id": "IO#eof?",
               "kind": "instance-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -7493,12 +7632,19 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-io/mrblib/io.rb:140"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/mrblib/io.rb:149"
                 }
               ],
               "reviewer": "zilant-f14-curation",
               "status": "uncertain"
             },
             {
+              "aliases": [
+                "IO#to_i"
+              ],
               "id": "IO#fileno",
               "kind": "instance-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -7507,6 +7653,10 @@
                   "kind": "mrbgem",
                   "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
                   "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/mrblib/io.rb:359"
                 },
                 {
                   "kind": "source",
@@ -7625,6 +7775,9 @@
               "status": "uncertain"
             },
             {
+              "aliases": [
+                "IO#tty?"
+              ],
               "id": "IO#isatty",
               "kind": "instance-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -7633,6 +7786,10 @@
                   "kind": "mrbgem",
                   "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
                   "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/mrblib/io.rb:360"
                 },
                 {
                   "kind": "source",
@@ -7661,6 +7818,9 @@
               "status": "uncertain"
             },
             {
+              "aliases": [
+                "IO#tell"
+              ],
               "id": "IO#pos",
               "kind": "instance-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -7673,6 +7833,10 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-io/mrblib/io.rb:151"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/mrblib/io.rb:155"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -8336,6 +8500,7 @@
             {
               "id": "Integer#ceil",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -8430,6 +8595,7 @@
             {
               "id": "Integer#floor",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -8498,6 +8664,7 @@
             {
               "id": "Integer#round",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -8508,7 +8675,7 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Integer#step",
@@ -8537,6 +8704,7 @@
             {
               "id": "Integer#to_f",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -8547,7 +8715,7 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Integer#to_i",
@@ -8615,6 +8783,7 @@
             {
               "id": "Integer#truncate",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -8625,7 +8794,7 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Integer#upto",
@@ -11345,10 +11514,6 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-socket/mrblib/socket.rb:465"
-                },
-                {
-                  "kind": "source",
-                  "ref": "mrbgems/mruby-socket/src/socket.c:918"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -12384,6 +12549,7 @@
             {
               "id": "String#to_f",
               "kind": "instance-method",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "provenance": [
                 {
                   "kind": "source",
@@ -12391,7 +12557,7 @@
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "String#to_i",
@@ -14559,7 +14725,6 @@
             {
               "id": "Comparable",
               "kind": "module",
-              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
               "provenance": [
                 {
                   "kind": "mrbgem",
@@ -14573,6 +14738,10 @@
                 {
                   "kind": "source",
                   "ref": "mrblib/compar.rb:5"
+                },
+                {
+                  "kind": "source",
+                  "ref": "src/compar.c:12"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -17071,42 +17240,6 @@
               "status": "uncertain"
             },
             {
-              "id": "Socket.gethostbyaddr",
-              "kind": "singleton-method",
-              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
-              "provenance": [
-                {
-                  "kind": "mrbgem",
-                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
-                  "ref": "mrbgems/mruby-socket"
-                },
-                {
-                  "kind": "source",
-                  "ref": "mrbgems/mruby-socket/src/socket.c:911"
-                }
-              ],
-              "reviewer": "zilant-f14-curation",
-              "status": "uncertain"
-            },
-            {
-              "id": "Socket.gethostbyname",
-              "kind": "singleton-method",
-              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
-              "provenance": [
-                {
-                  "kind": "mrbgem",
-                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
-                  "ref": "mrbgems/mruby-socket"
-                },
-                {
-                  "kind": "source",
-                  "ref": "mrbgems/mruby-socket/src/socket.c:912"
-                }
-              ],
-              "reviewer": "zilant-f14-curation",
-              "status": "uncertain"
-            },
-            {
               "id": "Socket.gethostname",
               "kind": "singleton-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -17119,42 +17252,6 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-socket/src/socket.c:913"
-                }
-              ],
-              "reviewer": "zilant-f14-curation",
-              "status": "uncertain"
-            },
-            {
-              "id": "Socket.getservbyname",
-              "kind": "singleton-method",
-              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
-              "provenance": [
-                {
-                  "kind": "mrbgem",
-                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
-                  "ref": "mrbgems/mruby-socket"
-                },
-                {
-                  "kind": "source",
-                  "ref": "mrbgems/mruby-socket/src/socket.c:914"
-                }
-              ],
-              "reviewer": "zilant-f14-curation",
-              "status": "uncertain"
-            },
-            {
-              "id": "Socket.getservbyport",
-              "kind": "singleton-method",
-              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
-              "provenance": [
-                {
-                  "kind": "mrbgem",
-                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
-                  "ref": "mrbgems/mruby-socket"
-                },
-                {
-                  "kind": "source",
-                  "ref": "mrbgems/mruby-socket/src/socket.c:915"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -18368,238 +18465,238 @@
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#&",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#*",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#**",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#+",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#-",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#/",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#<",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#<<",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#<=",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#<=>",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#==",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#>",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#>=",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#>>",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#^",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#ceil",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#div",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#divmod",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#eql?",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#finite?",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#floor",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#infinite?",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#inspect",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#nan?",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#quo",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#round",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#to_f",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#to_i",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#to_int",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#to_s",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#truncate",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#|",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Float#~",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "GC",
@@ -19033,14 +19130,14 @@
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Integer#to_f",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Integer#to_i",
@@ -19068,7 +19165,7 @@
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
-          "status": "available"
+          "status": "uncertain"
         },
         {
           "entityId": "Integer#|",
@@ -19830,19 +19927,19 @@
           },
           "core-profile": {
             "deferred": 0,
-            "joined": 422,
+            "joined": 386,
             "missing": 0,
-            "signed": 66,
-            "total": 422,
-            "untyped": 356
+            "signed": 65,
+            "total": 386,
+            "untyped": 321
           }
         },
         "deferred": 0,
-        "joined": 2278,
+        "joined": 2242,
         "missing": 0,
-        "signed": 69,
-        "total": 2278,
-        "untyped": 2209
+        "signed": 68,
+        "total": 2242,
+        "untyped": 2174
       },
       "owners": [
         {
@@ -21989,7 +22086,9 @@
           "availability": "available",
           "id": "api:DR.read_file",
           "provenance": [
-            "docs/api/runtime.md"
+            "F14 curated metadata API overlay",
+            "docs/api/runtime.md",
+            "internal/metadata/overlays/api.json (curated DR.read_file contract)"
           ],
           "rationale": "Curated metadata contract pins one required argument; path/result types remain untyped and are not guessed.",
           "reviewer": "zilant-f14-curation",
@@ -22004,7 +22103,9 @@
           "availability": "available",
           "id": "api:DR.write_file",
           "provenance": [
-            "docs/api/runtime.md"
+            "F14 curated metadata API overlay",
+            "docs/api/runtime.md",
+            "internal/metadata/overlays/api.json (curated DR.write_file entity)"
           ],
           "rationale": "Curated metadata entity lacks a pinned arity/parameter contract; conservative untyped signature.",
           "reviewer": "zilant-f14-curation",
@@ -27772,7 +27873,9 @@
           "availability": "available",
           "id": "api:GTK::Args#outputs",
           "provenance": [
-            "docs/oss/dragon/args.rb"
+            "F14 curated metadata API overlay",
+            "docs/oss/dragon/args.rb",
+            "internal/metadata/overlays/api.json (curated GTK::Args#outputs entity)"
           ],
           "rationale": "Curated metadata entity without a pinned contract arity/type; conservative untyped signature.",
           "reviewer": "zilant-f14-curation",
@@ -38960,7 +39063,9 @@
           "availability": "available",
           "id": "api:GTK::Outputs#shader",
           "provenance": [
-            "docs/oss/dragon/outputs.rb"
+            "F14 curated metadata API overlay",
+            "docs/oss/dragon/outputs.rb",
+            "internal/metadata/overlays/api.json (curated GTK::Outputs#shader entity)"
           ],
           "rationale": "Curated metadata entity without a pinned contract arity/type; conservative untyped signature.",
           "reviewer": "zilant-f14-curation",
@@ -39005,7 +39110,9 @@
           "availability": "available",
           "id": "api:GTK::Outputs#sprites",
           "provenance": [
-            "docs/oss/dragon/outputs.rb"
+            "F14 curated metadata API overlay",
+            "docs/oss/dragon/outputs.rb",
+            "internal/metadata/overlays/api.json (curated GTK::Outputs#sprites entity)"
           ],
           "rationale": "Curated metadata entity without a pinned contract arity/type; conservative untyped signature.",
           "reviewer": "zilant-f14-curation",
@@ -46296,8 +46403,10 @@
           "availability": "available",
           "id": "api:Kernel#tick_count",
           "provenance": [
+            "F14 curated metadata API overlay",
             "docs/api/runtime.md",
-            "docs/oss/dragon"
+            "docs/oss/dragon",
+            "internal/metadata/overlays/api.json (curated Kernel#tick_count contract)"
           ],
           "rationale": "Curated metadata contract pins zero arguments; return type remains untyped rather than guessed.",
           "reviewer": "zilant-f14-curation",
@@ -46312,7 +46421,9 @@
           "availability": "available",
           "id": "api:Kernel#version_pro?",
           "provenance": [
-            "docs/oss/dragon/runtime/developer_support.rb"
+            "F14 curated metadata API overlay",
+            "docs/oss/dragon/runtime/developer_support.rb",
+            "internal/metadata/overlays/api.json (curated Kernel#version_pro? contract)"
           ],
           "rationale": "Curated metadata contract pins zero arguments; boolean-like result remains untyped in F14.",
           "reviewer": "zilant-f14-curation",
@@ -49484,6 +49595,7 @@
           "availability": "available",
           "id": "core:Array#each",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:mrblib/array.rb:13"
           ],
           "rationale": "Curated block-taking signature; yields untyped elements and returns receiver.",
@@ -49514,6 +49626,7 @@
           "availability": "available",
           "id": "core:Array#empty?",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/array.c:1309"
           ],
           "rationale": "Curated conservative core signature; emptiness predicate.",
@@ -49544,6 +49657,7 @@
           "availability": "available",
           "id": "core:Array#first",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/array.c:1310"
           ],
           "rationale": "Curated arity signature; optional count, untyped element/array result.",
@@ -49652,6 +49766,7 @@
           "availability": "available",
           "id": "core:Array#length",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/array.c:1315"
           ],
           "rationale": "Curated conservative core signature; length returns an integer count in mRuby 3.0.0.",
@@ -49667,6 +49782,7 @@
           "availability": "available",
           "id": "core:Array#pop",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/array.c:1316"
           ],
           "rationale": "Curated arity signature; element type remains untyped.",
@@ -49682,6 +49798,7 @@
           "availability": "available",
           "id": "core:Array#push",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "mrbgem:mrbgems/mruby-array-ext",
             "source:mrbgems/mruby-array-ext/mrblib/array.rb:943",
             "source:src/array.c:1317"
@@ -49774,6 +49891,7 @@
           "availability": "available",
           "id": "core:Array#size",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/array.c:1323"
           ],
           "rationale": "Curated conservative core signature; Array#size aliases length.",
@@ -50109,7 +50227,8 @@
           "provenance": [
             "mrbgem:mrbgems/mruby-compar-ext",
             "source:mrbgems/mruby-compar-ext/mrblib/compar.rb:1",
-            "source:mrblib/compar.rb:5"
+            "source:mrblib/compar.rb:5",
+            "source:src/compar.c:12"
           ],
           "reviewer": "zilant-f14-curation",
           "signatureStatus": "signed",
@@ -50573,6 +50692,7 @@
           "availability": "available",
           "id": "core:Exception#message",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/error.c:638"
           ],
           "rationale": "Curated conservative core signature; exception message is a String.",
@@ -50735,411 +50855,6 @@
         },
         {
           "availability": "available",
-          "id": "core:Float#%",
-          "provenance": [
-            "source:src/numeric.c:1690"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#%",
-          "sourceKind": "core-profile",
-          "targetId": "Float#%",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#&",
-          "provenance": [
-            "source:src/numeric.c:1698"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#&",
-          "sourceKind": "core-profile",
-          "targetId": "Float#&",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#*",
-          "provenance": [
-            "source:src/numeric.c:1689"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#*",
-          "sourceKind": "core-profile",
-          "targetId": "Float#*",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#**",
-          "provenance": [
-            "source:src/numeric.c:1683"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#**",
-          "sourceKind": "core-profile",
-          "targetId": "Float#**",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#+",
-          "provenance": [
-            "source:src/numeric.c:1687"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#+",
-          "sourceKind": "core-profile",
-          "targetId": "Float#+",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#-",
-          "provenance": [
-            "source:src/numeric.c:1688"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#-",
-          "sourceKind": "core-profile",
-          "targetId": "Float#-",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#/",
-          "provenance": [
-            "source:src/numeric.c:1684"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#/",
-          "sourceKind": "core-profile",
-          "targetId": "Float#/",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#<",
-          "provenance": [
-            "source:src/numeric.c:1692"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#<",
-          "sourceKind": "core-profile",
-          "targetId": "Float#<",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#<<",
-          "provenance": [
-            "source:src/numeric.c:1702"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#<<",
-          "sourceKind": "core-profile",
-          "targetId": "Float#<<",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#<=",
-          "provenance": [
-            "source:src/numeric.c:1693"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#<=",
-          "sourceKind": "core-profile",
-          "targetId": "Float#<=",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#<=>",
-          "provenance": [
-            "source:src/numeric.c:1691"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#<=>",
-          "sourceKind": "core-profile",
-          "targetId": "Float#<=>",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#==",
-          "provenance": [
-            "source:src/numeric.c:1696"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#==",
-          "sourceKind": "core-profile",
-          "targetId": "Float#==",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#>",
-          "provenance": [
-            "source:src/numeric.c:1694"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#>",
-          "sourceKind": "core-profile",
-          "targetId": "Float#>",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#>=",
-          "provenance": [
-            "source:src/numeric.c:1695"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#>=",
-          "sourceKind": "core-profile",
-          "targetId": "Float#>=",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#>>",
-          "provenance": [
-            "source:src/numeric.c:1701"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#>>",
-          "sourceKind": "core-profile",
-          "targetId": "Float#>>",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#^",
-          "provenance": [
-            "source:src/numeric.c:1700"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#^",
-          "sourceKind": "core-profile",
-          "targetId": "Float#^",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#ceil",
-          "provenance": [
-            "source:src/numeric.c:1703"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#ceil",
-          "sourceKind": "core-profile",
-          "targetId": "Float#ceil",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#div",
-          "provenance": [
-            "source:src/numeric.c:1686"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#div",
-          "sourceKind": "core-profile",
-          "targetId": "Float#div",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#divmod",
-          "provenance": [
-            "source:src/numeric.c:1712"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#divmod",
-          "sourceKind": "core-profile",
-          "targetId": "Float#divmod",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#eql?",
-          "provenance": [
-            "source:src/numeric.c:1713"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#eql?",
-          "sourceKind": "core-profile",
-          "targetId": "Float#eql?",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#finite?",
-          "provenance": [
-            "source:src/numeric.c:1704"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#finite?",
-          "sourceKind": "core-profile",
-          "targetId": "Float#finite?",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#floor",
-          "provenance": [
-            "source:src/numeric.c:1705"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#floor",
-          "sourceKind": "core-profile",
-          "targetId": "Float#floor",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#infinite?",
-          "provenance": [
-            "source:src/numeric.c:1706"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#infinite?",
-          "sourceKind": "core-profile",
-          "targetId": "Float#infinite?",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#inspect",
-          "provenance": [
-            "source:src/numeric.c:1716"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#inspect",
-          "sourceKind": "core-profile",
-          "targetId": "Float#inspect",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#nan?",
-          "provenance": [
-            "source:src/numeric.c:1717"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#nan?",
-          "sourceKind": "core-profile",
-          "targetId": "Float#nan?",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#quo",
-          "provenance": [
-            "source:src/numeric.c:1685"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#quo",
-          "sourceKind": "core-profile",
-          "targetId": "Float#quo",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#round",
-          "provenance": [
-            "source:src/numeric.c:1707"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#round",
-          "sourceKind": "core-profile",
-          "targetId": "Float#round",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
           "id": "core:Float#step",
           "provenance": [
             "source:mrblib/numeric.rb:163"
@@ -51150,111 +50865,6 @@
           "sourceId": "Float#step",
           "sourceKind": "core-profile",
           "targetId": "Float#step",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#to_f",
-          "provenance": [
-            "source:src/numeric.c:1708"
-          ],
-          "rationale": "Curated conservative core signature; identity float conversion.",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "signed",
-          "sourceId": "Float#to_f",
-          "sourceKind": "core-profile",
-          "targetId": "Float#to_f",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#to_i",
-          "provenance": [
-            "source:src/numeric.c:1709"
-          ],
-          "rationale": "Curated conservative core signature; float truncation to integer.",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "signed",
-          "sourceId": "Float#to_i",
-          "sourceKind": "core-profile",
-          "targetId": "Float#to_i",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#to_int",
-          "provenance": [
-            "source:src/numeric.c:1710"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#to_int",
-          "sourceKind": "core-profile",
-          "targetId": "Float#to_int",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#to_s",
-          "provenance": [
-            "source:src/numeric.c:1715"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#to_s",
-          "sourceKind": "core-profile",
-          "targetId": "Float#to_s",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#truncate",
-          "provenance": [
-            "source:src/numeric.c:1711"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#truncate",
-          "sourceKind": "core-profile",
-          "targetId": "Float#truncate",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#|",
-          "provenance": [
-            "source:src/numeric.c:1699"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#|",
-          "sourceKind": "core-profile",
-          "targetId": "Float#|",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Float#~",
-          "provenance": [
-            "source:src/numeric.c:1697"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Float#~",
-          "sourceKind": "core-profile",
-          "targetId": "Float#~",
           "targetKind": "member",
           "targetLayer": "core"
         },
@@ -51622,6 +51232,7 @@
           "availability": "available",
           "id": "core:Hash#each",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "mrbgem:mrbgems/mruby-hash-ext",
             "source:mrbgems/mruby-hash-ext/mrblib/hash.rb:4",
             "source:mrblib/hash.rb:81"
@@ -51669,6 +51280,7 @@
           "availability": "available",
           "id": "core:Hash#empty?",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/hash.c:1758"
           ],
           "rationale": "Curated conservative core signature; emptiness predicate.",
@@ -51805,6 +51417,7 @@
           "availability": "available",
           "id": "core:Hash#keys",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/hash.c:1765"
           ],
           "rationale": "Curated conservative core signature; keys returns an Array of untyped keys.",
@@ -51820,6 +51433,7 @@
           "availability": "available",
           "id": "core:Hash#length",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/hash.c:1766"
           ],
           "rationale": "Curated conservative core signature; length aliases size.",
@@ -51974,6 +51588,7 @@
           "availability": "available",
           "id": "core:Hash#size",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/hash.c:1770"
           ],
           "rationale": "Curated conservative core signature; hash size is an integer.",
@@ -52019,6 +51634,7 @@
           "availability": "available",
           "id": "core:Hash#values",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/hash.c:1773"
           ],
           "rationale": "Curated conservative core signature; values returns an Array of untyped values.",
@@ -52123,6 +51739,7 @@
           "availability": "available",
           "id": "core:Integer#+",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/numeric.c:1655"
           ],
           "rationale": "Curated conservative numeric arithmetic signature.",
@@ -52454,21 +52071,6 @@
         },
         {
           "availability": "available",
-          "id": "core:Integer#round",
-          "provenance": [
-            "source:src/numeric.c:1651"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Integer#round",
-          "sourceKind": "core-profile",
-          "targetId": "Integer#round",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
           "id": "core:Integer#step",
           "provenance": [
             "source:mrblib/numeric.rb:103"
@@ -52499,23 +52101,9 @@
         },
         {
           "availability": "available",
-          "id": "core:Integer#to_f",
-          "provenance": [
-            "source:src/numeric.c:1668"
-          ],
-          "rationale": "Curated conservative core signature; integer to float conversion.",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "signed",
-          "sourceId": "Integer#to_f",
-          "sourceKind": "core-profile",
-          "targetId": "Integer#to_f",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
           "id": "core:Integer#to_i",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/numeric.c:1646"
           ],
           "rationale": "Curated conservative core signature; identity integer conversion.",
@@ -52546,6 +52134,7 @@
           "availability": "available",
           "id": "core:Integer#to_s",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/numeric.c:1670"
           ],
           "rationale": "Curated arity signature; optional base, returns String.",
@@ -52554,21 +52143,6 @@
           "sourceId": "Integer#to_s",
           "sourceKind": "core-profile",
           "targetId": "Integer#to_s",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
-          "id": "core:Integer#truncate",
-          "provenance": [
-            "source:src/numeric.c:1652"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "Integer#truncate",
-          "sourceKind": "core-profile",
-          "targetId": "Integer#truncate",
           "targetKind": "member",
           "targetLayer": "core"
         },
@@ -53912,6 +53486,7 @@
           "availability": "available",
           "id": "core:NilClass#to_s",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/object.c:297"
           ],
           "rationale": "Curated conservative core signature; nil converts to empty string.",
@@ -54531,6 +54106,20 @@
         },
         {
           "availability": "available",
+          "id": "core:RuntimeError",
+          "provenance": [
+            "source:src/error.c:644"
+          ],
+          "reviewer": "zilant-f14-curation",
+          "signatureStatus": "signed",
+          "sourceId": "RuntimeError",
+          "sourceKind": "core-profile",
+          "targetId": "RuntimeError",
+          "targetKind": "declaration",
+          "targetLayer": "core"
+        },
+        {
+          "availability": "available",
           "id": "core:ScriptError",
           "provenance": [
             "source:src/error.c:645"
@@ -54894,6 +54483,7 @@
           "availability": "available",
           "id": "core:String#empty?",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/string.c:2908"
           ],
           "rationale": "Curated conservative core signature; emptiness predicate.",
@@ -55074,6 +54664,7 @@
           "availability": "available",
           "id": "core:String#length",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/string.c:2917"
           ],
           "rationale": "Curated conservative core signature; string length is an integer.",
@@ -55164,6 +54755,7 @@
           "availability": "available",
           "id": "core:String#size",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/string.c:2922"
           ],
           "rationale": "Curated conservative core signature; size aliases length.",
@@ -55237,23 +54829,9 @@
         },
         {
           "availability": "available",
-          "id": "core:String#to_f",
-          "provenance": [
-            "source:src/string.c:2927"
-          ],
-          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
-          "reviewer": "zilant-f14-curation",
-          "signatureStatus": "untyped",
-          "sourceId": "String#to_f",
-          "sourceKind": "core-profile",
-          "targetId": "String#to_f",
-          "targetKind": "member",
-          "targetLayer": "core"
-        },
-        {
-          "availability": "available",
           "id": "core:String#to_i",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/string.c:2929"
           ],
           "rationale": "Curated conservative core signature; integer conversion.",
@@ -55269,6 +54847,7 @@
           "availability": "available",
           "id": "core:String#to_s",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/string.c:2930"
           ],
           "rationale": "Curated conservative core signature; returns the string receiver.",
@@ -55421,6 +55000,7 @@
           "availability": "available",
           "id": "core:Symbol#to_s",
           "provenance": [
+            "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
             "source:src/symbol.c:669"
           ],
           "rationale": "Curated conservative core signature; returns symbol string name.",
@@ -55447,6 +55027,20 @@
           "sourceKind": "core-profile",
           "targetId": "Symbol#to_sym",
           "targetKind": "member",
+          "targetLayer": "core"
+        },
+        {
+          "availability": "available",
+          "id": "core:SyntaxError",
+          "provenance": [
+            "source:src/error.c:646"
+          ],
+          "reviewer": "zilant-f14-curation",
+          "signatureStatus": "signed",
+          "sourceId": "SyntaxError",
+          "sourceKind": "core-profile",
+          "targetId": "SyntaxError",
+          "targetKind": "declaration",
           "targetLayer": "core"
         },
         {
@@ -55583,8 +55177,20 @@
       ]
     },
     "provenance": [
+      "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
+      "F14 curated metadata API overlay",
       "F14 typed rbs metadata section; generated from pinned F14 facts and curated overlays",
-      "docs/requirements/f14-mruby-core-profile-and-signature-packs.md"
+      "docs/requirements/f14-mruby-core-profile-and-signature-packs.md",
+      "docs/requirements/f14-mruby-core-profile-and-signature-packs.md",
+      "docs/research/f01/08-rbs-and-types.md",
+      "docs/research/f14/mruby-core-profile-facts.md",
+      "internal/metadata/overlays/api.json (curated DR.read_file contract)",
+      "internal/metadata/overlays/api.json (curated DR.write_file entity)",
+      "internal/metadata/overlays/api.json (curated GTK::Args#outputs entity)",
+      "internal/metadata/overlays/api.json (curated GTK::Outputs#shader entity)",
+      "internal/metadata/overlays/api.json (curated GTK::Outputs#sprites entity)",
+      "internal/metadata/overlays/api.json (curated Kernel#tick_count contract)",
+      "internal/metadata/overlays/api.json (curated Kernel#version_pro? contract)"
     ],
     "reviewer": "zilant-f14-curation",
     "signaturePacks": [
@@ -55617,26 +55223,26 @@
           "dragonruby-api",
           "inline-rbs-v1"
         ],
-        "combinedContentSha256": "4d7123882221b1efd915ef38c0a073f0b78aa3e629d280aa06bc279f3e7e11d5",
+        "combinedContentSha256": "f75b589b7b1a2d904a7aa73bd8500980dbad2a534f2f33bb0142a67e856ae93f",
         "counts": {
-          "declarations": 159,
+          "declarations": 161,
           "deferred": 0,
-          "methods": 2230,
-          "signed": 180,
-          "untyped": 2209
+          "methods": 2192,
+          "signed": 179,
+          "untyped": 2174
         },
         "embeddedAsset": "internal/rbssigs/packs/dragonruby-7.25",
         "engineProfileId": "dragonruby-7.25",
         "id": "sigpack-dragonruby-7.25",
         "layers": [
           {
-            "contentSha256": "5c5c49de626e7432fcb05e840c2f59dc97e3dbea2c4176707f195ac0e79a4acb",
+            "contentSha256": "b772c5513786653778dea36ec1e70ea79833436275ba43202b558bb9afb4d256",
             "counts": {
-              "declarations": 48,
+              "declarations": 50,
               "deferred": 0,
-              "methods": 374,
-              "signed": 66,
-              "untyped": 356
+              "methods": 336,
+              "signed": 65,
+              "untyped": 321
             },
             "declarations": [
               {
@@ -56270,211 +55876,7 @@
                 "status": "signed"
               },
               {
-                "id": "Float#%",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#&",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#*",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#**",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#+",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#-",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#/",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#<",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#<<",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#<=",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#<=>",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#==",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#>",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#>=",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#>>",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#^",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#ceil",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#div",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#divmod",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#eql?",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#finite?",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#floor",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#infinite?",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#inspect",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#nan?",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#quo",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#round",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
                 "id": "Float#step",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#to_f",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "signed"
-              },
-              {
-                "id": "Float#to_i",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "signed"
-              },
-              {
-                "id": "Float#to_int",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#to_s",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#truncate",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#|",
-                "kind": "instance-method",
-                "owner": "Float",
-                "status": "untyped"
-              },
-              {
-                "id": "Float#~",
                 "kind": "instance-method",
                 "owner": "Float",
                 "status": "untyped"
@@ -56963,12 +56365,6 @@
                 "status": "untyped"
               },
               {
-                "id": "Integer#round",
-                "kind": "instance-method",
-                "owner": "Integer",
-                "status": "untyped"
-              },
-              {
                 "id": "Integer#step",
                 "kind": "instance-method",
                 "owner": "Integer",
@@ -56979,12 +56375,6 @@
                 "kind": "instance-method",
                 "owner": "Integer",
                 "status": "untyped"
-              },
-              {
-                "id": "Integer#to_f",
-                "kind": "instance-method",
-                "owner": "Integer",
-                "status": "signed"
               },
               {
                 "id": "Integer#to_i",
@@ -57003,12 +56393,6 @@
                 "kind": "instance-method",
                 "owner": "Integer",
                 "status": "signed"
-              },
-              {
-                "id": "Integer#truncate",
-                "kind": "instance-method",
-                "owner": "Integer",
-                "status": "untyped"
               },
               {
                 "id": "Integer#upto",
@@ -57767,6 +57151,11 @@
                 "status": "signed"
               },
               {
+                "id": "RuntimeError",
+                "kind": "class",
+                "status": "signed"
+              },
+              {
                 "id": "ScriptError",
                 "kind": "class",
                 "status": "signed"
@@ -58045,12 +57434,6 @@
                 "status": "untyped"
               },
               {
-                "id": "String#to_f",
-                "kind": "instance-method",
-                "owner": "String",
-                "status": "untyped"
-              },
-              {
                 "id": "String#to_i",
                 "kind": "instance-method",
                 "owner": "String",
@@ -58131,6 +57514,11 @@
                 "status": "untyped"
               },
               {
+                "id": "SyntaxError",
+                "kind": "class",
+                "status": "signed"
+              },
+              {
                 "id": "SystemStackError",
                 "kind": "class",
                 "status": "signed"
@@ -58184,12 +57572,13 @@
             "id": "core",
             "order": 1,
             "provenance": [
+              "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
               "Zilant-owned filtered/adapted RBS 4.4.1 core type reference for mRuby 3.0.0 + DragonRuby 7.25 patches"
             ],
             "sourceFiles": [
               {
                 "path": "core/core.rbs",
-                "sha256": "c834b7847204ccd65764004b8fcc87bf449e838c2438fa81e94ad80eb19222c3"
+                "sha256": "7493cb90b5bafa71f90090fe90498801de0137ab58b78879b5dcab2a9b204bdb"
               }
             ]
           },
@@ -69898,7 +69287,15 @@
             "id": "dragonruby",
             "order": 2,
             "provenance": [
-              "Zilant-owned conservative untyped/curated DragonRuby API signatures derived from metadata API facts"
+              "F14 curated metadata API overlay",
+              "Zilant-owned conservative untyped/curated DragonRuby API signatures derived from metadata API facts",
+              "internal/metadata/overlays/api.json (curated DR.read_file contract)",
+              "internal/metadata/overlays/api.json (curated DR.write_file entity)",
+              "internal/metadata/overlays/api.json (curated GTK::Args#outputs entity)",
+              "internal/metadata/overlays/api.json (curated GTK::Outputs#shader entity)",
+              "internal/metadata/overlays/api.json (curated GTK::Outputs#sprites entity)",
+              "internal/metadata/overlays/api.json (curated Kernel#tick_count contract)",
+              "internal/metadata/overlays/api.json (curated Kernel#version_pro? contract)"
             ],
             "sourceFiles": [
               {
@@ -69911,8 +69308,20 @@
         "parserLanguage": "rbs-4.4.1",
         "parserSchemaVersion": 1,
         "provenance": [
+          "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
+          "F14 curated metadata API overlay",
+          "docs/requirements/f14-mruby-core-profile-and-signature-packs.md",
+          "docs/research/f01/08-rbs-and-types.md",
           "docs/research/f14/mruby-core-profile-facts.md",
-          "generated by maintainer zilant-tool rbs-profile from pinned source facts and reviewed overlays"
+          "docs/research/f14/mruby-core-profile-facts.md",
+          "generated by maintainer zilant-tool rbs-profile from pinned source facts and reviewed overlays",
+          "internal/metadata/overlays/api.json (curated DR.read_file contract)",
+          "internal/metadata/overlays/api.json (curated DR.write_file entity)",
+          "internal/metadata/overlays/api.json (curated GTK::Args#outputs entity)",
+          "internal/metadata/overlays/api.json (curated GTK::Outputs#shader entity)",
+          "internal/metadata/overlays/api.json (curated GTK::Outputs#sprites entity)",
+          "internal/metadata/overlays/api.json (curated Kernel#tick_count contract)",
+          "internal/metadata/overlays/api.json (curated Kernel#version_pro? contract)"
         ],
         "releaseVersion": "7.25",
         "reviewer": "zilant-f14-curation",

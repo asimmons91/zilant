@@ -160,6 +160,13 @@ func (e *reconstructEnv) cfg() ReconstructConfig {
 
 func TestReconstructVerifiesAppliesCachesAndOptionalBuild(t *testing.T) {
 	e := newReconstructEnv(t)
+	if err := os.MkdirAll(filepath.Join(e.workdir, "patches"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	stalePatch := filepath.Join(e.workdir, "patches", "p02.patch")
+	if err := os.WriteFile(stalePatch, []byte("stale patch"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	res, err := Reconstruct(context.Background(), e.cfg())
 	if err != nil {
 		t.Fatalf("Reconstruct: %v", err)
@@ -175,6 +182,9 @@ func TestReconstructVerifiesAppliesCachesAndOptionalBuild(t *testing.T) {
 	}
 	if len(res.PatchTouched["src/core.c"]) != 1 || res.PatchTouched["src/core.c"][0] != "dragonruby-mruby-1.patch" {
 		t.Fatalf("patch touched = %+v", res.PatchTouched)
+	}
+	if _, err := os.Stat(stalePatch); !os.IsNotExist(err) {
+		t.Fatalf("stale normalized patch was not cleared: %v", err)
 	}
 	if e.fetchCnt != 1 {
 		t.Fatalf("fetch count = %d", e.fetchCnt)

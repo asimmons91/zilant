@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -87,6 +88,13 @@ func LoadDefaultPins(repoRoot string) (Pins, error) {
 		PatchedTreeSHA256: DefaultPatchedTreeSHA256,
 		PatchedTreeFiles:  DefaultPatchedTreeFiles,
 	}, nil
+}
+
+func mrubyReferenceBinaryName() string {
+	if runtime.GOOS == "windows" {
+		return "mruby.exe"
+	}
+	return "mruby"
 }
 
 type ReconstructConfig struct {
@@ -199,6 +207,7 @@ func Reconstruct(ctx context.Context, cfg ReconstructConfig) (*ReconstructResult
 
 	// 1. Verify SDK patches read-only; normalize copies only in external workdir.
 	patchDir := filepath.Join(workdir, "patches")
+	_ = os.RemoveAll(patchDir)
 	if err := os.MkdirAll(patchDir, 0o755); err != nil {
 		return nil, err
 	}
@@ -340,7 +349,7 @@ func Reconstruct(ctx context.Context, cfg ReconstructConfig) (*ReconstructResult
 		if _, _, berr := cfg.Runner.Run(ctx, buildRoot, []string{"MRUBY_CONFIG=build_config.rb"}, "rake"); berr != nil {
 			return nil, fmt.Errorf("optional reference mruby build failed (prerequisites: Ruby + rake, C toolchain, Git; omit --reference-build for static-only extraction): %w", berr)
 		}
-		bin := filepath.Join(buildRoot, "build", "host", "bin", "mruby")
+		bin := filepath.Join(buildRoot, "build", "host", "bin", mrubyReferenceBinaryName())
 		if info, err := os.Stat(bin); err != nil || info.IsDir() {
 			return nil, fmt.Errorf("optional reference build did not produce %s (prerequisites: Ruby + rake, C toolchain)", bin)
 		}

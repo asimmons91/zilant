@@ -3,6 +3,7 @@ class Array
   end
 
   alias map each
+  alias_method :collect, :each
 end
 
 module Enumerable

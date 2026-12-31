@@ -63,6 +63,7 @@ static_candidate_scan:
   default_gembox_module_function_occurrences: 34
   default_gembox_mrblib_def_occurrences: 348
 metadata_baseline:
+  snapshot: pre-F14 planning baseline (historical; current artifacts in derived_artifacts)
   pack: internal/metadata/packs/dragonruby-7.25.json
   pack_sha256: 86c09a493f4a47e0017dd169f6773cb0f0d6f6f897ef8f2ee403c102c6049d59
   pack_bytes: 690793

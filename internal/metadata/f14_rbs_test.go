@@ -142,6 +142,20 @@ func TestF14RBSValidationRejectsCorruption(t *testing.T) {
 		}
 		return -1
 	}
+	findDecl := func(p *Pack, layer, id string) *RBSSignatureDeclaration {
+		for li := range p.RBS.SignaturePacks[0].Layers {
+			l := &p.RBS.SignaturePacks[0].Layers[li]
+			if l.ID != layer {
+				continue
+			}
+			for di := range l.Declarations {
+				if l.Declarations[di].ID == id {
+					return &l.Declarations[di]
+				}
+			}
+		}
+		return nil
+	}
 	firstCoreRow := func(p *Pack) int {
 		for i, row := range p.RBS.Joins.Rows {
 			if row.SourceKind == "core-profile" {
@@ -274,6 +288,28 @@ func TestF14RBSValidationRejectsCorruption(t *testing.T) {
 		{"joins duplicate owner", func(p *Pack) {
 			p.RBS.Joins.Owners = append(p.RBS.Joins.Owners, p.RBS.Joins.Owners[0])
 		}, "duplicate owner"},
+		{"dangling patchChanged entry", func(p *Pack) {
+			p.RBS.CoreProfile.PatchChanged = append(p.RBS.CoreProfile.PatchChanged, PatchChangedAPI{
+				EntityID: "Ghost", PatchRefs: []string{"dragonruby-mruby-1.patch"}, Status: "available",
+			})
+			p.RBS.CoreProfile.Coverage.PatchChanged++
+		}, "patchChanged references dangling entity"},
+		{"owner join non-available", func(p *Pack) {
+			p.RBS.Joins.Owners[0].Availability = "absent"
+		}, "must be available"},
+		{"cross-owner core alias", func(p *Pack) {
+			e := findEntity(p, "Array#push")
+			e.Aliases = append(e.Aliases, "Hash#push")
+			if d := findDecl(p, "core", "Array#push"); d != nil {
+				d.Aliases = append(d.Aliases, "Hash#push")
+			}
+		}, "invalid alias"},
+		{"duplicate source path across layers", func(p *Pack) {
+			p.RBS.SignaturePacks[0].Layers[1].SourceFiles[0].Path = p.RBS.SignaturePacks[0].Layers[0].SourceFiles[0].Path
+		}, "duplicate source path"},
+		{"mruby version mismatch", func(p *Pack) {
+			p.RBS.CoreProfile.MRubyVersion = "9.9.9"
+		}, "does not match language.mrubyVersion"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

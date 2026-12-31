@@ -475,12 +475,83 @@ func cmdRBSPacks(args []string) error {
 	return nil
 }
 
+func isInsideMainPath(root, target string) bool {
+	r, err1 := filepath.Abs(root)
+	t, err2 := filepath.Abs(target)
+	if err1 != nil || err2 != nil {
+		return false
+	}
+	rel, err := filepath.Rel(r, t)
+	if err != nil {
+		return false
+	}
+	return rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)))
+}
+
+func copyFileMain(dst, src string) error {
+	b, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(dst), ".zilant-copy-*")
+	if err != nil {
+		return err
+	}
+	name := tmp.Name()
+	if _, err := tmp.Write(b); err != nil {
+		_ = tmp.Close()
+		_ = os.Remove(name)
+		return err
+	}
+	if err := tmp.Chmod(0o644); err != nil {
+		_ = tmp.Close()
+		_ = os.Remove(name)
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		_ = os.Remove(name)
+		return err
+	}
+	if err := os.Rename(name, dst); err != nil {
+		_ = os.Remove(name)
+		return err
+	}
+	return nil
+}
+
+func copyOverlayDirForStage(srcDir, dstDir string, replacement []byte) error {
+	entries, err := os.ReadDir(srcDir)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dstDir, 0o755); err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if e.IsDir() || e.Name() == "rbs.json" {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(srcDir, e.Name()))
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dstDir, e.Name()), b, 0o644); err != nil {
+			return err
+		}
+	}
+	return os.WriteFile(filepath.Join(dstDir, "rbs.json"), replacement, 0o644)
+}
+
 func cmdRBSProfile(args []string) error {
 	if len(args) > 0 && args[0] == "reconcile" {
 		fs := flag.NewFlagSet("rbs-profile reconcile", flag.ContinueOnError)
 		probePath := fs.String("probe", "", "sanitized maintainer probe report JSON (advisory input)")
 		outPath := fs.String("out", "", "optional advisory reconciliation report output path")
 		profileID := fs.String("profile", metadata.ProfileID725, "profile id")
+		sdkPath := fs.String("sdk", os.Getenv("ZILANT_DRAGONRUBY_PATH"), "local SDK path (write-boundary check only)")
 		if err := fs.Parse(args[1:]); err != nil {
 			return err
 		}
@@ -512,6 +583,9 @@ func cmdRBSProfile(args []string) error {
 			return err
 		}
 		if *outPath != "" {
+			if strings.TrimSpace(*sdkPath) != "" && isInsideMainPath(*sdkPath, *outPath) {
+				return fmt.Errorf("refusing to write reconciliation report inside SDK path: %s", *outPath)
+			}
 			if err := os.MkdirAll(filepath.Dir(*outPath), 0o755); err != nil {
 				return err
 			}
@@ -595,14 +669,32 @@ func cmdRBSProfile(args []string) error {
 		return err
 	}
 	if doWrite {
+		// Validate the complete regenerated metadata pack in a staging directory
+		// before mutating any committed artifacts.
+		stage, err := os.MkdirTemp("", "zilant-rbs-stage-")
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(stage)
+		stageOverlay := filepath.Join(stage, "overlays")
+		if err := copyOverlayDirForStage(filepath.Join(root, "internal", "metadata", "overlays"), stageOverlay, out.OverlayBytes); err != nil {
+			return err
+		}
+		stagePacks := filepath.Join(stage, "packs")
+		stageCov := filepath.Join(stage, "coverage.json")
+		res, err := generator.Generate(generator.Options{
+			SDKPath: *sdkPath, OverlayDir: stageOverlay, OutDir: stagePacks, CoverageOut: stageCov, Check: false,
+		})
+		if err != nil {
+			return fmt.Errorf("staged metadata generation/validation failed (no committed artifacts written): %w", err)
+		}
 		if err := rbsprofile.WriteOutputs(root, out); err != nil {
 			return err
 		}
-		if _, err := generator.Generate(generator.Options{
-			SDKPath: *sdkPath, OverlayDir: filepath.Join(root, "internal", "metadata", "overlays"),
-			OutDir:      filepath.Join(root, "internal", "metadata", "packs"),
-			CoverageOut: filepath.Join(root, "docs", "metadata-coverage.json"), Check: false,
-		}); err != nil {
+		if err := copyFileMain(filepath.Join(root, "internal", "metadata", "packs", out.ProfileID+".json"), res.OutputPath); err != nil {
+			return err
+		}
+		if err := copyFileMain(filepath.Join(root, "docs", "metadata-coverage.json"), stageCov); err != nil {
 			return err
 		}
 		fmt.Printf("rbs-profile: wrote profile/packs/overlay/coverage and regenerated metadata pack\n")

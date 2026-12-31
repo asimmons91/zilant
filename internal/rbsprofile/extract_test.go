@@ -47,7 +47,7 @@ func TestExtractMiniTreeInventoryAvailabilityAndProvenance(t *testing.T) {
 	if cp.EngineProfileID != "dragonruby-7.25" || cp.ReleaseVersion != "7.25" || cp.MRubyVersion != "3.0.0" {
 		t.Fatalf("profile identity = %+v", cp)
 	}
-	expectedAvailable := []string{"Array", "Enumerable", "Kernel", "Array#size", "Array#length", "Array#each", "Enumerable#count", "Array.new", "Array#pair", "Array::LIMIT", "Kernel#puts"}
+	expectedAvailable := []string{"Array", "BareError", "Enumerable", "Kernel", "Array#size", "Array#length", "Array#each", "Enumerable#count", "Array.new", "Array#pair", "Array#macro_method", "Array::LIMIT", "Kernel#puts"}
 	for _, id := range expectedAvailable {
 		e, ok := findCoreEntity(cp, id)
 		if !ok {
@@ -67,8 +67,15 @@ func TestExtractMiniTreeInventoryAvailabilityAndProvenance(t *testing.T) {
 		t.Errorf("module-function entity = %+v %v", pair, ok)
 	}
 	each, _ := findCoreEntity(cp, "Array#each")
-	if len(each.Aliases) != 1 || each.Aliases[0] != "Array#map" {
-		t.Errorf("Ruby alias mapping = %+v", each.Aliases)
+	if len(each.Aliases) != 2 || each.Aliases[0] != "Array#collect" || each.Aliases[1] != "Array#map" {
+		t.Errorf("Ruby alias/alias_method mapping = %+v", each.Aliases)
+	}
+	if _, ok := findCoreEntity(cp, "Array#ghost_from_comment"); ok {
+		t.Error("commented-out method registration was extracted")
+	}
+	cond, ok := findCoreEntity(cp, "Array#conditional_method")
+	if !ok || cond.Status != "uncertain" || !strings.Contains(cond.Notes, "Preprocessor-conditional") {
+		t.Errorf("conditional method = %+v %v", cond, ok)
 	}
 	constant, ok := findCoreEntity(cp, "Array::LIMIT")
 	if !ok || constant.Kind != "constant" || constant.Status != "available" {
@@ -201,13 +208,13 @@ func TestGenerateMiniTreeArtifactsJoinsAndDeterminism(t *testing.T) {
 		t.Fatalf("signature packs/layers = %+v", out.RBS.SignaturePacks)
 	}
 	coreRBS := string(out.PackFiles["core/core.rbs"])
-	for _, want := range []string{"class Array", "def size: () -> Integer", "def self?.pair", "alias map each", "module Kernel"} {
+	for _, want := range []string{"class Array", "class BareError", "def size: () -> Integer", "def self?.pair", "alias map each", "alias collect each", "module Kernel"} {
 		if !strings.Contains(coreRBS, want) {
 			t.Errorf("core RBS missing %q\n%s", want, coreRBS)
 		}
 	}
-	if strings.Contains(coreRBS, "class Demo") {
-		t.Errorf("uncertain gem class leaked into core RBS\n%s", coreRBS)
+	if strings.Contains(coreRBS, "class Demo") || strings.Contains(coreRBS, "conditional_method") {
+		t.Errorf("uncertain gem/conditional entity leaked into core RBS\n%s", coreRBS)
 	}
 	if strings.Contains(coreRBS, "Data") || strings.Contains(coreRBS, "Ghost") {
 		t.Error("absent/uncertain entities leaked into available core RBS layer")
@@ -311,6 +318,22 @@ func TestGenerateRejectsInvalidOverlayInputs(t *testing.T) {
 		{"unknown owner kind", func(m map[string]any) {
 			m["ownerKinds"] = map[string]any{"Nope": "module"}
 		}, "unknown API owner"},
+		{"duplicate core availability", func(m map[string]any) {
+			a := m["coreAvailability"].([]any)
+			a = append(a, map[string]any{
+				"id": "Ghost", "kind": "class", "status": "uncertain", "notes": "duplicate",
+				"provenance": []any{map[string]any{"kind": "review", "ref": "fixture"}}, "reviewer": "r",
+			})
+			m["coreAvailability"] = a
+		}, "duplicate entity id"},
+		{"mismatched core availability kind", func(m map[string]any) {
+			a := m["coreAvailability"].([]any)
+			a = append(a, map[string]any{
+				"id": "Array", "kind": "module", "status": "uncertain", "notes": "wrong kind",
+				"provenance": []any{map[string]any{"kind": "review", "ref": "fixture"}}, "reviewer": "r",
+			})
+			m["coreAvailability"] = a
+		}, "does not match profile kind"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

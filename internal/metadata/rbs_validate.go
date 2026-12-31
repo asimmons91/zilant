@@ -183,11 +183,20 @@ func validateRBS(r *RBSCatalog, p *Pack) error {
 		return fmt.Errorf("rbs.signaturePacks must not be empty")
 	}
 	packIDs := map[string]bool{}
+	allSourcePaths := map[string]string{}
 	layerDecls := map[string]map[string]RBSSignatureDeclaration{}
 	for i := range r.SignaturePacks {
 		sp := &r.SignaturePacks[i]
 		if err := validateSignaturePack(sp, p); err != nil {
 			return err
+		}
+		for _, layer := range sp.Layers {
+			for _, f := range layer.SourceFiles {
+				if prev, dup := allSourcePaths[f.Path]; dup {
+					return fmt.Errorf("rbs.signaturePacks duplicate source path %q across packs (%s and %s)", f.Path, prev, sp.ID)
+				}
+				allSourcePaths[f.Path] = sp.ID
+			}
 		}
 		if packIDs[sp.ID] {
 			return fmt.Errorf("duplicate signature pack id %q", sp.ID)
@@ -379,7 +388,7 @@ func validateCoreProfileMetadata(cp *CoreProfileMetadata, p *Pack) error {
 				if alias == e.ID {
 					return fmt.Errorf("rbs.coreProfile entity %q aliases itself", e.ID)
 				}
-				if !coreAliasValidForKind(e.Kind, alias) {
+				if !coreAliasValidForKind(e.Kind, e.ID, alias) {
 					return fmt.Errorf("rbs.coreProfile entity %q invalid alias %q", e.ID, alias)
 				}
 				if prev, exists := aliasOwner[alias]; exists && prev != e.ID {
@@ -415,6 +424,16 @@ func validateCoreProfileMetadata(cp *CoreProfileMetadata, p *Pack) error {
 			return fmt.Errorf("rbs.coreProfile duplicate patchChanged entry %q", pc.EntityID)
 		}
 		pcSet[pc.EntityID] = pc
+	}
+	for id, pc := range pcSet {
+		if _, ok := entityByID[id]; !ok {
+			return fmt.Errorf("rbs.coreProfile patchChanged references dangling entity %q", id)
+		}
+		for _, ref := range pc.PatchRefs {
+			if _, ok := patchSet[ref]; !ok {
+				return fmt.Errorf("rbs.coreProfile patchChanged entity %q references unknown patch %q", id, ref)
+			}
+		}
 	}
 	for id, e := range entityByID {
 		pc, listed := pcSet[id]
@@ -454,6 +473,9 @@ func validateCoreProfileMetadata(cp *CoreProfileMetadata, p *Pack) error {
 			return fmt.Errorf("rbs.coreProfile coverage byKind %q does not match inventory", kind)
 		}
 	}
+	if strings.TrimSpace(p.Language.MRubyVersion) != "" && cp.MRubyVersion != p.Language.MRubyVersion {
+		return fmt.Errorf("rbs.coreProfile mrubyVersion %q does not match language.mrubyVersion %q", cp.MRubyVersion, p.Language.MRubyVersion)
+	}
 	if len(cp.Provenance) == 0 || strings.TrimSpace(cp.Reviewer) == "" {
 		return fmt.Errorf("rbs.coreProfile missing provenance/reviewer")
 	}
@@ -476,21 +498,26 @@ func sameStringSet(a, b []string) bool {
 	return true
 }
 
-func coreAliasValidForKind(kind, alias string) bool {
-	owner, method, sep, ok := SplitMethodID(alias)
+func coreAliasValidForKind(kind, id, alias string) bool {
+	if kind == "class" || kind == "module" {
+		return isClassModuleName(alias)
+	}
+	entityOwner, _, entitySep, ok := SplitMethodID(id)
 	if !ok {
+		return false
+	}
+	owner, _, sep, ok := SplitMethodID(alias)
+	if !ok || owner != entityOwner {
 		return false
 	}
 	switch kind {
 	case "instance-method":
-		return sep == '#'
+		return entitySep == '#' && sep == '#'
 	case "singleton-method":
-		return sep == '.'
+		return entitySep == '.' && sep == '.'
 	case "module-function":
 		// Canonical id uses #; the singleton dual alias uses dot.
-		_ = owner
-		_ = method
-		return sep == '.'
+		return entitySep == '#' && sep == '.'
 	default:
 		return false
 	}
@@ -519,6 +546,7 @@ func validateSignaturePack(sp *RBSSignaturePack, p *Pack) error {
 	orders := map[int]bool{}
 	seenCanon := map[string]RBSSignatureDeclaration{}
 	seenAlias := map[string]string{}
+	seenSourcePaths := map[string]string{}
 	layerDecls := map[string]map[string]RBSSignatureDeclaration{}
 	for _, layer := range sp.Layers {
 		if layer.ID != "core" && layer.ID != "dragonruby" {
@@ -542,15 +570,14 @@ func validateSignaturePack(sp *RBSSignaturePack, p *Pack) error {
 		if len(layer.SourceFiles) == 0 {
 			return fmt.Errorf("rbs.signaturePacks %q layer %q has no source files", sp.ID, layer.ID)
 		}
-		seenPath := map[string]bool{}
 		for _, f := range layer.SourceFiles {
 			if f.Path == "" || strings.Contains(f.Path, "\\") || strings.HasPrefix(f.Path, "/") || path.Clean(f.Path) != f.Path || strings.HasPrefix(path.Clean(f.Path), "../") || !strings.HasSuffix(f.Path, ".rbs") {
 				return fmt.Errorf("rbs.signaturePacks %q layer %q invalid source path %q", sp.ID, layer.ID, f.Path)
 			}
-			if seenPath[f.Path] {
-				return fmt.Errorf("rbs.signaturePacks %q layer %q duplicate source path %q", sp.ID, layer.ID, f.Path)
+			if prev, dup := seenSourcePaths[f.Path]; dup {
+				return fmt.Errorf("rbs.signaturePacks %q duplicate source path %q across layers %s and %s", sp.ID, f.Path, prev, layer.ID)
 			}
-			seenPath[f.Path] = true
+			seenSourcePaths[f.Path] = layer.ID
 			if !sha256HexRe.MatchString(f.SHA256) {
 				return fmt.Errorf("rbs.signaturePacks %q layer %q source %q invalid sha256", sp.ID, layer.ID, f.Path)
 			}
@@ -602,15 +629,35 @@ func validateSignaturePack(sp *RBSSignaturePack, p *Pack) error {
 				return fmt.Errorf("rbs.signaturePacks %q declaration %q non-method must not set owner", sp.ID, d.ID)
 			}
 			for _, alias := range d.Aliases {
-				_, _, sep, ok := SplitMethodID(alias)
-				if !ok {
-					return fmt.Errorf("rbs.signaturePacks %q declaration %q invalid alias %q", sp.ID, d.ID, alias)
-				}
-				if d.Kind == "module-function" && sep != '.' {
-					return fmt.Errorf("rbs.signaturePacks %q declaration %q module-function alias %q must use singleton dot form", sp.ID, d.ID, alias)
-				}
 				if alias == d.ID {
 					return fmt.Errorf("rbs.signaturePacks %q declaration %q aliases itself", sp.ID, d.ID)
+				}
+				if isNamespaceKind(d.Kind) {
+					if !isClassModuleName(alias) {
+						return fmt.Errorf("rbs.signaturePacks %q declaration %q invalid class/module alias %q", sp.ID, d.ID, alias)
+					}
+				} else {
+					aowner, _, sep, ok := SplitMethodID(alias)
+					if !ok {
+						return fmt.Errorf("rbs.signaturePacks %q declaration %q invalid alias %q", sp.ID, d.ID, alias)
+					}
+					if aowner != d.Owner {
+						return fmt.Errorf("rbs.signaturePacks %q declaration %q alias %q owner mismatch", sp.ID, d.ID, alias)
+					}
+					switch d.Kind {
+					case "instance-method":
+						if sep != '#' {
+							return fmt.Errorf("rbs.signaturePacks %q declaration %q instance alias %q separator mismatch", sp.ID, d.ID, alias)
+						}
+					case "singleton-method":
+						if sep != '.' {
+							return fmt.Errorf("rbs.signaturePacks %q declaration %q singleton alias %q separator mismatch", sp.ID, d.ID, alias)
+						}
+					case "module-function":
+						if sep != '.' {
+							return fmt.Errorf("rbs.signaturePacks %q declaration %q module-function alias %q must use singleton dot form", sp.ID, d.ID, alias)
+						}
+					}
 				}
 				if prev, dup := seenAlias[alias]; dup {
 					return fmt.Errorf("rbs.signaturePacks alias collision %q between %q and %q", alias, prev, d.ID)
@@ -798,8 +845,8 @@ func validateRBSJoins(j *RBSJoins, p *Pack, layerDecls map[string]map[string]RBS
 		if o.SignatureID != o.Name || o.SignatureLayer != "dragonruby" {
 			return fmt.Errorf("rbs.joins owner %q signature binding invalid", o.Name)
 		}
-		if !coreProfileStatuses[o.Availability] || !signatureStatuses[o.SignatureStatus] {
-			return fmt.Errorf("rbs.joins owner %q invalid availability/signature status", o.Name)
+		if o.Availability != "available" || !signatureStatuses[o.SignatureStatus] {
+			return fmt.Errorf("rbs.joins owner %q must be available with valid signature status", o.Name)
 		}
 		if len(o.Provenance) == 0 || strings.TrimSpace(o.Reviewer) == "" {
 			return fmt.Errorf("rbs.joins owner %q missing provenance/reviewer", o.Name)
@@ -811,7 +858,7 @@ func validateRBSJoins(j *RBSJoins, p *Pack, layerDecls map[string]map[string]RBS
 		if !ok || decl.Kind != o.Kind {
 			return fmt.Errorf("rbs.joins owner %q target declaration %q missing/kind mismatch", o.Name, o.SignatureID)
 		}
-		if o.SignatureStatus != decl.Status && o.Availability == "available" {
+		if o.SignatureStatus != decl.Status {
 			return fmt.Errorf("rbs.joins owner %q status %q diverges from signature declaration status %q", o.Name, o.SignatureStatus, decl.Status)
 		}
 		ownerByName[o.Name] = o
@@ -1052,3 +1099,20 @@ var (
 	}
 	signatureStatuses = map[string]bool{"signed": true, "untyped": true, "deferred": true}
 )
+
+// ValidateRBSCatalog validates the typed rbs section against API/rules/language
+// facts without requiring unrelated pack sections (used by maintainer
+// generation before committing artifacts).
+func ValidateRBSCatalog(r *RBSCatalog, api *APICatalog, rules []RuleMetadata, language *LanguageProfile, profileID, releaseVersion string) error {
+	p := &Pack{ProfileID: profileID, ReleaseVersion: releaseVersion, API: APICatalog{}, Rules: rules}
+	if r != nil {
+		p.RBS = *r
+	}
+	if api != nil {
+		p.API = *api
+	}
+	if language != nil {
+		p.Language = *language
+	}
+	return validateRBS(r, p)
+}

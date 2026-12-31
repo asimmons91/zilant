@@ -251,15 +251,6 @@
       ]
     },
     {
-      "entityId": "Integer#to_f",
-      "signature": "() -> Float",
-      "status": "signed",
-      "rationale": "Curated conservative core signature; integer to float conversion.",
-      "provenance": [
-        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
-      ]
-    },
-    {
       "entityId": "Integer#to_s",
       "signature": "(?Integer) -> String",
       "status": "signed",
@@ -273,24 +264,6 @@
       "signature": "(Numeric) -> Numeric",
       "status": "signed",
       "rationale": "Curated conservative numeric arithmetic signature.",
-      "provenance": [
-        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
-      ]
-    },
-    {
-      "entityId": "Float#to_f",
-      "signature": "() -> Float",
-      "status": "signed",
-      "rationale": "Curated conservative core signature; identity float conversion.",
-      "provenance": [
-        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
-      ]
-    },
-    {
-      "entityId": "Float#to_i",
-      "signature": "() -> Integer",
-      "status": "signed",
-      "rationale": "Curated conservative core signature; float truncation to integer.",
       "provenance": [
         "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
       ]

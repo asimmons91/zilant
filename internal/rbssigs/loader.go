@@ -79,10 +79,22 @@ func (l *LayerView) Files() map[string][]byte {
 	return out
 }
 
-// ParsedResults returns the immutable F13 parser results for this layer.
+// ParsedResults returns fresh F13 parser results parsed from copies of the
+// embedded source bytes, so callers cannot mutate shared parser state.
 func (l *LayerView) ParsedResults() []*rbsparser.Result {
-	out := make([]*rbsparser.Result, len(l.parsed))
-	copy(out, l.parsed)
+	var out []*rbsparser.Result
+	for _, fh := range l.files {
+		b, ok := l.fileData[fh.Path]
+		if !ok {
+			continue
+		}
+		src := make([]byte, len(b))
+		copy(src, b)
+		res, err := rbsparser.Parse(context.Background(), src, rbsparser.Options{Path: fh.Path})
+		if err == nil {
+			out = append(out, res)
+		}
+	}
 	return out
 }
 
@@ -217,6 +229,36 @@ func Load(profileID string) (*ProfileView, error) {
 	return p, nil
 }
 
+func verifyPackDirFiles(packRoot fs.FS, packDir string, expected map[string]bool) error {
+	seen := map[string]bool{}
+	err := fs.WalkDir(packRoot, packDir, func(p string, d fs.DirEntry, werr error) error {
+		if werr != nil {
+			return werr
+		}
+		if d.IsDir() {
+			return nil
+		}
+		rel := strings.TrimPrefix(p, packDir+"/")
+		if rel == p {
+			return fmt.Errorf("unexpected file outside pack directory %q", p)
+		}
+		if !expected[rel] {
+			return fmt.Errorf("unmanifested file in signature pack %q: %s", packDir, rel)
+		}
+		seen[rel] = true
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	for rel := range expected {
+		if !seen[rel] {
+			return fmt.Errorf("manifest file missing from signature pack %q: %s", packDir, rel)
+		}
+	}
+	return nil
+}
+
 func loadProfileFromFS(packRoot fs.FS, p *metadata.Pack) (*ProfileView, error) {
 	if p == nil {
 		return nil, fmt.Errorf("nil metadata pack")
@@ -245,6 +287,18 @@ func loadProfileFromFS(packRoot fs.FS, p *metadata.Pack) (*ProfileView, error) {
 	gotCanon, _ := metadata.CanonicalJSON(manifest, false)
 	if !bytes.Equal(wantCanon, gotCanon) {
 		return nil, fmt.Errorf("manifest %s diverges from metadata signaturePacks reference", manifestRel)
+	}
+	expectedFiles := map[string]bool{"manifest.json": true}
+	for _, layer := range manifest.Layers {
+		for _, fh := range layer.SourceFiles {
+			if expectedFiles[fh.Path] {
+				return nil, fmt.Errorf("signature source path %q referenced more than once", fh.Path)
+			}
+			expectedFiles[fh.Path] = true
+		}
+	}
+	if err := verifyPackDirFiles(packRoot, packDir, expectedFiles); err != nil {
+		return nil, err
 	}
 	var packBytes int
 	manifestSize := len(manifestBytes)
@@ -355,6 +409,7 @@ type pendingAlias struct {
 	newName    string
 	targetName string
 	self       bool
+	classAlias bool
 	spanFile   string
 }
 
@@ -424,6 +479,18 @@ func collectRBSSignatures(decls []*rbssyntax.Declaration, prefix string, actual 
 			if err := collectRBSSignatures(d.Nested, full, actual, pending); err != nil {
 				return err
 			}
+		case rbssyntax.DeclClassAlias, rbssyntax.DeclModuleAlias:
+			if !metadata.ValidClassModuleName(full) {
+				return fmt.Errorf("invalid class/module alias name %q", full)
+			}
+			target := d.AliasTarget
+			if prefix != "" && target != "" && !strings.Contains(target, "::") {
+				target = prefix + "::" + target
+			}
+			if target == "" {
+				return fmt.Errorf("class/module alias %q missing target", full)
+			}
+			*pending = append(*pending, pendingAlias{newName: full, targetName: target, classAlias: true})
 		case rbssyntax.DeclConstant:
 			if !metadata.IsValidSignatureDeclarationID("constant", full) {
 				return fmt.Errorf("invalid constant declaration %q", full)
@@ -452,26 +519,46 @@ func resolveRBSAliases(actual map[string]parsedDecl, pending []pendingAlias) err
 		}
 	}
 	for _, pa := range pending {
-		sep := byte('#')
-		if pa.self {
-			sep = '.'
+		if pa.classAlias {
+			targetID := pa.targetName
+			target, ok := actual[targetID]
+			if !ok {
+				return fmt.Errorf("class/module alias %q targets unknown declaration %q", pa.newName, targetID)
+			}
+			if target.kind != "class" && target.kind != "module" {
+				return fmt.Errorf("class/module alias %q target %q is %s", pa.newName, targetID, target.kind)
+			}
+			aliasID := pa.newName
+			if canonSet[aliasID] {
+				return fmt.Errorf("class/module alias %q collides with canonical declaration", aliasID)
+			}
+			if prev, dup := aliasSet[aliasID]; dup && prev != targetID {
+				return fmt.Errorf("alias collision %q between %q and %q", aliasID, prev, targetID)
+			}
+			aliasSet[aliasID] = targetID
+			target.aliases = append(target.aliases, aliasID)
+			actual[targetID] = target
+			continue
 		}
-		targetID := pa.owner + string(sep) + pa.targetName
+		aliasSep := byte('#')
+		if pa.self {
+			aliasSep = '.'
+		}
+		targetID := pa.owner + string(aliasSep) + pa.targetName
 		_, ok := actual[targetID]
 		if !ok {
-			// Try dual separator if alias targets a module-function/instance pair.
+			// Try dual separator for module-function/instance targets without
+			// changing the alias's own canonical form.
 			altSep := byte('.')
-			if sep == '.' {
+			if aliasSep == '.' {
 				altSep = '#'
 			}
 			targetID = pa.owner + string(altSep) + pa.targetName
-			_, ok = actual[targetID]
-			if !ok {
+			if _, ok = actual[targetID]; !ok {
 				return fmt.Errorf("alias %s in %s targets unknown method %q", pa.newName, pa.owner, pa.targetName)
 			}
-			sep = altSep
 		}
-		aliasID := pa.owner + string(sep) + pa.newName
+		aliasID := pa.owner + string(aliasSep) + pa.newName
 		if canonSet[aliasID] {
 			return fmt.Errorf("alias %q collides with canonical declaration", aliasID)
 		}
