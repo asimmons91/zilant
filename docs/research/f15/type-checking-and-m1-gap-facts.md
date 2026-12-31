@@ -67,9 +67,10 @@
 - F04 config already has `[rbs] paths` (additive to `sig/**/*.rbs`) and
   `[rbs] type-diagnostics` enum `off|error|warning|info|hint` default `off`;
   inline RBS enabled by default with no toggle. `config.CatalogFromMetadata`
-  exposes provider-`lint` rules only and emits non-configurable diagnostics for
-  other providers (current message hardcodes “syntax diagnostic”; must be
-  generalized for future `types`/`rbs` rules).
+  exposes provider-`lint` rules only; config validation recognizes other
+  providers' rules as non-configurable and rejects them in `[lint.rules]`
+  (current message hardcodes “syntax diagnostic”; must be generalized for
+  future `types`/`rbs` rules).
 - M1 CLI default analyzer/formatter parse `.rb` only; `.rbs`/HLSL/config retain
   shared UTF-8 validation/passthrough (`syntax/invalid-utf8` provider `syntax`).
   Wiring RBS parsing/type checking into lint/fmt and adding provider `rbs` are
