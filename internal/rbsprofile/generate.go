@@ -1199,7 +1199,53 @@ func validateOtherPackDir(dir, dirName string) error {
 	if err := metadata.ValidateSignaturePackMetadata(&sp, sp.EngineProfileID, sp.ReleaseVersion); err != nil {
 		return fmt.Errorf("signature pack directory %q manifest invalid: %w", dirName, err)
 	}
-	return nil
+	expected := map[string]bool{"manifest.json": true}
+	for _, layer := range sp.Layers {
+		for _, fh := range layer.SourceFiles {
+			if expected[fh.Path] {
+				return fmt.Errorf("signature pack directory %q duplicate source path %q", dirName, fh.Path)
+			}
+			expected[fh.Path] = true
+			b, rerr := os.ReadFile(filepath.Join(dir, filepath.FromSlash(fh.Path)))
+			if rerr != nil {
+				return fmt.Errorf("signature pack directory %q missing source %q: %w", dirName, fh.Path, rerr)
+			}
+			sum := sha256.Sum256(b)
+			if hex.EncodeToString(sum[:]) != fh.SHA256 {
+				return fmt.Errorf("signature pack directory %q source %q hash mismatch", dirName, fh.Path)
+			}
+			actualLen := len(b)
+			_ = actualLen
+		}
+		if got := metadata.ComputeSignatureLayerContentHash(layer.SourceFiles); got != layer.ContentSHA256 {
+			return fmt.Errorf("signature pack directory %q layer %q content hash mismatch", dirName, layer.ID)
+		}
+	}
+	// Verify actual layer bytes hash via manifest hashes and no unmanifested files.
+	var actualLayers []metadata.RBSSignatureLayer
+	for _, layer := range sp.Layers {
+		actualLayers = append(actualLayers, layer)
+	}
+	if got := metadata.ComputeSignatureCombinedHash(actualLayers); got != sp.CombinedContentSHA256 {
+		return fmt.Errorf("signature pack directory %q combined hash mismatch", dirName)
+	}
+	return filepath.WalkDir(dir, func(p string, d os.DirEntry, werr error) error {
+		if werr != nil {
+			return werr
+		}
+		if d.IsDir() {
+			return nil
+		}
+		rel, rerr := filepath.Rel(dir, p)
+		if rerr != nil {
+			return rerr
+		}
+		rel = filepath.ToSlash(rel)
+		if !expected[rel] {
+			return fmt.Errorf("signature pack directory %q has unmanifested file %q", dirName, rel)
+		}
+		return nil
+	})
 }
 
 func writeAtomic(path string, data []byte) error {

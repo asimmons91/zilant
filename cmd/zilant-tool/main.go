@@ -476,25 +476,29 @@ func cmdRBSPacks(args []string) error {
 }
 
 func resolveBoundaryPath(p string) string {
-	abs, err := filepath.Abs(p)
-	if err != nil {
-		abs = filepath.Clean(p)
+	raw := p
+	if !filepath.IsAbs(raw) {
+		if wd, err := os.Getwd(); err == nil {
+			raw = strings.TrimSuffix(wd, string(filepath.Separator)) + string(filepath.Separator) + raw
+		}
 	}
-	return resolveBoundaryComponents(abs, 0)
+	return resolveBoundaryComponents(raw, 0)
 }
 
-func resolveBoundaryComponents(abs string, depth int) string {
+func resolveBoundaryComponents(raw string, depth int) string {
 	if depth > 40 {
-		return filepath.Clean(abs)
+		return raw
 	}
-	cleaned := filepath.Clean(abs)
-	vol := filepath.VolumeName(cleaned)
-	rest := strings.TrimPrefix(cleaned, vol)
-	rest = strings.TrimPrefix(rest, string(filepath.Separator))
+	vol := filepath.VolumeName(raw)
+	rest := strings.TrimPrefix(raw, vol)
 	parts := strings.Split(rest, string(filepath.Separator))
-	cur := vol + string(filepath.Separator)
-	if vol == "" {
-		cur = string(filepath.Separator)
+	cur := ""
+	if strings.HasPrefix(rest, string(filepath.Separator)) {
+		cur = vol + string(filepath.Separator)
+	} else if vol != "" {
+		cur = vol
+	} else {
+		cur = "."
 	}
 	for _, part := range parts {
 		if part == "" || part == "." {

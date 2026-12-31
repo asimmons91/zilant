@@ -232,46 +232,40 @@ func VerifyCommitted(repoRoot string) error {
 	if err != nil {
 		return err
 	}
-	overlayMatched := false
-	profileIDs := []string{}
-	for _, p := range metaReg.Profiles() {
-		profileIDs = append(profileIDs, p.ProfileID)
-		gotOverlay, cerr := metadata.CanonicalJSON(p.RBS, false)
-		if cerr != nil {
-			return cerr
-		}
-		if bytes.Equal(wantOverlay, gotOverlay) {
-			overlayMatched = true
-		}
-		if _, ok := reg.Profile(p.ProfileID); !ok {
-			return fmt.Errorf("embedded signature registry missing %s", p.ProfileID)
-		}
-		if _, cerr := EmbeddedCoverageBytes(p.ProfileID); cerr != nil {
-			return fmt.Errorf("embedded coverage for %s: %w", p.ProfileID, cerr)
-		}
-	}
-	if !overlayMatched {
-		return fmt.Errorf("metadata rbs overlay is out of date with all embedded metadata profiles")
-	}
-	// Committed coverage report must match one embedded metadata profile.
+	overlayProfile := ""
 	coveragePath := filepath.Join(repoRoot, "docs", "rbs-coverage.json")
 	committed, err := os.ReadFile(coveragePath)
 	if err != nil {
 		return fmt.Errorf("read %s: %w", coveragePath, err)
 	}
-	coverageMatched := false
-	for _, profileID := range profileIDs {
-		reportBytes, cerr := EmbeddedCoverageBytes(profileID)
+	coverageProfile := ""
+	for _, p := range metaReg.Profiles() {
+		gotOverlay, cerr := metadata.CanonicalJSON(p.RBS, false)
 		if cerr != nil {
 			return cerr
 		}
+		if bytes.Equal(wantOverlay, gotOverlay) {
+			overlayProfile = p.ProfileID
+		}
+		if _, ok := reg.Profile(p.ProfileID); !ok {
+			return fmt.Errorf("embedded signature registry missing %s", p.ProfileID)
+		}
+		reportBytes, cerr := EmbeddedCoverageBytes(p.ProfileID)
+		if cerr != nil {
+			return fmt.Errorf("embedded coverage for %s: %w", p.ProfileID, cerr)
+		}
 		if bytes.Equal(committed, reportBytes) {
-			coverageMatched = true
-			break
+			coverageProfile = p.ProfileID
 		}
 	}
-	if !coverageMatched {
+	if overlayProfile == "" {
+		return fmt.Errorf("metadata rbs overlay is out of date with all embedded metadata profiles")
+	}
+	if coverageProfile == "" {
 		return fmt.Errorf("%s is out of date; run maintainer rbs-profile --write or regenerate from reviewed data", coveragePath)
+	}
+	if overlayProfile != coverageProfile {
+		return fmt.Errorf("metadata rbs overlay matches profile %s but coverage report matches profile %s", overlayProfile, coverageProfile)
 	}
 	return nil
 }

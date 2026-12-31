@@ -327,8 +327,44 @@ func TestGenerateMiniTreeArtifactsJoinsAndDeterminism(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(otherDir, "manifest.json"), append(otherBytes, '\n'), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	for _, rel := range []string{"core/core.rbs", "dragonruby/dragonruby.rbs"} {
+		if err := os.MkdirAll(filepath.Join(otherDir, filepath.Dir(filepath.FromSlash(rel))), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(otherDir, filepath.FromSlash(rel)), out.PackFiles[rel], 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if err := CheckOutputs(repo, out); err != nil {
 		t.Fatalf("second additive profile broke CheckOutputs: %v", err)
+	}
+	extraOther := filepath.Join(otherDir, "core", "extra.rbs")
+	if err := os.WriteFile(extraOther, []byte("class Extra\nend\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckOutputs(repo, out); err == nil || !strings.Contains(err.Error(), "unmanifested") {
+		t.Fatalf("other profile unmanifested file err = %v", err)
+	}
+	_ = os.Remove(extraOther)
+	otherCore := filepath.Join(otherDir, "core", "core.rbs")
+	if err := os.WriteFile(otherCore, []byte("tampered\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckOutputs(repo, out); err == nil || !strings.Contains(err.Error(), "hash mismatch") {
+		t.Fatalf("other profile hash mismatch err = %v", err)
+	}
+	if err := os.WriteFile(otherCore, out.PackFiles["core/core.rbs"], 0o644); err != nil {
+		t.Fatal(err)
+	}
+	otherDragon := filepath.Join(otherDir, "dragonruby", "dragonruby.rbs")
+	if err := os.Remove(otherDragon); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckOutputs(repo, out); err == nil || !strings.Contains(err.Error(), "missing source") {
+		t.Fatalf("other profile missing source err = %v", err)
+	}
+	if err := os.WriteFile(otherDragon, out.PackFiles["dragonruby/dragonruby.rbs"], 0o644); err != nil {
+		t.Fatal(err)
 	}
 	orphanDir := filepath.Join(repo, "internal", "rbssigs", "packs", "orphan")
 	if err := os.MkdirAll(orphanDir, 0o755); err != nil {
