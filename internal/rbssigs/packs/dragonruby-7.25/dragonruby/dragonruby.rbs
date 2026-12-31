@@ -1,0 +1,2080 @@
+# Zilant-owned conservative RBS signatures for DragonRuby 7.25 API entities.
+# Generated from reviewed metadata API facts; untyped/deferred methods carry explicit rationale in metadata joins.
+class Assert
+  def custom_assertion: (?) -> untyped
+  def ok!: (?) -> untyped
+  def test_does_this_work: (?) -> untyped
+end
+module AttrDR
+  def args: (?) -> untyped
+  def args=: (?) -> untyped
+  def audio: (?) -> untyped
+  def cvars: (?) -> untyped
+  def easing: (?) -> untyped
+  def events: (?) -> untyped
+  def geometry: (?) -> untyped
+  def global_tick_count: (?) -> untyped
+  def grid: (?) -> untyped
+  def gtk: (?) -> untyped
+  def inputs: (?) -> untyped
+  def keyboard: (?) -> untyped
+  def layout: (?) -> untyped
+  def new_entity: (?) -> untyped
+  def new_entity_strict: (?) -> untyped
+  def outputs: (?) -> untyped
+  def passes: (?) -> untyped
+  def pixel_arrays: (?) -> untyped
+  def state: (?) -> untyped
+  def temp_state: (?) -> untyped
+  def tick_count: (?) -> untyped
+end
+module AttrLine
+  def line: (?) -> untyped
+  def primitive_marker: (?) -> untyped
+  def x1: (?) -> untyped
+  def x1=: (?) -> untyped
+  def y1: (?) -> untyped
+  def y1=: (?) -> untyped
+end
+module AttrRect
+  def bottom: (?) -> untyped
+  def left: (?) -> untyped
+  def right: (?) -> untyped
+  def top: (?) -> untyped
+  def x1: (?) -> untyped
+  def y1: (?) -> untyped
+end
+module AttrSprite
+  def inspect: (?) -> untyped
+  def primitive_marker: (?) -> untyped
+  def serialize: (?) -> untyped
+  def sprite: (?) -> untyped
+  def to_s: (?) -> untyped
+  def x1=: (?) -> untyped
+  def y1=: (?) -> untyped
+end
+class AudioHash
+  def sync!: (?) -> untyped
+  def volume: (?) -> untyped
+  def volume=: (?) -> untyped
+end
+module DR
+  def self.read_file: (untyped) -> untyped
+  def self.write_file: (?) -> untyped
+end
+module Docs
+  def __docs_search_help_text__: (?) -> untyped
+  def __docs_search_results__: (?) -> untyped
+  def __export_docs__!: (?) -> untyped
+  def docs: (?) -> untyped
+  def docs_all: (?) -> untyped
+  def docs_classes: (?) -> untyped
+  def docs_method_sort_order: (?) -> untyped
+  def docs_search: (?) -> untyped
+  def export_docs!: (?) -> untyped
+  def self.__docs_append_true_line__: (?) -> untyped
+  def self.__docs_generate_link_id__: (?) -> untyped
+  def self.__docs_line_to_html__: (?) -> untyped
+  def self.__docs_search__: (?) -> untyped
+  def self.__docs_to_html__: (?) -> untyped
+  def self.extended: (?) -> untyped
+end
+module DocsOrganizer
+  def self.check_class_sort_order: (?) -> untyped
+  def self.class_sort_order: (?) -> untyped
+  def self.find_methods_with_docs: (?) -> untyped
+  def self.get_docsify_content: (?) -> untyped
+  def self.reserved_methods: (?) -> untyped
+  def self.sort_docs_classes!: (?) -> untyped
+  def self.sort_method_delegate: (?) -> untyped
+end
+class FFI::Draw
+  def inspect: (?) -> untyped
+  def serialize: (?) -> untyped
+  def to_s: (?) -> untyped
+end
+class File
+  def self.append: (?) -> untyped
+  def self.read: (?) -> untyped
+  def self.write: (?) -> untyped
+end
+class Fixnum
+  def cos: (?) -> untyped
+  def cos_d: (?) -> untyped
+  def cos_r: (?) -> untyped
+  def even?: (?) -> untyped
+  def ifloor: (?) -> untyped
+  def neg?: (?) -> untyped
+  def odd?: (?) -> untyped
+  def pos?: (?) -> untyped
+  def sign: (?) -> untyped
+  def sin: (?) -> untyped
+  def sin_d: (?) -> untyped
+  def sin_r: (?) -> untyped
+  def tan: (?) -> untyped
+  def tan_d: (?) -> untyped
+  def tan_r: (?) -> untyped
+  def to_sf: (?) -> untyped
+  def to_si: (?) -> untyped
+end
+class Float
+  def cos: (?) -> untyped
+  def cos_d: (?) -> untyped
+  def cos_r: (?) -> untyped
+  def ifloor: (?) -> untyped
+  def rand: (?) -> untyped
+  def replace_infinity: (?) -> untyped
+  def serialize: (?) -> untyped
+  def sign: (?) -> untyped
+  def sin: (?) -> untyped
+  def sin_d: (?) -> untyped
+  def sin_r: (?) -> untyped
+  def tan: (?) -> untyped
+  def tan_d: (?) -> untyped
+  def tan_r: (?) -> untyped
+  def to_sf: (?) -> untyped
+end
+module GTK
+  def __capture_timings_colors__: (?) -> untyped
+  def __copy__: (?) -> untyped
+  def __global_tick_count__: (?) -> untyped
+  def __inside_rect__?: (?) -> untyped
+  def __paste__: (?) -> untyped
+  def __reboot__: (?) -> untyped
+  def __rect_center_point_normalized_rect__: (?) -> untyped
+  def __reset__: (?) -> untyped
+  def __reset_render_targets__: (?) -> untyped
+  def __sdl_tick__: (?) -> untyped
+  def __sdl_tick__simulation__: (?) -> untyped
+  def __tick_count__: (?) -> untyped
+  def a11y_disable!: (?) -> untyped
+  def a11y_enable!: (?) -> untyped
+  def a11y_enabled?: (?) -> untyped
+  def a11y_inputs_tick_before: (?) -> untyped
+  def a11y_logical_to_points: (?) -> untyped
+  def a11y_tick_gtk_engine_after: (?) -> untyped
+  def angle: (?) -> untyped
+  def angle_cardinal_vec2: (?) -> untyped
+  def angle_cardinal_vec2_r: (?) -> untyped
+  def angle_from: (?) -> untyped
+  def angle_to: (?) -> untyped
+  def angle_turn_direction: (?) -> untyped
+  def angle_vec2: (?) -> untyped
+  def angle_vec2_r: (?) -> untyped
+  def append_file: (?) -> untyped
+  def append_file_root: (?) -> untyped
+  def audio: (?) -> untyped
+  def autocomplete_methods: (?) -> untyped
+  def benchmark: (?) -> untyped
+  def boot: (?) -> untyped
+  def bottom: (?) -> untyped
+  def calc: (?) -> untyped
+  def calc_wrapper: (?) -> untyped
+  def calcspritebox: (?) -> untyped
+  def calcstringbox: (?) -> untyped
+  def calcstringbox_h: (?) -> untyped
+  def cancel_recording: (?) -> untyped
+  def capture_timings: (?) -> untyped
+  def center: (?) -> untyped
+  def check_console_toggle: (?) -> untyped
+  def check_thermal_state: (?) -> untyped
+  def circle?: (?) -> untyped
+  def circle_intersect_line?: (?) -> untyped
+  def clear: (?) -> untyped
+  def clear_draw_passes: (?) -> untyped
+  def clear_draw_primitives: (?) -> untyped
+  def clear_inputs: (?) -> untyped
+  def clear_logs: (?) -> untyped
+  def code?: (?) -> untyped
+  def code_comment?: (?) -> untyped
+  def codeblock_marker?: (?) -> untyped
+  def color_for_log_entry: (?) -> untyped
+  def color_for_plain_text: (?) -> untyped
+  def console_button_primitive: (?) -> untyped
+  def console_toggle_key_down?: (?) -> untyped
+  def console_toggle_keys: (?) -> untyped
+  def create_uuid: (?) -> untyped
+  def cubic_bezier_scalar: (?) -> untyped
+  def cubic_bezier_vec2: (?) -> untyped
+  def current_framerate_primitives: (?) -> untyped
+  def current_input_str: (?) -> untyped
+  def current_input_str=: (?) -> untyped
+  def cursor_shown?: (?) -> untyped
+  def defaults_set_command_extended: (?) -> untyped
+  def delete_file: (?) -> untyped
+  def delete_file_if_exist: (?) -> untyped
+  def delete_file_if_exist?: (?) -> untyped
+  def dequeue_sounds: (?) -> untyped
+  def disable_aggressive_gc!: (?) -> untyped
+  def disable_controller_config: (?) -> untyped
+  def disable_controller_config!: (?) -> untyped
+  def disable_nil_coersion!: (?) -> untyped
+  def disable_nil_punning!: (?) -> untyped
+  def distance: (?) -> untyped
+  def distance_squared: (?) -> untyped
+  def dlopen: (?) -> untyped
+  def enable_controller_config: (?) -> untyped
+  def enable_controller_config!: (?) -> untyped
+  def enable_nil_punning!: (?) -> untyped
+  def error_markers: (?) -> untyped
+  def eval_the_set_command: (?) -> untyped
+  def exec: (?) -> untyped
+  def export!: (?) -> untyped
+  def export_docs!: (?) -> untyped
+  def export_error!: (?) -> untyped
+  def export_state!: (?) -> untyped
+  def framerate_diagnostics_primitives: (?) -> untyped
+  def framerate_warning_message: (?) -> untyped
+  def get_base_dir: (?) -> untyped
+  def get_dlopen_path: (?) -> untyped
+  def get_game_dir: (?) -> untyped
+  def get_game_dir_url: (?) -> untyped
+  def get_game_id: (?) -> untyped
+  def get_pixels: (?) -> untyped
+  def get_relative_game_dir: (?) -> untyped
+  def get_sprite_rect: (?) -> untyped
+  def get_string_rect: (?) -> untyped
+  def get_texture_atlas: (?) -> untyped
+  def get_thermal_state: (?) -> untyped
+  def grep_did_you_mean: (?) -> untyped
+  def grep_did_you_mean_recommendations: (?) -> untyped
+  def grep_source: (?) -> untyped
+  def grep_source_file: (?) -> untyped
+  def h: (?) -> untyped
+  def hide_cursor: (?) -> untyped
+  def http_get: (?) -> untyped
+  def http_head: (?) -> untyped
+  def http_post: (?) -> untyped
+  def http_post_body: (?) -> untyped
+  def http_put: (?) -> untyped
+  def http_respond: (?) -> untyped
+  def ignore_search_term?: (?) -> untyped
+  def include_any_words?: (?) -> untyped
+  def include_error_marker?: (?) -> untyped
+  def include_header_1_marker?: (?) -> untyped
+  def include_header_2_marker?: (?) -> untyped
+  def include_header_3_marker?: (?) -> untyped
+  def include_header_marker?: (?) -> untyped
+  def include_row_marker?: (?) -> untyped
+  def include_subdued_markers?: (?) -> untyped
+  def inputs_clear_command?: (?) -> untyped
+  def inputs_scroll_down_full?: (?) -> untyped
+  def inputs_scroll_down_half?: (?) -> untyped
+  def inputs_scroll_up_full?: (?) -> untyped
+  def inputs_scroll_up_half?: (?) -> untyped
+  def inputs_tick_after: (?) -> untyped
+  def inputs_tick_before: (?) -> untyped
+  def inside_bounding_box?: (?) -> untyped
+  def inside_rect?: (?) -> untyped
+  def intersect_bounding_box?: (?) -> untyped
+  def intersect_circle?: (?) -> untyped
+  def just_symbol?: (?) -> untyped
+  def last_reset_caller: (?) -> untyped
+  def last_reset_global_at: (?) -> untyped
+  def last_tick_exception_global_at: (?) -> untyped
+  def left: (?) -> untyped
+  def lerp_rect: (?) -> untyped
+  def line: (?) -> untyped
+  def line?: (?) -> untyped
+  def line_angle: (?) -> untyped
+  def line_center_point: (?) -> untyped
+  def line_height_px: (?) -> untyped
+  def line_horizontal?: (?) -> untyped
+  def line_length: (?) -> untyped
+  def line_midpoint: (?) -> untyped
+  def line_normal: (?) -> untyped
+  def line_to_points: (?) -> untyped
+  def line_vec2: (?) -> untyped
+  def line_vertical?: (?) -> untyped
+  def lines_on_one_page: (?) -> untyped
+  def list_files: (?) -> untyped
+  def load_image: (?) -> untyped
+  def log_level: (?) -> untyped
+  def log_level=: (?) -> untyped
+  def log_levels: (?) -> untyped
+  def logo_final_y: (?) -> untyped
+  def mailto: (?) -> untyped
+  def messages_production_errors_readme: (?) -> untyped
+  def messages_reset_via_ctrl_r: (?) -> untyped
+  def messages_stop_music_is_deprecated: (?) -> untyped
+  def method_missing: (?) -> untyped
+  def mouse_wheel_scroll: (?) -> untyped
+  def new_http_request: (?) -> untyped
+  def on_tick_count: (?) -> untyped
+  def open_docs: (?) -> untyped
+  def open_game_dir: (?) -> untyped
+  def openurl: (?) -> untyped
+  def parse_json: (?) -> untyped
+  def parse_json_file: (?) -> untyped
+  def parse_xml: (?) -> untyped
+  def parse_xml_file: (?) -> untyped
+  def passes: (?) -> untyped
+  def pause!: (?) -> untyped
+  def paused?: (?) -> untyped
+  def perma_toast: (?) -> untyped
+  def pin_root_values: (?) -> untyped
+  def point_inside_circle?: (?) -> untyped
+  def point_on_line?: (?) -> untyped
+  def points_to_line: (?) -> untyped
+  def pretty_print_exception_and_export!: (?) -> untyped
+  def print_console_activation_help: (?) -> untyped
+  def process_add_primitive_queue: (?) -> untyped
+  def process_clear_logs_request_queue: (?) -> untyped
+  def process_inputs: (?) -> untyped
+  def process_one_time_sounds: (?) -> untyped
+  def prompt: (?) -> untyped
+  def queue_key_up: (?) -> untyped
+  def queue_sound: (?) -> untyped
+  def quit: (?) -> untyped
+  def raise_conversion_for_rendering_failed: (?) -> untyped
+  def read_file: (?) -> untyped
+  def read_save_data: (?) -> untyped
+  def record_input_history: (?) -> untyped
+  def record_input_history_3_params: (?) -> untyped
+  def rect?: (?) -> untyped
+  def rect_center_point: (?) -> untyped
+  def rect_navigate: (?) -> untyped
+  def rect_navigate_left_right: (?) -> untyped
+  def rect_navigate_up_down: (?) -> untyped
+  def rect_props: (?) -> untyped
+  def rect_to_circle: (?) -> untyped
+  def rect_to_lines: (?) -> untyped
+  def render: (?) -> untyped
+  def render_height: (?) -> untyped
+  def render_log_offset: (?) -> untyped
+  def render_replay_mouse: (?) -> untyped
+  def render_transient: (?) -> untyped
+  def render_width: (?) -> untyped
+  def reset: (?) -> untyped
+  def reset_next_tick: (?) -> untyped
+  def reset_state: (?) -> untyped
+  def right: (?) -> untyped
+  def scale_rect_extended: (?) -> untyped
+  def schedule_callback: (?) -> untyped
+  def scroll_down_full: (?) -> untyped
+  def scroll_down_half: (?) -> untyped
+  def scroll_to_bottom: (?) -> untyped
+  def scroll_up_full: (?) -> untyped
+  def scroll_up_half: (?) -> untyped
+  def seed: (?) -> untyped
+  def serialize: (?) -> untyped
+  def set_command: (?) -> untyped
+  def set_command_extended: (?) -> untyped
+  def set_command_silent: (?) -> untyped
+  def set_command_with_history: (?) -> untyped
+  def set_command_with_history_silent: (?) -> untyped
+  def set_cursor: (?) -> untyped
+  def set_mouse_grab: (?) -> untyped
+  def set_rng: (?) -> untyped
+  def set_system_command: (?) -> untyped
+  def set_system_cursor: (?) -> untyped
+  def should_tick?: (?) -> untyped
+  def show_cursor: (?) -> untyped
+  def simulate_render_device_reset: (?) -> untyped
+  def simulate_render_targets_reset: (?) -> untyped
+  def skip_tick_usr_engine?: (?) -> untyped
+  def slide_progress: (?) -> untyped
+  def slide_progress_bottom: (?) -> untyped
+  def slowmo!: (?) -> untyped
+  def speedup!: (?) -> untyped
+  def stage_replay_values: (?) -> untyped
+  def start_recording: (?) -> untyped
+  def start_server!: (?) -> untyped
+  def start_text_input: (?) -> untyped
+  def stat_file: (?) -> untyped
+  def stop_music: (?) -> untyped
+  def stop_recording: (?) -> untyped
+  def stop_replay: (?) -> untyped
+  def stop_text_input: (?) -> untyped
+  def subdued_markers: (?) -> untyped
+  def system: (?) -> untyped
+  def system_command: (?) -> untyped
+  def take_screenshot: (?) -> untyped
+  def target: (?) -> untyped
+  def test_this_works: (?) -> untyped
+  def tests: (?) -> untyped
+  def text_font: (?) -> untyped
+  def tick: (?) -> untyped
+  def tick_api: (?) -> untyped
+  def tick_capture_timings_after: (?) -> untyped
+  def tick_capture_timings_before: (?) -> untyped
+  def tick_console: (?) -> untyped
+  def tick_controller_config: (?) -> untyped
+  def tick_gtk_engine_after: (?) -> untyped
+  def tick_gtk_engine_before: (?) -> untyped
+  def tick_remote_hotload_client: (?) -> untyped
+  def tick_scheduled_callbacks: (?) -> untyped
+  def tick_usr_engine: (?) -> untyped
+  def toast: (?) -> untyped
+  def top: (?) -> untyped
+  def trace_nil_punning!: (?) -> untyped
+  def trace_puts!: (?) -> untyped
+  def unhandled_exception: (?) -> untyped
+  def unpause!: (?) -> untyped
+  def unpause_if_needed: (?) -> untyped
+  def untrace_nil_punning!: (?) -> untyped
+  def update_entity_keys_by_ref: (?) -> untyped
+  def vec2_add: (?) -> untyped
+  def vec2_angle: (?) -> untyped
+  def vec2_dot_product: (?) -> untyped
+  def vec2_magnitude: (?) -> untyped
+  def vec2_normal: (?) -> untyped
+  def vec2_normalize: (?) -> untyped
+  def vec2_scale: (?) -> untyped
+  def vec2_subtract: (?) -> untyped
+  def w: (?) -> untyped
+  def warn_array_primitives!: (?) -> untyped
+  def warn_tick_definitions!: (?) -> untyped
+  def write_file: (?) -> untyped
+  def write_file_root: (?) -> untyped
+  def write_line: (?) -> untyped
+  def write_primitive_and_return_offset: (?) -> untyped
+  def write_save_data: (?) -> untyped
+  def zoom_rect: (?) -> untyped
+  def self.argv_window_position_x: (?) -> untyped
+  def self.argv_window_position_y: (?) -> untyped
+  def self.argv_window_scale: (?) -> untyped
+  def self.parse_cli_argument: (?) -> untyped
+  def self.parse_cli_argument_i: (?) -> untyped
+  def self.tick: (?) -> untyped
+end
+class GTK::Api
+  def get_api_autocomplete: (?) -> untyped
+  def initialize: (?) -> untyped
+end
+class GTK::Args
+  def __clear_events__: (?) -> untyped
+  def autocomplete_methods: (?) -> untyped
+  def borders: (?) -> untyped
+  def capture_render_target_sizes: (?) -> untyped
+  def clear_pixel_arrays: (?) -> untyped
+  def clear_render_targets: (?) -> untyped
+  def click: (?) -> untyped
+  def click_at: (?) -> untyped
+  def controller_four: (?) -> untyped
+  def controller_one: (?) -> untyped
+  def controller_three: (?) -> untyped
+  def controller_two: (?) -> untyped
+  def destructure: (?) -> untyped
+  def initialize: (?) -> untyped
+  def keyboard: (?) -> untyped
+  def labels: (?) -> untyped
+  def lines: (?) -> untyped
+  def method_missing: (?) -> untyped
+  def mouse: (?) -> untyped
+  def outputs: (?) -> untyped
+  def pixel_array: (?) -> untyped
+  def pixel_arrays: (?) -> untyped
+  def pixel_arrays_clear: (?) -> untyped
+  def primitives: (?) -> untyped
+  def render_target: (?) -> untyped
+  def render_target_state: (?) -> untyped
+  def render_targets: (?) -> untyped
+  def render_targets_clear: (?) -> untyped
+  def render_targets_render_at: (?) -> untyped
+  def reset: (?) -> untyped
+  def serialize: (?) -> untyped
+  def solids: (?) -> untyped
+  def sprites: (?) -> untyped
+  def static_borders: (?) -> untyped
+  def static_labels: (?) -> untyped
+  def static_lines: (?) -> untyped
+  def static_primitives: (?) -> untyped
+  def static_solids: (?) -> untyped
+  def static_sprites: (?) -> untyped
+  def tick_after: (?) -> untyped
+  def tick_before: (?) -> untyped
+  def tick_count: (?) -> untyped
+  def tick_count=: (?) -> untyped
+end
+class GTK::Benchmark
+  def benchmark: (?) -> untyped
+  def benchmark_iterations: (?) -> untyped
+  def benchmark_iterations_single: (?) -> untyped
+  def benchmark_seconds: (?) -> untyped
+  def benchmark_seconds_single: (?) -> untyped
+end
+class GTK::BordersOutputsArray
+  def mark_method: (?) -> untyped
+end
+class GTK::Console
+  def __add_primitive__: (?) -> untyped
+  def __to_color_or_raise__: (?) -> untyped
+  def add_primitive: (?) -> untyped
+  def add_sprite: (?) -> untyped
+  def add_text: (?) -> untyped
+  def background_color=: (?) -> untyped
+  def clear_toast: (?) -> untyped
+  def close: (?) -> untyped
+  def code_color=: (?) -> untyped
+  def comment_color=: (?) -> untyped
+  def console_text_width: (?) -> untyped
+  def currently_toasting?: (?) -> untyped
+  def debug_color=: (?) -> untyped
+  def disable: (?) -> untyped
+  def enable: (?) -> untyped
+  def error_color=: (?) -> untyped
+  def header_color=: (?) -> untyped
+  def hidden?: (?) -> untyped
+  def hide: (?) -> untyped
+  def initialize: (?) -> untyped
+  def load_history: (?) -> untyped
+  def open: (?) -> untyped
+  def ready?: (?) -> untyped
+  def save_history: (?) -> untyped
+  def show: (?) -> untyped
+  def spam_color=: (?) -> untyped
+  def text_color=: (?) -> untyped
+  def toast: (?) -> untyped
+  def toast_extended: (?) -> untyped
+  def toggle: (?) -> untyped
+  def unfiltered_color=: (?) -> untyped
+  def visible?: (?) -> untyped
+  def warn_color=: (?) -> untyped
+end
+class GTK::Console::Color
+  def initialize: (?) -> untyped
+  def mult_alpha: (?) -> untyped
+  def to_a: (?) -> untyped
+  def to_h: (?) -> untyped
+  def to_s: (?) -> untyped
+end
+class GTK::Console::FontStyle
+  def initialize: (?) -> untyped
+  def label: (?) -> untyped
+  def letter_size: (?) -> untyped
+  def line_height_px: (?) -> untyped
+end
+class GTK::Console::Menu
+  def button: (?) -> untyped
+  def close_clicked: (?) -> untyped
+  def custom_buttons: (?) -> untyped
+  def docs_clicked: (?) -> untyped
+  def framerate_diagnostics_clicked: (?) -> untyped
+  def hide_menu_clicked: (?) -> untyped
+  def initialize: (?) -> untyped
+  def itch_wizard_clicked: (?) -> untyped
+  def record_clicked: (?) -> untyped
+  def rect_for_layout: (?) -> untyped
+  def replay_clicked: (?) -> untyped
+  def reset_clicked: (?) -> untyped
+  def scroll_down_clicked: (?) -> untyped
+  def scroll_end_clicked: (?) -> untyped
+  def scroll_up_clicked: (?) -> untyped
+  def serialize: (?) -> untyped
+  def show_menu_clicked: (?) -> untyped
+  def tick: (?) -> untyped
+end
+class GTK::Console::Prompt
+  def autocomplete: (?) -> untyped
+  def backspace: (?) -> untyped
+  def calc_autocomplete_prefix: (?) -> untyped
+  def clear: (?) -> untyped
+  def current_input_str=: (?) -> untyped
+  def current_object: (?) -> untyped
+  def delete: (?) -> untyped
+  def display_autocomplete_candidate: (?) -> untyped
+  def initialize: (?) -> untyped
+  def is_word_boundary?: (?) -> untyped
+  def last_period_index: (?) -> untyped
+  def method_candidates: (?) -> untyped
+  def move_cursor_end: (?) -> untyped
+  def move_cursor_home: (?) -> untyped
+  def move_cursor_left: (?) -> untyped
+  def move_cursor_left_word: (?) -> untyped
+  def move_cursor_right: (?) -> untyped
+  def move_cursor_right_word: (?) -> untyped
+  def pretty_print_row: (?) -> untyped
+  def pretty_print_row_separator: (?) -> untyped
+  def pretty_print_strings_as_table: (?) -> untyped
+  def render: (?) -> untyped
+  def reset_autocomplete: (?) -> untyped
+  def str_len: (?) -> untyped
+  def tick: (?) -> untyped
+  def update_cursor_position_px: (?) -> untyped
+end
+class GTK::ConsoleEvaluator
+  def args: (?) -> untyped
+  def docs: (?) -> untyped
+  def docs_search: (?) -> untyped
+  def evaluate: (?) -> untyped
+  def export_docs!: (?) -> untyped
+  def gtk: (?) -> untyped
+  def locals: (?) -> untyped
+  def search: (?) -> untyped
+  def state: (?) -> untyped
+  def wizards: (?) -> untyped
+end
+class GTK::Controller
+  def __directional_vector__: (?) -> untyped
+  def accept: (?) -> untyped
+  def activate_down: (?) -> untyped
+  def activate_held: (?) -> untyped
+  def activate_up: (?) -> untyped
+  def cancel: (?) -> untyped
+  def clear: (?) -> untyped
+  def directional_angle: (?) -> untyped
+  def directional_vector: (?) -> untyped
+  def directional_vector_buttons: (?) -> untyped
+  def directional_vector_dpad: (?) -> untyped
+  def directional_vector_left: (?) -> untyped
+  def directional_vector_left_analog: (?) -> untyped
+  def directional_vector_left_analog_cardinal: (?) -> untyped
+  def directional_vector_right: (?) -> untyped
+  def directional_vector_right_analog: (?) -> untyped
+  def directional_vector_right_analog_cardinal: (?) -> untyped
+  def down: (?) -> untyped
+  def down_dpad: (?) -> untyped
+  def initialize: (?) -> untyped
+  def inspect: (?) -> untyped
+  def key_down?: (?) -> untyped
+  def key_down_or_held?: (?) -> untyped
+  def key_held?: (?) -> untyped
+  def key_up?: (?) -> untyped
+  def last_left_right: (?) -> untyped
+  def last_up_down: (?) -> untyped
+  def left: (?) -> untyped
+  def left_analog_active?: (?) -> untyped
+  def left_analog_angle: (?) -> untyped
+  def left_dpad: (?) -> untyped
+  def left_hand: (?) -> untyped
+  def left_right: (?) -> untyped
+  def method_missing: (?) -> untyped
+  def name: (?) -> untyped
+  def right: (?) -> untyped
+  def right_analog_active?: (?) -> untyped
+  def right_analog_angle: (?) -> untyped
+  def right_dpad: (?) -> untyped
+  def right_hand: (?) -> untyped
+  def serialize: (?) -> untyped
+  def to_h: (?) -> untyped
+  def to_hash: (?) -> untyped
+  def to_s: (?) -> untyped
+  def up: (?) -> untyped
+  def up_down: (?) -> untyped
+  def up_dpad: (?) -> untyped
+end
+class GTK::Controller::Config
+  def build_binding_string: (?) -> untyped
+  def calc_fading: (?) -> untyped
+  def choose_target: (?) -> untyped
+  def initialize: (?) -> untyped
+  def move_to_different_part: (?) -> untyped
+  def next_part: (?) -> untyped
+  def play_around: (?) -> untyped
+  def previous_part: (?) -> untyped
+  def rawjoystick_axis: (?) -> untyped
+  def rawjoystick_button: (?) -> untyped
+  def rawjoystick_connected: (?) -> untyped
+  def rawjoystick_disconnected: (?) -> untyped
+  def rawjoystick_hat: (?) -> untyped
+  def render_basics: (?) -> untyped
+  def render_part_highlight: (?) -> untyped
+  def render_part_highlight_from_bindstr: (?) -> untyped
+  def set_binding: (?) -> untyped
+  def should_tick?: (?) -> untyped
+  def tick: (?) -> untyped
+end
+class GTK::Controller::Keys
+  def activate: (?) -> untyped
+  def back: (?) -> untyped
+  def back=: (?) -> untyped
+  def clear: (?) -> untyped
+  def deactivate: (?) -> untyped
+  def directional_angle: (?) -> untyped
+  def directional_vector: (?) -> untyped
+  def guide: (?) -> untyped
+  def guide=: (?) -> untyped
+  def last_left_right: (?) -> untyped
+  def last_up_down: (?) -> untyped
+  def left_right: (?) -> untyped
+  def truthy_keys: (?) -> untyped
+  def up_down: (?) -> untyped
+end
+module GTK::DirectionalInputHelperMethods
+  def directional_angle: (?) -> untyped
+  def directional_vector: (?) -> untyped
+  def left_right: (?) -> untyped
+  def up_down: (?) -> untyped
+  def self.included: (?) -> untyped
+end
+module GTK::Easing
+  def self.__resolve_params__: (?) -> untyped
+  def self.cube: (?) -> untyped
+  def self.ease: (?) -> untyped
+  def self.ease_extended: (?) -> untyped
+  def self.ease_spline: (?) -> untyped
+  def self.ease_spline_extended: (?) -> untyped
+  def self.exec_definition: (?) -> untyped
+  def self.final_value: (?) -> untyped
+  def self.flip: (?) -> untyped
+  def self.identity: (?) -> untyped
+  def self.initial_value: (?) -> untyped
+  def self.mix: (?) -> untyped
+  def self.quad: (?) -> untyped
+  def self.quart: (?) -> untyped
+  def self.quint: (?) -> untyped
+  def self.smooth_start: (?) -> untyped
+  def self.smooth_start_cube: (?) -> untyped
+  def self.smooth_start_quad: (?) -> untyped
+  def self.smooth_start_quart: (?) -> untyped
+  def self.smooth_start_quint: (?) -> untyped
+  def self.smooth_step: (?) -> untyped
+  def self.smooth_stop: (?) -> untyped
+  def self.smooth_stop_cube: (?) -> untyped
+  def self.smooth_stop_quad: (?) -> untyped
+  def self.smooth_stop_quart: (?) -> untyped
+  def self.smooth_stop_quint: (?) -> untyped
+  def self.spline: (?) -> untyped
+end
+class GTK::Entity
+  def self.__reset_id__!: (?) -> untyped
+  def self.id!: (?) -> untyped
+  def self.new_entity: (?) -> untyped
+  def self.new_entity_strict: (?) -> untyped
+  def self.parse_serialization_data: (?) -> untyped
+  def self.strict_entities: (?) -> untyped
+end
+class GTK::FingerTouch
+  def has_focus: (?) -> untyped
+  def initialize: (?) -> untyped
+  def inside_circle?: (?) -> untyped
+  def inside_rect?: (?) -> untyped
+  def point: (?) -> untyped
+  def serialize: (?) -> untyped
+  def to_s: (?) -> untyped
+end
+class GTK::GTK::Runtime
+  def export_error!: (?) -> untyped
+end
+class GTK::GenericOutputsArray
+  def mark_method: (?) -> untyped
+  def resolved?: (?) -> untyped
+end
+module GTK::Geometry
+  def __shape_to_rect__: (?) -> untyped
+  def __shape_type__: (?) -> untyped
+  def anchor_rect: (?) -> untyped
+  def angle_between_lines: (?) -> untyped
+  def angle_delta: (?) -> untyped
+  def angle_from: (?) -> untyped
+  def angle_given_point: (?) -> untyped
+  def angle_to: (?) -> untyped
+  def angle_within_range?: (?) -> untyped
+  def center_inside_rect: (?) -> untyped
+  def center_inside_rect_x: (?) -> untyped
+  def center_inside_rect_y: (?) -> untyped
+  def cubic_bezier: (?) -> untyped
+  def inside_rect?: (?) -> untyped
+  def intersects_rect?: (?) -> untyped
+  def line_intersect: (?) -> untyped
+  def line_rect: (?) -> untyped
+  def line_rise_run: (?) -> untyped
+  def line_slope: (?) -> untyped
+  def line_to_rect: (?) -> untyped
+  def line_y_intercept: (?) -> untyped
+  def point_inside_circle?: (?) -> untyped
+  def ray_intersect: (?) -> untyped
+  def ray_test: (?) -> untyped
+  def rect_center_point: (?) -> untyped
+  def rect_to_line: (?) -> untyped
+  def rotate_point: (?) -> untyped
+  def scale_rect: (?) -> untyped
+  def scale_rect_extended: (?) -> untyped
+  def shift_line: (?) -> untyped
+  def to_square: (?) -> untyped
+end
+class GTK::Grid
+  def __origin_bottom_left__!: (?) -> untyped
+  def __origin_center__!: (?) -> untyped
+  def allscreen_bottom: (?) -> untyped
+  def allscreen_bottom_px: (?) -> untyped
+  def allscreen_h: (?) -> untyped
+  def allscreen_h_pt: (?) -> untyped
+  def allscreen_h_px: (?) -> untyped
+  def allscreen_left: (?) -> untyped
+  def allscreen_left_px: (?) -> untyped
+  def allscreen_offset: (?) -> untyped
+  def allscreen_offset_px: (?) -> untyped
+  def allscreen_offset_x: (?) -> untyped
+  def allscreen_offset_x_px: (?) -> untyped
+  def allscreen_offset_y: (?) -> untyped
+  def allscreen_offset_y_px: (?) -> untyped
+  def allscreen_rect: (?) -> untyped
+  def allscreen_rect_px: (?) -> untyped
+  def allscreen_right: (?) -> untyped
+  def allscreen_right_px: (?) -> untyped
+  def allscreen_top: (?) -> untyped
+  def allscreen_top_px: (?) -> untyped
+  def allscreen_w: (?) -> untyped
+  def allscreen_w_pt: (?) -> untyped
+  def allscreen_w_px: (?) -> untyped
+  def allscreen_x: (?) -> untyped
+  def allscreen_x_px: (?) -> untyped
+  def allscreen_y: (?) -> untyped
+  def allscreen_y_px: (?) -> untyped
+  def aspect_ratio_h: (?) -> untyped
+  def aspect_ratio_w: (?) -> untyped
+  def aspect_size: (?) -> untyped
+  def bottom: (?) -> untyped
+  def bottom_px: (?) -> untyped
+  def center: (?) -> untyped
+  def center_x: (?) -> untyped
+  def center_y: (?) -> untyped
+  def ffi_draw: (?) -> untyped
+  def ffi_draw=: (?) -> untyped
+  def h: (?) -> untyped
+  def h_half: (?) -> untyped
+  def h_px: (?) -> untyped
+  def hd: (?) -> untyped
+  def hd?: (?) -> untyped
+  def high_dpi_scale: (?) -> untyped
+  def highdpi: (?) -> untyped
+  def highdpi?: (?) -> untyped
+  def initialize: (?) -> untyped
+  def landscape?: (?) -> untyped
+  def left: (?) -> untyped
+  def left_px: (?) -> untyped
+  def letterbox: (?) -> untyped
+  def letterbox=: (?) -> untyped
+  def letterbox?: (?) -> untyped
+  def method_missing: (?) -> untyped
+  def native_scale: (?) -> untyped
+  def orientation: (?) -> untyped
+  def orientation_changed: (?) -> untyped
+  def orientation_changed?: (?) -> untyped
+  def origin_bottom_left!: (?) -> untyped
+  def origin_bottom_left?: (?) -> untyped
+  def origin_center!: (?) -> untyped
+  def origin_center?: (?) -> untyped
+  def origin_name: (?) -> untyped
+  def origin_x: (?) -> untyped
+  def origin_y: (?) -> untyped
+  def portrait?: (?) -> untyped
+  def rect: (?) -> untyped
+  def rect_px: (?) -> untyped
+  def refresh_rate: (?) -> untyped
+  def render_origin_x: (?) -> untyped
+  def render_origin_y: (?) -> untyped
+  def render_scale: (?) -> untyped
+  def right: (?) -> untyped
+  def right_px: (?) -> untyped
+  def set_aspect: (?) -> untyped
+  def supported_orientations: (?) -> untyped
+  def texture_scale: (?) -> untyped
+  def texture_scale_enum: (?) -> untyped
+  def top: (?) -> untyped
+  def top_px: (?) -> untyped
+  def transform_x: (?) -> untyped
+  def transform_y: (?) -> untyped
+  def untransform_x: (?) -> untyped
+  def untransform_y: (?) -> untyped
+  def w: (?) -> untyped
+  def w_half: (?) -> untyped
+  def w_px: (?) -> untyped
+  def x: (?) -> untyped
+  def x_px: (?) -> untyped
+  def y: (?) -> untyped
+  def y_px: (?) -> untyped
+end
+class GTK::HTTPCallbacks
+  def http_done: (?) -> untyped
+  def http_response_data: (?) -> untyped
+  def http_response_header: (?) -> untyped
+  def ready: (?) -> untyped
+end
+class GTK::HTTPRequest
+  def initialize: (?) -> untyped
+  def inspect: (?) -> untyped
+  def reject: (?) -> untyped
+  def respond: (?) -> untyped
+  def serialize: (?) -> untyped
+  def to_s: (?) -> untyped
+end
+class GTK::Inputs
+  def clear: (?) -> untyped
+  def clear_text: (?) -> untyped
+  def click: (?) -> untyped
+  def controller_four: (?) -> untyped
+  def controller_one: (?) -> untyped
+  def controller_three: (?) -> untyped
+  def controller_two: (?) -> untyped
+  def directional_angle: (?) -> untyped
+  def directional_vector: (?) -> untyped
+  def down: (?) -> untyped
+  def initialize: (?) -> untyped
+  def key_down: (?) -> untyped
+  def key_held: (?) -> untyped
+  def key_up: (?) -> untyped
+  def last_directional_vector: (?) -> untyped
+  def last_left_right: (?) -> untyped
+  def last_up_down: (?) -> untyped
+  def left: (?) -> untyped
+  def left_right: (?) -> untyped
+  def left_right_arrow: (?) -> untyped
+  def left_right_directional_perc: (?) -> untyped
+  def left_right_perc: (?) -> untyped
+  def right: (?) -> untyped
+  def serialize: (?) -> untyped
+  def text: (?) -> untyped
+  def touch_center: (?) -> untyped
+  def touch_center=: (?) -> untyped
+  def touch_enabled?: (?) -> untyped
+  def up: (?) -> untyped
+  def up_down: (?) -> untyped
+  def up_down_arrow: (?) -> untyped
+  def up_down_directional_perc: (?) -> untyped
+  def up_down_perc: (?) -> untyped
+end
+class GTK::Inputs::KeyboardOrControllerKeyDown
+  def directional_angle: (?) -> untyped
+  def directional_vector: (?) -> untyped
+  def down: (?) -> untyped
+  def initialize: (?) -> untyped
+  def last_directional_vector: (?) -> untyped
+  def last_left_right: (?) -> untyped
+  def last_up_down: (?) -> untyped
+  def left: (?) -> untyped
+  def left_right: (?) -> untyped
+  def right: (?) -> untyped
+  def up: (?) -> untyped
+  def up_down: (?) -> untyped
+end
+class GTK::Inputs::KeyboardOrControllerKeyHeld
+  def directional_angle: (?) -> untyped
+  def directional_vector: (?) -> untyped
+  def down: (?) -> untyped
+  def initialize: (?) -> untyped
+  def last_directional_vector: (?) -> untyped
+  def last_left_right: (?) -> untyped
+  def last_up_down: (?) -> untyped
+  def left: (?) -> untyped
+  def left_right: (?) -> untyped
+  def right: (?) -> untyped
+  def up: (?) -> untyped
+  def up_down: (?) -> untyped
+end
+class GTK::Inputs::KeyboardOrControllerKeyUp
+  def directional_angle: (?) -> untyped
+  def directional_vector: (?) -> untyped
+  def down: (?) -> untyped
+  def initialize: (?) -> untyped
+  def last_directional_vector: (?) -> untyped
+  def last_left_right: (?) -> untyped
+  def last_up_down: (?) -> untyped
+  def left: (?) -> untyped
+  def left_right: (?) -> untyped
+  def right: (?) -> untyped
+  def up: (?) -> untyped
+  def up_down: (?) -> untyped
+end
+class GTK::Keyboard
+  def __directional_vector__: (?) -> untyped
+  def clear: (?) -> untyped
+  def directional_angle: (?) -> untyped
+  def directional_vector: (?) -> untyped
+  def directional_vector_arrow: (?) -> untyped
+  def directional_vector_wasd: (?) -> untyped
+  def down: (?) -> untyped
+  def down_arrow: (?) -> untyped
+  def down_wasd: (?) -> untyped
+  def has_focus: (?) -> untyped
+  def initialize: (?) -> untyped
+  def key: (?) -> untyped
+  def key_down?: (?) -> untyped
+  def key_down_or_held?: (?) -> untyped
+  def key_held?: (?) -> untyped
+  def key_repeat?: (?) -> untyped
+  def key_up?: (?) -> untyped
+  def last_left_right: (?) -> untyped
+  def last_left_right_arrow: (?) -> untyped
+  def last_left_right_wasd: (?) -> untyped
+  def last_up_down: (?) -> untyped
+  def last_up_down_arrow: (?) -> untyped
+  def last_up_down_wasd: (?) -> untyped
+  def left: (?) -> untyped
+  def left_arrow: (?) -> untyped
+  def left_right: (?) -> untyped
+  def left_right_arrow: (?) -> untyped
+  def left_right_wasd: (?) -> untyped
+  def left_wasd: (?) -> untyped
+  def method_missing: (?) -> untyped
+  def p: (?) -> untyped
+  def right: (?) -> untyped
+  def right_arrow: (?) -> untyped
+  def right_wasd: (?) -> untyped
+  def serialize: (?) -> untyped
+  def to_h: (?) -> untyped
+  def to_s: (?) -> untyped
+  def up: (?) -> untyped
+  def up_arrow: (?) -> untyped
+  def up_down: (?) -> untyped
+  def up_down_arrow: (?) -> untyped
+  def up_down_wasd: (?) -> untyped
+  def up_wasd: (?) -> untyped
+end
+class GTK::KeyboardKeys
+  def __directional_vector__: (?) -> untyped
+  def __truthy_keys_including_raw_key_and_char__: (?) -> untyped
+  def all: (?) -> untyped
+  def all?: (?) -> untyped
+  def any?: (?) -> untyped
+  def clear: (?) -> untyped
+  def clear_key: (?) -> untyped
+  def ctrl: (?) -> untyped
+  def ctrl=: (?) -> untyped
+  def directional_angle: (?) -> untyped
+  def directional_vector: (?) -> untyped
+  def directional_vector_arrow: (?) -> untyped
+  def directional_vector_wasd: (?) -> untyped
+  def get: (?) -> untyped
+  def initialize: (?) -> untyped
+  def last_left_right: (?) -> untyped
+  def last_left_right_arrow: (?) -> untyped
+  def last_left_right_wasd: (?) -> untyped
+  def last_up_down: (?) -> untyped
+  def last_up_down_arrow: (?) -> untyped
+  def last_up_down_wasd: (?) -> untyped
+  def left_right: (?) -> untyped
+  def left_with_wasd: (?) -> untyped
+  def method_missing: (?) -> untyped
+  def serialize: (?) -> untyped
+  def set: (?) -> untyped
+  def truthy_keys: (?) -> untyped
+  def up_down: (?) -> untyped
+  def self.alias_method: (?) -> untyped
+  def self.aliases: (?) -> untyped
+  def self.char_to_method: (?) -> untyped
+  def self.char_to_method_hash: (?) -> untyped
+  def self.char_to_shift_char_hash: (?) -> untyped
+  def self.char_with_shift: (?) -> untyped
+  def self.method_to_key_hash: (?) -> untyped
+  def self.modifier_alt?: (?) -> untyped
+  def self.modifier_ctrl?: (?) -> untyped
+  def self.modifier_meta?: (?) -> untyped
+  def self.modifier_shift?: (?) -> untyped
+  def self.scancode_to_method_hash: (?) -> untyped
+  def self.sdl_lshift_key?: (?) -> untyped
+  def self.sdl_modifier_key?: (?) -> untyped
+  def self.sdl_modifier_key_methods: (?) -> untyped
+  def self.sdl_rshift_key?: (?) -> untyped
+  def self.sdl_shift_key?: (?) -> untyped
+  def self.sdl_to_key: (?) -> untyped
+  def self.shift_char_to_char_hash: (?) -> untyped
+  def self.utf_8_char: (?) -> untyped
+end
+class GTK::LabelsOutputsArray
+  def mark_method: (?) -> untyped
+end
+class GTK::Layout
+  def __debug_primitives__: (?) -> untyped
+  def __debug_primitives_cell_prefabs__: (?) -> untyped
+  def __debug_primitives_crosshair__: (?) -> untyped
+  def __debug_primitives_seperators__: (?) -> untyped
+  def allscreen_rect: (?) -> untyped
+  def calc_col_offset: (?) -> untyped
+  def calc_row_offset: (?) -> untyped
+  def cell_height: (?) -> untyped
+  def cell_width: (?) -> untyped
+  def col: (?) -> untyped
+  def col_count: (?) -> untyped
+  def col_from_right: (?) -> untyped
+  def col_max_index: (?) -> untyped
+  def control_rect: (?) -> untyped
+  def debug_primitives: (?) -> untyped
+  def font_pt_to_px: (?) -> untyped
+  def font_px_to_pt: (?) -> untyped
+  def font_relative_size_enum: (?) -> untyped
+  def font_size: (?) -> untyped
+  def font_size_cell: (?) -> untyped
+  def font_size_lg: (?) -> untyped
+  def font_size_med: (?) -> untyped
+  def font_size_sm: (?) -> untyped
+  def font_size_xl: (?) -> untyped
+  def font_size_xs: (?) -> untyped
+  def gutter_height: (?) -> untyped
+  def gutter_width: (?) -> untyped
+  def h: (?) -> untyped
+  def initialize: (?) -> untyped
+  def inspect: (?) -> untyped
+  def landscape?: (?) -> untyped
+  def logical_rect: (?) -> untyped
+  def method_missing: (?) -> untyped
+  def orientation_changed!: (?) -> untyped
+  def outer_gutter: (?) -> untyped
+  def point: (?) -> untyped
+  def portrait?: (?) -> untyped
+  def rect: (?) -> untyped
+  def rect_center: (?) -> untyped
+  def rect_defaults: (?) -> untyped
+  def rect_group: (?) -> untyped
+  def rects: (?) -> untyped
+  def reinitialize: (?) -> untyped
+  def reset: (?) -> untyped
+  def row: (?) -> untyped
+  def row_count: (?) -> untyped
+  def row_from_bottom: (?) -> untyped
+  def row_max_index: (?) -> untyped
+  def safe_rect: (?) -> untyped
+  def serialize: (?) -> untyped
+  def tick_before: (?) -> untyped
+  def to_s: (?) -> untyped
+  def w: (?) -> untyped
+end
+class GTK::LinesOutputsArray
+  def mark_method: (?) -> untyped
+end
+class GTK::Log
+  def self.dynamic_block: (?) -> untyped
+  def self.headline: (?) -> untyped
+  def self.join_lines: (?) -> untyped
+  def self.multiline?: (?) -> untyped
+  def self.print: (?) -> untyped
+  def self.puts: (?) -> untyped
+  def self.puts_error: (?) -> untyped
+  def self.puts_important: (?) -> untyped
+  def self.puts_info: (?) -> untyped
+  def self.puts_once: (?) -> untyped
+  def self.puts_once_important: (?) -> untyped
+  def self.puts_once_info: (?) -> untyped
+  def self.reset: (?) -> untyped
+  def self.write_to_log_and_print: (?) -> untyped
+  def self.write_to_log_and_puts: (?) -> untyped
+end
+module GTK::Logging
+  def __log__: (?) -> untyped
+  def log: (?) -> untyped
+  def log_debug: (?) -> untyped
+  def log_error: (?) -> untyped
+  def log_info: (?) -> untyped
+  def log_spam: (?) -> untyped
+  def log_unfiltered: (?) -> untyped
+  def log_warn: (?) -> untyped
+end
+module GTK::Main
+  def tick: (?) -> untyped
+end
+class GTK::Mouse
+  def buffered_click: (?) -> untyped
+  def buffered_held: (?) -> untyped
+  def clear: (?) -> untyped
+  def click: (?) -> untyped
+  def click=: (?) -> untyped
+  def click_at: (?) -> untyped
+  def down: (?) -> untyped
+  def global_click_at: (?) -> untyped
+  def global_held_at: (?) -> untyped
+  def global_up_at: (?) -> untyped
+  def h: (?) -> untyped
+  def held: (?) -> untyped
+  def held_at: (?) -> untyped
+  def initialize: (?) -> untyped
+  def inside_circle?: (?) -> untyped
+  def inside_rect?: (?) -> untyped
+  def intersect_rect?: (?) -> untyped
+  def key_down?: (?) -> untyped
+  def key_down_or_held?: (?) -> untyped
+  def key_held?: (?) -> untyped
+  def key_up?: (?) -> untyped
+  def left: (?) -> untyped
+  def merge: (?) -> untyped
+  def middle: (?) -> untyped
+  def point: (?) -> untyped
+  def point_allscreen_offset: (?) -> untyped
+  def previous_click: (?) -> untyped
+  def rect: (?) -> untyped
+  def rect_allscreen_offset: (?) -> untyped
+  def right: (?) -> untyped
+  def serialize: (?) -> untyped
+  def to_h: (?) -> untyped
+  def to_hash: (?) -> untyped
+  def to_s: (?) -> untyped
+  def up: (?) -> untyped
+  def up_at: (?) -> untyped
+  def w: (?) -> untyped
+  def x1: (?) -> untyped
+  def x2: (?) -> untyped
+end
+class GTK::MouseButton
+  def buffered_click: (?) -> untyped
+  def buffered_distance_threshold: (?) -> untyped
+  def buffered_duration_threshold: (?) -> untyped
+  def buffered_held: (?) -> untyped
+  def clear: (?) -> untyped
+  def global_held_at: (?) -> untyped
+  def h: (?) -> untyped
+  def held: (?) -> untyped
+  def held_at: (?) -> untyped
+  def held_duration: (?) -> untyped
+  def initialize: (?) -> untyped
+  def w: (?) -> untyped
+end
+class GTK::MouseButtons
+  def each: (?) -> untyped
+  def initialize: (?) -> untyped
+end
+class GTK::MouseKeys
+  def initialize: (?) -> untyped
+end
+class GTK::MouseKeysDown
+  def left: (?) -> untyped
+  def middle: (?) -> untyped
+  def right: (?) -> untyped
+  def x1: (?) -> untyped
+  def x2: (?) -> untyped
+end
+class GTK::MouseKeysHeld
+  def left: (?) -> untyped
+  def middle: (?) -> untyped
+  def right: (?) -> untyped
+  def x1: (?) -> untyped
+  def x2: (?) -> untyped
+end
+class GTK::MouseKeysUp
+  def left: (?) -> untyped
+  def middle: (?) -> untyped
+  def right: (?) -> untyped
+  def x1: (?) -> untyped
+  def x2: (?) -> untyped
+end
+class GTK::MousePoint
+  def bottom: (?) -> untyped
+  def created_at_elapsed: (?) -> untyped
+  def h: (?) -> untyped
+  def initialize: (?) -> untyped
+  def inspect: (?) -> untyped
+  def left: (?) -> untyped
+  def right: (?) -> untyped
+  def serialize: (?) -> untyped
+  def to_h: (?) -> untyped
+  def to_hash: (?) -> untyped
+  def to_s: (?) -> untyped
+  def top: (?) -> untyped
+  def w: (?) -> untyped
+end
+module GTK::Notify
+  def notification_prefab: (?) -> untyped
+  def notify: (?) -> untyped
+  def notify!: (?) -> untyped
+  def notify_extended!: (?) -> untyped
+  def notify_subdued!: (?) -> untyped
+  def tick_notification: (?) -> untyped
+end
+class GTK::OpenEntity
+  def load_entity_data!: (?) -> untyped
+  def to_s: (?) -> untyped
+end
+class GTK::Outputs
+  def __initialize_primitives: (?) -> untyped
+  def __warn_outputs_size__: (?) -> untyped
+  def a11y_clear_pending_notifications!: (?) -> untyped
+  def a11y_pending_notifications?: (?) -> untyped
+  def a11y_scrub: (?) -> untyped
+  def audio: (?) -> untyped
+  def background_color: (?) -> untyped
+  def background_color=: (?) -> untyped
+  def background_color_h: (?) -> untyped
+  def can_screenshot?: (?) -> untyped
+  def clear: (?) -> untyped
+  def clear_before_render: (?) -> untyped
+  def clear_before_render=: (?) -> untyped
+  def clear_non_static: (?) -> untyped
+  def clear_non_static_reserved: (?) -> untyped
+  def default_background_color: (?) -> untyped
+  def get_a11y_entry_error: (?) -> untyped
+  def height: (?) -> untyped
+  def height=: (?) -> untyped
+  def initialize: (?) -> untyped
+  def inspect: (?) -> untyped
+  def render_target: (?) -> untyped
+  def render_target_state: (?) -> untyped
+  def render_targets: (?) -> untyped
+  def reset: (?) -> untyped
+  def rts: (?) -> untyped
+  def serialize: (?) -> untyped
+  def set: (?) -> untyped
+  def shader: (?) -> untyped
+  def sounds: (?) -> untyped
+  def sounds=: (?) -> untyped
+  def sprites: (?) -> untyped
+  def tick: (?) -> untyped
+  def tick_a11y: (?) -> untyped
+  def transient!: (?) -> untyped
+  def watch: (?) -> untyped
+  def watch_attrs: (?) -> untyped
+  def watch_fps: (?) -> untyped
+  def watch_ivars: (?) -> untyped
+  def width: (?) -> untyped
+  def width=: (?) -> untyped
+end
+class GTK::OutputsArray
+  def __push__: (?) -> untyped
+  def array_primitive?: (?) -> untyped
+  def mark_and_id!: (?) -> untyped
+  def mark_method: (?) -> untyped
+end
+class GTK::PixelArray
+  def h: (?) -> untyped
+  def h=: (?) -> untyped
+  def initialize: (?) -> untyped
+  def w: (?) -> untyped
+  def w=: (?) -> untyped
+end
+class GTK::Recording
+  def __deserialize_replay_value__: (?) -> untyped
+  def cancel: (?) -> untyped
+  def capture_record_input_timestamps: (?) -> untyped
+  def clear_replay_stopped_at!: (?) -> untyped
+  def initialize: (?) -> untyped
+  def is_recording?: (?) -> untyped
+  def is_replaying?: (?) -> untyped
+  def on_recording_tick: (?) -> untyped
+  def on_replay_completed_successfully: (?) -> untyped
+  def on_replay_tick: (?) -> untyped
+  def record_input?: (?) -> untyped
+  def record_input_history: (?) -> untyped
+  def record_input_history_3_params: (?) -> untyped
+  def recording_recently_completed?: (?) -> untyped
+  def replay_callbacks_do_tick: (?) -> untyped
+  def replay_completed_at: (?) -> untyped
+  def replay_completed_successfully?: (?) -> untyped
+  def replay_next_tick: (?) -> untyped
+  def replay_recently_completed?: (?) -> untyped
+  def replay_recently_started?: (?) -> untyped
+  def replay_recently_stopped?: (?) -> untyped
+  def replay_stopped_at: (?) -> untyped
+  def stage_replay_values: (?) -> untyped
+  def start: (?) -> untyped
+  def start_recording: (?) -> untyped
+  def start_replay: (?) -> untyped
+  def stop: (?) -> untyped
+  def stop_recording: (?) -> untyped
+  def stop_recording_core: (?) -> untyped
+  def stop_replay: (?) -> untyped
+  def tick_after: (?) -> untyped
+  def tick_before: (?) -> untyped
+end
+class GTK::RemoteHotloadClient
+  def game_state: (?) -> untyped
+  def get_server_ip_address: (?) -> untyped
+  def get_server_port: (?) -> untyped
+  def get_server_url: (?) -> untyped
+  def gtk: (?) -> untyped
+  def initialize: (?) -> untyped
+  def local_state: (?) -> untyped
+  def server_available?: (?) -> untyped
+  def should_tick?: (?) -> untyped
+  def state: (?) -> untyped
+  def tick: (?) -> untyped
+  def tick_changes: (?) -> untyped
+  def tick_http_boot: (?) -> untyped
+  def tick_http_changes: (?) -> untyped
+  def tick_process_file_retrieval: (?) -> untyped
+  def tick_process_queue: (?) -> untyped
+  def tick_write_file: (?) -> untyped
+end
+class GTK::RemoteHotloadClientWrapper
+  def initialize: (?) -> untyped
+  def start: (?) -> untyped
+  def tick: (?) -> untyped
+end
+class GTK::RenderTargetOutputs
+  def data: (?) -> untyped
+  def h=: (?) -> untyped
+  def height=: (?) -> untyped
+  def initialize: (?) -> untyped
+  def reset: (?) -> untyped
+  def set: (?) -> untyped
+  def w=: (?) -> untyped
+  def width=: (?) -> untyped
+end
+class GTK::RenderTargetState
+  def each: (?) -> untyped
+  def initialize: (?) -> untyped
+  def queued?: (?) -> untyped
+  def ready?: (?) -> untyped
+end
+class GTK::Replay
+  def self.start: (?) -> untyped
+  def self.stop: (?) -> untyped
+end
+class GTK::Runtime
+  def cli_arguments: (?) -> untyped
+  def debug_require!: (?) -> untyped
+  def disable_console: (?) -> untyped
+  def disable_console!: (?) -> untyped
+  def disable_reset_via_ctrl_r: (?) -> untyped
+  def enable_console: (?) -> untyped
+  def enable_console!: (?) -> untyped
+  def enable_reset_via_ctrl_r: (?) -> untyped
+  def hide_console: (?) -> untyped
+  def increase_touch_count: (?) -> untyped
+  def initialize: (?) -> untyped
+  def is_vr: (?) -> untyped
+  def production?: (?) -> untyped
+  def purge_user_global_variables: (?) -> untyped
+  def quit!: (?) -> untyped
+  def quit_requested?: (?) -> untyped
+  def reboot: (?) -> untyped
+  def register_cvar: (?) -> untyped
+  def reload_history: (?) -> untyped
+  def reload_history_pending: (?) -> untyped
+  def request_quit: (?) -> untyped
+  def request_quit_fatal: (?) -> untyped
+  def reset_and_replay: (?) -> untyped
+  def reset_touch_count: (?) -> untyped
+  def show_console: (?) -> untyped
+  def start_replay: (?) -> untyped
+  def tick: (?) -> untyped
+end
+module GTK::Runtime::AutoTest
+  def auto_test_initialize: (?) -> untyped
+  def auto_test_run: (?) -> untyped
+  def auto_test_run_tests: (?) -> untyped
+  def can_auto_test?: (?) -> untyped
+  def tick_auto_test: (?) -> untyped
+  def tick_auto_test_discover_tests: (?) -> untyped
+  def tick_auto_test_reset_all_mtimes: (?) -> untyped
+  def tick_auto_test_run_changed: (?) -> untyped
+end
+module GTK::Runtime::Autocomplete
+  def autocomplete_filter_methods: (?) -> untyped
+  def autocomplete_parse: (?) -> untyped
+  def suggest_autocompletion: (?) -> untyped
+end
+module GTK::Runtime::CBridge
+  def __controller_analog_set_last_active_if_needed__: (?) -> untyped
+  def __mouse_move_relative_with_untransformed_points_: (?) -> untyped
+  def __mouse_wheel_to_pinch_zoom_ratio__: (?) -> untyped
+  def __simulate_mouse_move_for_touches__: (?) -> untyped
+  def a11y_changed: (?) -> untyped
+  def analog_to_perc: (?) -> untyped
+  def background_color: (?) -> untyped
+  def controller_four_connected: (?) -> untyped
+  def controller_four_disconnected: (?) -> untyped
+  def controller_key_down: (?) -> untyped
+  def controller_key_event: (?) -> untyped
+  def controller_key_held: (?) -> untyped
+  def controller_key_up: (?) -> untyped
+  def controller_one_connected: (?) -> untyped
+  def controller_one_disconnected: (?) -> untyped
+  def controller_three_connected: (?) -> untyped
+  def controller_three_disconnected: (?) -> untyped
+  def controller_two_connected: (?) -> untyped
+  def controller_two_disconnected: (?) -> untyped
+  def current_fps: (?) -> untyped
+  def finger_down: (?) -> untyped
+  def finger_move: (?) -> untyped
+  def finger_up: (?) -> untyped
+  def headset_position: (?) -> untyped
+  def key_down_in_game: (?) -> untyped
+  def key_down_player_four: (?) -> untyped
+  def key_down_player_one: (?) -> untyped
+  def key_down_player_three: (?) -> untyped
+  def key_down_player_two: (?) -> untyped
+  def key_down_raw: (?) -> untyped
+  def key_held_player_four: (?) -> untyped
+  def key_held_player_one: (?) -> untyped
+  def key_held_player_three: (?) -> untyped
+  def key_held_player_two: (?) -> untyped
+  def key_up_in_game: (?) -> untyped
+  def key_up_player_four: (?) -> untyped
+  def key_up_player_one: (?) -> untyped
+  def key_up_player_three: (?) -> untyped
+  def key_up_player_two: (?) -> untyped
+  def key_up_raw: (?) -> untyped
+  def left_analog_x_player_1: (?) -> untyped
+  def left_analog_x_player_2: (?) -> untyped
+  def left_analog_x_player_3: (?) -> untyped
+  def left_analog_x_player_4: (?) -> untyped
+  def left_analog_y_player_1: (?) -> untyped
+  def left_analog_y_player_2: (?) -> untyped
+  def left_analog_y_player_3: (?) -> untyped
+  def left_analog_y_player_4: (?) -> untyped
+  def left_controller_position: (?) -> untyped
+  def mouse_button_pressed: (?) -> untyped
+  def mouse_button_up: (?) -> untyped
+  def mouse_move: (?) -> untyped
+  def mouse_move_relative: (?) -> untyped
+  def mouse_pressed: (?) -> untyped
+  def mouse_up: (?) -> untyped
+  def mouse_wheel: (?) -> untyped
+  def new_log_entry: (?) -> untyped
+  def raw_event: (?) -> untyped
+  def rawjoystick_axis: (?) -> untyped
+  def rawjoystick_button: (?) -> untyped
+  def rawjoystick_connected: (?) -> untyped
+  def rawjoystick_disconnected: (?) -> untyped
+  def rawjoystick_hat: (?) -> untyped
+  def reset_controller_last_active_if_needed: (?) -> untyped
+  def right_analog_x_player_1: (?) -> untyped
+  def right_analog_x_player_2: (?) -> untyped
+  def right_analog_x_player_3: (?) -> untyped
+  def right_analog_x_player_4: (?) -> untyped
+  def right_analog_y_player_1: (?) -> untyped
+  def right_analog_y_player_2: (?) -> untyped
+  def right_analog_y_player_3: (?) -> untyped
+  def right_analog_y_player_4: (?) -> untyped
+  def right_controller_position: (?) -> untyped
+  def scancode_down_raw: (?) -> untyped
+  def scancode_up_raw: (?) -> untyped
+  def simulate_mouse_clicks: (?) -> untyped
+  def textinput: (?) -> untyped
+  def untransform_mouse_x: (?) -> untyped
+  def untransform_mouse_y: (?) -> untyped
+  def update_mouse_buttons: (?) -> untyped
+  def window_keyboard_focus_changed: (?) -> untyped
+  def window_mouse_focus_changed: (?) -> untyped
+  def windowevent_size_changed: (?) -> untyped
+end
+module GTK::Runtime::DeveloperSupport
+  def game_version: (?) -> untyped
+  def getenv: (?) -> untyped
+  def reset: (?) -> untyped
+  def reset_sprite: (?) -> untyped
+  def reset_sprites: (?) -> untyped
+  def setenv: (?) -> untyped
+  def version: (?) -> untyped
+  def version_pro?: (?) -> untyped
+end
+module GTK::Runtime::DownloadStbRb
+  def download_stb_rb: (?) -> untyped
+  def download_stb_rb_print_usage: (?) -> untyped
+  def download_stb_rb_raw: (?) -> untyped
+  def tick_download_stb_rb: (?) -> untyped
+end
+module GTK::Runtime::Draw
+  def draw_border: (?) -> untyped
+  def draw_label: (?) -> untyped
+  def draw_line: (?) -> untyped
+  def draw_primitive: (?) -> untyped
+  def draw_screenshot: (?) -> untyped
+  def draw_screenshots: (?) -> untyped
+  def draw_solid: (?) -> untyped
+  def draw_sprite: (?) -> untyped
+  def pixel_arrays: (?) -> untyped
+end
+module GTK::Runtime::Framerate
+  def check_framerate: (?) -> untyped
+  def current_framerate: (?) -> untyped
+  def delta_framerate: (?) -> untyped
+  def disable_framerate_warning!: (?) -> untyped
+  def enable_framerate_warning!: (?) -> untyped
+  def framerate_below_threshold?: (?) -> untyped
+  def framerate_diagnostics: (?) -> untyped
+  def framerate_get_diagnostics: (?) -> untyped
+  def framerate_init: (?) -> untyped
+  def framerate_should_show_warning?: (?) -> untyped
+  def get_framerate_diagnostics: (?) -> untyped
+  def reset_framerate_calculation: (?) -> untyped
+  def tick: (?) -> untyped
+end
+module GTK::Runtime::Hotload
+  def core_files_to_reload: (?) -> untyped
+  def files_to_reload: (?) -> untyped
+  def hotload_init: (?) -> untyped
+  def hotload_source_files: (?) -> untyped
+  def init_mtimes: (?) -> untyped
+  def on_load_succeeded: (?) -> untyped
+  def reload_if_needed: (?) -> untyped
+  def reload_ruby_file_if_needed: (?) -> untyped
+  def reload_shader_file_if_needed: (?) -> untyped
+  def reset_all_mtimes: (?) -> untyped
+  def tick_hotload: (?) -> untyped
+end
+class GTK::Runtime::LoadError
+  def initialize: (?) -> untyped
+end
+class GTK::Runtime::Messages
+  def messages_check_thermal_state: (?) -> untyped
+  def tick: (?) -> untyped
+end
+module GTK::Runtime::Platform
+  def is_steam_release: (?) -> untyped
+  def is_steam_release=: (?) -> untyped
+  def platform: (?) -> untyped
+  def platform=: (?) -> untyped
+  def platform?: (?) -> untyped
+  def platform_mappings: (?) -> untyped
+end
+module GTK::Runtime::ProcessARGSV
+  def process_argsv: (?) -> untyped
+  def quit_after_startup_eval?: (?) -> untyped
+  def tick_argv: (?) -> untyped
+  def tick_argv_eval_path: (?) -> untyped
+  def tick_argv_test_path: (?) -> untyped
+end
+module GTK::Runtime::Require
+  def __get_require_metadata_hlsl__: (?) -> untyped
+  def __get_require_metadata_rb__: (?) -> untyped
+  def __require_hlsl_file__: (?) -> untyped
+  def __require_rb_file__: (?) -> untyped
+  def __require_rb_sync__: (?) -> untyped
+  def add_to_require_queue: (?) -> untyped
+  def assert_shaders_enabled!: (?) -> untyped
+  def dollar_sign_game_methods: (?) -> untyped
+  def get_require_metadata: (?) -> untyped
+  def get_ruby_reload_list: (?) -> untyped
+  def important_instance_methods: (?) -> untyped
+  def load_main_rb: (?) -> untyped
+  def load_status: (?) -> untyped
+  def main_rb_reload_completed?: (?) -> untyped
+  def most_recent_reload_history: (?) -> untyped
+  def on_file_reloaded: (?) -> untyped
+  def pending_reload?: (?) -> untyped
+  def process_main_rb_load_status!: (?) -> untyped
+  def reload_complete: (?) -> untyped
+  def reload_ruby_file: (?) -> untyped
+  def require: (?) -> untyped
+  def require_init: (?) -> untyped
+  def require_relative: (?) -> untyped
+end
+module GTK::Runtime::SaveStateLoadState
+  def deserialize_state: (?) -> untyped
+  def load_state: (?) -> untyped
+  def parse_serialization_data: (?) -> untyped
+  def save_state: (?) -> untyped
+  def serialize_state: (?) -> untyped
+end
+module GTK::Runtime::Tick
+  def boot_core: (?) -> untyped
+  def did_reset_core: (?) -> untyped
+  def inside_tick?: (?) -> untyped
+  def reset_core: (?) -> untyped
+  def shutdown_core: (?) -> untyped
+  def tick_core: (?) -> untyped
+end
+module GTK::Runtime::Window
+  def can_change_orientation?: (?) -> untyped
+  def can_close_window?: (?) -> untyped
+  def can_move_window?: (?) -> untyped
+  def can_resize_window?: (?) -> untyped
+  def maximize_window: (?) -> untyped
+  def move_window_to_next_display: (?) -> untyped
+  def raise_window: (?) -> untyped
+  def set_hd_letterbox: (?) -> untyped
+  def set_hd_max_scale: (?) -> untyped
+  def set_orientation: (?) -> untyped
+  def set_scale_quality: (?) -> untyped
+  def set_window_fullscreen: (?) -> untyped
+  def set_window_position: (?) -> untyped
+  def set_window_scale: (?) -> untyped
+  def set_window_size: (?) -> untyped
+  def set_window_title: (?) -> untyped
+  def toggle_hd_letterbox: (?) -> untyped
+  def toggle_orientation: (?) -> untyped
+  def toggle_window_fullscreen: (?) -> untyped
+  def window_fullscreen?: (?) -> untyped
+end
+module GTK::ShaderProps
+  def shader: (?) -> untyped
+  def shader=: (?) -> untyped
+  def shader_disabled?: (?) -> untyped
+end
+class GTK::SolidsOutputsArray
+  def mark_method: (?) -> untyped
+end
+class GTK::Sound
+  def initialize: (?) -> untyped
+  def self.parse: (?) -> untyped
+end
+class GTK::SpritesOutputsArray
+  def mark_method: (?) -> untyped
+end
+class GTK::StaticBordersOutputsArray
+  def mark_method: (?) -> untyped
+end
+class GTK::StaticLabelsOutputsArray
+  def mark_method: (?) -> untyped
+end
+class GTK::StaticLinesOutputsArray
+  def mark_method: (?) -> untyped
+end
+class GTK::StaticSolidsOutputsArray
+  def mark_method: (?) -> untyped
+end
+class GTK::StaticSpritesOutputsArray
+  def mark_method: (?) -> untyped
+end
+class GTK::StrictEntity
+  def load_entity_data!: (?) -> untyped
+  def to_s: (?) -> untyped
+  def update_entity_keys_by_ref: (?) -> untyped
+end
+class GTK::Tests
+  def initialize: (?) -> untyped
+  def log_inconclusive: (?) -> untyped
+  def log_no_tests_found: (?) -> untyped
+  def log_passed: (?) -> untyped
+  def mark_test_failed: (?) -> untyped
+  def run_test: (?) -> untyped
+  def running?: (?) -> untyped
+  def start: (?) -> untyped
+  def test_classes: (?) -> untyped
+  def test_game_over: (?) -> untyped
+  def test_methods: (?) -> untyped
+  def test_methods_focused: (?) -> untyped
+end
+class GTK::TopLevelOutputs
+  def background_color=: (?) -> untyped
+end
+module GTK::WatchLabels
+  def __push__: (?) -> untyped
+  def watch: (?) -> untyped
+  def watch_attrs: (?) -> untyped
+  def watch_fps: (?) -> untyped
+  def watch_ivars: (?) -> untyped
+  def self.clear: (?) -> untyped
+  def self.prefab: (?) -> untyped
+  def self.push: (?) -> untyped
+  def self.watch_label_count: (?) -> untyped
+  def self.watch_primitives: (?) -> untyped
+end
+class GTK::Wizards
+  def initialize: (?) -> untyped
+end
+class IOSWizard
+  def __get_plist_orientation_values__: (?) -> untyped
+  def __get_plist_orientation_values_xml__: (?) -> untyped
+  def always_fail: (?) -> untyped
+  def app_metadata_retrieval_steps: (?) -> untyped
+  def app_name: (?) -> untyped
+  def app_path: (?) -> untyped
+  def app_version: (?) -> untyped
+  def certificate_name: (?) -> untyped
+  def check_for_brew: (?) -> untyped
+  def check_for_certs: (?) -> untyped
+  def check_for_dev_profile: (?) -> untyped
+  def check_for_device: (?) -> untyped
+  def check_for_distribution_profile: (?) -> untyped
+  def check_for_icon_ios: (?) -> untyped
+  def check_for_imagemagick: (?) -> untyped
+  def check_for_xcode: (?) -> untyped
+  def clear_payload_directory: (?) -> untyped
+  def clear_tmp_directory: (?) -> untyped
+  def cli_app_exist?: (?) -> untyped
+  def code_sign_binary: (?) -> untyped
+  def code_sign_sim_binary: (?) -> untyped
+  def codesign_allocate_path: (?) -> untyped
+  def codesign_path: (?) -> untyped
+  def compile_icons: (?) -> untyped
+  def connected_devices: (?) -> untyped
+  def create_dev_payload_directory: (?) -> untyped
+  def create_ipa: (?) -> untyped
+  def create_payload: (?) -> untyped
+  def create_prod_payload_directory: (?) -> untyped
+  def create_sim_payload_directory: (?) -> untyped
+  def create_test_payload_directory: (?) -> untyped
+  def deploy_to_device: (?) -> untyped
+  def deploy_to_sim: (?) -> untyped
+  def determine_app_id: (?) -> untyped
+  def determine_app_name: (?) -> untyped
+  def determine_app_version: (?) -> untyped
+  def determine_devcert: (?) -> untyped
+  def determine_prodcert: (?) -> untyped
+  def determine_team_identifier: (?) -> untyped
+  def dev_build?: (?) -> untyped
+  def development_write_info_plist: (?) -> untyped
+  def display_name: (?) -> untyped
+  def do_zip: (?) -> untyped
+  def embed_mobileprovision: (?) -> untyped
+  def game_dir: (?) -> untyped
+  def game_metadata: (?) -> untyped
+  def get_app_pid_on_device: (?) -> untyped
+  def get_reserved_sprite: (?) -> untyped
+  def get_steps_to_execute: (?) -> untyped
+  def help: (?) -> untyped
+  def hotload_build?: (?) -> untyped
+  def idevice_id_path: (?) -> untyped
+  def ideviceinstaller_cli_app: (?) -> untyped
+  def ignored_directories: (?) -> untyped
+  def init_wizard_status: (?) -> untyped
+  def initialize: (?) -> untyped
+  def install_simulator_if_needed: (?) -> untyped
+  def ios_metadata: (?) -> untyped
+  def ios_metadata_template: (?) -> untyped
+  def launch_app_on_device: (?) -> untyped
+  def launch_app_on_devices: (?) -> untyped
+  def prerequisite_steps: (?) -> untyped
+  def print_publish_help: (?) -> untyped
+  def production_build?: (?) -> untyped
+  def production_write_info_plist: (?) -> untyped
+  def provisioning_profile_path: (?) -> untyped
+  def provisioning_profile_xml: (?) -> untyped
+  def raise_ios_metadata_required: (?) -> untyped
+  def reset: (?) -> untyped
+  def reset_simulators: (?) -> untyped
+  def restart: (?) -> untyped
+  def root_dir: (?) -> untyped
+  def root_folder_directories: (?) -> untyped
+  def security_cli_app: (?) -> untyped
+  def set_app_id: (?) -> untyped
+  def set_app_name: (?) -> untyped
+  def set_dev_profile: (?) -> untyped
+  def set_version: (?) -> untyped
+  def sh: (?) -> untyped
+  def sim_build?: (?) -> untyped
+  def simctl_iphone_device_id_by_name: (?) -> untyped
+  def simctl_iphone_device_id_max_version: (?) -> untyped
+  def simctl_list_devices: (?) -> untyped
+  def simctl_list_devices_max_version: (?) -> untyped
+  def simulator_to_install: (?) -> untyped
+  def stage_icons: (?) -> untyped
+  def stage_ios_app: (?) -> untyped
+  def stage_native_libs: (?) -> untyped
+  def stage_sim_app: (?) -> untyped
+  def start: (?) -> untyped
+  def steps_dev_build: (?) -> untyped
+  def steps_prod_build: (?) -> untyped
+  def steps_sim_build: (?) -> untyped
+  def steps_test_build: (?) -> untyped
+  def supported_orientations: (?) -> untyped
+  def terminate_app_on_device: (?) -> untyped
+  def terminate_app_on_devices: (?) -> untyped
+  def tmp_directory: (?) -> untyped
+  def write_entitlements_plist: (?) -> untyped
+  def write_server_ip_address: (?) -> untyped
+  def xcode_plist_metadata: (?) -> untyped
+  def xcodebuild_cli_app: (?) -> untyped
+  def xcodebuild_version: (?) -> untyped
+end
+class Integer
+  def center: (?) -> untyped
+  def nan?: (?) -> untyped
+  def rand: (?) -> untyped
+  def round: (?) -> untyped
+  def to_sf: (?) -> untyped
+end
+class ItchWizard
+  def check_metadata: (?) -> untyped
+  def deploy: (?) -> untyped
+  def display_name: (?) -> untyped
+  def help: (?) -> untyped
+  def init_wizard_status: (?) -> untyped
+  def initialize: (?) -> untyped
+  def itch_steps: (?) -> untyped
+  def package_command: (?) -> untyped
+  def relative_path: (?) -> untyped
+  def reset: (?) -> untyped
+  def restart: (?) -> untyped
+  def set_devid: (?) -> untyped
+  def set_devtitle: (?) -> untyped
+  def set_gameid: (?) -> untyped
+  def set_gametitle: (?) -> untyped
+  def set_icon: (?) -> untyped
+  def set_version: (?) -> untyped
+  def start: (?) -> untyped
+  def write_blank_metadata: (?) -> untyped
+  def write_metadata: (?) -> untyped
+end
+module Kernel
+  def tick_count: () -> untyped
+  def version_pro?: () -> untyped
+end
+module Math
+  def self.abs: (?) -> untyped
+  def self.pow: (?) -> untyped
+end
+module Metadata
+  def get_metadata: (?) -> untyped
+  def metadata_file_path: (?) -> untyped
+  def write_blank_metadata: (?) -> untyped
+end
+class Module
+  def attr_dr: (?) -> untyped
+  def attr_gtk: (?) -> untyped
+end
+class Numeric
+  def Numeric: (?) -> untyped
+  def __raise_arithmetic_exception__: (?) -> untyped
+  def add: (?) -> untyped
+  def between?: (?) -> untyped
+  def cap: (?) -> untyped
+  def cap_min_max: (?) -> untyped
+  def clamp: (?) -> untyped
+  def clamp_wrap: (?) -> untyped
+  def combinations: (?) -> untyped
+  def each: (?) -> untyped
+  def each_with_index: (?) -> untyped
+  def ease: (?) -> untyped
+  def ease_extended: (?) -> untyped
+  def ease_spline: (?) -> untyped
+  def ease_spline_extended: (?) -> untyped
+  def elapsed?: (?) -> untyped
+  def elapsed_time: (?) -> untyped
+  def elapsed_time_percent: (?) -> untyped
+  def fdiv: (?) -> untyped
+  def five: (?) -> untyped
+  def flat_map: (?) -> untyped
+  def fmult: (?) -> untyped
+  def frame_index: (?) -> untyped
+  def from_bottom: (?) -> untyped
+  def from_left: (?) -> untyped
+  def from_right: (?) -> untyped
+  def from_top: (?) -> untyped
+  def global_ease: (?) -> untyped
+  def global_ease_spline: (?) -> untyped
+  def greater: (?) -> untyped
+  def half: (?) -> untyped
+  def idiv: (?) -> untyped
+  def imult: (?) -> untyped
+  def lerp: (?) -> untyped
+  def lesser: (?) -> untyped
+  def map: (?) -> untyped
+  def map_with_index: (?) -> untyped
+  def map_with_ys: (?) -> untyped
+  def max: (?) -> untyped
+  def mid: (?) -> untyped
+  def mid?: (?) -> untyped
+  def min: (?) -> untyped
+  def minus: (?) -> untyped
+  def mod: (?) -> untyped
+  def mod_zero?: (?) -> untyped
+  def mult: (?) -> untyped
+  def multiply: (?) -> untyped
+  def new?: (?) -> untyped
+  def numbers: (?) -> untyped
+  def one: (?) -> untyped
+  def percentage_of: (?) -> untyped
+  def plus: (?) -> untyped
+  def quarter: (?) -> untyped
+  def rand_ratio: (?) -> untyped
+  def rand_sign: (?) -> untyped
+  def randomize: (?) -> untyped
+  def remainder_of_divide: (?) -> untyped
+  def remap: (?) -> untyped
+  def seconds: (?) -> untyped
+  def serialize: (?) -> untyped
+  def shift_down: (?) -> untyped
+  def shift_left: (?) -> untyped
+  def shift_right: (?) -> untyped
+  def shift_up: (?) -> untyped
+  def subtract: (?) -> untyped
+  def ten: (?) -> untyped
+  def third: (?) -> untyped
+  def times_with_index: (?) -> untyped
+  def to_byte: (?) -> untyped
+  def to_degrees: (?) -> untyped
+  def to_layout_col: (?) -> untyped
+  def to_layout_col_from_right: (?) -> untyped
+  def to_layout_h: (?) -> untyped
+  def to_layout_row: (?) -> untyped
+  def to_layout_row_from_bottom: (?) -> untyped
+  def to_layout_w: (?) -> untyped
+  def to_radians: (?) -> untyped
+  def to_square: (?) -> untyped
+  def to_vector: (?) -> untyped
+  def to_vector_r: (?) -> untyped
+  def towards: (?) -> untyped
+  def two: (?) -> untyped
+  def vector: (?) -> untyped
+  def vector_x: (?) -> untyped
+  def vector_x_r: (?) -> untyped
+  def vector_y: (?) -> untyped
+  def vector_y_r: (?) -> untyped
+  def x_vector: (?) -> untyped
+  def y_vector: (?) -> untyped
+  def zero: (?) -> untyped
+  def zero?: (?) -> untyped
+  def zmod?: (?) -> untyped
+  def self.clamp: (?) -> untyped
+  def self.compose_blendmode: (?) -> untyped
+  def self.from_bottom: (?) -> untyped
+  def self.from_left: (?) -> untyped
+  def self.from_right: (?) -> untyped
+  def self.from_top: (?) -> untyped
+  def self.max: (?) -> untyped
+  def self.mid: (?) -> untyped
+  def self.min: (?) -> untyped
+  def self.rand: (?) -> untyped
+end
+class Object
+  def attr_dr: (?) -> untyped
+  def attr_gtk: (?) -> untyped
+  def attr_label: (?) -> untyped
+  def attr_line: (?) -> untyped
+  def attr_rect: (?) -> untyped
+  def attr_sprite: (?) -> untyped
+  def log: (?) -> untyped
+  def log_black: (?) -> untyped
+  def log_blue: (?) -> untyped
+  def log_bright_black: (?) -> untyped
+  def log_bright_blue: (?) -> untyped
+  def log_bright_cyan: (?) -> untyped
+  def log_bright_green: (?) -> untyped
+  def log_bright_magenta: (?) -> untyped
+  def log_bright_red: (?) -> untyped
+  def log_bright_white: (?) -> untyped
+  def log_bright_yellow: (?) -> untyped
+  def log_cyan: (?) -> untyped
+  def log_debug: (?) -> untyped
+  def log_error: (?) -> untyped
+  def log_green: (?) -> untyped
+  def log_important: (?) -> untyped
+  def log_info: (?) -> untyped
+  def log_magenta: (?) -> untyped
+  def log_once: (?) -> untyped
+  def log_once_important: (?) -> untyped
+  def log_once_info: (?) -> untyped
+  def log_print: (?) -> untyped
+  def log_red: (?) -> untyped
+  def log_reset_color: (?) -> untyped
+  def log_spam: (?) -> untyped
+  def log_unfiltered: (?) -> untyped
+  def log_warn: (?) -> untyped
+  def log_white: (?) -> untyped
+  def log_with_color: (?) -> untyped
+  def log_yellow: (?) -> untyped
+  def require: (?) -> untyped
+  def require_relative: (?) -> untyped
+  def self.attr_dr: (?) -> untyped
+  def self.attr_gtk: (?) -> untyped
+  def self.attr_label: (?) -> untyped
+  def self.attr_line: (?) -> untyped
+  def self.attr_rect: (?) -> untyped
+  def self.attr_sprite: (?) -> untyped
+end
+class String
+  def char_byte: (?) -> untyped
+  def end_with_bang?: (?) -> untyped
+  def excluding_character_at: (?) -> untyped
+  def excluding_last_character: (?) -> untyped
+  def indent: (?) -> untyped
+  def indent_lines: (?) -> untyped
+  def insert_character_at: (?) -> untyped
+  def ljust: (?) -> untyped
+  def ltrim: (?) -> untyped
+  def ltrim!: (?) -> untyped
+  def multiline?: (?) -> untyped
+  def quote: (?) -> untyped
+  def rjust: (?) -> untyped
+  def rtrim: (?) -> untyped
+  def rtrim!: (?) -> untyped
+  def serialize: (?) -> untyped
+  def strip: (?) -> untyped
+  def trim: (?) -> untyped
+  def trim!: (?) -> untyped
+  def without_ending_bang: (?) -> untyped
+  def wrap: (?) -> untyped
+  def wrapped_lines: (?) -> untyped
+  def self.line_anchors: (?) -> untyped
+  def self.line_anchors_bare: (?) -> untyped
+  def self.line_anchors_strings: (?) -> untyped
+  def self.split: (?) -> untyped
+  def self.utf8_chars: (?) -> untyped
+  def self.wrapped_lines: (?) -> untyped
+  def self.wrapped_lines_character_boundary: (?) -> untyped
+  def self.wrapped_lines_word_boundary: (?) -> untyped
+end
+class Wizard
+  def display_name: (?) -> untyped
+  def execute_steps: (?) -> untyped
+  def get_metadata: (?) -> untyped
+  def help: (?) -> untyped
+  def last_executed_steps: (?) -> untyped
+  def metadata_file_path: (?) -> untyped
+  def process_wizard_exception: (?) -> untyped
+end
+class WizardException
+  def initialize: (?) -> untyped
+end

@@ -1,0 +1,65 @@
+schema-version: 1
+fixtures:
+  - path: mini-tree/src/core.c
+    kind: fake-reference
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F14; synthetic C class/method/constant extraction fixture."
+    purpose: "Static mRuby core extraction and provenance fixture (not upstream source)."
+  - path: mini-tree/mrblib/core.rb
+    kind: fake-reference
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F14; synthetic Ruby class/def/alias extraction fixture."
+    purpose: "Static mRuby Ruby-level definition/alias extraction fixture."
+  - path: mini-tree/mrbgems/default.gembox
+    kind: fake-reference
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F14; synthetic gembox composition fixture."
+    purpose: "Resolve nested gembox gems and bin-tool exclusion."
+  - path: mini-tree/mrbgems/stdlib.gembox
+    kind: fake-reference
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F14; synthetic nested gembox fixture."
+    purpose: "Nested gembox resolution fixture."
+  - path: mini-tree/mrbgems/mruby-demo/src/demo.c
+    kind: fake-reference
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F14; synthetic gem C source fixture."
+    purpose: "Gem-derived uncertain availability/provenance fixture."
+  - path: mini-tree/mrbgems/mruby-demo/mrblib/demo.rb
+    kind: fake-reference
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F14; synthetic gem Ruby source fixture."
+    purpose: "Gem-derived uncertain Ruby definition fixture."
+  - path: mini-tree/mrbgems/mruby-bin-tool/src/tool.c
+    kind: fake-reference
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F14; synthetic bin-gem source fixture."
+    purpose: "Verify bin tools are excluded from the runtime API inventory."
+  - path: mini-overlay.json
+    kind: overlay
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F14; synthetic curated overlay fixture."
+    purpose: "Core availability/signature/owner-kind overlay parsing and generation fixture."
+  - path: mini-tree/src/const.cstub
+    kind: fake-reference
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F14; synthetic macro-generated constant include fixture."
+    purpose: "Macro/conditional constant extraction fixture."

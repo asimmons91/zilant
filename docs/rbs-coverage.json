@@ -1,0 +1,3500 @@
+{
+  "absentEntities": [
+    "Data"
+  ],
+  "availability": {
+    "absent": 1,
+    "available": 395,
+    "byKind": {
+      "class": {
+        "absent": 1,
+        "available": 37,
+        "uncertain": 30
+      },
+      "constant": {
+        "absent": 0,
+        "available": 10,
+        "uncertain": 205
+      },
+      "instance-method": {
+        "absent": 0,
+        "available": 326,
+        "uncertain": 579
+      },
+      "module": {
+        "absent": 0,
+        "available": 4,
+        "uncertain": 4
+      },
+      "module-function": {
+        "absent": 0,
+        "available": 1,
+        "uncertain": 34
+      },
+      "singleton-method": {
+        "absent": 0,
+        "available": 17,
+        "uncertain": 103
+      }
+    },
+    "patchChanged": 328,
+    "total": 1351,
+    "uncertain": 955
+  },
+  "excluded": [
+    "CRuby 4.1-only classes/methods/overloads are excluded from bundled signature layers",
+    "absent/uncertain core profile entities are excluded from available bundled signature layers"
+  ],
+  "joinCoverage": {
+    "bySourceKind": {
+      "api-entity": {
+        "deferred": 0,
+        "joined": 1856,
+        "missing": 0,
+        "signed": 3,
+        "total": 1856,
+        "untyped": 1853
+      },
+      "core-profile": {
+        "deferred": 0,
+        "joined": 395,
+        "missing": 0,
+        "signed": 65,
+        "total": 395,
+        "untyped": 330
+      }
+    },
+    "deferred": 0,
+    "joined": 2251,
+    "missing": 0,
+    "signed": 68,
+    "total": 2251,
+    "untyped": 2183
+  },
+  "mrubyCommit": "0f45836b5954accf508f333f932741b925214471",
+  "mrubyVersion": "3.0.0",
+  "packs": [
+    {
+      "attribution": [
+        {
+          "copyright": "DragonRuby OSS runtime contributors",
+          "license": "MIT",
+          "notice": "Derived metadata/API facts only; no SDK samples, docs, or assets copied",
+          "source": "docs/research/f14/mruby-core-profile-facts.md; docs/research/f01/source-manifest.yaml",
+          "subject": "DragonRuby OSS runtime API facts"
+        },
+        {
+          "copyright": "Copyright (C) 2019 Soutaro Matsumoto. All rights reserved.",
+          "license": "BSD-2-Clause",
+          "notice": "Zilant-owned filtered/adapted signatures; no upstream core/stdlib files bundled",
+          "source": "https://github.com/ruby/rbs tag v4.4.1 commit 2a7370da4fbd9241a670a7f07d7b6cf626c05099",
+          "subject": "RBS 4.4.1 type reference"
+        },
+        {
+          "copyright": "Copyright (c) 2010-2021 mruby developers",
+          "license": "MIT",
+          "notice": "Derived structural inventory only; no upstream source or SDK content copied",
+          "source": "https://github.com/mruby/mruby tag 3.0.0 commit 0f45836b5954accf508f333f932741b925214471",
+          "subject": "mRuby 3.0.0 core and OSS runtime facts"
+        }
+      ],
+      "combinedContentSha256": "55728171b77eb87cab9c11de20e29c38d77216198891d4f89dfb1134a8b071bb",
+      "embeddedAsset": "internal/rbssigs/packs/dragonruby-7.25",
+      "engineProfileId": "dragonruby-7.25",
+      "fileCount": 2,
+      "id": "sigpack-dragonruby-7.25",
+      "layers": [
+        {
+          "bytes": 11728,
+          "contentSha256": "625d8379287433a7cdc084e3686954e9b61d48af1cb91167469ae85e2e992d94",
+          "counts": {
+            "declarations": 51,
+            "deferred": 0,
+            "methods": 344,
+            "signed": 65,
+            "untyped": 330
+          },
+          "fileCount": 1,
+          "files": [
+            {
+              "bytes": 11728,
+              "path": "core/core.rbs",
+              "sha256": "dd7598793fa382417f4c1c49d0189171669c2e52f304ed8f801a247db0b152a0"
+            }
+          ],
+          "id": "core",
+          "order": 1
+        },
+        {
+          "bytes": 70796,
+          "contentSha256": "6d59abdc96a7db7b61c07dcc51a1278088ebc0a79ac97c3484b294e793a076db",
+          "counts": {
+            "declarations": 111,
+            "deferred": 0,
+            "methods": 1856,
+            "signed": 114,
+            "untyped": 1853
+          },
+          "fileCount": 1,
+          "files": [
+            {
+              "bytes": 70796,
+              "path": "dragonruby/dragonruby.rbs",
+              "sha256": "a9c1c6f4d46f6744401fba58f15e3aed0d6715072f9109df8bbb7dea76eaca15"
+            }
+          ],
+          "id": "dragonruby",
+          "order": 2
+        }
+      ],
+      "manifestBytes": 389425,
+      "parserLanguage": "rbs-4.4.1",
+      "parserSchemaVersion": 1,
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
+        "F14 curated metadata API overlay",
+        "docs/requirements/f14-mruby-core-profile-and-signature-packs.md",
+        "docs/research/f01/08-rbs-and-types.md",
+        "docs/research/f14/mruby-core-profile-facts.md",
+        "docs/research/f14/mruby-core-profile-facts.md",
+        "generated by maintainer zilant-tool rbs-profile from pinned source facts and reviewed overlays",
+        "internal/metadata/overlays/api.json (curated DR.read_file contract)",
+        "internal/metadata/overlays/api.json (curated DR.write_file entity)",
+        "internal/metadata/overlays/api.json (curated GTK::Args#outputs entity)",
+        "internal/metadata/overlays/api.json (curated GTK::Outputs#shader entity)",
+        "internal/metadata/overlays/api.json (curated GTK::Outputs#sprites entity)",
+        "internal/metadata/overlays/api.json (curated Kernel#tick_count contract)",
+        "internal/metadata/overlays/api.json (curated Kernel#version_pro? contract)"
+      ],
+      "schemaVersion": 1,
+      "sourceBytes": 82524,
+      "version": "1"
+    }
+  ],
+  "patchChanged": [
+    {
+      "entityId": "Array",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Array#&",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#-",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#bsearch",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#bsearch_index",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#combination",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#compact",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#compact!",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#delete_if",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#difference",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#dig",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#fetch",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#fill",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#flatten",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#flatten!",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#index",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Array#insert",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#intersection",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#keep_if",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#permutation",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#reject!",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#reverse_each",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#rotate",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#rotate!",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#sample",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch",
+        "dragonruby-mruby-3.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#select!",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#shuffle",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch",
+        "dragonruby-mruby-3.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#shuffle!",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch",
+        "dragonruby-mruby-3.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#to_h",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#transpose",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#union",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#uniq",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#uniq!",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#|",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "BasicObject",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "BasicObject#!",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "BasicObject#==",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "BasicObject#__id__",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "BasicObject#__send__",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "BasicObject#equal?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "BasicObject#initialize",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "BasicObject#instance_eval",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Class",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Class#allocate",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Class#inherited",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Class#initialize",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Class#new",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Class#superclass",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Class.new",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Enumerable",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Enumerable#all?",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Enumerable#any?",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Enumerable#count",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#cycle",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#drop",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#drop_while",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#each_cons",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#each_slice",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#each_with_object",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#filter_map",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#find_index",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#first",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#flat_map",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#group_by",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#max_by",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#min_by",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#minmax",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#minmax_by",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#none?",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#one?",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#reverse_each",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#sort_by",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#take",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#take_while",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#tally",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#to_h",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#uniq",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerable#zip",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#args",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#args=",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#each",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#each_with_index",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#enumerator_block_call",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#feed",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#fib",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#initialize",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#initialize_copy",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#inspect",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#meth",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#meth=",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#next",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#next_values",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#obj",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#obj=",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#peek",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#peek_values",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#rewind",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#with_index",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#with_object",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator::Generator",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator::Generator#each",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator::Generator#initialize",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator::Yielder",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator::Yielder#<<",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator::Yielder#initialize",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator::Yielder#yield",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File#initialize",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File#mtime",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File#path",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File#path=",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File._concat_path",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File.directory?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File.exist?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File.exists?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File.expand_path",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File.extname",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File.file?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File.foreach",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File.join",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File.path",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File.pipe?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File.size",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File.size?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File.socket?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File.symlink?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File.zero?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Float#%",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#&",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#*",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#**",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#+",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#-",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#/",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#<",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#<<",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#<=",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#<=>",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#==",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#>",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#>=",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#>>",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#^",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#ceil",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#div",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#divmod",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#eql?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#finite?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#floor",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#infinite?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#inspect",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#nan?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#quo",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#round",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#to_f",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#to_i",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#to_int",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#to_s",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#truncate",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#|",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float#~",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float::INFINITY",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float::NAN",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "GC",
+      "patchRefs": [
+        "dragonruby-mruby-4.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "GC.disable",
+      "patchRefs": [
+        "dragonruby-mruby-4.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "GC.enable",
+      "patchRefs": [
+        "dragonruby-mruby-4.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "GC.generational_mode",
+      "patchRefs": [
+        "dragonruby-mruby-4.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "GC.generational_mode=",
+      "patchRefs": [
+        "dragonruby-mruby-4.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "GC.interval_ratio",
+      "patchRefs": [
+        "dragonruby-mruby-4.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "GC.interval_ratio=",
+      "patchRefs": [
+        "dragonruby-mruby-4.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "GC.start",
+      "patchRefs": [
+        "dragonruby-mruby-4.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "GC.step_ratio",
+      "patchRefs": [
+        "dragonruby-mruby-4.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "GC.step_ratio=",
+      "patchRefs": [
+        "dragonruby-mruby-4.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#[]",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#[]=",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#__delete",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#clear",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#default",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#default=",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#default_proc",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#default_proc=",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#empty?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#has_key?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#has_value?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#include?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#initialize",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#initialize_copy",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#key?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#keys",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#length",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#member?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#rehash",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#replace",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#shift",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#size",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#store",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#value?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Hash#values",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#%",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#&",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#*",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#**",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#+",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#-",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#/",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#<",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#<<",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#<=",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#<=>",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#==",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#>",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#>=",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#>>",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#^",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#__coerce_step_counter",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#ceil",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#div",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#divmod",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#eql?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#floor",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#inspect",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#quo",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#round",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Integer#to_f",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Integer#to_i",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#to_int",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#to_s",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#truncate",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Integer#|",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Integer#~",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Kernel",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Kernel#lambda",
+      "patchRefs": [
+        "dragonruby-mruby-8.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Kernel#rand",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch",
+        "dragonruby-mruby-3.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Kernel#srand",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch",
+        "dragonruby-mruby-3.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Kernel#to_enum",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Kernel.lambda",
+      "patchRefs": [
+        "dragonruby-mruby-8.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#===",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#alias_method",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#ancestors",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#append_features",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#attr_reader",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#attr_writer",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#class_eval",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#const_defined?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#const_get",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#const_missing",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#const_set",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#define_method",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#dup",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#extend_object",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#extended",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#include?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#included",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#initialize",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#inspect",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#method_defined?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#module_eval",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#module_function",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#prepend_features",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#prepended",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#private",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#protected",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#public",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#remove_const",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#to_s",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Module#undef_method",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Numeric",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Numeric#finite?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Numeric#infinite?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Object",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Object::Fixnum",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Proc",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Proc#[]",
+      "patchRefs": [
+        "dragonruby-mruby-8.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Proc#arity",
+      "patchRefs": [
+        "dragonruby-mruby-8.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Proc#call",
+      "patchRefs": [
+        "dragonruby-mruby-8.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Proc#initialize_copy",
+      "patchRefs": [
+        "dragonruby-mruby-8.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Proc.new",
+      "patchRefs": [
+        "dragonruby-mruby-8.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Random",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch",
+        "dragonruby-mruby-3.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Random#initialize",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch",
+        "dragonruby-mruby-3.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Random#rand",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch",
+        "dragonruby-mruby-3.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Random#srand",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch",
+        "dragonruby-mruby-3.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Random.rand",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch",
+        "dragonruby-mruby-3.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Random.srand",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch",
+        "dragonruby-mruby-3.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#+",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#-",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#<=>",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#==",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#asctime",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#ctime",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#day",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#dst?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#getgm",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#getlocal",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#getutc",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#gmt?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#gmtime",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#hour",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#initialize",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#initialize_copy",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#inspect",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#localtime",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#mday",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#min",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#mon",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#month",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#sec",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#to_f",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#to_i",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#to_s",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#usec",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#utc",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#utc?",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#wday",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#yday",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#year",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time#zone",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time.at",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time.gm",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time.local",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time.mktime",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time.now",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Time.utc",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    }
+  ],
+  "patchSeries": [
+    {
+      "name": "dragonruby-mruby-1.patch",
+      "sha256": "370d980e346eba98d7339e6a8d0ea02e2be5ce05bfb822c0b5a8a82ddbf2f39a"
+    },
+    {
+      "name": "dragonruby-mruby-2.patch",
+      "sha256": "f5177e25913f1ba8e5f72c3673ea5b8c012e6c2ed9884c6bd458403cea006514"
+    },
+    {
+      "name": "dragonruby-mruby-3.patch",
+      "sha256": "aa17a0bb6d0fdaff582e0bf2d5395daaa58190d3e6fa65bfa992a697fde65fc4"
+    },
+    {
+      "name": "dragonruby-mruby-4.patch",
+      "sha256": "ed4c9f587e4fd03e7ac3d88d1a2956ec2adeea84ba3e881706a46e120c644c85"
+    },
+    {
+      "name": "dragonruby-mruby-5.patch",
+      "sha256": "5ac6e67bc24299e9ed8e1c0f238cf56841df48535a8d087fdc7766d916144432"
+    },
+    {
+      "name": "dragonruby-mruby-6.patch",
+      "sha256": "1d37f5abb2b07ef52f3cc986a00a810754c0b296828b15e8601f1e0627096d30"
+    },
+    {
+      "name": "dragonruby-mruby-7.patch",
+      "sha256": "f6569c3a8bfd49ab80596a9af69685950e63234d58955a68ecc7f41d26de41d6"
+    },
+    {
+      "name": "dragonruby-mruby-8.patch",
+      "sha256": "df7a594fa32aa4008a3ebc28dd04b445ccb5e0d6d7abe3050af0ca3caf6e2fd6"
+    },
+    {
+      "name": "dragonruby-mruby-9.patch",
+      "sha256": "7499b313c21d195d3b7d5a464185df247b6591d91721f6170a1a671cc9dda616"
+    },
+    {
+      "name": "dragonruby-mruby-10.patch",
+      "sha256": "02fb817d5ab151f1024204055fbf1477706168900d8fcb6e80bc62c29906c2c8"
+    }
+  ],
+  "patchedSourceTreeFiles": 454,
+  "patchedSourceTreeSha256": "bbfdbbe623532d022afcca8d7834393d6081c679ad15765f10e3d1a02ee422a0",
+  "profileId": "dragonruby-7.25",
+  "provenance": [
+    "generated deterministically from embedded metadata and signature packs; no timestamps or host paths",
+    "docs/requirements/f14-mruby-core-profile-and-signature-packs.md"
+  ],
+  "releaseVersion": "7.25",
+  "schemaVersion": 1,
+  "signatureCoverage": {
+    "declarations": 162,
+    "deferred": 0,
+    "methods": 2200,
+    "signed": 179,
+    "untyped": 2183
+  },
+  "uncertainEntities": [
+    "Addrinfo",
+    "Addrinfo#_to_array",
+    "Addrinfo#afamily",
+    "Addrinfo#canonname",
+    "Addrinfo#getnameinfo",
+    "Addrinfo#initialize",
+    "Addrinfo#inspect",
+    "Addrinfo#inspect_sockaddr",
+    "Addrinfo#ip?",
+    "Addrinfo#ip_address",
+    "Addrinfo#ip_port",
+    "Addrinfo#ip_unpack",
+    "Addrinfo#ipv4?",
+    "Addrinfo#ipv6?",
+    "Addrinfo#pfamily",
+    "Addrinfo#protocol",
+    "Addrinfo#socktype",
+    "Addrinfo#to_sockaddr",
+    "Addrinfo#unix?",
+    "Addrinfo#unix_path",
+    "Addrinfo.foreach",
+    "Addrinfo.getaddrinfo",
+    "Addrinfo.ip",
+    "Addrinfo.tcp",
+    "Addrinfo.udp",
+    "Addrinfo.unix",
+    "Array#&",
+    "Array#-",
+    "Array#assoc",
+    "Array#at",
+    "Array#bsearch",
+    "Array#bsearch_index",
+    "Array#combination",
+    "Array#compact",
+    "Array#compact!",
+    "Array#delete_if",
+    "Array#difference",
+    "Array#dig",
+    "Array#fetch",
+    "Array#fill",
+    "Array#flatten",
+    "Array#flatten!",
+    "Array#insert",
+    "Array#intersection",
+    "Array#keep_if",
+    "Array#pack",
+    "Array#permutation",
+    "Array#rassoc",
+    "Array#reject!",
+    "Array#reverse_each",
+    "Array#rotate",
+    "Array#rotate!",
+    "Array#sample",
+    "Array#select!",
+    "Array#shuffle",
+    "Array#shuffle!",
+    "Array#slice!",
+    "Array#to_h",
+    "Array#transpose",
+    "Array#union",
+    "Array#uniq",
+    "Array#uniq!",
+    "Array#values_at",
+    "Array#|",
+    "BasicObject#instance_exec",
+    "BasicSocket",
+    "BasicSocket#_is_socket=",
+    "BasicSocket#_recvfrom",
+    "BasicSocket#_setnonblock",
+    "BasicSocket#close",
+    "BasicSocket#do_not_reverse_lookup",
+    "BasicSocket#do_not_reverse_lookup=",
+    "BasicSocket#getpeereid",
+    "BasicSocket#getpeername",
+    "BasicSocket#getsockname",
+    "BasicSocket#getsockopt",
+    "BasicSocket#initialize",
+    "BasicSocket#local_address",
+    "BasicSocket#recv",
+    "BasicSocket#recv_nonblock",
+    "BasicSocket#remote_address",
+    "BasicSocket#send",
+    "BasicSocket#setsockopt",
+    "BasicSocket#shutdown",
+    "BasicSocket#sysread",
+    "BasicSocket#sysseek",
+    "BasicSocket#syswrite",
+    "BasicSocket.do_not_reverse_lookup",
+    "BasicSocket.do_not_reverse_lookup=",
+    "BasicSocket.for_fd",
+    "Comparable#clamp",
+    "Complex",
+    "Complex#*",
+    "Complex#+",
+    "Complex#+@",
+    "Complex#-",
+    "Complex#-@",
+    "Complex#/",
+    "Complex#==",
+    "Complex#__div__",
+    "Complex#abs",
+    "Complex#abs2",
+    "Complex#arg",
+    "Complex#conjugate",
+    "Complex#fdiv",
+    "Complex#imaginary",
+    "Complex#inspect",
+    "Complex#polar",
+    "Complex#real",
+    "Complex#real?",
+    "Complex#rectangular",
+    "Complex#to_c",
+    "Complex#to_f",
+    "Complex#to_i",
+    "Complex#to_r",
+    "Complex#to_s",
+    "Complex.polar",
+    "Complex.rect",
+    "Complex.rectangular",
+    "EOFError",
+    "Enumerable#count",
+    "Enumerable#cycle",
+    "Enumerable#drop",
+    "Enumerable#drop_while",
+    "Enumerable#each_cons",
+    "Enumerable#each_slice",
+    "Enumerable#each_with_object",
+    "Enumerable#filter_map",
+    "Enumerable#find_index",
+    "Enumerable#first",
+    "Enumerable#flat_map",
+    "Enumerable#group_by",
+    "Enumerable#lazy",
+    "Enumerable#max_by",
+    "Enumerable#min_by",
+    "Enumerable#minmax",
+    "Enumerable#minmax_by",
+    "Enumerable#none?",
+    "Enumerable#one?",
+    "Enumerable#reverse_each",
+    "Enumerable#sort_by",
+    "Enumerable#take",
+    "Enumerable#take_while",
+    "Enumerable#tally",
+    "Enumerable#to_h",
+    "Enumerable#uniq",
+    "Enumerable#zip",
+    "Enumerator",
+    "Enumerator#args",
+    "Enumerator#args=",
+    "Enumerator#each",
+    "Enumerator#each_with_index",
+    "Enumerator#enumerator_block_call",
+    "Enumerator#feed",
+    "Enumerator#fib",
+    "Enumerator#initialize",
+    "Enumerator#initialize_copy",
+    "Enumerator#inspect",
+    "Enumerator#meth",
+    "Enumerator#meth=",
+    "Enumerator#next",
+    "Enumerator#next_values",
+    "Enumerator#obj",
+    "Enumerator#obj=",
+    "Enumerator#peek",
+    "Enumerator#peek_values",
+    "Enumerator#rewind",
+    "Enumerator#with_index",
+    "Enumerator#with_object",
+    "Enumerator::Generator",
+    "Enumerator::Generator#each",
+    "Enumerator::Generator#initialize",
+    "Enumerator::Lazy",
+    "Enumerator::Lazy#drop",
+    "Enumerator::Lazy#drop_while",
+    "Enumerator::Lazy#flat_map",
+    "Enumerator::Lazy#grep",
+    "Enumerator::Lazy#initialize",
+    "Enumerator::Lazy#map",
+    "Enumerator::Lazy#reject",
+    "Enumerator::Lazy#select",
+    "Enumerator::Lazy#take",
+    "Enumerator::Lazy#take_while",
+    "Enumerator::Lazy#to_enum",
+    "Enumerator::Lazy#uniq",
+    "Enumerator::Lazy#zip",
+    "Enumerator::Yielder",
+    "Enumerator::Yielder#<<",
+    "Enumerator::Yielder#initialize",
+    "Enumerator::Yielder#yield",
+    "Fiber",
+    "Fiber#==",
+    "Fiber#alive?",
+    "Fiber#initialize",
+    "Fiber#resume",
+    "Fiber#transfer",
+    "Fiber.current",
+    "Fiber.yield",
+    "FiberError",
+    "File",
+    "File#_mtime",
+    "File#flock",
+    "File#initialize",
+    "File#mtime",
+    "File#path",
+    "File#path=",
+    "File#size",
+    "File#truncate",
+    "File._concat_path",
+    "File._gethome",
+    "File._getwd",
+    "File.basename",
+    "File.chmod",
+    "File.delete",
+    "File.directory?",
+    "File.dirname",
+    "File.exist?",
+    "File.exists?",
+    "File.expand_path",
+    "File.extname",
+    "File.file?",
+    "File.foreach",
+    "File.join",
+    "File.path",
+    "File.pipe?",
+    "File.readlink",
+    "File.realpath",
+    "File.rename",
+    "File.size",
+    "File.size?",
+    "File.socket?",
+    "File.symlink",
+    "File.symlink?",
+    "File.umask",
+    "File.unlink",
+    "File.zero?",
+    "File::Constants",
+    "File::Constants::ALT_SEPARATOR",
+    "File::Constants::APPEND",
+    "File::Constants::BINARY",
+    "File::Constants::CREAT",
+    "File::Constants::DIRECT",
+    "File::Constants::DSYNC",
+    "File::Constants::EXCL",
+    "File::Constants::FNM_CASEFOLD",
+    "File::Constants::FNM_DOTMATCH",
+    "File::Constants::FNM_NOESCAPE",
+    "File::Constants::FNM_PATHNAME",
+    "File::Constants::FNM_SYSCASE",
+    "File::Constants::LOCK_EX",
+    "File::Constants::LOCK_NB",
+    "File::Constants::LOCK_SH",
+    "File::Constants::LOCK_UN",
+    "File::Constants::NOATIME",
+    "File::Constants::NOCTTY",
+    "File::Constants::NOFOLLOW",
+    "File::Constants::NONBLOCK",
+    "File::Constants::NULL",
+    "File::Constants::PATH_SEPARATOR",
+    "File::Constants::RDONLY",
+    "File::Constants::RDWR",
+    "File::Constants::RSYNC",
+    "File::Constants::SEPARATOR",
+    "File::Constants::SHARE_DELETE",
+    "File::Constants::SYNC",
+    "File::Constants::TMPFILE",
+    "File::Constants::TRUNC",
+    "File::Constants::WRONLY",
+    "FileTest",
+    "FileTest.directory?",
+    "FileTest.exist?",
+    "FileTest.exists?",
+    "FileTest.file?",
+    "FileTest.pipe?",
+    "FileTest.size",
+    "FileTest.size?",
+    "FileTest.socket?",
+    "FileTest.symlink?",
+    "FileTest.zero?",
+    "Float#%",
+    "Float#&",
+    "Float#*",
+    "Float#**",
+    "Float#+",
+    "Float#-",
+    "Float#/",
+    "Float#<",
+    "Float#<<",
+    "Float#<=",
+    "Float#<=>",
+    "Float#==",
+    "Float#>",
+    "Float#>=",
+    "Float#>>",
+    "Float#^",
+    "Float#ceil",
+    "Float#div",
+    "Float#divmod",
+    "Float#eql?",
+    "Float#finite?",
+    "Float#floor",
+    "Float#infinite?",
+    "Float#inspect",
+    "Float#nan?",
+    "Float#quo",
+    "Float#round",
+    "Float#to_f",
+    "Float#to_i",
+    "Float#to_int",
+    "Float#to_s",
+    "Float#truncate",
+    "Float#|",
+    "Float#~",
+    "Float::DIG",
+    "Float::EPSILON",
+    "Float::INFINITY",
+    "Float::MANT_DIG",
+    "Float::MAX",
+    "Float::MAX_10_EXP",
+    "Float::MAX_EXP",
+    "Float::MIN",
+    "Float::MIN_10_EXP",
+    "Float::MIN_EXP",
+    "Float::NAN",
+    "Float::RADIX",
+    "Hash#<",
+    "Hash#<=",
+    "Hash#>",
+    "Hash#>=",
+    "Hash#compact",
+    "Hash#compact!",
+    "Hash#delete_if",
+    "Hash#dig",
+    "Hash#except",
+    "Hash#fetch",
+    "Hash#fetch_values",
+    "Hash#flatten",
+    "Hash#invert",
+    "Hash#keep_if",
+    "Hash#key",
+    "Hash#merge!",
+    "Hash#slice",
+    "Hash#to_h",
+    "Hash#to_proc",
+    "Hash#transform_keys",
+    "Hash#transform_keys!",
+    "Hash#transform_values",
+    "Hash#transform_values!",
+    "Hash#values_at",
+    "Hash.[]",
+    "IO",
+    "IO#<<",
+    "IO#_check_readable",
+    "IO#_read_buf",
+    "IO#_readchar",
+    "IO#close",
+    "IO#close_on_exec=",
+    "IO#close_on_exec?",
+    "IO#close_write",
+    "IO#closed?",
+    "IO#each",
+    "IO#each_byte",
+    "IO#eof?",
+    "IO#fileno",
+    "IO#flush",
+    "IO#getc",
+    "IO#gets",
+    "IO#hash",
+    "IO#initialize",
+    "IO#initialize_copy",
+    "IO#isatty",
+    "IO#pid",
+    "IO#pos",
+    "IO#pos=",
+    "IO#pread",
+    "IO#print",
+    "IO#printf",
+    "IO#puts",
+    "IO#pwrite",
+    "IO#read",
+    "IO#readchar",
+    "IO#readline",
+    "IO#readlines",
+    "IO#rewind",
+    "IO#seek",
+    "IO#sync",
+    "IO#sync=",
+    "IO#sysread",
+    "IO#sysseek",
+    "IO#syswrite",
+    "IO#ungetc",
+    "IO#write",
+    "IO._bufread",
+    "IO._pipe",
+    "IO._popen",
+    "IO._sysclose",
+    "IO.for_fd",
+    "IO.open",
+    "IO.pipe",
+    "IO.popen",
+    "IO.read",
+    "IO.select",
+    "IO.sysopen",
+    "IO::BUF_SIZE",
+    "IO::SEEK_CUR",
+    "IO::SEEK_END",
+    "IO::SEEK_SET",
+    "IOError",
+    "IPSocket",
+    "IPSocket#addr",
+    "IPSocket#peeraddr",
+    "IPSocket#recvfrom",
+    "IPSocket.getaddress",
+    "IPSocket.ntop",
+    "IPSocket.pton",
+    "Integer#allbits?",
+    "Integer#anybits?",
+    "Integer#chr",
+    "Integer#nobits?",
+    "Integer#round",
+    "Integer#to_f",
+    "Integer#to_r",
+    "Integer#truncate",
+    "Kernel#Array",
+    "Kernel#Complex",
+    "Kernel#Float",
+    "Kernel#Hash",
+    "Kernel#Integer",
+    "Kernel#Rational",
+    "Kernel#String",
+    "Kernel#__method__",
+    "Kernel#__printstr__",
+    "Kernel#caller",
+    "Kernel#define_singleton_method",
+    "Kernel#eval",
+    "Kernel#fail",
+    "Kernel#format",
+    "Kernel#gets",
+    "Kernel#global_variables",
+    "Kernel#instance_variable_defined?",
+    "Kernel#instance_variable_get",
+    "Kernel#instance_variable_set",
+    "Kernel#instance_variables",
+    "Kernel#itself",
+    "Kernel#local_variables",
+    "Kernel#method",
+    "Kernel#methods",
+    "Kernel#open",
+    "Kernel#p",
+    "Kernel#print",
+    "Kernel#printf",
+    "Kernel#private_methods",
+    "Kernel#proc",
+    "Kernel#protected_methods",
+    "Kernel#public_methods",
+    "Kernel#puts",
+    "Kernel#rand",
+    "Kernel#send",
+    "Kernel#singleton_class",
+    "Kernel#singleton_method",
+    "Kernel#singleton_methods",
+    "Kernel#sprintf",
+    "Kernel#srand",
+    "Kernel#tap",
+    "Kernel#yield_self",
+    "Kernel.proc",
+    "Math",
+    "Math#acos",
+    "Math#acosh",
+    "Math#asin",
+    "Math#asinh",
+    "Math#atan",
+    "Math#atan2",
+    "Math#atanh",
+    "Math#cbrt",
+    "Math#cos",
+    "Math#cosh",
+    "Math#erf",
+    "Math#erfc",
+    "Math#exp",
+    "Math#frexp",
+    "Math#hypot",
+    "Math#ldexp",
+    "Math#log",
+    "Math#log10",
+    "Math#log2",
+    "Math#sin",
+    "Math#sinh",
+    "Math#sqrt",
+    "Math#tan",
+    "Math#tanh",
+    "Math::DomainError",
+    "Math::E",
+    "Math::PI",
+    "Method",
+    "Method#<<",
+    "Method#==",
+    "Method#>>",
+    "Method#[]",
+    "Method#arity",
+    "Method#call",
+    "Method#eql?",
+    "Method#inspect",
+    "Method#name",
+    "Method#owner",
+    "Method#parameters",
+    "Method#receiver",
+    "Method#source_location",
+    "Method#super_method",
+    "Method#to_proc",
+    "Method#to_s",
+    "Method#unbind",
+    "Module#<",
+    "Module#<=",
+    "Module#<=>",
+    "Module#>",
+    "Module#>=",
+    "Module#class_exec",
+    "Module#class_variable_defined?",
+    "Module#class_variable_get",
+    "Module#class_variable_set",
+    "Module#class_variables",
+    "Module#constants",
+    "Module#included_modules",
+    "Module#instance_method",
+    "Module#instance_methods",
+    "Module#method_removed",
+    "Module#module_exec",
+    "Module#name",
+    "Module#remove_class_variable",
+    "Module#remove_method",
+    "Module#singleton_class?",
+    "Module.constants",
+    "Module.nesting",
+    "NilClass#to_a",
+    "NilClass#to_f",
+    "NilClass#to_h",
+    "NilClass#to_i",
+    "Numeric#negative?",
+    "Numeric#nonzero?",
+    "Numeric#positive?",
+    "Numeric#to_r",
+    "Numeric#zero?",
+    "ObjectSpace",
+    "ObjectSpace.count_objects",
+    "ObjectSpace.each_object",
+    "Proc#<<",
+    "Proc#===",
+    "Proc#>>",
+    "Proc#curry",
+    "Proc#inspect",
+    "Proc#lambda?",
+    "Proc#parameters",
+    "Proc#source_location",
+    "Proc#to_proc",
+    "Proc#to_s",
+    "Proc#yield",
+    "Random",
+    "Random#initialize",
+    "Random#rand",
+    "Random#srand",
+    "Random.rand",
+    "Random.srand",
+    "Range#cover?",
+    "Range#max",
+    "Range#min",
+    "Range#size",
+    "Rational",
+    "Rational#*",
+    "Rational#+",
+    "Rational#-",
+    "Rational#/",
+    "Rational#<=>",
+    "Rational#==",
+    "Rational#denominator",
+    "Rational#inspect",
+    "Rational#negative?",
+    "Rational#numerator",
+    "Rational#to_f",
+    "Rational#to_i",
+    "Rational#to_r",
+    "Rational#to_s",
+    "Rational._new",
+    "STDERR",
+    "STDIN",
+    "STDOUT",
+    "Socket",
+    "Socket#accept",
+    "Socket#accept_nonblock",
+    "Socket#bind",
+    "Socket#connect",
+    "Socket#connect_nonblock",
+    "Socket#initialize",
+    "Socket#listen",
+    "Socket#recvfrom",
+    "Socket#recvfrom_nonblock",
+    "Socket#sysaccept",
+    "Socket._accept",
+    "Socket._accept2",
+    "Socket._bind",
+    "Socket._connect",
+    "Socket._listen",
+    "Socket._sockaddr_family",
+    "Socket._socket",
+    "Socket.getaddrinfo",
+    "Socket.gethostname",
+    "Socket.open",
+    "Socket.sockaddr_in",
+    "Socket.sockaddr_un",
+    "Socket.socketpair",
+    "Socket.unpack_sockaddr_in",
+    "Socket.unpack_sockaddr_un",
+    "Socket::Constants",
+    "Socket::Constants::AF_INET",
+    "Socket::Constants::AF_INET6",
+    "Socket::Constants::AF_LINK",
+    "Socket::Constants::AF_LOCAL",
+    "Socket::Constants::AF_MAX",
+    "Socket::Constants::AF_ROUTE",
+    "Socket::Constants::AF_UNIX",
+    "Socket::Constants::AF_UNSPEC",
+    "Socket::Constants::AI_CANONNAME",
+    "Socket::Constants::AI_FQDN",
+    "Socket::Constants::AI_NUMERICHOST",
+    "Socket::Constants::AI_NUMERICSERV",
+    "Socket::Constants::AI_PASSIVE",
+    "Socket::Constants::IPPROTO_AH",
+    "Socket::Constants::IPPROTO_DSTOPTS",
+    "Socket::Constants::IPPROTO_ESP",
+    "Socket::Constants::IPPROTO_FRAGMENT",
+    "Socket::Constants::IPPROTO_ICMP",
+    "Socket::Constants::IPPROTO_ICMPV6",
+    "Socket::Constants::IPPROTO_IP",
+    "Socket::Constants::IPPROTO_IPV6",
+    "Socket::Constants::IPPROTO_NONE",
+    "Socket::Constants::IPPROTO_RAW",
+    "Socket::Constants::IPPROTO_ROUTING",
+    "Socket::Constants::IPPROTO_TCP",
+    "Socket::Constants::IPPROTO_UDP",
+    "Socket::Constants::IPV6_JOIN_GROUP",
+    "Socket::Constants::IPV6_LEAVE_GROUP",
+    "Socket::Constants::IPV6_MULTICAST_HOPS",
+    "Socket::Constants::IPV6_MULTICAST_IF",
+    "Socket::Constants::IPV6_MULTICAST_LOOP",
+    "Socket::Constants::IPV6_UNICAST_HOPS",
+    "Socket::Constants::IPV6_V6ONLY",
+    "Socket::Constants::IP_ADD_MEMBERSHIP",
+    "Socket::Constants::IP_ADD_SOURCE_MEMBERSHIP",
+    "Socket::Constants::IP_BLOCK_SOURCE",
+    "Socket::Constants::IP_DROP_MEMBERSHIP",
+    "Socket::Constants::IP_DROP_SOURCE_MEMBERSHIP",
+    "Socket::Constants::IP_FREEBIND",
+    "Socket::Constants::IP_HDRINCL",
+    "Socket::Constants::IP_IPSEC_POLICY",
+    "Socket::Constants::IP_MINTTL",
+    "Socket::Constants::IP_MSFILTER",
+    "Socket::Constants::IP_MTU",
+    "Socket::Constants::IP_MTU_DISCOVER",
+    "Socket::Constants::IP_MULTICAST_ALL",
+    "Socket::Constants::IP_MULTICAST_IF",
+    "Socket::Constants::IP_MULTICAST_LOOP",
+    "Socket::Constants::IP_MULTICAST_TTL",
+    "Socket::Constants::IP_OPTIONS",
+    "Socket::Constants::IP_ORIGDSTADDR",
+    "Socket::Constants::IP_PASSSEC",
+    "Socket::Constants::IP_PKTINFO",
+    "Socket::Constants::IP_PKTOPTIONS",
+    "Socket::Constants::IP_PMTUDISC_DO",
+    "Socket::Constants::IP_PMTUDISC_DONT",
+    "Socket::Constants::IP_PMTUDISC_PROBE",
+    "Socket::Constants::IP_PMTUDISC_WANT",
+    "Socket::Constants::IP_RECVDSTADDR",
+    "Socket::Constants::IP_RECVERR",
+    "Socket::Constants::IP_RECVOPTS",
+    "Socket::Constants::IP_RECVORIGDSTADDR",
+    "Socket::Constants::IP_RECVRETOPTS",
+    "Socket::Constants::IP_RECVTOS",
+    "Socket::Constants::IP_RECVTTL",
+    "Socket::Constants::IP_RETOPTS",
+    "Socket::Constants::IP_ROUTER_ALERT",
+    "Socket::Constants::IP_TOS",
+    "Socket::Constants::IP_TRANSPARENT",
+    "Socket::Constants::IP_TTL",
+    "Socket::Constants::IP_UNBLOCK_SOURCE",
+    "Socket::Constants::IP_XFRM_POLICY",
+    "Socket::Constants::MCAST_BLOCK_SOURCE",
+    "Socket::Constants::MCAST_JOIN_GROUP",
+    "Socket::Constants::MCAST_JOIN_SOURCE_GROUP",
+    "Socket::Constants::MCAST_LEAVE_GROUP",
+    "Socket::Constants::MCAST_LEAVE_SOURCE_GROUP",
+    "Socket::Constants::MCAST_MSFILTER",
+    "Socket::Constants::MCAST_UNBLOCK_SOURCE",
+    "Socket::Constants::MSG_BCAST",
+    "Socket::Constants::MSG_CTRUNC",
+    "Socket::Constants::MSG_DONTROUTE",
+    "Socket::Constants::MSG_DONTWAIT",
+    "Socket::Constants::MSG_EOR",
+    "Socket::Constants::MSG_MCAST",
+    "Socket::Constants::MSG_NOSIGNAL",
+    "Socket::Constants::MSG_OOB",
+    "Socket::Constants::MSG_PEEK",
+    "Socket::Constants::MSG_TRUNC",
+    "Socket::Constants::MSG_WAITALL",
+    "Socket::Constants::NI_DGRAM",
+    "Socket::Constants::NI_MAXHOST",
+    "Socket::Constants::NI_MAXSERV",
+    "Socket::Constants::NI_NAMEREQD",
+    "Socket::Constants::NI_NOFQDN",
+    "Socket::Constants::NI_NUMERICHOST",
+    "Socket::Constants::NI_NUMERICSERV",
+    "Socket::Constants::PF_INET",
+    "Socket::Constants::PF_INET6",
+    "Socket::Constants::PF_LINK",
+    "Socket::Constants::PF_LOCAL",
+    "Socket::Constants::PF_ROUTE",
+    "Socket::Constants::PF_UNIX",
+    "Socket::Constants::PF_UNSPEC",
+    "Socket::Constants::SHUT_RD",
+    "Socket::Constants::SHUT_RDWR",
+    "Socket::Constants::SHUT_WR",
+    "Socket::Constants::SOCK_DGRAM",
+    "Socket::Constants::SOCK_RAW",
+    "Socket::Constants::SOCK_SEQPACKET",
+    "Socket::Constants::SOCK_STREAM",
+    "Socket::Constants::SOL_IP",
+    "Socket::Constants::SOL_SOCKET",
+    "Socket::Constants::SOL_TCP",
+    "Socket::Constants::SO_BINDANY",
+    "Socket::Constants::SO_BROADCAST",
+    "Socket::Constants::SO_DEBUG",
+    "Socket::Constants::SO_DONTROUTE",
+    "Socket::Constants::SO_ERROR",
+    "Socket::Constants::SO_KEEPALIVE",
+    "Socket::Constants::SO_LINGER",
+    "Socket::Constants::SO_NOSIGPIPE",
+    "Socket::Constants::SO_OOBINLINE",
+    "Socket::Constants::SO_PEERCRED",
+    "Socket::Constants::SO_RCVBUF",
+    "Socket::Constants::SO_RCVLOWAT",
+    "Socket::Constants::SO_RCVTIMEO",
+    "Socket::Constants::SO_REUSEADDR",
+    "Socket::Constants::SO_REUSEPORT",
+    "Socket::Constants::SO_RTABLE",
+    "Socket::Constants::SO_SNDBUF",
+    "Socket::Constants::SO_SNDLOWAT",
+    "Socket::Constants::SO_SNDTIMEO",
+    "Socket::Constants::SO_SPLICE",
+    "Socket::Constants::SO_TIMESTAMP",
+    "Socket::Constants::SO_TYPE",
+    "Socket::Constants::TCP_CONGCTL",
+    "Socket::Constants::TCP_CONGESTION",
+    "Socket::Constants::TCP_CORK",
+    "Socket::Constants::TCP_DEFER_ACCEPT",
+    "Socket::Constants::TCP_INFO",
+    "Socket::Constants::TCP_KEEPCNT",
+    "Socket::Constants::TCP_KEEPIDLE",
+    "Socket::Constants::TCP_KEEPINIT",
+    "Socket::Constants::TCP_KEEPINTVL",
+    "Socket::Constants::TCP_LINGER2",
+    "Socket::Constants::TCP_MAXSEG",
+    "Socket::Constants::TCP_MD5SIG",
+    "Socket::Constants::TCP_NODELAY",
+    "Socket::Constants::TCP_QUICKACK",
+    "Socket::Constants::TCP_SACK_ENABLE",
+    "Socket::Constants::TCP_SYNCNT",
+    "Socket::Constants::TCP_WINDOW_CLAMP",
+    "Socket::Option",
+    "Socket::Option#bool",
+    "Socket::Option#data",
+    "Socket::Option#family",
+    "Socket::Option#initialize",
+    "Socket::Option#inspect",
+    "Socket::Option#int",
+    "Socket::Option#level",
+    "Socket::Option#linger",
+    "Socket::Option#optname",
+    "Socket::Option#unpack",
+    "Socket::Option.bool",
+    "Socket::Option.int",
+    "SocketError",
+    "String#%",
+    "String#<<",
+    "String#__lines",
+    "String#__upto_endless",
+    "String#casecmp",
+    "String#casecmp?",
+    "String#chars",
+    "String#chr",
+    "String#clear",
+    "String#codepoints",
+    "String#concat",
+    "String#count",
+    "String#delete",
+    "String#delete!",
+    "String#delete_prefix",
+    "String#delete_prefix!",
+    "String#delete_suffix",
+    "String#delete_suffix!",
+    "String#dump",
+    "String#each_char",
+    "String#end_with?",
+    "String#hex",
+    "String#insert",
+    "String#lines",
+    "String#ljust",
+    "String#lstrip",
+    "String#lstrip!",
+    "String#next",
+    "String#next!",
+    "String#oct",
+    "String#ord",
+    "String#partition",
+    "String#prepend",
+    "String#rjust",
+    "String#rpartition",
+    "String#rstrip",
+    "String#rstrip!",
+    "String#slice!",
+    "String#squeeze",
+    "String#squeeze!",
+    "String#start_with?",
+    "String#strip",
+    "String#strip!",
+    "String#succ",
+    "String#succ!",
+    "String#swapcase",
+    "String#swapcase!",
+    "String#to_f",
+    "String#tr",
+    "String#tr!",
+    "String#tr_s",
+    "String#tr_s!",
+    "String#unpack",
+    "String#unpack1",
+    "String#upto",
+    "Struct",
+    "Struct#==",
+    "Struct#[]",
+    "Struct#[]=",
+    "Struct#_inspect",
+    "Struct#dig",
+    "Struct#each",
+    "Struct#each_pair",
+    "Struct#eql?",
+    "Struct#initialize",
+    "Struct#initialize_copy",
+    "Struct#inspect",
+    "Struct#length",
+    "Struct#members",
+    "Struct#select",
+    "Struct#size",
+    "Struct#to_a",
+    "Struct#to_h",
+    "Struct#values",
+    "Struct#values_at",
+    "Struct.new",
+    "Symbol#capitalize",
+    "Symbol#casecmp",
+    "Symbol#casecmp?",
+    "Symbol#downcase",
+    "Symbol#empty?",
+    "Symbol#length",
+    "Symbol#size",
+    "Symbol#upcase",
+    "Symbol.all_symbols",
+    "TCPServer",
+    "TCPServer#accept",
+    "TCPServer#accept_nonblock",
+    "TCPServer#initialize",
+    "TCPServer#listen",
+    "TCPServer#sysaccept",
+    "TCPSocket",
+    "TCPSocket#initialize",
+    "TCPSocket._allocate",
+    "TCPSocket.new_with_prelude",
+    "Time",
+    "Time#+",
+    "Time#-",
+    "Time#<=>",
+    "Time#==",
+    "Time#asctime",
+    "Time#ctime",
+    "Time#day",
+    "Time#dst?",
+    "Time#friday?",
+    "Time#getgm",
+    "Time#getlocal",
+    "Time#getutc",
+    "Time#gmt?",
+    "Time#gmtime",
+    "Time#hour",
+    "Time#initialize",
+    "Time#initialize_copy",
+    "Time#inspect",
+    "Time#localtime",
+    "Time#mday",
+    "Time#min",
+    "Time#mon",
+    "Time#monday?",
+    "Time#month",
+    "Time#saturday?",
+    "Time#sec",
+    "Time#sunday?",
+    "Time#thursday?",
+    "Time#to_f",
+    "Time#to_i",
+    "Time#to_s",
+    "Time#tuesday?",
+    "Time#usec",
+    "Time#utc",
+    "Time#utc?",
+    "Time#wday",
+    "Time#wednesday?",
+    "Time#yday",
+    "Time#year",
+    "Time#zone",
+    "Time.at",
+    "Time.gm",
+    "Time.local",
+    "Time.mktime",
+    "Time.now",
+    "Time.utc",
+    "UDPSocket",
+    "UDPSocket#_sockaddr_in",
+    "UDPSocket#bind",
+    "UDPSocket#connect",
+    "UDPSocket#initialize",
+    "UDPSocket#recvfrom_nonblock",
+    "UDPSocket#send",
+    "UNIXServer",
+    "UNIXServer#accept",
+    "UNIXServer#accept_nonblock",
+    "UNIXServer#initialize",
+    "UNIXServer#listen",
+    "UNIXServer#sysaccept",
+    "UNIXSocket",
+    "UNIXSocket#addr",
+    "UNIXSocket#initialize",
+    "UNIXSocket#path",
+    "UNIXSocket#peeraddr",
+    "UNIXSocket#recvfrom",
+    "UNIXSocket.socketpair",
+    "UnboundMethod",
+    "UnboundMethod#==",
+    "UnboundMethod#arity",
+    "UnboundMethod#bind",
+    "UnboundMethod#bind_call",
+    "UnboundMethod#eql?",
+    "UnboundMethod#inspect",
+    "UnboundMethod#name",
+    "UnboundMethod#owner",
+    "UnboundMethod#parameters",
+    "UnboundMethod#source_location",
+    "UnboundMethod#super_method",
+    "UnboundMethod#to_s"
+  ],
+  "upstreamArchiveSha256": "09a3430ebe65eadfbd9efdfd0b260bbb6fd75f25dee263324520ca541143553f",
+  "upstreamSourceTreeSha256": "528cdc1c255634f6488738186e10771de4cbffb2993c3a6569c51238aaefdfb9"
+}

@@ -1,0 +1,371 @@
+{
+  "schemaVersion": 1,
+  "profileId": "dragonruby-7.25",
+  "releaseVersion": "7.25",
+  "reviewer": "zilant-f14-curation",
+  "provenance": [
+    "docs/research/f14/mruby-core-profile-facts.md",
+    "docs/research/f01/08-rbs-and-types.md",
+    "docs/requirements/f14-mruby-core-profile-and-signature-packs.md"
+  ],
+  "ownerKinds": {
+    "AttrDR": "module",
+    "AttrLine": "module",
+    "AttrRect": "module",
+    "AttrSprite": "module",
+    "DR": "module",
+    "Docs": "module",
+    "DocsOrganizer": "module",
+    "GTK": "module",
+    "GTK::DirectionalInputHelperMethods": "module",
+    "GTK::Easing": "module",
+    "GTK::Geometry": "module",
+    "GTK::Logging": "module",
+    "GTK::Main": "module",
+    "GTK::Notify": "module",
+    "GTK::Runtime::AutoTest": "module",
+    "GTK::Runtime::Autocomplete": "module",
+    "GTK::Runtime::CBridge": "module",
+    "GTK::Runtime::DeveloperSupport": "module",
+    "GTK::Runtime::DownloadStbRb": "module",
+    "GTK::Runtime::Draw": "module",
+    "GTK::Runtime::Framerate": "module",
+    "GTK::Runtime::Hotload": "module",
+    "GTK::Runtime::Platform": "module",
+    "GTK::Runtime::ProcessARGSV": "module",
+    "GTK::Runtime::Require": "module",
+    "GTK::Runtime::SaveStateLoadState": "module",
+    "GTK::Runtime::Tick": "module",
+    "GTK::Runtime::Window": "module",
+    "GTK::ShaderProps": "module",
+    "GTK::WatchLabels": "module",
+    "Kernel": "module",
+    "Math": "module",
+    "Metadata": "module"
+  },
+  "coreAvailability": [
+    {
+      "id": "Data",
+      "kind": "class",
+      "status": "absent",
+      "notes": "No Ruby-level Data class or Data.define in mruby 3.0.0, upstream mrbgems, DragonRuby patches 1-10, or OSS runtime usage.",
+      "provenance": [
+        {
+          "kind": "absence",
+          "ref": "docs/research/f14/mruby-core-profile-facts.md#2",
+          "note": "confirmed-source finding: no Data class/gem/patch addition in 7.25"
+        }
+      ],
+      "reviewer": "zilant-f14-curation"
+    },
+    {
+      "id": "Struct",
+      "kind": "class",
+      "status": "uncertain",
+      "notes": "Upstream default gembox includes mruby-struct, but the DragonRuby build config/gembox is not shipped and the class is not confirmed by reviewed OSS runtime evidence.",
+      "provenance": [
+        {
+          "kind": "mrbgem",
+          "ref": "mrbgems/mruby-struct",
+          "note": "upstream default gembox membership only; not proof of DragonRuby build configuration"
+        },
+        {
+          "kind": "review",
+          "ref": "docs/research/f14/mruby-core-profile-facts.md#2",
+          "note": "Struct availability must remain conservative until reference-build/curated confirmation"
+        }
+      ],
+      "reviewer": "zilant-f14-curation"
+    }
+  ],
+  "coreSignatures": [
+    {
+      "entityId": "Array#length",
+      "signature": "() -> Integer",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; length returns an integer count in mRuby 3.0.0.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "Array#size",
+      "signature": "() -> Integer",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; Array#size aliases length.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "Array#empty?",
+      "signature": "() -> bool",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; emptiness predicate.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "Array#push",
+      "signature": "(*untyped) -> self",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; append returns the receiver.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "Array#pop",
+      "signature": "() -> untyped",
+      "status": "signed",
+      "rationale": "Curated arity signature; element type remains untyped.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "Array#first",
+      "signature": "(?Integer) -> untyped",
+      "status": "signed",
+      "rationale": "Curated arity signature; optional count, untyped element/array result.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "Array#each",
+      "signature": "{ (untyped) -> void } -> self",
+      "status": "signed",
+      "rationale": "Curated block-taking signature; yields untyped elements and returns receiver.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "String#length",
+      "signature": "() -> Integer",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; string length is an integer.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "String#size",
+      "signature": "() -> Integer",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; size aliases length.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "String#empty?",
+      "signature": "() -> bool",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; emptiness predicate.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "String#to_s",
+      "signature": "() -> String",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; returns the string receiver.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "String#to_i",
+      "signature": "() -> Integer",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; integer conversion.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "Hash#size",
+      "signature": "() -> Integer",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; hash size is an integer.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "Hash#length",
+      "signature": "() -> Integer",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; length aliases size.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "Hash#empty?",
+      "signature": "() -> bool",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; emptiness predicate.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "Hash#keys",
+      "signature": "() -> Array[untyped]",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; keys returns an Array of untyped keys.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "Hash#values",
+      "signature": "() -> Array[untyped]",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; values returns an Array of untyped values.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "Hash#each",
+      "signature": "{ (untyped, untyped) -> void } -> self",
+      "status": "signed",
+      "rationale": "Curated block-taking signature; yields untyped key/value pairs and returns receiver.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "Integer#to_i",
+      "signature": "() -> Integer",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; identity integer conversion.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "Integer#to_s",
+      "signature": "(?Integer) -> String",
+      "status": "signed",
+      "rationale": "Curated arity signature; optional base, returns String.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "Integer#+",
+      "signature": "(Numeric) -> Numeric",
+      "status": "signed",
+      "rationale": "Curated conservative numeric arithmetic signature.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "Symbol#to_s",
+      "signature": "() -> String",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; returns symbol string name.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "NilClass#to_s",
+      "signature": "() -> String",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; nil converts to empty string.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    },
+    {
+      "entityId": "Exception#message",
+      "signature": "() -> String",
+      "status": "signed",
+      "rationale": "Curated conservative core signature; exception message is a String.",
+      "provenance": [
+        "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference"
+      ]
+    }
+  ],
+  "dragonRubySignatures": [
+    {
+      "entityId": "DR.read_file",
+      "signature": "(untyped) -> untyped",
+      "status": "signed",
+      "rationale": "Curated metadata contract pins one required argument; path/result types remain untyped and are not guessed.",
+      "provenance": [
+        "F14 curated metadata API overlay",
+        "internal/metadata/overlays/api.json (curated DR.read_file contract)"
+      ]
+    },
+    {
+      "entityId": "DR.write_file",
+      "signature": "(?) -> untyped",
+      "status": "untyped",
+      "rationale": "Curated metadata entity lacks a pinned arity/parameter contract; conservative untyped signature.",
+      "provenance": [
+        "F14 curated metadata API overlay",
+        "internal/metadata/overlays/api.json (curated DR.write_file entity)"
+      ]
+    },
+    {
+      "entityId": "GTK::Args#outputs",
+      "signature": "(?) -> untyped",
+      "status": "untyped",
+      "rationale": "Curated metadata entity without a pinned contract arity/type; conservative untyped signature.",
+      "provenance": [
+        "F14 curated metadata API overlay",
+        "internal/metadata/overlays/api.json (curated GTK::Args#outputs entity)"
+      ]
+    },
+    {
+      "entityId": "GTK::Outputs#shader",
+      "signature": "(?) -> untyped",
+      "status": "untyped",
+      "rationale": "Curated metadata entity without a pinned contract arity/type; conservative untyped signature.",
+      "provenance": [
+        "F14 curated metadata API overlay",
+        "internal/metadata/overlays/api.json (curated GTK::Outputs#shader entity)"
+      ]
+    },
+    {
+      "entityId": "GTK::Outputs#sprites",
+      "signature": "(?) -> untyped",
+      "status": "untyped",
+      "rationale": "Curated metadata entity without a pinned contract arity/type; conservative untyped signature.",
+      "provenance": [
+        "F14 curated metadata API overlay",
+        "internal/metadata/overlays/api.json (curated GTK::Outputs#sprites entity)"
+      ]
+    },
+    {
+      "entityId": "Kernel#tick_count",
+      "signature": "() -> untyped",
+      "status": "signed",
+      "rationale": "Curated metadata contract pins zero arguments; return type remains untyped rather than guessed.",
+      "provenance": [
+        "F14 curated metadata API overlay",
+        "internal/metadata/overlays/api.json (curated Kernel#tick_count contract)"
+      ]
+    },
+    {
+      "entityId": "Kernel#version_pro?",
+      "signature": "() -> untyped",
+      "status": "signed",
+      "rationale": "Curated metadata contract pins zero arguments; boolean-like result remains untyped in F14.",
+      "provenance": [
+        "F14 curated metadata API overlay",
+        "internal/metadata/overlays/api.json (curated Kernel#version_pro? contract)"
+      ]
+    }
+  ]
+}

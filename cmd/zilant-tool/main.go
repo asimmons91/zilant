@@ -21,6 +21,8 @@ import (
 	"github.com/asimmons91/zilant/internal/metadata/generator"
 	"github.com/asimmons91/zilant/internal/policy"
 	"github.com/asimmons91/zilant/internal/rbsconformance"
+	"github.com/asimmons91/zilant/internal/rbsprofile"
+	"github.com/asimmons91/zilant/internal/rbssigs"
 	"github.com/asimmons91/zilant/internal/rbssyntaxgen"
 	"github.com/asimmons91/zilant/internal/reference"
 	"github.com/asimmons91/zilant/internal/syntaxgen"
@@ -76,6 +78,10 @@ func run(args []string) error {
 		return cmdF08Coverage(args[1:])
 	case "rbs-coverage":
 		return cmdRBSCoverage(args[1:])
+	case "rbs-profile":
+		return cmdRBSProfile(args[1:])
+	case "rbs-packs":
+		return cmdRBSPacks(args[1:])
 	case "reference":
 		return cmdReference(args[1:])
 	default:
@@ -108,6 +114,8 @@ Commands:
   syntax-gen      maintainer-only strict JSON syntax schema codegen/--check
   f08-coverage    generate/check deterministic F08 delta/fixture coverage report
   rbs-coverage    generate/check deterministic F13 RBS/inline feature coverage report
+  rbs-profile     maintainer-only F14 core-profile/signature-pack workflow (check/write/cleanup/reconcile)
+  rbs-packs       offline validate embedded F14 signature packs/overlay/coverage report
   reference       maintainer-only pinned mRuby reference reconstruction workflow
   help            show this help
 `
@@ -231,6 +239,7 @@ func cmdVerify(args []string) error {
 		},
 		func() error { return cmdF08Coverage([]string{"--check"}) },
 		func() error { return cmdRBSCoverage([]string{"--check"}) },
+		func() error { return cmdRBSPacks([]string{"--check"}) },
 		func() error { return cmdExec(nil, "go", "vet", "./...") },
 		func() error { return cmdExec(nil, "go", "test", "./...") },
 		func() error { return cmdVerifyPolicy(nil) },
@@ -436,6 +445,328 @@ func cmdRBSCoverage(args []string) error {
 		return err
 	}
 	fmt.Printf("wrote %s\n", *out)
+	return nil
+}
+
+func cmdRBSPacks(args []string) error {
+	fs := flag.NewFlagSet("rbs-packs", flag.ContinueOnError)
+	check := fs.Bool("check", false, "verify committed generated F14 artifacts (default)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	_ = check
+	root, err := repoRoot()
+	if err != nil {
+		return err
+	}
+	if err := rbssigs.VerifyCommitted(root); err != nil {
+		return err
+	}
+	view, err := rbssigs.Load(metadata.ProfileID725)
+	if err != nil {
+		return err
+	}
+	cp := view.CoreProfile()
+	sp := view.SignaturePack()
+	joins := view.Joins()
+	fmt.Printf("rbs-packs: OK (%s: core entities=%d available=%d uncertain=%d absent=%d; signatures declarations=%d methods=%d signed=%d untyped=%d; joins=%d/%d)\n",
+		view.ProfileID(), cp.Coverage.Total, cp.Coverage.Available, cp.Coverage.Uncertain, cp.Coverage.Absent,
+		sp.Counts.Declarations, sp.Counts.Methods, sp.Counts.Signed, sp.Counts.Untyped, joins.Coverage.Joined, joins.Coverage.Total)
+	return nil
+}
+
+func resolveBoundaryPath(p string) string {
+	raw := p
+	if !filepath.IsAbs(raw) {
+		if wd, err := os.Getwd(); err == nil {
+			raw = strings.TrimSuffix(wd, string(filepath.Separator)) + string(filepath.Separator) + raw
+		}
+	}
+	return resolveBoundaryComponents(raw, 0)
+}
+
+func normalizeBoundarySeparators(raw, goos string) string {
+	if goos == "windows" {
+		return strings.ReplaceAll(raw, "/", "\\")
+	}
+	return raw
+}
+
+func resolveBoundaryComponents(raw string, depth int) string {
+	if depth > 40 {
+		return raw
+	}
+	raw = normalizeBoundarySeparators(raw, runtime.GOOS)
+	vol := filepath.VolumeName(raw)
+	rest := strings.TrimPrefix(raw, vol)
+	parts := strings.Split(rest, string(filepath.Separator))
+	cur := ""
+	if strings.HasPrefix(rest, string(filepath.Separator)) {
+		cur = vol + string(filepath.Separator)
+	} else if vol != "" {
+		cur = vol
+	} else {
+		cur = "."
+	}
+	for _, part := range parts {
+		if part == "" || part == "." {
+			continue
+		}
+		if part == ".." {
+			cur = filepath.Dir(cur)
+			continue
+		}
+		next := filepath.Join(cur, part)
+		if info, lerr := os.Lstat(next); lerr == nil && info.Mode()&os.ModeSymlink != 0 {
+			if target, rerr := os.Readlink(next); rerr == nil {
+				if !filepath.IsAbs(target) {
+					if strings.HasSuffix(cur, string(filepath.Separator)) {
+						target = cur + target
+					} else {
+						target = cur + string(filepath.Separator) + target
+					}
+				}
+				next = resolveBoundaryComponents(target, depth+1)
+			}
+		}
+		cur = next
+	}
+	return cur
+}
+
+func isInsideMainPath(root, target string) bool {
+	r := resolveBoundaryPath(root)
+	t := resolveBoundaryPath(target)
+	rel, err := filepath.Rel(r, t)
+	if err != nil {
+		return false
+	}
+	return rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)))
+}
+
+func copyFileMain(dst, src string) error {
+	b, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(dst), ".zilant-copy-*")
+	if err != nil {
+		return err
+	}
+	name := tmp.Name()
+	if _, err := tmp.Write(b); err != nil {
+		_ = tmp.Close()
+		_ = os.Remove(name)
+		return err
+	}
+	if err := tmp.Chmod(0o644); err != nil {
+		_ = tmp.Close()
+		_ = os.Remove(name)
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		_ = os.Remove(name)
+		return err
+	}
+	if err := os.Rename(name, dst); err != nil {
+		_ = os.Remove(name)
+		return err
+	}
+	return nil
+}
+
+func copyOverlayDirForStage(srcDir, dstDir string, replacement []byte) error {
+	entries, err := os.ReadDir(srcDir)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dstDir, 0o755); err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if e.IsDir() || e.Name() == "rbs.json" {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(srcDir, e.Name()))
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dstDir, e.Name()), b, 0o644); err != nil {
+			return err
+		}
+	}
+	return os.WriteFile(filepath.Join(dstDir, "rbs.json"), replacement, 0o644)
+}
+
+func cmdRBSProfile(args []string) error {
+	if len(args) > 0 && args[0] == "reconcile" {
+		fs := flag.NewFlagSet("rbs-profile reconcile", flag.ContinueOnError)
+		probePath := fs.String("probe", "", "sanitized maintainer probe report JSON (advisory input)")
+		outPath := fs.String("out", "", "optional advisory reconciliation report output path")
+		profileID := fs.String("profile", metadata.ProfileID725, "profile id")
+		sdkPath := fs.String("sdk", os.Getenv("ZILANT_DRAGONRUBY_PATH"), "local SDK path (write-boundary check only)")
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
+		if *probePath == "" {
+			return fmt.Errorf("--probe is required")
+		}
+		reg, err := metadata.Default()
+		if err != nil {
+			return err
+		}
+		mp, ok := reg.ProfileByID(*profileID)
+		if !ok {
+			return fmt.Errorf("unknown metadata profile %q", *profileID)
+		}
+		raw, err := os.ReadFile(*probePath)
+		if err != nil {
+			return fmt.Errorf("read probe report: %w", err)
+		}
+		probe, err := rbsprofile.DecodeProbeReport(raw)
+		if err != nil {
+			return fmt.Errorf("decode sanitized probe report: %w", err)
+		}
+		rec, err := rbsprofile.ReconcileProbe(mp.RBS.CoreProfile, *probe)
+		if err != nil {
+			return err
+		}
+		b, err := rbsprofile.MarshalReconciliation(rec)
+		if err != nil {
+			return err
+		}
+		if *outPath != "" {
+			if strings.TrimSpace(*sdkPath) != "" && isInsideMainPath(*sdkPath, *outPath) {
+				return fmt.Errorf("refusing to write reconciliation report inside SDK path: %s", *outPath)
+			}
+			if err := os.MkdirAll(filepath.Dir(*outPath), 0o755); err != nil {
+				return err
+			}
+			if err := os.WriteFile(*outPath, b, 0o644); err != nil {
+				return err
+			}
+			fmt.Printf("rbs-profile reconcile: advisory report written to %s (matched=%d differences=%d unknown=%d)\n", *outPath, rec.Matched, len(rec.Differences), len(rec.UnknownProbe))
+		} else {
+			fmt.Print(string(b))
+		}
+		return nil
+	}
+	if len(args) > 0 && args[0] == "cleanup" {
+		fs := flag.NewFlagSet("rbs-profile cleanup", flag.ContinueOnError)
+		workdir := fs.String("workdir", filepath.Join(os.TempDir(), "zilant-f14-reference"), "external reference workspace to remove")
+		sdkPath := fs.String("sdk", os.Getenv("ZILANT_DRAGONRUBY_PATH"), "local SDK path (safety boundary only)")
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
+		root, err := repoRoot()
+		if err != nil {
+			return err
+		}
+		if err := reference.Cleanup(*workdir, root, *sdkPath); err != nil {
+			return err
+		}
+		fmt.Printf("rbs-profile cleanup: removed external workspace %s\n", *workdir)
+		return nil
+	}
+	action := ""
+	rest := args
+	if len(args) > 0 && (args[0] == "run" || args[0] == "verify" || args[0] == "check" || args[0] == "write") {
+		action = args[0]
+		rest = args[1:]
+	}
+	fs := flag.NewFlagSet("rbs-profile", flag.ContinueOnError)
+	sdkPath := fs.String("sdk", os.Getenv("ZILANT_DRAGONRUBY_PATH"), "local licensed DragonRuby SDK path (read-only)")
+	workdir := fs.String("workdir", filepath.Join(os.TempDir(), "zilant-f14-reference"), "external reference workspace outside checkout/SDK")
+	write := fs.Bool("write", action == "write", "explicitly write reviewed derived profile/packs/overlay/coverage")
+	check := fs.Bool("check", action == "check" || action == "verify", "check-only mode (default)")
+	referenceBuild := fs.Bool("reference-build", false, "optional maintainer reference mruby build in isolated external tree (requires Ruby+rake+C toolchain)")
+	if err := fs.Parse(rest); err != nil {
+		return err
+	}
+	if *write && *check {
+		return fmt.Errorf("--write and --check are mutually exclusive")
+	}
+	doWrite := *write
+	if action == "write" {
+		doWrite = true
+	}
+	root, err := repoRoot()
+	if err != nil {
+		return err
+	}
+	pins, err := rbsprofile.LoadDefaultPins(root)
+	if err != nil {
+		return err
+	}
+	rec, err := rbsprofile.Reconstruct(context.Background(), rbsprofile.ReconstructConfig{
+		SDKPath: *sdkPath, Workdir: *workdir, RepoRoot: root, Pins: pins, ReferenceBuild: *referenceBuild,
+	})
+	if err != nil {
+		return err
+	}
+	fmt.Printf("rbs-profile: patches verified=%d applied=%d skipped=%d patched tree=%s (%d files) build=%s\n",
+		len(rec.PatchesVerified), len(rec.PatchesApplied), len(rec.PatchesSkipped), rec.PatchedTreeSHA256, rec.PatchedTreeFiles, rec.BuildStatus)
+	if rec.ReferenceEnumerationPath != "" {
+		fmt.Printf("rbs-profile: reference enumeration classes=%d methods=%d report=%s\n",
+			rec.ReferenceEnumerationClasses, rec.ReferenceEnumerationMethods, rec.ReferenceEnumerationPath)
+	}
+	profileID := metadata.ProfileID725
+	out, err := rbsprofile.Generate(context.Background(), rbsprofile.GenerateConfig{
+		TreeRoot: rec.TreeRoot, Pins: pins, PatchTouched: rec.PatchTouched,
+		ProfileID: profileID, ReleaseVersion: "7.25", MRubyVersion: "3.0.0",
+		PatchedTreeSHA256: rec.PatchedTreeSHA256, PatchedTreeFiles: rec.PatchedTreeFiles,
+		OverlayPath:      filepath.Join(root, "internal", "rbssigs", "overlays", profileID+".json"),
+		MetadataPackPath: filepath.Join(root, "internal", "metadata", "packs", profileID+".json"),
+	})
+	if err != nil {
+		return err
+	}
+	if doWrite {
+		// Validate the complete regenerated metadata pack in a staging directory
+		// before mutating any committed artifacts.
+		stage, err := os.MkdirTemp("", "zilant-rbs-stage-")
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(stage)
+		stageOverlay := filepath.Join(stage, "overlays")
+		if err := copyOverlayDirForStage(filepath.Join(root, "internal", "metadata", "overlays"), stageOverlay, out.OverlayBytes); err != nil {
+			return err
+		}
+		stagePacks := filepath.Join(stage, "packs")
+		stageCov := filepath.Join(stage, "coverage.json")
+		res, err := generator.Generate(generator.Options{
+			SDKPath: *sdkPath, OverlayDir: stageOverlay, OutDir: stagePacks, CoverageOut: stageCov, Check: false,
+		})
+		if err != nil {
+			return fmt.Errorf("staged metadata generation/validation failed (no committed artifacts written): %w", err)
+		}
+		if err := rbsprofile.WriteOutputs(root, out); err != nil {
+			return err
+		}
+		if err := copyFileMain(filepath.Join(root, "internal", "metadata", "packs", out.ProfileID+".json"), res.OutputPath); err != nil {
+			return err
+		}
+		if err := copyFileMain(filepath.Join(root, "docs", "metadata-coverage.json"), stageCov); err != nil {
+			return err
+		}
+		fmt.Printf("rbs-profile: wrote profile/packs/overlay/coverage and regenerated metadata pack\n")
+		return nil
+	}
+	if err := rbsprofile.CheckOutputs(root, out); err != nil {
+		return err
+	}
+	if _, err := generator.Generate(generator.Options{
+		SDKPath: *sdkPath, OverlayDir: filepath.Join(root, "internal", "metadata", "overlays"),
+		OutDir:      filepath.Join(root, "internal", "metadata", "packs"),
+		CoverageOut: filepath.Join(root, "docs", "metadata-coverage.json"), Check: true,
+	}); err != nil {
+		return err
+	}
+	fmt.Printf("rbs-profile: check OK (%s)\n", profileID)
 	return nil
 }
 

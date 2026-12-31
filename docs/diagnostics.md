@@ -118,6 +118,9 @@ will add provider `types` incompatibility diagnostics (`types/argument-type-mism
 
 The 7.25 metadata pack includes all eight syntax diagnostic rules (provider
 `syntax`, presets `recommended`, provenance/reviewer), seven F13 provider-`rbs`
-rules, and the six provider-`lint` rules (21 total). See
-[docs/metadata.md](metadata.md), [docs/cli.md](cli.md), and
-[docs/config.md](config.md).
+rules, and the six provider-`lint` rules (21 total). F14 adds no diagnostic
+rules/providers or fixes; its typed `rbs` metadata section/embedded signature
+packs/joins are validated offline by `zilant-tool rbs-packs --check` and
+referenced by the inline-RBS metadata's provider-`rbs` code list. See
+[docs/metadata.md](metadata.md), [docs/rbs.md](rbs.md), [docs/cli.md](cli.md),
+and [docs/config.md](config.md).

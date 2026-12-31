@@ -63,6 +63,7 @@ static_candidate_scan:
   default_gembox_module_function_occurrences: 34
   default_gembox_mrblib_def_occurrences: 348
 metadata_baseline:
+  snapshot: pre-F14 planning baseline (historical; current artifacts in derived_artifacts)
   pack: internal/metadata/packs/dragonruby-7.25.json
   pack_sha256: 86c09a493f4a47e0017dd169f6773cb0f0d6f6f897ef8f2ee403c102c6049d59
   pack_bytes: 690793
@@ -81,3 +82,10 @@ sources_of_truth: >
   No SDK content, upstream mruby source, or upstream RBS signatures committed.
   F14 requirements will define typed metadata space, signature packs, provenance,
   and extraction/check tooling over these pinned inputs.
+derived_artifacts:
+  metadata_overlay: internal/metadata/overlays/rbs.json
+  metadata_pack: internal/metadata/packs/dragonruby-7.25.json
+  signature_pack_dir: internal/rbssigs/packs/dragonruby-7.25
+  curated_overlay: internal/rbssigs/overlays/dragonruby-7.25.json
+  coverage_report: docs/rbs-coverage.json
+  tooling: cmd/zilant-tool/main.go (rbs-profile, rbs-packs); internal/rbsprofile; internal/rbssigs

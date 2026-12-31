@@ -23,7 +23,7 @@ func overlayDir() string {
 func TestGenerateDeterministicAndExtractsSyntheticFacts(t *testing.T) {
 	outDir := filepath.Join(t.TempDir(), "packs")
 	cov := filepath.Join(t.TempDir(), "coverage.json")
-	opts := Options{SDKPath: miniSDK(), OverlayDir: overlayDir(), OutDir: outDir, CoverageOut: cov}
+	opts := Options{SDKPath: miniSDK(), OverlayDir: syntheticOverlayDir(t), OutDir: outDir, CoverageOut: cov}
 	res, err := Generate(opts)
 	if err != nil {
 		t.Fatalf("Generate: %v", err)
@@ -93,14 +93,14 @@ func TestGenerateDeterministicAndExtractsSyntheticFacts(t *testing.T) {
 		t.Fatal("unchanged pack mtime churn")
 	}
 	// Check mode succeeds.
-	if _, err := Generate(Options{SDKPath: miniSDK(), OverlayDir: overlayDir(), OutDir: outDir, CoverageOut: cov, Check: true}); err != nil {
+	if _, err := Generate(Options{SDKPath: miniSDK(), OverlayDir: opts.OverlayDir, OutDir: outDir, CoverageOut: cov, Check: true}); err != nil {
 		t.Fatalf("check mode failed: %v", err)
 	}
 	// Corruption triggers check failure.
 	if err := os.WriteFile(res.OutputPath, append([]byte("corrupt\n"), first...), 0644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Generate(Options{SDKPath: miniSDK(), OverlayDir: overlayDir(), OutDir: outDir, CoverageOut: cov, Check: true}); err == nil {
+	if _, err := Generate(Options{SDKPath: miniSDK(), OverlayDir: opts.OverlayDir, OutDir: outDir, CoverageOut: cov, Check: true}); err == nil {
 		t.Fatal("check mode should fail on corrupt pack")
 	}
 }
@@ -144,7 +144,7 @@ func TestGenerateRejectsOverlayConflictsAndSDKOutputPath(t *testing.T) {
 		}
 		mustWriteBytes(t, filepath.Join(sdkCopy, filepath.FromSlash(name)), b)
 	}
-	if _, err := Generate(Options{SDKPath: sdkCopy, OverlayDir: overlayDir(), OutDir: filepath.Join(sdkCopy, "packs")}); err == nil || !strings.Contains(err.Error(), "inside SDK path") {
+	if _, err := Generate(Options{SDKPath: sdkCopy, OverlayDir: syntheticOverlayDir(t), OutDir: filepath.Join(sdkCopy, "packs")}); err == nil || !strings.Contains(err.Error(), "inside SDK path") {
 		t.Fatalf("expected refusal to write inside SDK, got %v", err)
 	}
 }
@@ -160,7 +160,7 @@ func TestGenerateRefusesMissingProvenance(t *testing.T) {
 
 func TestGeneratedOutputDoesNotContainFixtureProse(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "packs")
-	res, err := Generate(Options{SDKPath: miniSDK(), OverlayDir: overlayDir(), OutDir: out})
+	res, err := Generate(Options{SDKPath: miniSDK(), OverlayDir: syntheticOverlayDir(t), OutDir: out})
 	if err != nil {
 		t.Fatal(err)
 	}

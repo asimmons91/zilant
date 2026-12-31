@@ -1,7 +1,10 @@
-# RBS Parser and Zilant Inline RBS v1 (F13)
+# RBS Parser, Inline RBS v1, Core Profile, and Signature Packs (F13/F14)
 
 F13 provides Zilant's pure-Go RBS 4.4.1 parser and Zilant Inline RBS v1
-extraction. It is static-only: no Ruby/Prism/RBS-gem/C-extension/SDK/engine/
+extraction. F14 adds the versioned `mruby-core-profile` inventory, typed
+metadata `rbs` section, curated/embedded RBS signature packs, canonical
+metadata joins, deterministic coverage report, and maintainer-only extraction/
+generation/check/probe-reconciliation tooling. It is static-only: no Ruby/Prism/RBS-gem/C-extension/SDK/engine/
 project code is executed, embedded, or required at runtime or in required CI.
 
 ## Pinned language references
@@ -247,14 +250,186 @@ required by CI or used to copy upstream tests/source into the repository. Any
 intentional behavior distinction is documented in `docs/inline-rbs-v1.md` or
 this file with fixture coverage.
 
-## Consumer hooks for F14/F15
+## Core profile, signature packs, and metadata joins (F14)
 
-- F14 signature packs are validated by the F13 RBS parser and consume the typed
-  `Declaration`/`Member`/`Type`/`MethodType` model and diagnostics.
-- F15 consumes F13 declaration models and `inlinerbs.Result` directly for
-  immutable per-scope type environment construction; it owns cross-file
-  resolution (`rbs/unknown-name`, `rbs/duplicate-declaration`,
-  `rbs/conflicting-declaration`), provider `types` diagnostics,
-  `[rbs] type-diagnostics` severity gating, and CLI lint/fmt wiring.
-- F13 does not wire CLI `.rbs`/inline analysis or formatter behavior (F15), and
-  does not implement signature packs/core profile/joins (F14).
+F14 is static-only data and maintainer tooling: the shipped binary never scans
+the SDK/upstream/reference trees, reads external signature packs, accesses the
+network, or executes project/engine/Ruby code. Runtime authorities are the
+embedded typed metadata pack and embedded signature pack files described here.
+
+### Typed metadata `rbs` schema version 1
+
+The F05 placeholder maps were replaced with strongly typed additive schema-v1
+structs (`metadata.RBSCatalog`), keeping `metadataSchemaVersion: 1`:
+
+- `inlineRbs`: enabled-by-default `zilant-inline-rbs-v1` identity/version,
+  RBS 4.4.1 base language/spec links, sources, fixed provider-`rbs`
+  diagnostic-code list (cross-checked against metadata rules), and provenance.
+- `coreProfile`: `mruby-core-profile` identity/schema version, engine
+  profile/release linkage, mRuby version/commit, upstream archive/source-tree
+  and patched-tree SHA-256 pins/file count, ordered DragonRuby patch series,
+  inventory groups by kind (`class`, `module`, `constant`, `instance-method`,
+  `singleton-method`, `module-function`), per-entity availability
+  (`available`/`absent`/`uncertain`), aliases, patch refs, evidence/provenance
+  (`source`, `presym`, `mrbgem`, `gem`, `patch`, `reference-build`,
+  `oss-runtime`, `absence`, `review`), reviewer, notes, exact `patchChanged`
+  list, and deterministic coverage summary.
+- `signaturePacks`: pack ID/version/schema/parser pins, engine profile/release,
+  capabilities, ordered `core`/`dragonruby` layers with ordered source files
+  and SHA-256 hashes, canonical layer/combined hashes, full declaration/member
+  index (ID/kind/owner/status/aliases), layer and aggregate counts, embedded
+  asset reference under `internal/rbssigs/packs/...`, BSD-2-Clause/MIT
+  attribution, provenance, and reviewer.
+- `joins`: API owner joins and source/target rows connecting metadata API
+  entities and core-profile entities to signature declarations/members,
+  including explicit availability, `signed`/`untyped`/`deferred` status,
+  required rationale for untyped/deferred, provenance/reviewer, and
+  deterministic coverage counts by source kind.
+
+Validation rejects unknown fields (strict JSON), duplicate/mismatched IDs or
+aliases, invalid kinds/statuses/evidence, available entities without positive
+evidence, absent/uncertain entries without absence evidence/notes, dangling
+patch/pack/profile/entity/signature/join references, conflicting layer hashes,
+orphan or CRuby-only/unavailable declarations, status contradictions between
+joins and declarations, missing API/core joins, duplicate targets, coverage
+drift, and missing BSD-2-Clause/MIT attribution. Canonical output is normalized
+and byte-deterministic (sorted IDs/collections, no timestamps/host paths).
+
+### `mruby-core-profile` inventory and availability truthfulness
+
+The committed `dragonruby-7.25` profile is derived from the pinned upstream
+`mruby/mruby` `3.0.0` commit
+`0f45836b5954accf508f333f932741b925214471` plus the ten ordered DragonRuby 7.25
+patches, verified by hash and reconstructed-tree digest
+`bbfdbbe623532d022afcca8d7834393d6081c679ad15765f10e3d1a02ee422a0` (454 files).
+No upstream source, patch content, or SDK content is committed.
+
+- Core `src/*.c`/`mrblib/*.rb` definitions are `available` with source
+  file/line provenance and patch sensitivity when a touching patch is recorded.
+- Upstream default-gembox gem definitions are included for discovery but marked
+  `uncertain` with explicit notes/mrbgem provenance; upstream gembox membership
+  is not proof of DragonRuby's unshipped build configuration.
+- `Data` is explicitly `absent` with absence evidence/notes from pinned facts
+  (no Ruby-level `Data` class/gem/patch addition). `Struct` remains `uncertain`
+  until confirmed via reviewed reference-build/curated evidence; neither is
+  emitted in available signature layers.
+- Core entities with patch refs are listed exactly in `patchChanged` and the
+  coverage report; future DragonRuby/mRuby profiles add reviewed profile/pack
+  data rather than mutating existing profiles or hardcoding availability in
+  shipped code.
+
+### Embedded signature packs and immutable loader
+
+Canonical source files and strict JSON manifests live under
+`internal/rbssigs/packs/<profileId>/` (`manifest.json`, `core/core.rbs`,
+`dragonruby/dragonruby.rbs`) and are embedded with `go:embed`. Layer source
+files are UTF-8/LF RBS validated by the F13 parser at generation and load time;
+every core `available` class/module has a declaration and every available
+method/constant is signed or explicitly `untyped`/deferred with rationale. The
+DragonRuby layer has owner declarations plus conservative `(?) -> untyped`
+signatures for generated structural API entities and reviewed signatures for
+curated entities (arity pinned only where contract evidence exists; no invented
+parameter/return types). No CRuby 4.1-only or absent/uncertain APIs appear in
+available layers.
+
+`internal/rbssigs` exposes immutable, concurrency-safe read APIs:
+`Default()`/`Load(profileID)`/`LoadEmbedded()`, `ProfileView` accessors
+(`CoreProfile`, `SignaturePack`, `Joins`, `Layers`, `Layer`,
+`Declaration`, `CoreEntity`, `CoreEntities`), and `LayerView` accessors
+(`SourceFiles`, `Declarations`, `File`, `Files`, `ParsedResults`, counts).
+Returned metadata/source bytes are deep copies; embedded data is loaded once and
+never shared mutably. Unknown profiles or corrupted/mismatched packs fail with
+clear errors; there is no filesystem/env/config override, network, disk read,
+or external pack loading, and the total pack size is capped at 2 MiB.
+
+### Canonical IDs, aliases, joins, and coverage
+
+- Class/module/constant IDs use canonical qualified names; instance methods use
+  `Owner#method`, singleton methods `Owner.method`, and module-function dual
+  methods use canonical `Owner#method` with singleton alias `Owner.method`.
+  Ruby aliases and class reopening normalize to canonical targets/aliases
+  rather than duplicate entities; collisions/dangling refs fail validation.
+- Metadata API owner IDs derive reviewed class/module declarations and owner
+  joins; every API entity has exactly one join row with target layer/declaration
+  or member and `signed`/`untyped`/`deferred` status plus rationale/provenance.
+- Bundled layers are `core` then `dragonruby`; core declarations must be backed
+  by available core entities, and DragonRuby declarations must be backed by
+  owner/API joins (no orphan or CRuby-only declarations).
+- `docs/rbs-coverage.json` is the deterministic versioned (schema version 1)
+  machine-readable report: profile/mRuby/patch/tree hashes, availability and
+  by-kind counts, uncertain/absent IDs, patch-changed APIs, declaration/signature
+  counts by layer, join coverage by source kind, pack byte sizes/file hashes/
+  combined hashes/attribution, excluded CRuby/unavailable policy notes, and
+  provenance. It contains no timestamps or host paths.
+
+### Curation/overlay workflow and refresh lifecycle
+
+Curated owner-kind, availability, and signature overlays live in
+`internal/rbssigs/overlays/<profileId>.json` (strict JSON; unknown fields
+rejected; signature/owner/entity references validated). Generated curated source
+is compiled into `internal/rbssigs/packs/<profileId>/`,
+`internal/metadata/overlays/rbs.json`, `docs/rbs-coverage.json`, and the
+embedded metadata pack. No runtime mutation or shadowing is allowed; reviewed
+overlays/rationales are the only way to change availability or signatures.
+Refreshes for a new engine/mRuby profile are additive reviewed PRs: verify pins,
+reconstruct/extract, review data/joins/signatures/attribution, run `--write`,
+and commit the regenerated deterministic artifacts.
+
+### Maintainer-only runbook
+
+Required CI/tests never require Ruby, upstream source, network, or an SDK; they
+run offline embedded validation (`zilant-tool rbs-packs --check`) and fixture
+tests only. Maintainers with a local licensed SDK (read-only) and network
+access for the pinned upstream archive may run:
+
+```sh
+go run ./cmd/zilant-tool rbs-profile --sdk "$ZILANT_DRAGONRUBY_PATH" \
+  --workdir /tmp/zilant-f14-reference --check
+go run ./cmd/zilant-tool rbs-profile --sdk "$ZILANT_DRAGONRUBY_PATH" \
+  --workdir /tmp/zilant-f14-reference --write
+go run ./cmd/zilant-tool rbs-profile cleanup \
+  --sdk "$ZILANT_DRAGONRUBY_PATH" --workdir /tmp/zilant-f14-reference
+go run ./cmd/zilant-tool rbs-packs --check
+```
+
+- `rbs-profile` verifies original SDK patch hashes/order, fetches/verifies the
+  pinned upstream archive/tree, applies normalized copies only in the external
+  workdir, checks the patched tree digest, and statically extracts the profile.
+  Default mode is check-only (`--check` also checks regenerated metadata pack
+  drift); only explicit `--write` updates reviewed profile/pack/overlay/report
+  files and regenerates the metadata pack. `--workdir` must be outside the repo
+  and SDK; no auto-commit/push/upload/network runtime calls exist.
+- `--reference-build` optionally runs the documented upstream mRuby build
+  prerequisites (Ruby + rake, C toolchain, Git) in an isolated external build
+  tree, verifies the build produces `mruby`, and runs a guarded enumeration
+  script with that built upstream reference binary to write a sanitized
+  external-workspace `reference-enumeration.json` (derived module/method IDs and
+  counts only); missing prerequisites return an actionable error and are never
+  required by CI or static extraction. Enumeration results are advisory and
+  do not silently change committed availability.
+- Optional engine probes are maintainer-controlled/approved and never run by
+  Zilant or required CI. A sanitized derived probe JSON (`schemaVersion: 1`,
+  `profileId`, `probeKind`, `reviewer`, and `id`/`status` entity pairs only) can
+  be compared against committed facts with:
+
+```sh
+go run ./cmd/zilant-tool rbs-profile reconcile --probe probe.json --out reconciliation.json
+```
+
+  The output is advisory only (`advisory: true`, matched/differences/unknown
+  entities); it never writes profile/runtime data. Reviewed changes go through
+  overlays and `rbs-profile --write` so availability remains source-grounded.
+- `zilant-tool rbs-packs --check` verifies embedded pack/manifest/source hashes,
+  F13 parsing, declaration index/coverage consistency, overlay sync, and
+  `docs/rbs-coverage.json` drift offline; `zilant-tool verify`,
+  `verify-policy`, and required CI run it with no SDK/network/Ruby.
+
+### F15 consumption interface
+
+F15 (type environment/checker) consumes `internal/rbssigs` and `internal/metadata`
+read APIs only: available core/API entities, immutable profile/signature/join
+views, parsed F13 declarations, and pack hashes/statuses. It never re-extracts
+from source, inspects the SDK, or invents missing signatures. Type inference,
+compatibility checking, cross-file environment merging, `types/*` diagnostics,
+CLI `.rbs`/inline wiring, and formatter behavior remain F15 scope; F14 emits no
+lint rules, type diagnostics, fixes, LSP features, or formatter transformations.

@@ -40,8 +40,22 @@ Sections in every pack:
 - `api`: entities with canonical Ruby IDs/aliases, kind/provider/confidence/
   contract/annotations/provenance/reviewer/summary, docs mappings, native overlay
   structures, asset-role annotations, explicit gap records, coverage summary.
-- `rbs`: additive inline-RBS v1/core-profile/join-hook reservations (signatures
-  populated by F13–F15; no fabricated signatures).
+- `rbs`: typed F14 schema-v1 section replacing placeholder maps. Contains
+  `inlineRbs` (v1 identity/base/provenance and fixed provider-`rbs` diagnostic
+  codes), `coreProfile` (`mruby-core-profile` identity/version, mRuby commit,
+  upstream/patched tree pins, ordered patch series, availability inventory by
+  kind with `available`/`absent`/`uncertain` status, evidence/provenance,
+  patch sensitivity, reviewer/notes, patch-changed list, exact coverage),
+  `signaturePacks` (embedded pack ID/version/parser pins, ordered `core` and
+  `dragonruby` layers with file/content/combined hashes, full declaration/
+  member index/status/aliases, counts, embedded asset path, BSD-2-Clause/MIT
+  attribution, provenance/reviewer), and `joins` (OWNER joins and API/core rows
+  linking entities to signature declarations/members with signature status,
+  rationale, availability, provenance, reviewer, and coverage). Validation
+  rejects unknown fields, duplicate/dangling/conflicting IDs/aliases/hashes,
+  ungrounded availability, orphan/CRuby-only declarations, status
+  contradictions, missing joins, coverage drift, and missing attribution. See
+  [docs/rbs.md](rbs.md) for schema/availability/pack/loader details.
 - `language`: additive Milestone 1 language/grammar profile facts (F08 owns
   facts/overlay semantics; F05 owns schema/validation/generator/hash): profile
   identity linked to engine profile/release version, mRuby base (`3.0.0`),
@@ -81,7 +95,8 @@ Sections in every pack:
 ## Evolution and versioning
 
 Schema version 1 evolves additively (for example the Milestone 1 `language`
-section, provider-`syntax` rule entries, and F13 provider-`rbs` rule entries). Breaking shape changes require a new
+section, provider-`syntax` rule entries, F13 provider-`rbs` rule entries, and the
+F14 typed `rbs` section). Breaking shape changes require a new
 metadata schema major, explicit consumer migration, and updated generator/
 canonical/hash tests. New DragonRuby releases add a new profile pack with its own
 `language` facts/deltas/provenance/coverage through the same reviewed overlay/
@@ -169,19 +184,23 @@ Reads are concurrency-safe; tests cover race, canonical goldens, strict JSON,
 hash tampering, alias collisions, dangling refs, duplicate numeric profiles,
 content limits, and fuzz seeds.
 
-### Size and performance baseline (recorded 2026-12-30, Linux amd64, Go 1.27.5)
+### Size and performance baseline (recorded 2026-12-31, Linux amd64, Go 1.27.5)
 
-- Committed `dragonruby-7.25` pack: ~677 KiB / 693,589 bytes (1,856 API
+- Committed `dragonruby-7.25` pack: ~3.40 MiB / 3,561,426 bytes (1,856 API
   entities including generated OSS structural methods, 9 docs mappings, 4 config
   schemas/46 keys, 10 asset rules, 7 tiers, 21 rules including all eight
   provider-`syntax` and seven provider-`rbs` diagnostics, 10 language patch
-  hashes, 12 grammar deltas, and
-  2 divergent-syntax inventory entries).
-- `BenchmarkLoadCommittedPack` (strict decode + full validation/hash/index):
-  ~23 ms/op, ~20.8 MiB allocs/op (one-time `metadata.Default()` cached via
+  hashes, 12 grammar deltas, 2 divergent-syntax inventory entries, 1351 core
+  profile entities with 395 available/955 uncertain/1 absent, and 2,251 join
+  rows/111 owner joins; embedded signature packs are separate committed assets
+  under `internal/rbssigs/packs/dragonruby-7.25/` with 471,949 bytes total source/
+  manifest data, 162 declarations/2,200 methods, and verified hashes).
+- `BenchmarkLoadCommittedPack` (strict decode + full validation/hash/index of
+  the expanded typed-RBS pack, including joins/signature-pack validation):
+  ~86 ms/op, ~89 MiB allocs/op (one-time `metadata.Default()` cached via
   `sync.Once`; queries do not block request paths).
 - `BenchmarkEmbeddedQueries` (entity/rule/asset/floor lookups combined):
-  ~4 µs/op, ~1.3 KiB/op, 8 allocs/op.
+  ~5.9 µs/op, ~2.2 KiB/op, 8 allocs/op.
 - `TestCommittedPackSizeBudget` enforces the 4 MiB embedded pack budget; the
   committed coverage/performance baseline is re-measured on pack refresh.
 
@@ -199,4 +218,7 @@ content limits, and fuzz seeds.
   conformance validates profile IDs/release/patch hashes, delta coverage, and
   corpus expectations offline; parser core never imports metadata/indexes.
 - F13–F15/F27–F36: read-only APIs for RBS hooks/config/asset/HLSL/rule metadata;
-  sections remain data-only and do not implement parsers/linters/editors.
+  sections remain data-only and do not implement parsers/linters/editors. F14
+  embedded signature packs/joins are loaded through `internal/rbssigs`
+  immutable APIs (no disk/env/network override) and feed F15's type environment;
+  the 7.25 `rbs` section is validated/drift-checked by `rbs-packs --check`.

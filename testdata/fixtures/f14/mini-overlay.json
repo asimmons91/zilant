@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "profileId": "dragonruby-7.25",
+  "releaseVersion": "7.25",
+  "reviewer": "fixture-reviewer",
+  "provenance": ["synthetic F14 fixture overlay"],
+  "ownerKinds": {
+    "DR": "module",
+    "Kernel": "module"
+  },
+  "coreAvailability": [
+    {
+      "id": "Ghost",
+      "kind": "class",
+      "status": "absent",
+      "notes": "Synthetic absence evidence for extraction overlay tests.",
+      "provenance": [
+        {
+          "kind": "absence",
+          "ref": "testdata/fixtures/f14/mini-overlay.json",
+          "note": "fixture"
+        }
+      ],
+      "reviewer": "fixture-reviewer"
+    }
+  ],
+  "coreSignatures": [
+    {
+      "entityId": "Array#size",
+      "signature": "() -> Integer",
+      "status": "signed",
+      "rationale": "Synthetic curated core signature fixture.",
+      "provenance": ["testdata/fixtures/f14/mini-overlay.json"]
+    }
+  ],
+  "dragonRubySignatures": [
+    {
+      "entityId": "GTK::Args#outputs",
+      "signature": "(?) -> untyped",
+      "status": "untyped",
+      "rationale": "Synthetic untyped signature fixture.",
+      "provenance": ["testdata/fixtures/f14/mini-overlay.json"]
+    },
+    {
+      "entityId": "Kernel#tick_count",
+      "signature": "() -> untyped",
+      "status": "signed",
+      "rationale": "Synthetic curated arity fixture.",
+      "provenance": ["testdata/fixtures/f14/mini-overlay.json"]
+    }
+  ]
+}

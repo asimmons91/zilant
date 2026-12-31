@@ -9,7 +9,7 @@ concurrency cancels superseded runs, and every job has `timeout-minutes`.
 
 | Job | Purpose |
 |---|---|
-| `format-vet-policy` | `gofmt` check, `go vet`, `go mod tidy -diff` (no vendor), `zilant-tool syntax-gen --check` and `zilant-rbs-syntax-gen --check` (strict schema/generated drift), `zilant-tool f08-coverage --check` and `rbs-coverage --check` (offline parser/RBS/inline conformance + deterministic coverage), fixture/F08/F13 corpus/license/workflow/repo policy checks, dependency license inventory, pinned GoReleaser config validation (`goreleaser check`, v2.20.7). |
+| `format-vet-policy` | `gofmt` check, `go vet`, `go mod tidy -diff` (no vendor), `zilant-tool syntax-gen --check` and `zilant-rbs-syntax-gen --check` (strict schema/generated drift), `zilant-tool f08-coverage --check`, `rbs-coverage --check`, and `rbs-packs --check` (offline parser/RBS/inline conformance + F14 embedded signature-pack/overlay/coverage verification), fixture/F08/F13/F14 corpus/license/workflow/repo policy checks, dependency license inventory, pinned GoReleaser config validation (`goreleaser check`, v2.20.7). |
 | `test` matrix (PR + main) | Native `go test ./...` (including F08 conformance corpus, parser/lexer/golden/parity/consumer tests, `FuzzParse`/`FuzzLexer` seeds), race tests where supported, native `--version` smoke, and native build on Linux: `ubuntu-24.04` (linux/amd64), `ubuntu-24.04-arm` (linux/arm64, required native job). Pull requests run only this Linux matrix to keep PR CI fast; `ubuntu-latest` is intentionally not used. |
 | `test-other` matrix (push to `main` only) | Full native verification for the remaining promised platforms using supported hosted labels: `macos-15` (darwin/arm64), `macos-15-intel` (darwin/amd64), `windows-2022` (windows/amd64). Skipped on pull requests; release preflight requires these checks on the release commit from `main`. |
 | `release-snapshot` | Builds all five targets reproducibly, deterministic archives/checksums, verifies reproducibility of at least one target, uploads only sanitized snapshot artifacts (binary archives + checksums, 7-day retention). |
@@ -52,9 +52,11 @@ Not a required external PR check. Policy enforced by workflow-policy tests:
 Required public builds/tests never require SDKs or network licensed material.
 SDK-dependent tests skip cleanly when `ZILANT_DRAGONRUBY_PATH` is absent and
 fail only when explicitly configured invalid/incomplete (`internal/sdkhelp`).
-The maintainer-only `zilant-tool reference` reconstruction workflow is never
-invoked by required CI; required conformance uses committed derived facts/corpus/
-expectations only (`docs/research/f08/`, `testdata/fixtures/f08/`).
+The maintainer-only `zilant-tool reference` and `rbs-profile` reconstruction/
+extraction workflows are never invoked by required CI; required conformance
+uses committed derived facts/corpus/expectations and embedded profile/signature/
+overlay data only (`docs/research/f08/`, `docs/research/f13/`, `docs/research/f14/`,
+`testdata/fixtures/f08/`, `testdata/fixtures/f13/`, `testdata/fixtures/f14/`).
 
 ## Hosted runner provisioning and security model
 
@@ -85,6 +87,7 @@ go run ./cmd/zilant-tool syntax-gen --check
 go run ./cmd/zilant-rbs-syntax-gen --check
 go run ./cmd/zilant-tool f08-coverage --check
 go run ./cmd/zilant-tool rbs-coverage --check
+go run ./cmd/zilant-tool rbs-packs --check
 go run ./cmd/zilant-tool fuzz-smoke --time 5s
 go run ./cmd/zilant-tool bench-smoke --out bench-report.json
 go run ./cmd/zilant-tool release snapshot --version 0.0.0-dev --out dist --verify-repro
