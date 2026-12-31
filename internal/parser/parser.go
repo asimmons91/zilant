@@ -12,7 +12,6 @@ import (
 	"errors"
 	"fmt"
 	"sort"
-	"strings"
 
 	"github.com/asimmons91/zilant/internal/diag"
 	"github.com/asimmons91/zilant/internal/encoding"
@@ -40,12 +39,16 @@ type Options struct {
 }
 
 func (o Options) normalized() (Options, error) {
-	for name, v := range map[string]int{
-		"MaxInputBytes": o.MaxInputBytes, "MaxNestingDepth": o.MaxNestingDepth,
-		"MaxTokens": o.MaxTokens, "MaxDiagnostics": o.MaxDiagnostics, "MaxErrors": o.MaxErrors,
-	} {
-		if v < 0 {
-			return o, fmt.Errorf("parser: invalid %s (%d): must be >= 0", name, v)
+	limits := []struct {
+		name string
+		v    int
+	}{
+		{"MaxInputBytes", o.MaxInputBytes}, {"MaxNestingDepth", o.MaxNestingDepth},
+		{"MaxTokens", o.MaxTokens}, {"MaxDiagnostics", o.MaxDiagnostics}, {"MaxErrors", o.MaxErrors},
+	}
+	for _, limit := range limits {
+		if limit.v < 0 {
+			return o, fmt.Errorf("parser: invalid %s (%d): must be >= 0", limit.name, limit.v)
 		}
 	}
 	if o.MaxInputBytes == 0 {
@@ -431,9 +434,6 @@ func (r *Result) NodeAt(offset int) *syntax.Node {
 	}
 	return syntax.DeepestNodeAt(r.Program.Root, offset)
 }
-
-// RequirementCalls is an alias kept for readability in consumer code.
-func (r *Result) RequirementCalls() []RequireCall { return r.RequireCalls() }
 
 // RequireCalls returns syntactic require/require_relative call facts in source
 // order. No load-graph/path resolution is performed.
@@ -1184,8 +1184,6 @@ func collectStatements(n *syntax.Node, out *[]syntax.StatementInfo) {
 	}
 }
 
-var _ = strings.TrimSpace
-
 // CheckSpanInvariants validates deterministic AST/CST span containment and
 // non-overlapping sibling spans (zero-width synthetic missing nodes may sit at
 // boundaries inside a later error node).
@@ -1212,6 +1210,35 @@ func checkSpanInvariants(n, parent *syntax.Node) error {
 			return fmt.Errorf("overlapping sibling spans %s%v and %s%v under %s", prev.Kind, prev.Span, c.Kind, c.Span, n.Kind)
 		}
 		prev = c
+	}
+	return nil
+}
+
+// CheckCSTTokens verifies that the CST contains every lexer token leaf exactly
+// once in source order (synthetic missing nodes carry no token and are ignored).
+func CheckCSTTokens(root *syntax.Node, tokens []syntax.Token) error {
+	var leaves []syntax.Token
+	var walk func(*syntax.Node)
+	walk = func(n *syntax.Node) {
+		if n == nil {
+			return
+		}
+		if n.Token != nil {
+			leaves = append(leaves, *n.Token)
+		}
+		for _, c := range n.Children {
+			walk(c)
+		}
+	}
+	walk(root)
+	if len(leaves) != len(tokens) {
+		return fmt.Errorf("CST token leaves=%d want %d", len(leaves), len(tokens))
+	}
+	for i := range tokens {
+		a, b := leaves[i], tokens[i]
+		if a.Kind != b.Kind || a.Span != b.Span || a.Lexeme != b.Lexeme {
+			return fmt.Errorf("CST token leaf[%d] = %s%v %q want %s%v %q", i, a.Kind, a.Span, a.Lexeme, b.Kind, b.Span, b.Lexeme)
+		}
 	}
 	return nil
 }

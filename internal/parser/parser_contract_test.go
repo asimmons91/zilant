@@ -381,6 +381,9 @@ func FuzzParse(f *testing.F) {
 		if err := CheckSpanInvariants(res.Tree.Root); err != nil {
 			t.Fatalf("CST span invariant: %v", err)
 		}
+		if err := CheckCSTTokens(res.Tree.Root, res.Tokens); err != nil {
+			t.Fatalf("CST token invariant: %v", err)
+		}
 		if len(res.Diagnostics) > opts.MaxDiagnostics {
 			t.Fatalf("diagnostics %d exceed cap %d", len(res.Diagnostics), opts.MaxDiagnostics)
 		}
@@ -485,6 +488,38 @@ func TestRejectsInvalidStatementForms(t *testing.T) {
 		}
 		if res.Tree.Reconstruct() != src {
 			t.Errorf("invalid form %q not lossless", src)
+		}
+	}
+}
+
+func TestRawErrorRootInvariants(t *testing.T) {
+	cases := []struct {
+		src  []byte
+		opts Options
+	}{
+		{[]byte("\xef\xbb\xbfok\xff"), Options{Profile: exactProfile()}},
+		{[]byte("1234567890"), Options{Profile: exactProfile(), MaxInputBytes: 4}},
+		{[]byte("x = [1, 2, 3, 4, 5]\n"), Options{Profile: exactProfile(), MaxTokens: 2}},
+	}
+	for _, tc := range cases {
+		res, err := Parse(context.Background(), tc.src, tc.opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.FullyParsed || res.CanFormat {
+			t.Fatalf("raw error root marked parsable for %q", tc.src)
+		}
+		if res.Tree.Reconstruct() != string(tc.src) {
+			t.Fatalf("raw error root not lossless for %q", tc.src)
+		}
+		if err := CheckSpanInvariants(res.Program.Root); err != nil {
+			t.Fatalf("raw AST span invariant: %v", err)
+		}
+		if err := CheckSpanInvariants(res.Tree.Root); err != nil {
+			t.Fatalf("raw CST span invariant: %v", err)
+		}
+		if err := CheckCSTTokens(res.Tree.Root, res.Tokens); err != nil {
+			t.Fatalf("raw CST token invariant: %v", err)
 		}
 	}
 }

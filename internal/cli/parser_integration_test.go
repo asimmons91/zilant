@@ -252,3 +252,33 @@ func TestDefaultHandlersSkipParsingNonRubyTargets(t *testing.T) {
 		t.Fatalf("non-ruby invalid utf8 fmt = %+v", r)
 	}
 }
+
+func TestDefaultFmtInvalidUTF8AndLimitRefusal(t *testing.T) {
+	root := t.TempDir()
+	badUTF8 := string([]byte{'o', 'k', '\n', 0xff})
+	badPath := writeOSFile(t, root, "app/invalid.rb", badUTF8, 0o644)
+	r := runOS(t, root, []string{"fmt", "app/invalid.rb"}, "", nil)
+	if r.code != 1 || !strings.Contains(r.stderr, "syntax/invalid-utf8") {
+		t.Fatalf("fmt invalid utf8 = %+v", r)
+	}
+	if b, _ := os.ReadFile(badPath); string(b) != badUTF8 {
+		t.Fatalf("fmt wrote invalid utf8 file: %q", b)
+	}
+	r = runOS(t, root, []string{"fmt", "-", "--stdin-filepath", "app/stdin.rb"}, badUTF8, nil)
+	if r.code != 1 || r.stdout != "" || !strings.Contains(r.stderr, "syntax/invalid-utf8") {
+		t.Fatalf("fmt stdin invalid utf8 = %+v", r)
+	}
+	deep := strings.Repeat("(", 300) + "1" + strings.Repeat(")", 300) + "\n"
+	deepPath := writeOSFile(t, root, "app/deep.rb", deep, 0o644)
+	r = runOS(t, root, []string{"lint", "--format", "json", "app/deep.rb"}, "", nil)
+	if r.code != 1 || !strings.Contains(r.stdout, `"code":"syntax/limit-exceeded"`) {
+		t.Fatalf("lint limit = %+v", r)
+	}
+	r = runOS(t, root, []string{"fmt", "app/deep.rb"}, "", nil)
+	if r.code != 1 || !strings.Contains(r.stderr, "syntax/limit-exceeded") {
+		t.Fatalf("fmt limit refusal = %+v", r)
+	}
+	if b, _ := os.ReadFile(deepPath); string(b) != deep {
+		t.Fatal("fmt wrote limit-exceeded file")
+	}
+}

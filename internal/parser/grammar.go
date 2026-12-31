@@ -952,9 +952,14 @@ func describeToken(t syntax.Token) string {
 	switch {
 	case t.Kind == syntax.TokenEOF:
 		return "end of file"
-	case t.Lexeme != "":
-		return string(t.Kind) + " " + quoteShort(t.Lexeme)
+	case t.Kind == syntax.TokenKeyword || t.Kind == syntax.TokenOperator:
+		if t.Lexeme != "" {
+			return string(t.Kind) + " " + quoteShort(t.Lexeme)
+		}
+		return string(t.Kind)
 	default:
+		// Do not echo arbitrary identifier/literal lexemes in diagnostics; avoid
+		// leaking source contents/secrets while keeping deterministic details.
 		return string(t.Kind)
 	}
 }

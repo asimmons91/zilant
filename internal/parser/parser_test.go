@@ -73,6 +73,10 @@ func TestParseAcceptedBasics(t *testing.T) {
 		"x = if cond\n  1\nelse\n  2\nend\n",
 		"__END__\nthis is data\n",
 		"x = 1 # comment\n# next\n",
+		"x = (foo rescue bar)\n",
+		"foo(bar rescue baz)\n",
+		"x = (1 if cond)\n",
+		"value = open_file rescue nil\n",
 	}
 	for _, src := range cases {
 		parseOK(t, src, exactProfile())

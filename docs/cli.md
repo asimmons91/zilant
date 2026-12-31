@@ -140,7 +140,9 @@ comma), `--rule`, `--exclude-rule`, `--fail-on error|warning|info|hint`, `--fix`
   files report no diagnostics; valid UTF-8 with a non-UTF-8 magic encoding
   comment reports a warning that exits `1` at default `warning` threshold (use
   `--fail-on error` or `--rule`/`--exclude-rule`/`--provider` to narrow report/
-  exit). Parser diagnostics are fixed provider `syntax` and are not configurable
+  exit). Supported non-Ruby targets (`.rbs`, HLSL, config) retain the shared
+  UTF-8 validation shell behavior until their feature parsers land. Parser
+  diagnostics are fixed provider `syntax` and are not configurable
   in `[lint.rules]`; `preset = "none"` cannot disable them. Inline directives are
   preserved raw and do not suppress them in M1. Injectable `RunOptions.Analyzer`
   hooks still override the default unchanged. Syntax fixes are not emitted in
@@ -158,7 +160,9 @@ output occur, and exit is `1` for filesystem/stdin/`--check`/`--diff`. A
 warning-only non-UTF-8 magic encoding declaration does not refuse and is not
 printed on successful passthrough. Valid files remain byte-preserving
 passthrough (BOM/CRLF/trailing whitespace unchanged) until the formatter
-milestone; config, lint filters, and inline directives never affect refusal.
+milestone; supported non-Ruby targets preserve UTF-8 validation/passthrough
+until their feature formatters land. Config, lint filters, and inline
+directives never affect refusal.
 Injectable `RunOptions.Formatter` hooks still override the default unchanged
 and validation reparses with the same target profile. See
 [docs/parser.md](parser.md) and [docs/diagnostics.md](diagnostics.md).

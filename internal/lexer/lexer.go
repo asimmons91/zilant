@@ -86,7 +86,6 @@ func invalidUTF8Result(src []byte) Result {
 	if d != nil {
 		r.Diagnostics = append(r.Diagnostics, *d)
 	}
-	_ = zencoding.Valid
 	return r
 }
 
@@ -963,6 +962,16 @@ func (l *lexer) scanRegex(start int) {
 			i++
 			continue
 		}
+		if b == '#' && i+1 < len(l.src) && l.src[i+1] == '{' {
+			j, ok := skipInterpolation(l.src, i+2)
+			if !ok {
+				l.unterminated(start, "unterminated regular expression interpolation")
+				return
+			}
+			l.line += bytes.Count(l.src[i:j], []byte{'\n'})
+			i = j
+			continue
+		}
 		if b == '\n' {
 			l.line++
 		}
@@ -1018,6 +1027,16 @@ func (l *lexer) tryPercentLiteral(start int) bool {
 		b := l.src[j]
 		if b == '\\' {
 			j += 2
+			continue
+		}
+		if b == '#' && j+1 < len(l.src) && l.src[j+1] == '{' && (typeChar == 0 || strings.ContainsRune("QWIrx", rune(typeChar))) {
+			end, ok := skipInterpolation(l.src, j+2)
+			if !ok {
+				l.unterminated(start, "unterminated percent literal interpolation")
+				return true
+			}
+			l.line += bytes.Count(l.src[j:end], []byte{'\n'})
+			j = end
 			continue
 		}
 		if b == '\n' {

@@ -71,9 +71,34 @@ func (p *parser) parseExpression(minPrec int) *syntax.Node {
 		if p.atEOF() || p.cur().Kind == syntax.TokenNewline || p.atOp(";") {
 			break
 		}
-		if p.isStopKeyword() || p.atKw("then") || p.atKw("do") || p.atKw("in") ||
-			p.atKw("if") || p.atKw("unless") || p.atKw("while") || p.atKw("until") || p.atKw("rescue") {
+		if p.isExpressionStopKeyword() || p.atKw("then") || p.atKw("do") || p.atKw("in") {
 			break
+		}
+		if p.atKw("if") || p.atKw("unless") || p.atKw("while") || p.atKw("until") || p.atKw("rescue") {
+			const modifierPrec = 4
+			if modifierPrec < minPrec {
+				break
+			}
+			kw := p.advance().Lexeme
+			p.skipNewlines()
+			rhs := p.parseExpression(modifierPrec)
+			if rhs == nil && !p.stopped {
+				rhs = p.expectedToken("modifier expression")
+			}
+			mod := &syntax.Node{Kind: syntax.NodeStatementModifier, Span: p.spanFrom(left.Span.Start), Extra: kw}
+			left.Field = "expression"
+			mod.AddChild(left)
+			if rhs != nil {
+				if kw == "rescue" {
+					rhs.Field = "handler"
+				} else {
+					rhs.Field = "condition"
+				}
+				mod.AddChild(rhs)
+			}
+			mod.Span = p.spanFrom(left.Span.Start)
+			left = mod
+			continue
 		}
 		if p.atOp("?") {
 			const ternaryPrec = 15
@@ -164,6 +189,18 @@ func (p *parser) parseExpression(minPrec int) *syntax.Node {
 		left = node
 	}
 	return left
+}
+
+func (p *parser) isExpressionStopKeyword() bool {
+	t := p.cur()
+	if t.Kind != syntax.TokenKeyword {
+		return false
+	}
+	switch t.Lexeme {
+	case "end", "else", "elsif", "when", "ensure":
+		return true
+	}
+	return false
 }
 
 func continuesExpression(t syntax.Token) bool {
@@ -1402,7 +1439,7 @@ func (p *parser) parseParamItem(ctx paramContext) *syntax.Node {
 			param.Span = p.spanFrom(start)
 			return param
 		}
-		if p.isAnonymousBlockForwardingNext(paramContextToArg(ctx)) {
+		if p.isAnonymousBlockForwardingNext(argCall) {
 			return p.handleAnonBlockForwarding(op.Span)
 		}
 		if !p.hasDiagCovering(op.Span) {
@@ -1455,13 +1492,6 @@ func (p *parser) parseParamItem(ctx paramContext) *syntax.Node {
 		return param
 	}
 	return nil
-}
-
-func paramContextToArg(ctx paramContext) argContext {
-	if ctx == paramBlock {
-		return argCall
-	}
-	return argCall
 }
 
 func (p *parser) paramDefaultPresent(ctx paramContext) bool {

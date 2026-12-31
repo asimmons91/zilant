@@ -454,8 +454,13 @@ func (l *Loaded) validateCorpus() error {
 			}
 		}
 	}
-	// Every non-corpus manifest file must have an expectation.
+	// Every non-corpus manifest file must have an expectation (sorted error order).
+	manifestPaths := make([]string, 0, len(l.ManifestByPath))
 	for path := range l.ManifestByPath {
+		manifestPaths = append(manifestPaths, path)
+	}
+	sort.Strings(manifestPaths)
+	for _, path := range manifestPaths {
 		if path == "corpus.json" {
 			continue
 		}
@@ -463,8 +468,13 @@ func (l *Loaded) validateCorpus() error {
 			return fmt.Errorf("manifested fixture %q lacks corpus.json expectation", path)
 		}
 	}
-	// Every delta must map to at least one fixture.
+	// Every delta must map to at least one fixture (sorted error order).
+	deltaIDs := make([]string, 0, len(l.DeltaByID))
 	for id := range l.DeltaByID {
+		deltaIDs = append(deltaIDs, id)
+	}
+	sort.Strings(deltaIDs)
+	for _, id := range deltaIDs {
 		if !covered[id] {
 			return fmt.Errorf("delta %s is not covered by any corpus fixture", id)
 		}
@@ -690,6 +700,9 @@ func checkOne(res *VerifyResult, fx FixtureSpec, variant string, pres *parser.Re
 	}
 	if invErr := parser.CheckSpanInvariants(pres.Tree.Root); invErr != nil {
 		fail("CST span invariant: %v", invErr)
+	}
+	if tokErr := parser.CheckCSTTokens(pres.Tree.Root, pres.Tokens); tokErr != nil {
+		fail("CST token leaf invariant: %v", tokErr)
 	}
 	if got := string(pres.Tree.Reconstruct()); got != string(src) {
 		fail("lossless reconstruction mismatch")

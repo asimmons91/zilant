@@ -57,12 +57,15 @@ go run ./cmd/zilant-tool f08-coverage --check
   always runs seed corpora on every platform. If no targets exist it reports an
   explicit no-target failure (never counted as passing fuzz coverage).
 - Benchmark smoke runs `go test -run=^$ -bench=. -benchmem -benchtime=1x -json
-  ./...` and writes a sanitized report-only `provisional: true` JSON report.
-  Baselines follow `benchmarks/schema.json`; once real feature benchmarks exist,
-  compare the median of 5 samples on the same runner/Go version/platform with
-  the default 20% regression gate (ns/op, and memory-gated bytes/allocs);
-  provisional or absent baselines never fail CI. Baselines are per-platform;
-  never compare x86_64 with arm64.
+  ./...` and writes a sanitized report-only `provisional: true` JSON report
+  including parser/lexer benchmarks with allocations. Baselines follow
+  `benchmarks/schema.json`; parser entries for Go 1.27.5/linux/amd64
+  (`github-actions-linux-amd64` class, five samples, 20% ns/bytes/allocs gate,
+  1000-line ≤30 ms envelope) are committed in `benchmarks/baselines.json`.
+  Comparator matching canonicalizes Go's `-N` CPU suffix; provisional or absent
+  baselines and non-matching platforms remain report-only. Refresh baselines
+  only from reviewed same-runner/platform/Go runs; never compare x86_64 with
+  arm64.
 - Parser/lexer quality gates: `go test ./...` runs conformance corpus checks,
   encoding/position parity, parser goldens (never auto-updated), `FuzzParse`/
   `FuzzLexer` seeds, and `-race` concurrent parse checks. Update parser goldens
