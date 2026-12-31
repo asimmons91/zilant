@@ -797,6 +797,17 @@ architecture and guide, not as a runtime dependency.
   generated types, lexer/parser happy path, lossless trivia/comments and error
   recovery, then full conformance/long-tail validation. Downstream tools are built
   against zilant's own parser interfaces and fixtures.
+- **Milestone 1 scope decision (2026-12-31):** Milestone 1 covers only the
+  F08–F12 parser/language foundation workstream: versioned DragonRuby/mRuby
+  language profile and grammar-delta/conformance corpus, lexer/tokens/encoding/
+  BOM/CRLF/magic comments, lossless syntax tree plus normalized AST, error
+  recovery/syntax diagnostics, and parser conformance/fuzz/golden/benchmark
+  suites. RBS/types (F13–F15), semantic symbol/load-graph resolution, LSP
+  capabilities, lint rules, and real formatter logic are later milestones. M1
+  parser APIs expose lossless tokens/trivia/comments and literal
+  `require`/`require_relative` syntax hooks for later consumers without resolving
+  the load graph. See `docs/requirements/milestone-1-decisions.md` for the running
+  decision log.
 - Track grammar changes from both upstream Prism and supported DragonRuby/mRuby
   releases as ongoing maintenance.
 
