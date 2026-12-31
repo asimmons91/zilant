@@ -1,0 +1,83 @@
+schema-version: 1
+captured: 2026-12-31
+scope: F14 mRuby core profile and signature curation fact-pinning research spike
+references:
+  f01_sdk_manifest: docs/research/f01/source-manifest.yaml
+  f08_delta_manifest: docs/research/f08/delta-manifest.json
+  f08_fixture_manifest: testdata/fixtures/f08/manifest.yaml
+local_sdk:
+  root: dragonruby-pro-linux-amd64/dragonruby-linux-amd64
+  gitignored: true
+  read_only: true
+  release_version: "7.25"
+  license: proprietary SDK (no content copied/committed)
+  relevant_snapshot_files:
+    docs/oss/mruby/dragonruby-mruby-1.patch: 370d980e346eba98d7339e6a8d0ea02e2be5ce05bfb822c0b5a8a82ddbf2f39a
+    docs/oss/mruby/dragonruby-mruby-2.patch: f5177e25913f1ba8e5f72c3673ea5b8c012e6c2ed9884c6bd458403cea006514
+    docs/oss/mruby/dragonruby-mruby-3.patch: aa17a0bb6d0fdaff582e0bf2d5395daaa58190d3e6fa65bfa992a697fde65fc4
+    docs/oss/mruby/dragonruby-mruby-4.patch: ed4c9f587e4fd03e7ac3d88d1a2956ec2adeea84ba3e881706a46e120c644c85
+    docs/oss/mruby/dragonruby-mruby-5.patch: 5ac6e67bc24299e9ed8e1c0f238cf56841df48535a8d087fdc7766d916144432
+    docs/oss/mruby/dragonruby-mruby-6.patch: 1d37f5abb2b07ef52f3cc986a00a810754c0b296828b15e8601f1e0627096d30
+    docs/oss/mruby/dragonruby-mruby-7.patch: f6569c3a8bfd49ab80596a9af69685950e63234d58955a68ecc7f41d26de41d6
+    docs/oss/mruby/dragonruby-mruby-8.patch: df7a594fa32aa4008a3ebc28dd04b445ccb5e0d6d7abe3050af0ca3caf6e2fd6
+    docs/oss/mruby/dragonruby-mruby-9.patch: 7499b313c21d195d3b7d5a464185df247b6591d91721f6170a1a671cc9dda616
+    docs/oss/mruby/dragonruby-mruby-10.patch: 02fb817d5ab151f1024204055fbf1477706168900d8fcb6e80bc62c29906c2c8
+  oss_dragon_ruby_files: 71
+  sdk_changelog_struct_mention: docs/changelog.txt:3577 (derived fact only; no prose/sample copied)
+upstream_mruby:
+  repository: https://github.com/mruby/mruby
+  tag: "3.0.0"
+  commit: 0f45836b5954accf508f333f932741b925214471
+  archive_sha256: 09a3430ebe65eadfbd9efdfd0b260bbb6fd75f25dee263324520ca541143553f
+  source_tree_sha256: 528cdc1c255634f6488738186e10771de4cbffb2993c3a6569c51238aaefdfb9
+  license: MIT
+  copyright: "Copyright (c) 2010-2021 mruby developers"
+external_reconstruction:
+  workspace: external temporary workspace outside repo (normalized copies after original hash verification)
+  patch_application: patches 1..10 in order; patch 7 identical diff hunks to patch 6 skipped as recorded duplicate
+  patched_tree_sha256: bbfdbbe623532d022afcca8d7834393d6081c679ad15765f10e3d1a02ee422a0
+  patched_tree_files: 454
+  patched_tree_hash_method: "SHA-256 over sorted '<file-sha256>  ./<path>\\n' records excluding .git"
+upstream_key_file_hashes:
+  build_config/default.rb: ab14df7f6bd4a502a4c428556447f18fc474ce60ff4d464c47e711d5394c92c0
+  mrbgems/default.gembox: fb47e527708a8362e5b94ae34668b4004442095a6e10776a74fcf91e68139be6
+  mrbgems/stdlib.gembox: c71a0f00f07f4e839e89eb05a10ea45e60c446bf85e4f467079ca6c1c68f8897
+  mrbgems/stdlib-ext.gembox: fbf165653720415aee2c193ae25a32fd6d27de054887b74b3e18d100521f5c42
+  mrbgems/stdlib-io.gembox: 2d8cd189470a5324f2c1166f07af29fcb0a65291d150bfb61425dc8419c65d6f
+  mrbgems/math.gembox: 0f1893f24f242f33941fc697dbfaeabacdb20fc1cce20ef2fe16b681b4936423
+  mrbgems/metaprog.gembox: dd6e610df9227a36017d4e4d9d8461319640e3bf085907e7059e86433443fcbd
+  mrbgems/mruby-struct/src/struct.c: cdd3979d0f67c06a05b25ea5d7ec0031bc67bb0f18da2f08214231ddd5229487
+  mrbgems/mruby-struct/mrblib/struct.rb: 5b93a8abb579920196b4e9c0da4c370bd6d3d5f60f9d6c76750f5ca56c791bda
+static_candidate_scan:
+  authoritative: false
+  method: regex occurrence scan over patched external tree; not unique/runtime-resolved
+  core_class_module_names: 23
+  core_define_method_occurrences: 278
+  core_class_method_occurrences: 18
+  core_module_function_occurrences: 2
+  core_singleton_method_occurrences: 5
+  core_mrblib_def_occurrences: 81
+  default_gembox_gems_total: 37
+  default_gembox_instance_method_occurrences: 240
+  default_gembox_class_method_occurrences: 72
+  default_gembox_module_function_occurrences: 34
+  default_gembox_mrblib_def_occurrences: 348
+metadata_baseline:
+  pack: internal/metadata/packs/dragonruby-7.25.json
+  pack_sha256: 86c09a493f4a47e0017dd169f6773cb0f0d6f6f897ef8f2ee403c102c6049d59
+  pack_bytes: 690793
+  api_entities: 1856
+  api_owner_namespaces: 111
+  instance_entities: 1729
+  singleton_entities: 127
+  generated_from_oss_entities: 1849
+  curated_entities: 7
+  entities_with_arity: 30
+  rules_total: 14
+  rules_lint: 6
+  rules_syntax: 8
+  rbs_hooks: {inlineRbs: v1, coreProfile: reserved, joinHooks: 1}
+sources_of_truth: >
+  No SDK content, upstream mruby source, or upstream RBS signatures committed.
+  F14 requirements will define typed metadata space, signature packs, provenance,
+  and extraction/check tooling over these pinned inputs.
