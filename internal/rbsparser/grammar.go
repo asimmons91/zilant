@@ -707,16 +707,10 @@ func (p *parser) parseUseClauses(annotations []rbssyntax.Annotation, hasKeyword 
 		p.advance() // use
 	}
 	u := &rbssyntax.UseDirective{Annotations: annotations}
-	atEnd := func() bool {
-		if hasKeyword {
-			return p.atEOF()
-		}
-		return p.atEOF()
-	}
-	for !atEnd() && !p.limit {
+	for !p.atEOF() && !p.limit {
 		before := p.pos
 		clauseStart := p.cur().Span.Start
-		path, _, first, ok := "", rbssyntax.Span{}, rbssyntax.TokenKind(""), false
+		path, pathSpan, kind, ok := "", rbssyntax.Span{}, rbssyntax.TokenKind(""), false
 		wildcard := false
 		if p.atOp("::") && p.peek(1).Kind == rbssyntax.TokenOperator && p.peek(1).Lexeme == "*" {
 			p.advance()
@@ -725,32 +719,48 @@ func (p *parser) parseUseClauses(annotations []rbssyntax.Annotation, hasKeyword 
 			wildcard = true
 			ok = true
 		} else {
-			path, _, first, ok = p.parseQualifiedName()
-			if ok && p.atOp("::") && p.peek(1).Kind == rbssyntax.TokenOperator && p.peek(1).Lexeme == "*" {
-				p.advance()
-				p.advance()
-				path += "::*"
-				wildcard = true
+			path, pathSpan, kind, ok = p.parseQualifiedName()
+			if ok && !validUsePathName(path, kind) {
+				p.addDiag("rbs/unexpected-token", pathSpan, "invalid use type name `"+clipText(path, 40)+"`")
+				p.addErrorNode(rbssyntax.NodeErrorNode, pathSpan, "invalid use type name")
+				ok = false
+			} else if ok && p.atOp("::") && p.peek(1).Kind == rbssyntax.TokenOperator && p.peek(1).Lexeme == "*" {
+				if kind == rbssyntax.TokenConstant && isASCIIUpperPath(path) {
+					p.advance()
+					p.advance()
+					path += "::*"
+					wildcard = true
+				}
 			}
 		}
 		if !ok {
-			p.unexpectedToken("expected use directive clause")
 			p.recoverTo(",", "use")
+			if p.pos == before && !p.atEOF() {
+				p.advance()
+			}
 			break
 		}
-		_ = first
 		clause := rbssyntax.UseClause{Path: path, Wildcard: wildcard}
-		if p.matchKw("as") {
-			alias, _, _, aok := p.parseQualifiedName()
-			if !aok {
-				p.expectedToken("use alias name")
+		if !wildcard && p.matchKw("as") {
+			tok := p.cur()
+			if tok.Kind != kind || !validUseAliasToken(tok, kind) {
+				p.addDiag("rbs/unexpected-token", tok.Span, "use alias name must match imported name kind")
+				p.addErrorNode(rbssyntax.NodeErrorNode, tok.Span, "invalid use alias name")
+				if !p.atEOF() {
+					p.advance()
+				}
 			} else {
-				clause.Alias = alias
+				p.advance()
+				clause.Alias = tok.Lexeme
 			}
 		}
 		clause.Span = p.closeSpan(clauseStart)
 		u.Clauses = append(u.Clauses, clause)
 		if p.matchOp(",") {
+			if p.atEOF() {
+				p.expectedToken("use clause")
+				break
+			}
 			continue
 		}
 		if p.pos == before {
@@ -765,6 +775,35 @@ func (p *parser) parseUseClauses(annotations []rbssyntax.Annotation, hasKeyword 
 	return u
 }
 
+func validUsePathName(name string, kind rbssyntax.TokenKind) bool {
+	switch kind {
+	case rbssyntax.TokenConstant:
+		return isASCIIUpperPath(name)
+	case rbssyntax.TokenInterface:
+		return isASCIIInterfacePath(name)
+	case rbssyntax.TokenIdentifier:
+		return isASCIIAliasPath(name)
+	default:
+		return false
+	}
+}
+
+func validUseAliasToken(tok rbssyntax.Token, kind rbssyntax.TokenKind) bool {
+	name := tok.Lexeme
+	if len(name) == 0 {
+		return false
+	}
+	switch kind {
+	case rbssyntax.TokenConstant:
+		return name[0] >= 'A' && name[0] <= 'Z'
+	case rbssyntax.TokenInterface:
+		return len(name) >= 2 && name[0] == '_' && name[1] >= 'A' && name[1] <= 'Z'
+	case rbssyntax.TokenIdentifier:
+		return name[0] >= 'a' && name[0] <= 'z'
+	default:
+		return false
+	}
+}
 func (p *parser) parseClassDecl(annotations []rbssyntax.Annotation) *rbssyntax.Declaration {
 	start := p.cur().Span.Start
 	p.advance() // class

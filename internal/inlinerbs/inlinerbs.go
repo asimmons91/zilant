@@ -167,14 +167,15 @@ type extractor struct {
 	consumed       map[*commentBlock]bool
 	directiveSpans map[int]bool
 
-	scopeStack  []*scope
-	decls       []*Declaration
-	cancelErr   error
-	maxDiag     int
-	maxErr      int
-	limitAdded  bool
-	limitHit    bool
-	methodSpans []syntax.Span
+	scopeStack   []*scope
+	decls        []*Declaration
+	cancelErr    error
+	maxDiag      int
+	maxErr       int
+	limitAdded   bool
+	limitHit     bool
+	methodSpans  []syntax.Span
+	skippedSpans []syntax.Span
 }
 
 type commentInfo struct {
@@ -1607,14 +1608,22 @@ func (e *extractor) processStandaloneEmbedded(sc *scope, span syntax.Span) {
 		if embeddedIdx < 0 {
 			continue
 		}
-		inMethod := false
+		blocked := false
 		for _, ms := range e.methodSpans {
 			if first.Start >= ms.Start && last.End <= ms.End {
-				inMethod = true
+				blocked = true
 				break
 			}
 		}
-		if inMethod {
+		if !blocked {
+			for _, ss := range e.skippedSpans {
+				if first.Start >= ss.Start && last.End <= ss.End {
+					blocked = true
+					break
+				}
+			}
+		}
+		if blocked {
 			continue
 		}
 		e.consumed[b] = true
@@ -1940,6 +1949,7 @@ func (e *extractor) processStatementExpr(node *syntax.Node, sc *scope) {
 				return
 			}
 			if pb.skip {
+				e.skippedSpans = append(e.skippedSpans, node.Span)
 				return
 			}
 			if pb.hasContent {
@@ -2070,6 +2080,7 @@ func (e *extractor) finishClass(node *syntax.Node, sc *scope, kind rbssyntax.Dec
 	e.res.Annotations = append(e.res.Annotations, pb.refs...)
 	emitted := e.validateAnnotationsFor(pb, "class", node.Span)
 	if pb.skip {
+		e.skippedSpans = append(e.skippedSpans, node.Span)
 		return nil
 	}
 	if pb.typeArgs && super == nil && !emitted {
@@ -2624,6 +2635,7 @@ func (e *extractor) extractAssignment(node *syntax.Node, sc *scope) {
 		e.validateAnnotationsFor(pb, "constant", node.Span)
 	}
 	if pb.skip {
+		e.skippedSpans = append(e.skippedSpans, node.Span)
 		return
 	}
 	// Data.define / Struct.new
@@ -2871,6 +2883,9 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 		if !emitted && !pb.skip && pb.hasContent {
 			e.addInlineDiag(pb.firstSpan(node.Span), "inline RBS annotation is not valid on a receiver call")
 		}
+		if pb.skip {
+			e.skippedSpans = append(e.skippedSpans, node.Span)
+		}
 		return
 	}
 	args := node.Child("args")
@@ -3044,6 +3059,7 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 	if block := callBlockNode(node); block != nil {
 		e.res.Annotations = append(e.res.Annotations, pb.refs...)
 		if pb.skip {
+			e.skippedSpans = append(e.skippedSpans, node.Span)
 			return
 		}
 		if pb.blockDecl != nil {

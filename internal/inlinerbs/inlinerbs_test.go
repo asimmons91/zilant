@@ -1214,3 +1214,19 @@ func TestReviewRound7SingleAnnotationDiagnostic(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewRound8SkippedEmbedded(t *testing.T) {
+	for _, src := range []string{
+		"# @rbs skip\nclass A\n  # @rbs!\n  # class Hidden\n  # end\nend\n",
+		"# @rbs skip\nclass A\n  def foo\n    # @rbs!\n    # class Hidden\n    # end\n  end\nend\n",
+		"class A\n  # @rbs skip\n  foo do\n    # @rbs!\n    # class Hidden\n    # end\n  end\nend\n",
+	} {
+		r := extractRuby(t, src)
+		if !r.FullyParsed {
+			t.Errorf("skipped embedded diagnostics:\n%s\n%+v", src, r.Diagnostics)
+		}
+		if findDecl(r, "Hidden") != nil {
+			t.Errorf("embedded declaration extracted from skipped span:\n%s\n%+v", src, r.Declarations)
+		}
+	}
+}

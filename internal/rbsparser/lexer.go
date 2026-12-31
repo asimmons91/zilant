@@ -576,22 +576,27 @@ func (l *rbsLexer) lexQuotedMethod() {
 		l.add(rbssyntax.TokenOperator, st, l.pos, 0, "", "")
 		return
 	}
-	// A trailing `# comment` with a backtick at end of line must stay a
-	// comment; a quoted method name containing `#` is accepted when followed
-	// by the rest of the method definition on the same line.
+	// A trailing `# comment` must stay a comment; a quoted method name
+	// containing `#` is accepted when followed by method syntax (`:`/`(`)
+	// after optional whitespace (including a newline before `:`).
 	hasHash := false
 	for i := st + 1; i < close; i++ {
-		if l.src[i] == '#' && i > st+1 && (l.src[i-1] == ' ' || l.src[i-1] == '\t') {
+		if l.src[i] == '#' {
 			hasHash = true
 			break
 		}
 	}
 	if hasHash {
 		j := close + 1
-		for j < len(l.src) && (l.src[j] == ' ' || l.src[j] == '\t') {
-			j++
+		for j < len(l.src) {
+			switch l.src[j] {
+			case ' ', '\t', '\n', '\r':
+				j++
+				continue
+			}
+			break
 		}
-		if j >= len(l.src) || l.src[j] == '\n' || l.src[j] == '\r' {
+		if j >= len(l.src) || (l.src[j] != ':' && l.src[j] != '(' && l.src[j] != ')') {
 			l.pos++
 			l.add(rbssyntax.TokenOperator, st, l.pos, 0, "", "")
 			return

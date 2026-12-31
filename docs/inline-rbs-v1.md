@@ -212,7 +212,8 @@ ranges. Malformed embedded content does not alter Ruby bytes/parse state.
   content directly on `class << self` produces `rbs/invalid-inline-annotation`
   (annotations belong on enclosed members).
 - `# @rbs skip` suppresses the following declaration, block, method, attribute,
-  alias (`alias`/`alias_method`), or visibility/`module_function` statement.
+  alias (`alias`/`alias_method`), or visibility/`module_function` statement
+  (including embedded `@rbs!` blocks contained in the skipped body).
 - Top-level method inline annotations (leading or trailing) are rejected with
   `rbs/invalid-inline-annotation` on the comment/annotation span (official
   inline limitation); no top-level method declaration is extracted.

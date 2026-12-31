@@ -91,7 +91,9 @@ Implemented categories include:
   class/module alias declarations, `module : SelfTypes` constraints (singleton
   types reject type arguments), generic parameters (`[A-Z]` type-variable
   names) with `unchecked`, `in`/`out` variance, upper/lower bounds and
-  defaults, `use` directives (aliases and `::*` wildcards), line comments
+  defaults, `use` directives (aliases and `::*` wildcards; alias kinds must
+  match imported namespaces/classes/interfaces/aliases and trailing commas are
+  rejected), line comments
   (terminated only by LF/CRLF; standalone CR stays inside comments), and `%a`
   annotations in all five delimiters.
 - Encoding: shared UTF-8/US-ASCII contract from F09/D17: optional UTF-8 BOM is

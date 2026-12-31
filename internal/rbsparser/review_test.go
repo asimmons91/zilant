@@ -679,3 +679,48 @@ func TestReviewRound7ContextsAndQuoting(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewRound8UseAndQuotedComments(t *testing.T) {
+	for _, src := range []string{
+		"use Foo as bar\n",
+		"use bar as Baz\n",
+		"use _I as Foo\n",
+		"use Foo as Bar::Baz\n",
+		"use Foo,\n",
+		"use skip\n",
+		"use Foo::bar::*\n",
+	} {
+		if r := parseRBS(t, src, Options{}); r.FullyParsed {
+			t.Errorf("invalid use clause accepted: %q", src)
+		}
+	}
+	for _, src := range []string{
+		"use Foo as Bar\n",
+		"use bar as baz\n",
+		"use _I as _J\n",
+		"use Foo::Bar as Baz\n",
+		"use Foo::t as x\n",
+		"use Foo::*\n",
+		"use ::*\n",
+	} {
+		if r := parseRBS(t, src, Options{}); !r.FullyParsed {
+			t.Errorf("valid use clause rejected: %q %+v", src, r.Diagnostics)
+		}
+	}
+	validHash := parseRBS(t, "class A\n  def `a # b`\n  : () -> void\nend\n", Options{})
+	if !validHash.FullyParsed {
+		t.Fatalf("quoted method with hash across newline rejected: %+v", validHash.Diagnostics)
+	}
+	for _, src := range []string{
+		"class A\n  def `foo: () -> void # comment `\nend\n",
+		"class A\n  def `foo: () -> void#comment `\nend\n",
+		"class A\n  def `foo: () -> void#comment ` more\nend\n",
+	} {
+		r, _ := Parse(context.Background(), []byte(src), Options{})
+		for _, tok := range r.Tokens {
+			if tok.Kind == rbssyntax.TokenQuotedMethod && strings.Contains(tok.Lexeme, "#") {
+				t.Errorf("comment text consumed as quoted method for %q: %+v", src, tok)
+			}
+		}
+	}
+}
