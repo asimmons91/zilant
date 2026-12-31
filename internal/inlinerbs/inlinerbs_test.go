@@ -1427,3 +1427,66 @@ func TestReviewRound11Fixes(t *testing.T) {
 		t.Fatal("invalid Ruby superclass hidden by declaration header override")
 	}
 }
+
+func TestReviewRound12Fixes(t *testing.T) {
+	// Limit diagnostic preserved even when not first in underlying parser output.
+	violations := strings.Repeat("Integer | ", 300) + "Integer"
+	deepUnion := extractRuby(t, "class A\n  # @rbs return: (void | "+violations+")\n  def x; end\nend\n")
+	if !deepUnion.LimitExceeded || !hasDiagCode(deepUnion, "rbs/limit-exceeded") {
+		t.Fatalf("deep union limit: exceeded=%v diags=%+v", deepUnion.LimitExceeded, deepUnion.Diagnostics)
+	}
+	// Non-self singleton class bodies are not extracted and annotations diagnosed.
+	nonSelf := extractRuby(t, "class A\n  class << obj\n    # @rbs () -> Integer\n    def x; end\n  end\nend\n")
+	if nonSelf.FullyParsed || findMember(findDecl(nonSelf, "A"), "x") != nil || len(nonSelf.Diagnostics) == 0 {
+		t.Fatalf("non-self singleton class extracted: diags=%+v members=%+v", nonSelf.Diagnostics, findDecl(nonSelf, "A").Decl.Members)
+	}
+	// Outer named visibility overrides do not leak into class << self members.
+	leak := extractRuby(t, "class A\n  def foo; end\n  private :foo\n  class << self\n    def foo; end\n  end\nend\n")
+	a := findDecl(leak, "A")
+	var instanceVis, singletonVis string
+	for _, m := range a.Decl.Members {
+		if m.Name == "foo" {
+			if m.MethodKind == "singleton" {
+				singletonVis = m.Visibility
+			} else {
+				instanceVis = m.Visibility
+			}
+		}
+	}
+	if instanceVis != "private" || singletonVis != "public" {
+		t.Fatalf("visibility leak instance=%q singleton=%q", instanceVis, singletonVis)
+	}
+	// One malformed #: annotation emits one diagnostic.
+	dup := extractRuby(t, "class A\n  attr_reader :x #: (void | Integer)\nend\n")
+	if dup.FullyParsed || len(dup.Diagnostics) != 1 {
+		t.Fatalf("duplicate #: diagnostics = %+v", dup.Diagnostics)
+	}
+	// Ordinary %a-prefixed doc comments are ignored.
+	doc := extractRuby(t, "class A\n  # %awesome documentation\n  def x; end\nend\n# %awesome unattached\n")
+	if !doc.FullyParsed || findMember(findDecl(doc, "A"), "x") == nil {
+		t.Fatalf("%%a doc comment diagnosed: %+v", doc.Diagnostics)
+	}
+	// Method type plus doc-style params is diagnosed.
+	conflict := extractRuby(t, "class A\n  # @rbs (Integer) -> String\n  # @rbs n: Integer\n  def x(n); end\nend\n")
+	if conflict.FullyParsed || len(conflict.Diagnostics) == 0 {
+		t.Fatalf("method type + doc params not diagnosed: %+v", conflict.Diagnostics)
+	}
+	// Literal names decode escapes, escaped # is not interpolation, %q decodes.
+	lit := extractRuby(t, "class A\n  attr_reader \"a\\tb\"\n  attr_reader \"a\\\\b\"\n  attr_reader %q(a\\)b)\n  attr_reader \"a\\#{b}\"\nend\n")
+	la := findDecl(lit, "A")
+	if findMember(la, "a\tb") == nil || findMember(la, "a\\b") == nil || findMember(la, "a)b") == nil || findMember(la, "a#{b}") == nil {
+		t.Fatalf("decoded literal names missing: %+v", la.Decl.Members)
+	}
+	// Non-ASCII tails are valid in class alias targets.
+	cafe := extractRuby(t, "X = 1 #: class-alias Café\n")
+	if !cafe.FullyParsed || findDecl(cafe, "X") == nil {
+		t.Fatalf("non-ASCII alias target rejected: %+v", cafe.Diagnostics)
+	}
+	// inherits follows superclass type-argument context.
+	if r := extractRuby(t, "# @rbs inherits Array[self]\nclass A\nend\n"); r.FullyParsed {
+		t.Fatal("inherits Array[self] accepted")
+	}
+	if r := extractRuby(t, "# @rbs inherits Array[void]\nclass A\nend\n"); !r.FullyParsed {
+		t.Fatalf("inherits Array[void] rejected: %+v", r.Diagnostics)
+	}
+}

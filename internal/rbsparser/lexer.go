@@ -116,14 +116,17 @@ func (l *rbsLexer) add(kind rbssyntax.TokenKind, start, end int, flags rbssyntax
 	}
 }
 
-func (l *rbsLexer) ensureLimitDiag(span rbssyntax.Span) {
+func (l *rbsLexer) ensureLimitDiag(span rbssyntax.Span, msg string) {
 	if l.diagLimitAdded {
 		l.diagLimitHit = true
 		return
 	}
 	l.diagLimitAdded = true
 	l.diagLimitHit = true
-	d := rawDiagnostic{Code: "rbs/limit-exceeded", Severity: "error", Span: span, Message: "RBS diagnostic/error limit exceeded"}
+	if msg == "" {
+		msg = "RBS diagnostic/error limit exceeded"
+	}
+	d := rawDiagnostic{Code: "rbs/limit-exceeded", Severity: "error", Span: span, Message: msg}
 	if l.opts.maxDiagnostics > 0 && len(l.diags) >= l.opts.maxDiagnostics {
 		l.diags[l.opts.maxDiagnostics-1] = d
 		return
@@ -133,14 +136,14 @@ func (l *rbsLexer) ensureLimitDiag(span rbssyntax.Span) {
 
 func (l *rbsLexer) diag(code string, span rbssyntax.Span, msg string) {
 	if code == "rbs/limit-exceeded" {
-		l.ensureLimitDiag(span)
+		l.ensureLimitDiag(span, msg)
 		return
 	}
 	if l.diagLimitHit {
 		return
 	}
 	if len(l.diags) >= l.opts.maxDiagnostics-1 {
-		l.ensureLimitDiag(span)
+		l.ensureLimitDiag(span, "RBS diagnostic/error limit exceeded")
 		return
 	}
 	l.diags = append(l.diags, rawDiagnostic{Code: code, Severity: "error", Span: span, Message: msg})

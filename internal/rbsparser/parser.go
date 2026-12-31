@@ -45,6 +45,7 @@ type Options struct {
 	MaxDiagnostics  int
 	MaxErrors       int
 	TypeContext     *TypeContext
+	TypeArgsContext *TypeContext
 }
 
 func (o Options) normalized() (Options, error) {
@@ -348,6 +349,10 @@ func parseWithMode(ctx context.Context, src []byte, opts Options, mode parseMode
 	}
 	if norm.TypeContext != nil {
 		p.typeCtx = typeContext{voidAllowed: norm.TypeContext.VoidAllowed, selfAllowed: norm.TypeContext.SelfAllowed, classishAllowed: norm.TypeContext.ClassishAllowed}
+	}
+	if norm.TypeArgsContext != nil {
+		override := typeContext{voidAllowed: norm.TypeArgsContext.VoidAllowed, selfAllowed: norm.TypeArgsContext.SelfAllowed, classishAllowed: norm.TypeArgsContext.ClassishAllowed}
+		p.nextTypeArgsOverride = &override
 	}
 	p.buildSignificant()
 	switch mode {

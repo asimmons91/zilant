@@ -136,7 +136,9 @@ explicit fragment type contexts:
 owning file (used by inline extraction for exact comment ranges); `TypeContext`
 overrides contextual base-type allowances for `ParseType` fragments (nil uses
 the pinned restricted default for standalone types and method contexts for
-method-type fragments). Results are
+method-type fragments), and `TypeArgsContext` overrides the direct type-argument
+context for `parse_instance_type`-style targets such as superclass/inherits
+expressions. Results are
 immutable and include owned source bytes/hash, lossless `Tree`/`Tokens`,
 normalized `Program` semantic node tree, `Diagnostics`, `FullyParsed`,
 `CanFormat`, `LimitExceeded()`, `Range(span)`, `TokenAt`, `Comments`,
@@ -187,8 +189,9 @@ one `rbs/limit-exceeded` diagnostic, `LimitExceeded()==true`, and
 `FullyParsed=false` (diagnostics are bounded and never silently truncated
 without the limit code). Chained `?`/`|`/`&` type operators count toward depth
 and stop at `MaxNestingDepth` to prevent quadratic AST/CST depth/memory cost.
-Context cancellation is checked in lexer/parser/type/parameter/declaration/
-tree-building loops and returns the context error promptly; there is no
+Nested declarations count toward `MaxNestingDepth`. Context cancellation is
+checked in lexer/parser/type/parameter/declaration/tree-building loops and
+returns the context error promptly; there is no
 wall-clock timeout, streaming mode, or incremental/cache API.
 
 ## Fixtures, conformance, goldens, fuzz, and benchmarks

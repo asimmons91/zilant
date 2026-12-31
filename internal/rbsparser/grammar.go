@@ -1043,6 +1043,9 @@ func (p *parser) parseMembers(interfaceMode bool, owner *rbssyntax.Declaration) 
 		}
 		switch {
 		case !interfaceMode && (p.atKw("class") || p.atKw("module") || p.atKw("interface") || p.atKw("type") || p.atKind(rbssyntax.TokenGVar) || p.atKind(rbssyntax.TokenConstant) || p.atOp("::")):
+			if !p.enterDepth() {
+				return out
+			}
 			var nd *rbssyntax.Declaration
 			switch {
 			case p.atKw("class"):
@@ -1058,6 +1061,7 @@ func (p *parser) parseMembers(interfaceMode bool, owner *rbssyntax.Declaration) 
 			default:
 				nd = p.parseConstantDecl(annotations)
 			}
+			p.leaveDepth()
 			if nd != nil && owner != nil {
 				owner.Nested = append(owner.Nested, nd)
 			}
@@ -1378,17 +1382,15 @@ func (p *parser) parseAliasMember(interfaceMode bool) *rbssyntax.Member {
 	start := p.cur().Span.Start
 	p.advance() // alias
 	m := &rbssyntax.Member{Kind: rbssyntax.MemberAlias}
-	newName, newSpan, ok := p.parseAliasName()
+	newName, newSpan, newSelf, ok := p.parseAliasName()
 	if !ok {
 		p.expectedToken("aliased method name")
 		return nil
 	}
-	oldName, oldSpan, ok2 := p.parseAliasName()
+	oldName, oldSpan, oldSelf, ok2 := p.parseAliasName()
 	if !ok2 {
 		p.expectedToken("original method name")
 	}
-	newSelf := strings.HasPrefix(newName, "self.")
-	oldSelf := strings.HasPrefix(oldName, "self.")
 	span := p.outSpan(rbssyntax.Span{Start: start, End: p.prevEnd()})
 	if interfaceMode && (newSelf || oldSelf) {
 		p.addDiag("rbs/unexpected-token", p.localSpan(span), "self alias is not allowed in interfaces")
@@ -1405,22 +1407,22 @@ func (p *parser) parseAliasMember(interfaceMode bool) *rbssyntax.Member {
 	m.Span = spanWithAnnotations(span, m.Annotations)
 	return m
 }
-func (p *parser) parseAliasName() (string, rbssyntax.Span, bool) {
+func (p *parser) parseAliasName() (string, rbssyntax.Span, bool, bool) {
 	start := p.cur().Span.Start
 	if p.atKw("self") && p.peek(1).Kind == rbssyntax.TokenOperator && p.peek(1).Lexeme == "." {
 		p.advance()
 		p.advance()
 		name, span, ok := p.parseMethodName()
 		if !ok {
-			return "", p.outSpan(rbssyntax.Span{Start: start, End: start}), false
+			return "", p.outSpan(rbssyntax.Span{Start: start, End: start}), false, false
 		}
-		return "self." + name, p.outSpan(rbssyntax.Span{Start: start, End: span.End - p.opts.BaseOffset}), true
+		return "self." + name, p.outSpan(rbssyntax.Span{Start: start, End: span.End - p.opts.BaseOffset}), true, true
 	}
 	name, span, ok := p.parseMethodName()
 	if !ok {
-		return "", p.outSpan(rbssyntax.Span{Start: start, End: start}), false
+		return "", p.outSpan(rbssyntax.Span{Start: start, End: start}), false, false
 	}
-	return name, span, true
+	return name, span, false, true
 }
 
 func (p *parser) parseMethodType() *rbssyntax.MethodType {

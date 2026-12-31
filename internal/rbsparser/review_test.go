@@ -839,3 +839,38 @@ func TestReviewRound11Fixes(t *testing.T) {
 		t.Fatalf("quoted alias second target failed: %+v members=%+v", r.Diagnostics, r.Declarations[0].Members)
 	}
 }
+
+func TestReviewRound12Fixes(t *testing.T) {
+	// Nested declarations obey MaxNestingDepth.
+	deepClasses := strings.Repeat("class A\n", 20) + strings.Repeat("end\n", 20)
+	r := parseRBS(t, deepClasses, Options{MaxNestingDepth: 5})
+	if r.FullyParsed || !r.LimitExceeded() || !hasRBSCode(r, "rbs/limit-exceeded") {
+		t.Fatalf("nested declaration depth: fully=%v limit=%v diags=%+v", r.FullyParsed, r.LimitExceeded(), r.Diagnostics)
+	}
+	// Quoted alias names starting with self. are not self-receiver aliases.
+	selfQuote := parseRBS(t, "class A\n  alias `self.foo` bar\nend\n", Options{})
+	if !selfQuote.FullyParsed || len(selfQuote.Declarations[0].Members) != 1 || selfQuote.Declarations[0].Members[0].Name != "self.foo" {
+		t.Fatalf("quoted self-prefixed alias rejected: %+v", selfQuote.Diagnostics)
+	}
+	// Lexer limit diagnostics preserve their specific messages.
+	inSize, err := Parse(context.Background(), []byte("class A\nend\n"), Options{MaxInputBytes: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(inSize.Diagnostics) == 0 || !strings.Contains(inSize.Diagnostics[0].Message, "exceeds maximum input size") {
+		t.Fatalf("input size limit message = %+v", inSize.Diagnostics)
+	}
+	tokLimit, err := Parse(context.Background(), []byte("class A\n  def x: () -> void\nend\n"), Options{MaxTokens: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	foundTokenLimit := false
+	for _, d := range tokLimit.Diagnostics {
+		if d.Code == "rbs/limit-exceeded" && strings.Contains(d.Message, "token limit exceeded") {
+			foundTokenLimit = true
+		}
+	}
+	if !foundTokenLimit {
+		t.Fatalf("token limit message = %+v", tokLimit.Diagnostics)
+	}
+}

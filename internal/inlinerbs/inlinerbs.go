@@ -150,6 +150,7 @@ type scope struct {
 	visOverrides   map[string]string
 	mfOverrides    map[string]bool
 	span           syntax.Span
+	nestedSpans    []syntax.Span
 }
 
 type extractor struct {
@@ -303,6 +304,28 @@ func (e *extractor) ensureLimitDiag(span syntax.Span) {
 	}
 	e.res.Diagnostics = append(e.res.Diagnostics, d)
 	e.limitAdded = true
+}
+
+func (e *extractor) pickFragmentDiag(res *rbsparser.Result, span syntax.Span) (diag.Diagnostic, bool) {
+	if res == nil {
+		return diag.Diagnostic{}, false
+	}
+	for _, d := range res.Diagnostics {
+		if d.Code == "rbs/limit-exceeded" {
+			return d, true
+		}
+	}
+	if len(res.Diagnostics) > 0 {
+		return res.Diagnostics[0], true
+	}
+	if res.LimitExceeded() {
+		return diag.Diagnostic{
+			Path: e.opts.Path, Range: e.lineIdx.Range(span.Start, span.End),
+			Severity: diag.SeverityError, Code: "rbs/limit-exceeded",
+			Message: "RBS limit exceeded", Provider: "rbs",
+		}, true
+	}
+	return diag.Diagnostic{}, false
 }
 
 func (e *extractor) appendEmbeddedDiag(emb *EmbeddedRBS, d diag.Diagnostic) {
@@ -540,6 +563,16 @@ func (e *extractor) trailingBlockFor(span syntax.Span, indent int) *commentBlock
 	return nil
 }
 
+func hasArbitraryAnnotationPrefix(s string) bool {
+	if len(s) < 2 || s[0] != '%' || s[1] != 'a' {
+		return false
+	}
+	if len(s) == 2 {
+		return true // bare `%a` is a malformed annotation form
+	}
+	return strings.ContainsRune("{([|<", rune(s[2])) || s[2] == ' ' || s[2] == '\t'
+}
+
 func hasRBSAnnotationPrefix(s string) bool {
 	if !strings.HasPrefix(s, "@rbs") {
 		return false
@@ -651,7 +684,7 @@ func (e *extractor) parseLeadingBlock(b *commentBlock, targetSpan syntax.Span) *
 			e.parseRBSAnnotationLine(pb, payload, payloadStart, syntax.Span(ci.c.Span), targetSpan)
 			continue
 		}
-		if strings.HasPrefix(trimmed, "%a") {
+		if hasArbitraryAnnotationPrefix(trimmed) {
 			// bare %a annotation line
 			payloadStart := ci.c.Span.Start + strings.Index(raw, "%a")
 			pb.hasContent = true
@@ -739,7 +772,7 @@ func (e *extractor) parseTrailingAnnotation(pb *parsedBlock, payload string, pay
 		e.addInlineDiag(span, "empty inline RBS annotation")
 		return
 	}
-	if strings.HasPrefix(payload, "%a") {
+	if hasArbitraryAnnotationPrefix(payload) {
 		e.parseArbitraryAnnotation(pb, payload, payloadStart, span, targetSpan)
 		return
 	}
@@ -755,7 +788,7 @@ func (e *extractor) parseTrailingAnnotation(pb *parsedBlock, payload string, pay
 	for _, d := range ds {
 		e.appendDiag(d)
 	}
-	if t != nil {
+	if t != nil && len(ds) == 0 {
 		pb.typeAnn = t
 	}
 	pb.refs = append(pb.refs, AnnotationRef{Kind: kind, Tag: "type", Raw: payload, Span: span, TargetSpan: targetSpan})
@@ -783,7 +816,7 @@ func (e *extractor) parseRBSAnnotationLine(pb *parsedBlock, payload string, payl
 			restStart++
 		}
 		rest := strings.TrimSpace(strings.TrimPrefix(payload, "inherits"))
-		t, ds := e.parseTypeFragmentCtx(rest, restStart, span, &inlineRestrictedTypeCtx)
+		t, ds := e.parseTypeFragmentCtxArgs(rest, restStart, span, &inlineRestrictedTypeCtx, &inlineSuperArgsTypeCtx)
 		for _, d := range ds {
 			e.appendDiag(d)
 		}
@@ -810,10 +843,10 @@ func (e *extractor) parseRBSAnnotationLine(pb *parsedBlock, payload string, payl
 				return
 			}
 			if !ures.FullyParsed || len(ures.Diagnostics) > 0 || ures.File == nil {
-				if len(ures.Diagnostics) > 0 {
-					d := ures.Diagnostics[0]
-					if d.Code == "rbs/limit-exceeded" {
+				if d, ok := e.pickFragmentDiag(ures, span); ok {
+					if d.Code == "rbs/limit-exceeded" || ures.LimitExceeded() {
 						e.res.LimitExceeded = true
+						d.Code = "rbs/limit-exceeded"
 						e.appendDiag(d)
 					} else {
 						e.addInlineDiag(span, "invalid @rbs use annotation: "+d.Message)
@@ -860,10 +893,10 @@ func (e *extractor) parseRBSAnnotationLine(pb *parsedBlock, payload string, payl
 			if e.cancelled() != nil {
 				return
 			}
-			if len(pres.Diagnostics) > 0 {
-				d := pres.Diagnostics[0]
-				if d.Code == "rbs/limit-exceeded" {
+			if d, ok := e.pickFragmentDiag(pres, span); ok {
+				if d.Code == "rbs/limit-exceeded" || pres.LimitExceeded() {
 					e.res.LimitExceeded = true
+					d.Code = "rbs/limit-exceeded"
 					e.appendDiag(d)
 				} else {
 					e.addInlineDiag(span, "invalid @rbs declaration annotation: "+d.Message)
@@ -1193,10 +1226,10 @@ func (e *extractor) parseMethodTypesFragment(payload string, start int, span syn
 	}
 	// Inline method-type diagnostics span the offending annotation line and are
 	// reported once per annotation rather than once per parser recovery error.
-	if len(res.Diagnostics) > 0 {
-		d := res.Diagnostics[0]
-		if d.Code == "rbs/limit-exceeded" {
+	if d, ok := e.pickFragmentDiag(res, span); ok {
+		if d.Code == "rbs/limit-exceeded" || res.LimitExceeded() {
 			e.res.LimitExceeded = true
+			d.Code = "rbs/limit-exceeded"
 			d.Message = "inline RBS method type: " + d.Message
 			e.appendDiag(d)
 		} else {
@@ -1554,6 +1587,10 @@ func (e *extractor) parseTypeFragment(payload string, start int, span syntax.Spa
 }
 
 func (e *extractor) parseTypeFragmentCtx(payload string, start int, span syntax.Span, ctx *rbsparser.TypeContext) (*rbssyntax.Type, []diag.Diagnostic) {
+	return e.parseTypeFragmentCtxArgs(payload, start, span, ctx, nil)
+}
+
+func (e *extractor) parseTypeFragmentCtxArgs(payload string, start int, span syntax.Span, ctx, argsCtx *rbsparser.TypeContext) (*rbssyntax.Type, []diag.Diagnostic) {
 	payload = stripRBSDescription(payload)
 	if payload == "" {
 		e.addInlineDiag(span, "empty inline RBS type annotation")
@@ -1563,7 +1600,7 @@ func (e *extractor) parseTypeFragmentCtx(payload string, start int, span syntax.
 	for start < span.End && (e.src[start] == ' ' || e.src[start] == '\t') {
 		start++
 	}
-	res, err := rbsparser.ParseType(e.ctx, []byte(payload), rbsparser.Options{Path: e.opts.Path, ParentSource: e.src, BaseOffset: start, TypeContext: ctx})
+	res, err := rbsparser.ParseType(e.ctx, []byte(payload), rbsparser.Options{Path: e.opts.Path, ParentSource: e.src, BaseOffset: start, TypeContext: ctx, TypeArgsContext: argsCtx})
 	if err != nil {
 		if isContextErr(err) {
 			e.cancelErr = err
@@ -1577,10 +1614,10 @@ func (e *extractor) parseTypeFragmentCtx(payload string, start int, span syntax.
 		return nil, nil
 	}
 	var ds []diag.Diagnostic
-	if len(res.Diagnostics) > 0 {
-		d := res.Diagnostics[0]
-		if d.Code == "rbs/limit-exceeded" {
+	if d, ok := e.pickFragmentDiag(res, span); ok {
+		if d.Code == "rbs/limit-exceeded" || res.LimitExceeded() {
 			e.res.LimitExceeded = true
+			d.Code = "rbs/limit-exceeded"
 			d.Message = "inline RBS type: " + d.Message
 		} else {
 			d.Code = "rbs/invalid-inline-annotation"
@@ -1623,10 +1660,10 @@ func (e *extractor) parseTypeParamsFragment(payload string, start int, span synt
 		return nil, nil
 	}
 	var ds []diag.Diagnostic
-	if len(res.Diagnostics) > 0 {
-		d := res.Diagnostics[0]
-		if d.Code == "rbs/limit-exceeded" {
+	if d, ok := e.pickFragmentDiag(res, span); ok {
+		if d.Code == "rbs/limit-exceeded" || res.LimitExceeded() {
 			e.res.LimitExceeded = true
+			d.Code = "rbs/limit-exceeded"
 			d.Message = "inline generic type parameter: " + d.Message
 		} else {
 			d.Code = "rbs/invalid-inline-annotation"
@@ -1737,6 +1774,9 @@ func (e *extractor) processEmbeddedBlock(b *commentBlock, startIdx int, targetSp
 	if pres == nil {
 		return
 	}
+	if pres.LimitExceeded() {
+		e.res.LimitExceeded = true
+	}
 	blockEnd := b.comments[len(b.comments)-1].c.Span.End
 	emb := EmbeddedRBS{
 		Span: syntax.Span{Start: blockSpanStart, End: blockEnd}, Text: text,
@@ -1790,6 +1830,29 @@ func (e *extractor) processEmbeddedBlock(b *commentBlock, startIdx int, targetSp
 	e.res.Embedded = append(e.res.Embedded, emb)
 }
 
+func (e *extractor) diagnoseAnnotationsInSpan(span syntax.Span, msg string) {
+	for _, b := range e.blocks {
+		if b.trailing || len(b.comments) == 0 {
+			continue
+		}
+		first := b.comments[0].c.Span
+		last := b.comments[len(b.comments)-1].c.Span
+		if first.Start < span.Start || last.End > span.End {
+			continue
+		}
+		for _, ci := range b.comments {
+			raw := e.text(ci.c.Span)
+			trimmed := strings.TrimSpace(e.commentContent(ci))
+			if trimmed == "" || strings.HasPrefix(trimmed, "rbs_inline") {
+				continue
+			}
+			if hasRBSAnnotationPrefix(trimmed) || strings.HasPrefix(trimmed, "@rbs!") || hasArbitraryAnnotationPrefix(trimmed) || strings.HasPrefix(raw, "#:") {
+				e.addInlineDiag(syntax.Span(ci.c.Span), msg)
+			}
+		}
+	}
+}
+
 func (e *extractor) diagnoseUnattachedAnnotations() {
 	for _, b := range e.blocks {
 		if e.consumed[b] || b.trailing || len(b.comments) == 0 {
@@ -1831,7 +1894,7 @@ func (e *extractor) diagnoseUnattachedAnnotations() {
 			if trimmed == "" || strings.HasPrefix(trimmed, "rbs_inline") {
 				continue
 			}
-			if hasRBSAnnotationPrefix(trimmed) || strings.HasPrefix(trimmed, "%a") || strings.HasPrefix(raw, "#:") {
+			if hasRBSAnnotationPrefix(trimmed) || hasArbitraryAnnotationPrefix(trimmed) || strings.HasPrefix(raw, "#:") {
 				e.addInlineDiag(syntax.Span(ci.c.Span), "inline RBS annotation is not attached to a supported declaration")
 			}
 		}
@@ -2210,6 +2273,17 @@ func (e *extractor) processStatementExpr(node *syntax.Node, sc *scope) {
 			tp := e.parseTrailingBlock(e.trailingBlockFor(node.Span, indent), node.Span)
 			mergeParsedBlocks(pb, tp)
 			e.res.Annotations = append(e.res.Annotations, pb.refs...)
+			recv := node.Child("receiver")
+			if recv == nil || strings.TrimSpace(e.text(recv.Span)) != "self" {
+				if pb.hasContent && !pb.skip {
+					e.addInlineDiag(pb.firstSpan(node.Span), "class << non-self receivers are not supported")
+				}
+				if !pb.skip {
+					e.diagnoseAnnotationsInSpan(node.Span, "annotations inside non-self singleton classes are not supported")
+				}
+				e.markSkippedCall(node)
+				return
+			}
 			if sc == nil || sc.decl == nil {
 				if pb.hasContent {
 					e.addInlineDiag(pb.firstSpan(node.Span), "class << self at top level is not supported")
@@ -2223,6 +2297,7 @@ func (e *extractor) processStatementExpr(node *syntax.Node, sc *scope) {
 			if pb.hasContent {
 				e.addInlineDiag(pb.firstSpan(node.Span), "annotations on class << self are not supported")
 			}
+			sc.nestedSpans = append(sc.nestedSpans, node.Span)
 			child := &scope{
 				decl: sc.decl, path: sc.path, singleton: true, visibility: "public",
 				visOverrides: map[string]string{}, mfOverrides: map[string]bool{}, span: node.Span,
@@ -2506,6 +2581,9 @@ func (e *extractor) validateAnnotationsFor(pb *parsedBlock, target string, fallb
 		}
 		if pb.typeArgs {
 			bad("type-argument annotation is not valid on a method")
+		}
+		if (len(pb.methodTypes) > 0 || pb.overloadInherit) && len(pb.params) > 0 {
+			bad("conflicting method type and doc-style parameter annotations")
 		}
 		if len(pb.methodTypes) > 0 && (pb.returnDoc || pb.typeAnn != nil) {
 			bad("conflicting method type and return annotations")
@@ -3063,7 +3141,7 @@ func isInlineConstantPath(name string) bool {
 			return false
 		}
 		for _, r := range seg {
-			if !(r == '_' || (r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9')) {
+			if !(r == '_' || (r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r >= 0x80) {
 				return false
 			}
 		}
@@ -3513,8 +3591,12 @@ func hasInterpolation(raw string) bool {
 	if strings.HasPrefix(s, "'") || strings.HasPrefix(s, "%q") {
 		return false
 	}
-	for i := 0; i+1 < len(s); i++ {
-		if s[i] == '#' {
+	for i := 0; i < len(s); i++ {
+		if s[i] == '\\' {
+			i++
+			continue
+		}
+		if s[i] == '#' && i+1 < len(s) {
 			switch s[i+1] {
 			case '{', '@', '$':
 				return true
@@ -3522,6 +3604,84 @@ func hasInterpolation(raw string) bool {
 		}
 	}
 	return false
+}
+
+func decodeDoubleQuotedBody(body string) string {
+	var b strings.Builder
+	for i := 0; i < len(body); i++ {
+		if body[i] != '\\' {
+			b.WriteByte(body[i])
+			continue
+		}
+		i++
+		if i >= len(body) {
+			break
+		}
+		switch body[i] {
+		case 'n':
+			b.WriteByte('\n')
+		case 'r':
+			b.WriteByte('\r')
+		case 't':
+			b.WriteByte('\t')
+		case 'b':
+			b.WriteByte('\b')
+		case 'f':
+			b.WriteByte('\f')
+		case 'v':
+			b.WriteByte('\v')
+		case 'a':
+			b.WriteByte('\a')
+		case 'e':
+			b.WriteByte(0x1b)
+		case 'x':
+			n := 0
+			val := 0
+			for n < 2 && i+1 < len(body) {
+				c := body[i+1]
+				if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) {
+					break
+				}
+				v := int(c - '0')
+				if c >= 'a' && c <= 'f' {
+					v = int(c-'a') + 10
+				} else if c >= 'A' && c <= 'F' {
+					v = int(c-'A') + 10
+				}
+				val = val*16 + v
+				i++
+				n++
+			}
+			if n > 0 {
+				b.WriteByte(byte(val))
+			}
+		case '0', '1', '2', '3', '4', '5', '6', '7':
+			val := int(body[i] - '0')
+			n := 1
+			for n < 3 && i+1 < len(body) && body[i+1] >= '0' && body[i+1] <= '7' {
+				val = val*8 + int(body[i+1]-'0')
+				i++
+				n++
+			}
+			b.WriteByte(byte(val))
+		default:
+			b.WriteByte(body[i])
+		}
+	}
+	return b.String()
+}
+
+func decodeSingleQuotedBody(body string, close byte) string {
+	var b strings.Builder
+	for i := 0; i < len(body); i++ {
+		if body[i] == '\\' && i+1 < len(body) && (body[i+1] == close || body[i+1] == '\\') {
+			b.WriteByte(body[i+1])
+			i++
+			continue
+		}
+		b.WriteByte(body[i])
+	}
+	return b.String()
 }
 
 func validLiteralName(nm string) (string, bool) {
@@ -3541,10 +3701,7 @@ func (e *extractor) literalName(a *syntax.Node) (string, bool) {
 		inner := strings.TrimSpace(strings.TrimPrefix(raw, ":"))
 		if strings.HasPrefix(inner, "'") {
 			if len(inner) >= 2 && strings.HasSuffix(inner, "'") {
-				body := inner[1 : len(inner)-1]
-				body = strings.ReplaceAll(body, "\\\\", "\\")
-				body = strings.ReplaceAll(body, "\\'", "'")
-				return validLiteralName(body)
+				return validLiteralName(decodeSingleQuotedBody(inner[1:len(inner)-1], '\''))
 			}
 			return "", false
 		}
@@ -3552,7 +3709,7 @@ func (e *extractor) literalName(a *syntax.Node) (string, bool) {
 			if hasInterpolation(inner) || len(inner) < 2 || !strings.HasSuffix(inner, "\"") {
 				return "", false
 			}
-			return validLiteralName(inner[1 : len(inner)-1])
+			return validLiteralName(decodeDoubleQuotedBody(inner[1 : len(inner)-1]))
 		}
 		if hasInterpolation(inner) {
 			return "", false
@@ -3561,10 +3718,7 @@ func (e *extractor) literalName(a *syntax.Node) (string, bool) {
 	case syntax.NodeStringLiteral, syntax.NodePercentLiteral:
 		if strings.HasPrefix(raw, "'") {
 			if len(raw) >= 2 && strings.HasSuffix(raw, "'") {
-				body := raw[1 : len(raw)-1]
-				body = strings.ReplaceAll(body, "\\\\", "\\")
-				body = strings.ReplaceAll(body, "\\'", "'")
-				return validLiteralName(body)
+				return validLiteralName(decodeSingleQuotedBody(raw[1:len(raw)-1], '\''))
 			}
 			return "", false
 		}
@@ -3584,13 +3738,13 @@ func (e *extractor) literalName(a *syntax.Node) (string, bool) {
 			if raw[len(raw)-1] != close {
 				return "", false
 			}
-			return validLiteralName(raw[3 : len(raw)-1])
+			return validLiteralName(decodeSingleQuotedBody(raw[3:len(raw)-1], close))
 		}
 		if strings.HasPrefix(raw, "%") || strings.HasPrefix(raw, "<<") || hasInterpolation(raw) {
 			return "", false
 		}
 		if len(raw) >= 2 && strings.HasPrefix(raw, "\"") && strings.HasSuffix(raw, "\"") {
-			return validLiteralName(raw[1 : len(raw)-1])
+			return validLiteralName(decodeDoubleQuotedBody(raw[1 : len(raw)-1]))
 		}
 		return "", false
 	}
@@ -3624,6 +3778,16 @@ func (e *extractor) applyScopeOverrides(sc *scope) {
 	}
 	for _, m := range sc.decl.Decl.Members {
 		if sc.span.End > sc.span.Start && (m.Span.Start < sc.span.Start || m.Span.End > sc.span.End) {
+			continue
+		}
+		skipNested := false
+		for _, ns := range sc.nestedSpans {
+			if m.Span.Start >= ns.Start && m.Span.End <= ns.End {
+				skipNested = true
+				break
+			}
+		}
+		if skipNested {
 			continue
 		}
 		if m.Kind != rbssyntax.MemberMethod && m.Kind != rbssyntax.MemberAttribute {
