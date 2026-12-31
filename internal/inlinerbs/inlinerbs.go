@@ -1542,13 +1542,11 @@ func (e *extractor) extractClass(node *syntax.Node, sc *scope, kind rbssyntax.De
 	var super *rbssyntax.Type
 	if sn := node.Child("superclass"); sn != nil {
 		// Parse the superclass expression source as a Type fragment.
-		if t, ds := e.parseTypeFragment(e.text(sn.Span), sn.Span.Start, sn.Span); t != nil {
-			super = t
-		} else {
-			for _, d := range ds {
-				e.appendDiag(d)
-			}
+		t, ds := e.parseTypeFragment(e.text(sn.Span), sn.Span.Start, sn.Span)
+		for _, d := range ds {
+			e.appendDiag(d)
 		}
+		super = t
 	}
 	return e.finishClass(node, sc, kind, feature, name, nameSpan, super, pb, &parsedBlock{})
 }

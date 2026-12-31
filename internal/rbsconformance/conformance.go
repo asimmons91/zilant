@@ -143,22 +143,27 @@ func Load(repoRoot string) (*Loaded, error) {
 		default:
 			return nil, fmt.Errorf("f13 fixture %q invalid kind %q", f.ID, f.Kind)
 		}
-		if f.Expected.Outcome != "accepted" && f.Expected.Outcome != "rejected" && f.Expected.Outcome != "recovery" {
+		validOutcome := f.Expected.Outcome == "accepted" || f.Expected.Outcome == "inline" || f.Expected.Outcome == "rejected" || f.Expected.Outcome == "recovery"
+		if !validOutcome {
 			return nil, fmt.Errorf("f13 fixture %q invalid outcome %q", f.ID, f.Expected.Outcome)
+		}
+		if f.Expected.Outcome == "inline" && f.Kind != "ruby-inline" {
+			return nil, fmt.Errorf("f13 fixture %q inline outcome requires ruby-inline kind", f.ID)
 		}
 		if f.Expected.FullyParsed == nil {
 			return nil, fmt.Errorf("f13 fixture %q missing expected.fullyParsed", f.ID)
 		}
-		if f.Expected.Outcome == "accepted" && !*f.Expected.FullyParsed {
+		okOutcome := f.Expected.Outcome == "accepted" || f.Expected.Outcome == "inline"
+		if okOutcome && !*f.Expected.FullyParsed {
 			return nil, fmt.Errorf("f13 fixture %q accepted outcome requires fullyParsed=true", f.ID)
 		}
-		if f.Expected.Outcome != "accepted" && *f.Expected.FullyParsed {
+		if !okOutcome && *f.Expected.FullyParsed {
 			return nil, fmt.Errorf("f13 fixture %q rejected/recovery outcome requires fullyParsed=false", f.ID)
 		}
-		if f.Expected.Outcome != "accepted" && len(f.Expected.Diagnostics) == 0 {
+		if !okOutcome && len(f.Expected.Diagnostics) == 0 {
 			return nil, fmt.Errorf("f13 fixture %q rejected without expected diagnostics", f.ID)
 		}
-		if f.Expected.Outcome == "accepted" && len(f.Expected.Diagnostics) != 0 {
+		if okOutcome && len(f.Expected.Diagnostics) != 0 {
 			return nil, fmt.Errorf("f13 fixture %q accepted with expected diagnostics", f.ID)
 		}
 		for _, d := range f.Expected.Diagnostics {
@@ -334,7 +339,7 @@ func Verify(l *Loaded) Result {
 				res.Failures = append(res.Failures, fmt.Sprintf("%s: missing expected member %q (got %v)", spec.ID, wantMember, memberNames))
 			}
 		}
-		if spec.Expected.Outcome == "accepted" {
+		if spec.Expected.Outcome == "accepted" || spec.Expected.Outcome == "inline" {
 			if len(diags) != 0 {
 				res.Failures = append(res.Failures, fmt.Sprintf("%s: accepted fixture produced diagnostics %+v", spec.ID, diags))
 			}

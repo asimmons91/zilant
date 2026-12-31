@@ -174,8 +174,10 @@ wall-clock timeout, streaming mode, or incremental/cache API.
   deterministic coverage report at `docs/research/f13/coverage.json`. Policy
   verification (`zilant-tool verify-policy`) also runs the F13 corpus,
   expectations, manifest/license checks, and coverage drift check.
-- The corpus expectations record exact outcome classes, enabled state, required
-  declaration names, diagnostic provider/code/severity and full ranges, and are
+- The corpus expectations record exact outcome classes
+  (`accepted`/`inline`/`rejected`/`recovery`), enabled state, required
+  declaration/member names, diagnostic provider/code/severity and full ranges,
+  and are
   cross-checked against manifest kinds/catalog/range invariants; tampering a
   fixture (for example emptying an inline file or changing diagnostics) fails
   verification.
