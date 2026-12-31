@@ -1,0 +1,45 @@
+# Original synthetic MIT RBS 4.4.1 declaration fixture.
+use RBS::Namespace, RBS::TypeName as TN, RBS::AST::*
+
+class Player[T, unchecked out E < Entity, F > Base = untyped] < Entity[String]
+  @name: String
+  self.@kind: Symbol
+  @@count: Integer
+
+  public def initialize: (String name, ?Integer level, *Symbol tags, key: bool, ?extra: String?, **untyped opts) -> void
+  def self.new: () -> Player[T, untyped, Base]
+  def self?.sqrt: (Numeric) -> Numeric
+  private def secret: () -> void
+
+  attr_reader id: Integer
+  attr_writer label (@raw_label) : String
+  attr_accessor score (): Numeric
+  private attr_reader token: String
+  attr_reader self.factory: Symbol
+
+  include Enumerable[String]
+  extend _LikeString
+  prepend Comparable
+  alias collect map
+  alias self.create self.new
+end
+
+module Mixin[A, B] : _Each[A, B], singleton(Model)
+  def each: { (A) -> void } -> B
+end
+
+interface _Each[A, B]
+  def each: { (A) -> void } -> B
+  alias collect map
+  include _Hashing
+end
+
+type subject = Player | Speaker
+type list[out T] = [T, list[T]] | nil
+type JSON::t = Integer | TrueClass | FalseClass | String | Hash[Symbol, t] | Array[t]
+
+module KernelAlias = Kernel
+class ArrayAlias = Array
+
+Player::DEFAULT_NAME: String
+$LOAD_PATH: Array[String]

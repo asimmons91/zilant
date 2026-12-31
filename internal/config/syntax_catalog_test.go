@@ -38,3 +38,23 @@ func TestMetadataCatalogRejectsSyntaxRulesAsNonConfigurable(t *testing.T) {
 		t.Fatal("metadata registry must retain syntax rules for CLI filters/SARIF")
 	}
 }
+
+func TestMetadataCatalogRejectsRBSRulesAsNonConfigurable(t *testing.T) {
+	reg, err := metadata.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog := CatalogFromMetadata(reg)
+	for _, code := range []string{"rbs/unexpected-token", "rbs/expected-token", "rbs/invalid-inline-annotation"} {
+		if catalog.HasRule(code) {
+			t.Fatalf("provider-rbs rule %q exposed as configurable lint rule", code)
+		}
+		if !reg.HasRule(code) {
+			t.Fatalf("provider-rbs rule %q missing from metadata registry", code)
+		}
+		_, diags := Parse([]byte("schema-version = 1\n[lint.rules]\n\""+code+"\" = \"off\"\n"), "/ws/zilant.toml", catalog)
+		if len(diags) != 1 || diags[0].Code != "config/unknown-rule" || !strings.Contains(diags[0].Message, "rbs diagnostic and cannot be configured") {
+			t.Fatalf("rule %s config diagnostics = %+v", code, diags)
+		}
+	}
+}

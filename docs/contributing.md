@@ -13,8 +13,10 @@
 - `cmd/zilant` — shipped CLI binary entrypoint.
 - `cmd/zilant-tool` — cross-platform dev/release tooling (not shipped).
 - `cmd/zilant-metadata-gen` — maintainer-only metadata generator (not shipped).
-- `cmd/zilant-syntax-gen` — maintainer-only strict JSON syntax schema generator
-  (`--check` enforced in verify/CI; not shipped).
+- `cmd/zilant-syntax-gen` — maintainer-only strict JSON Ruby syntax schema
+  generator (`--check` enforced in verify/CI; not shipped).
+- `cmd/zilant-rbs-syntax-gen` — maintainer-only strict JSON RBS syntax schema
+  generator (`--check` enforced in verify/CI; not shipped).
 - `internal/` — implementation packages: `cli`, `config`, `metadata`,
   `workspace`, `engine`, `diag`, `encoding`, `diff`, `formatio`, `fix`,
   `syntax`, `syntaxgen`, `lexer`, `parser`, `conformance`, `reference`,
@@ -48,7 +50,9 @@ go run ./cmd/zilant-tool release verify --version <ver> --commit <commit> --buil
 go run ./cmd/zilant-tool licenses --check
 go run ./cmd/zilant-tool verify-policy
 go run ./cmd/zilant-tool syntax-gen --check
+go run ./cmd/zilant-rbs-syntax-gen --check
 go run ./cmd/zilant-tool f08-coverage --check
+go run ./cmd/zilant-tool rbs-coverage --check
 ```
 
 - Fuzz smoke discovers `Fuzz*` targets across packages and runs each for 5s by

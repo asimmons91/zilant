@@ -1,0 +1,9 @@
+# Original synthetic MIT RBS 4.4.1 type grammar fixture.
+type bases = bool | boolish | bot | top | untyped | nil
+type literals = "hello\n" | 'world' | :to_s | :"quoted" | 123 | -42 | true | false
+type collections = { id: Integer, name: String, ?extra: Symbol? } | [] | [String] | [Integer, String]
+type procs = ^(Integer, ?String size, key: bool) [self: String] { (Symbol) [self: bool] -> void } -> Array[String]
+type single = singleton(String) | singleton(::Hash)[Hash[Symbol, String]]
+type calls = Foo[Bar, Baz] | ::Top::Nested[Integer] | _ToS | ::Enumerator::_Each[String] | name | ::JSON::t
+type optional = Integer? | (String | Symbol)?
+type grouping = (Integer | String) & _Reader

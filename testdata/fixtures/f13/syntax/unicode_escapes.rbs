@@ -1,0 +1,3 @@
+# Original synthetic MIT RBS 4.4.1 literal/symbol fixture.
+type unicode = "café" | "\u0123\n" | :$LOAD_PATH | :@foo | :@@bar | :`quoted` | :[] | :+
+type numerics = +42 | -42 | 1_000 | -1_000

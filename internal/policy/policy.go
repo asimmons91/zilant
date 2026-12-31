@@ -15,6 +15,7 @@ import (
 
 	"github.com/asimmons91/zilant/internal/conformance"
 	"github.com/asimmons91/zilant/internal/fixtures"
+	"github.com/asimmons91/zilant/internal/rbsconformance"
 	"github.com/asimmons91/zilant/internal/tooling"
 )
 
@@ -28,6 +29,21 @@ func VerifyRepository(repoRoot string) error {
 	}
 	if _, err := conformance.Load(repoRoot); err != nil {
 		return fmt.Errorf("F08 conformance manifest/corpus policy: %w", err)
+	}
+	rbsLoaded, rbsRes, err := rbsconformance.LoadAndVerify(repoRoot)
+	if err != nil {
+		return fmt.Errorf("F13 RBS/inline corpus policy: %w", err)
+	}
+	if len(rbsRes.Failures) > 0 {
+		return fmt.Errorf("F13 RBS/inline conformance: %s", strings.Join(rbsRes.Failures, "; "))
+	}
+	wantCov, err := rbsconformance.MarshalCoverage(rbsconformance.BuildCoverage(rbsLoaded))
+	if err != nil {
+		return err
+	}
+	gotCov, err := os.ReadFile(filepath.Join(repoRoot, "docs", "research", "f13", "coverage.json"))
+	if err != nil || !bytes.Equal(gotCov, wantCov) {
+		return fmt.Errorf("F13 RBS/inline coverage report is missing or out of date; run zilant-tool rbs-coverage")
 	}
 	if err := verifyTrackedSDKFree(repoRoot); err != nil {
 		return err

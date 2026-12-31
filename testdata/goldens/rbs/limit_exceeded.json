@@ -1,0 +1,1180 @@
+{
+  "schemaVersion": 1,
+  "serializerVersion": 1,
+  "fullyParsed": false,
+  "canFormat": false,
+  "limitExceeded": true,
+  "contentSha256": "1baf86ef10f7405e63d24123c2faeeb5e7b05dc943dc9f142029ad40afa2a2c5",
+  "root": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 41
+    },
+    "children": [
+      {
+        "kind": "declaration-list",
+        "span": {
+          "start": 0,
+          "end": 14
+        },
+        "field": "body",
+        "children": [
+          {
+            "kind": "type-alias-decl",
+            "span": {
+              "start": 0,
+              "end": 14
+            },
+            "field": "declaration",
+            "extra": "x",
+            "children": [
+              {
+                "kind": "token",
+                "span": {
+                  "start": 0,
+                  "end": 4
+                },
+                "token": {
+                  "kind": "keyword",
+                  "span": {
+                    "start": 0,
+                    "end": 4
+                  },
+                  "lexeme": "type"
+                }
+              },
+              {
+                "kind": "trivia",
+                "span": {
+                  "start": 4,
+                  "end": 5
+                },
+                "token": {
+                  "kind": "whitespace",
+                  "span": {
+                    "start": 4,
+                    "end": 5
+                  },
+                  "flags": [
+                    "trivia"
+                  ],
+                  "lexeme": " "
+                }
+              },
+              {
+                "kind": "token",
+                "span": {
+                  "start": 5,
+                  "end": 6
+                },
+                "token": {
+                  "kind": "identifier",
+                  "span": {
+                    "start": 5,
+                    "end": 6
+                  },
+                  "lexeme": "x"
+                }
+              },
+              {
+                "kind": "trivia",
+                "span": {
+                  "start": 6,
+                  "end": 7
+                },
+                "token": {
+                  "kind": "whitespace",
+                  "span": {
+                    "start": 6,
+                    "end": 7
+                  },
+                  "flags": [
+                    "trivia"
+                  ],
+                  "lexeme": " "
+                }
+              },
+              {
+                "kind": "token",
+                "span": {
+                  "start": 7,
+                  "end": 8
+                },
+                "token": {
+                  "kind": "operator",
+                  "span": {
+                    "start": 7,
+                    "end": 8
+                  },
+                  "lexeme": "="
+                }
+              },
+              {
+                "kind": "trivia",
+                "span": {
+                  "start": 8,
+                  "end": 9
+                },
+                "token": {
+                  "kind": "whitespace",
+                  "span": {
+                    "start": 8,
+                    "end": 9
+                  },
+                  "flags": [
+                    "trivia"
+                  ],
+                  "lexeme": " "
+                }
+              },
+              {
+                "kind": "base-type",
+                "span": {
+                  "start": 9,
+                  "end": 14
+                },
+                "field": "type",
+                "extra": "untyped",
+                "children": [
+                  {
+                    "kind": "token",
+                    "span": {
+                      "start": 9,
+                      "end": 10
+                    },
+                    "token": {
+                      "kind": "operator",
+                      "span": {
+                        "start": 9,
+                        "end": 10
+                      },
+                      "lexeme": "("
+                    }
+                  },
+                  {
+                    "kind": "token",
+                    "span": {
+                      "start": 10,
+                      "end": 11
+                    },
+                    "token": {
+                      "kind": "operator",
+                      "span": {
+                        "start": 10,
+                        "end": 11
+                      },
+                      "lexeme": "("
+                    }
+                  },
+                  {
+                    "kind": "token",
+                    "span": {
+                      "start": 11,
+                      "end": 12
+                    },
+                    "token": {
+                      "kind": "operator",
+                      "span": {
+                        "start": 11,
+                        "end": 12
+                      },
+                      "lexeme": "("
+                    }
+                  },
+                  {
+                    "kind": "token",
+                    "span": {
+                      "start": 12,
+                      "end": 13
+                    },
+                    "token": {
+                      "kind": "operator",
+                      "span": {
+                        "start": 12,
+                        "end": 13
+                      },
+                      "lexeme": "("
+                    }
+                  },
+                  {
+                    "kind": "error",
+                    "span": {
+                      "start": 13,
+                      "end": 13
+                    },
+                    "flags": [
+                      "error"
+                    ],
+                    "field": "error",
+                    "message": "RBS maximum nesting depth exceeded"
+                  },
+                  {
+                    "kind": "token",
+                    "span": {
+                      "start": 13,
+                      "end": 14
+                    },
+                    "token": {
+                      "kind": "operator",
+                      "span": {
+                        "start": 13,
+                        "end": 14
+                      },
+                      "lexeme": "("
+                    }
+                  },
+                  {
+                    "kind": "missing",
+                    "span": {
+                      "start": 14,
+                      "end": 14
+                    },
+                    "flags": [
+                      "missing"
+                    ],
+                    "field": "error",
+                    "message": "expected type",
+                    "children": [
+                      {
+                        "kind": "missing",
+                        "span": {
+                          "start": 14,
+                          "end": 14
+                        },
+                        "flags": [
+                          "missing"
+                        ],
+                        "field": "error",
+                        "message": "expected `)`",
+                        "children": [
+                          {
+                            "kind": "missing",
+                            "span": {
+                              "start": 14,
+                              "end": 14
+                            },
+                            "flags": [
+                              "missing"
+                            ],
+                            "field": "error",
+                            "message": "expected `)`",
+                            "children": [
+                              {
+                                "kind": "missing",
+                                "span": {
+                                  "start": 14,
+                                  "end": 14
+                                },
+                                "flags": [
+                                  "missing"
+                                ],
+                                "field": "error",
+                                "message": "expected `)`",
+                                "children": [
+                                  {
+                                    "kind": "missing",
+                                    "span": {
+                                      "start": 14,
+                                      "end": 14
+                                    },
+                                    "flags": [
+                                      "missing"
+                                    ],
+                                    "field": "error",
+                                    "message": "expected `)`"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "error",
+        "span": {
+          "start": 14,
+          "end": 15
+        },
+        "flags": [
+          "error"
+        ],
+        "field": "error",
+        "message": "expected end of RBS input: unexpected RBS token `(`",
+        "children": [
+          {
+            "kind": "token",
+            "span": {
+              "start": 14,
+              "end": 15
+            },
+            "token": {
+              "kind": "operator",
+              "span": {
+                "start": 14,
+                "end": 15
+              },
+              "lexeme": "("
+            }
+          }
+        ]
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 15,
+          "end": 16
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 15,
+            "end": 16
+          },
+          "lexeme": "("
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 16,
+          "end": 17
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 16,
+            "end": 17
+          },
+          "lexeme": "("
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 17,
+          "end": 18
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 17,
+            "end": 18
+          },
+          "lexeme": "("
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 18,
+          "end": 19
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 18,
+            "end": 19
+          },
+          "lexeme": "("
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 19,
+          "end": 20
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 19,
+            "end": 20
+          },
+          "lexeme": "("
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 20,
+          "end": 21
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 20,
+            "end": 21
+          },
+          "lexeme": "("
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 21,
+          "end": 28
+        },
+        "token": {
+          "kind": "constant",
+          "span": {
+            "start": 21,
+            "end": 28
+          },
+          "lexeme": "Integer"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 28,
+          "end": 29
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 28,
+            "end": 29
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 29,
+          "end": 30
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 29,
+            "end": 30
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 30,
+          "end": 31
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 30,
+            "end": 31
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 31,
+          "end": 32
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 31,
+            "end": 32
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 32,
+          "end": 33
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 32,
+            "end": 33
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 33,
+          "end": 34
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 33,
+            "end": 34
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 34,
+          "end": 35
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 34,
+            "end": 35
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 35,
+          "end": 36
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 35,
+            "end": 36
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 36,
+          "end": 37
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 36,
+            "end": 37
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 37,
+          "end": 38
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 37,
+            "end": 38
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 38,
+          "end": 39
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 38,
+            "end": 39
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 39,
+          "end": 40
+        },
+        "token": {
+          "kind": "operator",
+          "span": {
+            "start": 39,
+            "end": 40
+          },
+          "lexeme": ")"
+        }
+      },
+      {
+        "kind": "trivia",
+        "span": {
+          "start": 40,
+          "end": 41
+        },
+        "token": {
+          "kind": "newline",
+          "span": {
+            "start": 40,
+            "end": 41
+          },
+          "flags": [
+            "trivia"
+          ],
+          "lexeme": "\n"
+        }
+      },
+      {
+        "kind": "token",
+        "span": {
+          "start": 41,
+          "end": 41
+        },
+        "token": {
+          "kind": "eof",
+          "span": {
+            "start": 41,
+            "end": 41
+          }
+        }
+      }
+    ]
+  },
+  "program": {
+    "kind": "program",
+    "span": {
+      "start": 0,
+      "end": 41
+    },
+    "children": [
+      {
+        "kind": "declaration-list",
+        "span": {
+          "start": 0,
+          "end": 14
+        },
+        "field": "body",
+        "children": [
+          {
+            "kind": "type-alias-decl",
+            "span": {
+              "start": 0,
+              "end": 14
+            },
+            "field": "declaration",
+            "extra": "x",
+            "children": [
+              {
+                "kind": "base-type",
+                "span": {
+                  "start": 9,
+                  "end": 14
+                },
+                "field": "type",
+                "extra": "untyped",
+                "children": [
+                  {
+                    "kind": "error",
+                    "span": {
+                      "start": 13,
+                      "end": 13
+                    },
+                    "flags": [
+                      "error"
+                    ],
+                    "field": "error",
+                    "message": "RBS maximum nesting depth exceeded"
+                  },
+                  {
+                    "kind": "missing",
+                    "span": {
+                      "start": 14,
+                      "end": 14
+                    },
+                    "flags": [
+                      "missing"
+                    ],
+                    "field": "error",
+                    "message": "expected type",
+                    "children": [
+                      {
+                        "kind": "missing",
+                        "span": {
+                          "start": 14,
+                          "end": 14
+                        },
+                        "flags": [
+                          "missing"
+                        ],
+                        "field": "error",
+                        "message": "expected `)`",
+                        "children": [
+                          {
+                            "kind": "missing",
+                            "span": {
+                              "start": 14,
+                              "end": 14
+                            },
+                            "flags": [
+                              "missing"
+                            ],
+                            "field": "error",
+                            "message": "expected `)`",
+                            "children": [
+                              {
+                                "kind": "missing",
+                                "span": {
+                                  "start": 14,
+                                  "end": 14
+                                },
+                                "flags": [
+                                  "missing"
+                                ],
+                                "field": "error",
+                                "message": "expected `)`",
+                                "children": [
+                                  {
+                                    "kind": "missing",
+                                    "span": {
+                                      "start": 14,
+                                      "end": 14
+                                    },
+                                    "flags": [
+                                      "missing"
+                                    ],
+                                    "field": "error",
+                                    "message": "expected `)`"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "error",
+        "span": {
+          "start": 14,
+          "end": 15
+        },
+        "flags": [
+          "error"
+        ],
+        "field": "error",
+        "message": "expected end of RBS input: unexpected RBS token `(`"
+      }
+    ]
+  },
+  "tokens": [
+    {
+      "kind": "keyword",
+      "span": {
+        "start": 0,
+        "end": 4
+      },
+      "lexeme": "type"
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 4,
+        "end": 5
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "identifier",
+      "span": {
+        "start": 5,
+        "end": 6
+      },
+      "lexeme": "x"
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 6,
+        "end": 7
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 7,
+        "end": 8
+      },
+      "lexeme": "="
+    },
+    {
+      "kind": "whitespace",
+      "span": {
+        "start": 8,
+        "end": 9
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": " "
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 9,
+        "end": 10
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 10,
+        "end": 11
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 11,
+        "end": 12
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 12,
+        "end": 13
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 13,
+        "end": 14
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 14,
+        "end": 15
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 15,
+        "end": 16
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 16,
+        "end": 17
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 17,
+        "end": 18
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 18,
+        "end": 19
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 19,
+        "end": 20
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 20,
+        "end": 21
+      },
+      "lexeme": "("
+    },
+    {
+      "kind": "constant",
+      "span": {
+        "start": 21,
+        "end": 28
+      },
+      "lexeme": "Integer"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 28,
+        "end": 29
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 29,
+        "end": 30
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 30,
+        "end": 31
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 31,
+        "end": 32
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 32,
+        "end": 33
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 33,
+        "end": 34
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 34,
+        "end": 35
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 35,
+        "end": 36
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 36,
+        "end": 37
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 37,
+        "end": 38
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 38,
+        "end": 39
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "operator",
+      "span": {
+        "start": 39,
+        "end": 40
+      },
+      "lexeme": ")"
+    },
+    {
+      "kind": "newline",
+      "span": {
+        "start": 40,
+        "end": 41
+      },
+      "flags": [
+        "trivia"
+      ],
+      "lexeme": "\n"
+    },
+    {
+      "kind": "eof",
+      "span": {
+        "start": 41,
+        "end": 41
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "rbs/limit-exceeded",
+      "severity": "error",
+      "provider": "rbs",
+      "range": {
+        "start": {
+          "line": 1,
+          "column": 14
+        },
+        "end": {
+          "line": 1,
+          "column": 14
+        },
+        "startOffset": 13,
+        "endOffset": 13
+      },
+      "message": "RBS maximum nesting depth exceeded"
+    }
+  ],
+  "file": {
+    "Span": {
+      "start": 0,
+      "end": 41
+    },
+    "Uses": null,
+    "Declarations": [
+      {
+        "Kind": "type-alias",
+        "Span": {
+          "start": 0,
+          "end": 14
+        },
+        "Name": "x",
+        "NameSpan": {
+          "start": 5,
+          "end": 6
+        },
+        "TypeParams": null,
+        "Super": null,
+        "ModuleSelf": null,
+        "Members": null,
+        "Nested": null,
+        "Type": {
+          "Kind": "base",
+          "Span": {
+            "start": 9,
+            "end": 14
+          },
+          "Name": "",
+          "Absolute": false,
+          "Args": null,
+          "LiteralKind": "",
+          "Value": "",
+          "Elements": null,
+          "Fields": null,
+          "Left": null,
+          "Right": null,
+          "Inner": null,
+          "Proc": null,
+          "Base": "untyped"
+        },
+        "AliasTarget": "",
+        "AliasSpan": {
+          "start": 0,
+          "end": 0
+        },
+        "Visibility": "",
+        "Annotations": null,
+        "Comments": null
+      }
+    ],
+    "Comments": null,
+    "Annotations": null
+  },
+  "declarations": [
+    {
+      "Kind": "type-alias",
+      "Span": {
+        "start": 0,
+        "end": 14
+      },
+      "Name": "x",
+      "NameSpan": {
+        "start": 5,
+        "end": 6
+      },
+      "TypeParams": null,
+      "Super": null,
+      "ModuleSelf": null,
+      "Members": null,
+      "Nested": null,
+      "Type": {
+        "Kind": "base",
+        "Span": {
+          "start": 9,
+          "end": 14
+        },
+        "Name": "",
+        "Absolute": false,
+        "Args": null,
+        "LiteralKind": "",
+        "Value": "",
+        "Elements": null,
+        "Fields": null,
+        "Left": null,
+        "Right": null,
+        "Inner": null,
+        "Proc": null,
+        "Base": "untyped"
+      },
+      "AliasTarget": "",
+      "AliasSpan": {
+        "start": 0,
+        "end": 0
+      },
+      "Visibility": "",
+      "Annotations": null,
+      "Comments": null
+    }
+  ]
+}

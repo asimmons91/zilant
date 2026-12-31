@@ -1,0 +1,904 @@
+{
+  "schemaVersion": 1,
+  "profileId": "rbs-4.4.1",
+  "inlineDialect": "zilant-inline-rbs-v1",
+  "requiredFeatures": [
+    "inline-alias-keyword",
+    "inline-aliases",
+    "inline-annotated-block",
+    "inline-attributes",
+    "inline-class-generic-header",
+    "inline-cvar",
+    "inline-data-options",
+    "inline-data-struct",
+    "inline-directive-disabled",
+    "inline-directive-duplicate",
+    "inline-directive-malformed",
+    "inline-directives",
+    "inline-doc-annotations",
+    "inline-embedded-rbs",
+    "inline-endless-method",
+    "inline-generics",
+    "inline-inherits",
+    "inline-invalid-directive",
+    "inline-ivar",
+    "inline-malformed-annotation",
+    "inline-methods",
+    "inline-mixins",
+    "inline-modifier-def",
+    "inline-module-function",
+    "inline-module-header",
+    "inline-named-visibility",
+    "inline-override",
+    "inline-percent-a",
+    "inline-percent-a-delimiters",
+    "inline-recovery",
+    "inline-self-ivar",
+    "inline-singleton-class",
+    "inline-skip",
+    "inline-spans-crlf",
+    "inline-trailing",
+    "inline-use",
+    "inline-visibility",
+    "inline-visibility-modifiers",
+    "rbs-aliases",
+    "rbs-annotations",
+    "rbs-attributes",
+    "rbs-blocks",
+    "rbs-comments",
+    "rbs-declarations",
+    "rbs-duplicate-generics",
+    "rbs-encoding-bom-crlf",
+    "rbs-expected-token",
+    "rbs-generics",
+    "rbs-invalid-escape",
+    "rbs-invalid-literal",
+    "rbs-invalid-utf8",
+    "rbs-limit-exceeded",
+    "rbs-literals",
+    "rbs-members",
+    "rbs-method-types",
+    "rbs-mixins",
+    "rbs-optionals",
+    "rbs-overloads",
+    "rbs-parameters",
+    "rbs-procs",
+    "rbs-recovery",
+    "rbs-tuples-records",
+    "rbs-types",
+    "rbs-unexpected-token",
+    "rbs-unicode-escapes",
+    "rbs-unterminated-construct",
+    "rbs-use"
+  ],
+  "fixtures": [
+    {
+      "id": "F13-RBS-DECL-001",
+      "path": "syntax/declarations.rbs",
+      "kind": "rbs",
+      "features": [
+        "rbs-declarations",
+        "rbs-members",
+        "rbs-generics",
+        "rbs-mixins",
+        "rbs-attributes",
+        "rbs-aliases",
+        "rbs-use",
+        "rbs-comments"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "declarations": [
+          "$LOAD_PATH",
+          "ArrayAlias",
+          "JSON::t",
+          "KernelAlias",
+          "Mixin",
+          "Player",
+          "Player::DEFAULT_NAME",
+          "_Each",
+          "list",
+          "subject"
+        ],
+        "members": [
+          "Mixin#each",
+          "Player#@@count",
+          "Player#@kind",
+          "Player#@name",
+          "Player#Comparable",
+          "Player#Enumerable",
+          "Player#_LikeString",
+          "Player#collect",
+          "Player#factory",
+          "Player#id",
+          "Player#initialize",
+          "Player#label",
+          "Player#new",
+          "Player#score",
+          "Player#secret",
+          "Player#self.create",
+          "Player#sqrt",
+          "Player#token",
+          "_Each#_Hashing",
+          "_Each#collect",
+          "_Each#each"
+        ],
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "F13-RBS-TYPES-001",
+      "path": "syntax/types.rbs",
+      "kind": "rbs",
+      "features": [
+        "rbs-types",
+        "rbs-literals",
+        "rbs-procs",
+        "rbs-tuples-records",
+        "rbs-optionals"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "declarations": [
+          "bases",
+          "calls",
+          "collections",
+          "grouping",
+          "literals",
+          "optional",
+          "procs",
+          "single"
+        ],
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "F13-RBS-METHODS-001",
+      "path": "syntax/method_types.rbs",
+      "kind": "rbs",
+      "features": [
+        "rbs-method-types",
+        "rbs-overloads",
+        "rbs-blocks",
+        "rbs-parameters"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "declarations": [
+          "Methods"
+        ],
+        "members": [
+          "Methods#+",
+          "Methods#+@",
+          "Methods#[]",
+          "Methods#[]=",
+          "Methods#block",
+          "Methods#generic",
+          "Methods#inherited",
+          "Methods#module_fn",
+          "Methods#no_args",
+          "Methods#optional_block",
+          "Methods#overload",
+          "Methods#params",
+          "Methods#quoted method",
+          "Methods#untyped_args"
+        ],
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "F13-RBS-GENERIC-ANN-001",
+      "path": "syntax/generics_annotations.rbs",
+      "kind": "rbs",
+      "features": [
+        "rbs-generics",
+        "rbs-annotations",
+        "rbs-aliases",
+        "rbs-comments"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "declarations": [
+          "Aliases",
+          "Generic",
+          "ModuleAliases"
+        ],
+        "members": [
+          "Generic#method"
+        ],
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "F13-RBS-UNI-001",
+      "path": "syntax/unicode_escapes.rbs",
+      "kind": "rbs",
+      "features": [
+        "rbs-unicode-escapes",
+        "rbs-literals",
+        "rbs-types"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "declarations": [
+          "numerics",
+          "unicode"
+        ],
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "F13-RBS-ENC-001",
+      "path": "encoding/bom_crlf.rbs",
+      "kind": "rbs",
+      "features": [
+        "rbs-encoding-bom-crlf"
+      ],
+      "expected": {
+        "outcome": "accepted",
+        "fullyParsed": true,
+        "declarations": [
+          "BomCrlf"
+        ],
+        "members": [
+          "BomCrlf#value"
+        ],
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "F13-RBS-ENC-002",
+      "path": "encoding/invalid_utf8.rbs",
+      "kind": "rbs",
+      "features": [
+        "rbs-invalid-utf8",
+        "rbs-encoding-bom-crlf"
+      ],
+      "expected": {
+        "outcome": "rejected",
+        "fullyParsed": false,
+        "diagnostics": [
+          {
+            "code": "syntax/invalid-utf8",
+            "provider": "syntax",
+            "severity": "error",
+            "startLine": 2,
+            "startColumn": 3,
+            "endLine": 2,
+            "endColumn": 4,
+            "startOffset": 20,
+            "endOffset": 21
+          }
+        ]
+      }
+    },
+    {
+      "id": "F13-RBS-REC-001",
+      "path": "recovery/missing_end.rbs",
+      "kind": "rbs",
+      "features": [
+        "rbs-recovery",
+        "rbs-expected-token"
+      ],
+      "expected": {
+        "outcome": "recovery",
+        "fullyParsed": false,
+        "declarations": [
+          "MissingEnd"
+        ],
+        "members": [
+          "MissingEnd#value"
+        ],
+        "diagnostics": [
+          {
+            "code": "rbs/expected-token",
+            "provider": "rbs",
+            "severity": "error",
+            "startLine": 3,
+            "startColumn": 1,
+            "endLine": 3,
+            "endColumn": 1,
+            "startOffset": 43,
+            "endOffset": 43
+          }
+        ]
+      }
+    },
+    {
+      "id": "F13-RBS-REC-002",
+      "path": "recovery/unexpected_token.rbs",
+      "kind": "rbs",
+      "features": [
+        "rbs-recovery",
+        "rbs-unexpected-token"
+      ],
+      "expected": {
+        "outcome": "recovery",
+        "fullyParsed": false,
+        "declarations": [
+          "Bad"
+        ],
+        "diagnostics": [
+          {
+            "code": "rbs/unexpected-token",
+            "provider": "rbs",
+            "severity": "error",
+            "startLine": 2,
+            "startColumn": 3,
+            "endLine": 2,
+            "endColumn": 4,
+            "startOffset": 12,
+            "endOffset": 13
+          },
+          {
+            "code": "rbs/unexpected-token",
+            "provider": "rbs",
+            "severity": "error",
+            "startLine": 2,
+            "startColumn": 4,
+            "endLine": 2,
+            "endColumn": 5,
+            "startOffset": 13,
+            "endOffset": 14
+          },
+          {
+            "code": "rbs/unexpected-token",
+            "provider": "rbs",
+            "severity": "error",
+            "startLine": 2,
+            "startColumn": 5,
+            "endLine": 2,
+            "endColumn": 6,
+            "startOffset": 14,
+            "endOffset": 15
+          }
+        ]
+      }
+    },
+    {
+      "id": "F13-RBS-REC-003",
+      "path": "recovery/unterminated_string.rbs",
+      "kind": "rbs",
+      "features": [
+        "rbs-recovery",
+        "rbs-unterminated-construct"
+      ],
+      "expected": {
+        "outcome": "recovery",
+        "fullyParsed": false,
+        "declarations": [
+          "broken"
+        ],
+        "diagnostics": [
+          {
+            "code": "rbs/expected-token",
+            "provider": "rbs",
+            "severity": "error",
+            "startLine": 1,
+            "startColumn": 15,
+            "endLine": 1,
+            "endColumn": 15,
+            "startOffset": 14,
+            "endOffset": 14
+          },
+          {
+            "code": "rbs/unterminated-construct",
+            "provider": "rbs",
+            "severity": "error",
+            "startLine": 1,
+            "startColumn": 15,
+            "endLine": 2,
+            "endColumn": 1,
+            "startOffset": 14,
+            "endOffset": 28
+          },
+          {
+            "code": "rbs/expected-token",
+            "provider": "rbs",
+            "severity": "error",
+            "startLine": 2,
+            "startColumn": 1,
+            "endLine": 2,
+            "endColumn": 1,
+            "startOffset": 28,
+            "endOffset": 28
+          }
+        ]
+      }
+    },
+    {
+      "id": "F13-RBS-REC-004",
+      "path": "recovery/invalid_literal.rbs",
+      "kind": "rbs",
+      "features": [
+        "rbs-recovery",
+        "rbs-invalid-literal"
+      ],
+      "expected": {
+        "outcome": "recovery",
+        "fullyParsed": false,
+        "declarations": [
+          "broken"
+        ],
+        "diagnostics": [
+          {
+            "code": "rbs/expected-token",
+            "provider": "rbs",
+            "severity": "error",
+            "startLine": 1,
+            "startColumn": 15,
+            "endLine": 1,
+            "endColumn": 15,
+            "startOffset": 14,
+            "endOffset": 14
+          },
+          {
+            "code": "rbs/invalid-literal",
+            "provider": "rbs",
+            "severity": "error",
+            "startLine": 1,
+            "startColumn": 15,
+            "endLine": 1,
+            "endColumn": 20,
+            "startOffset": 14,
+            "endOffset": 19
+          },
+          {
+            "code": "rbs/expected-token",
+            "provider": "rbs",
+            "severity": "error",
+            "startLine": 2,
+            "startColumn": 1,
+            "endLine": 2,
+            "endColumn": 1,
+            "startOffset": 20,
+            "endOffset": 20
+          }
+        ]
+      }
+    },
+    {
+      "id": "F13-RBS-REC-005",
+      "path": "recovery/limit_nesting.rbs",
+      "kind": "rbs",
+      "features": [
+        "rbs-recovery",
+        "rbs-limit-exceeded"
+      ],
+      "maxNestingDepth": 4,
+      "expected": {
+        "outcome": "recovery",
+        "fullyParsed": false,
+        "declarations": [
+          "x"
+        ],
+        "diagnostics": [
+          {
+            "code": "rbs/limit-exceeded",
+            "provider": "rbs",
+            "severity": "error",
+            "startLine": 1,
+            "startColumn": 14,
+            "endLine": 1,
+            "endColumn": 14,
+            "startOffset": 13,
+            "endOffset": 13
+          }
+        ]
+      }
+    },
+    {
+      "id": "F13-RBS-REC-006",
+      "path": "recovery/duplicate_generic.rbs",
+      "kind": "rbs",
+      "features": [
+        "rbs-recovery",
+        "rbs-duplicate-generics"
+      ],
+      "expected": {
+        "outcome": "recovery",
+        "fullyParsed": false,
+        "declarations": [
+          "Duplicate"
+        ],
+        "diagnostics": [
+          {
+            "code": "rbs/unexpected-token",
+            "provider": "rbs",
+            "severity": "error",
+            "startLine": 1,
+            "startColumn": 20,
+            "endLine": 1,
+            "endColumn": 21,
+            "startOffset": 19,
+            "endOffset": 20
+          }
+        ]
+      }
+    },
+    {
+      "id": "F13-RBS-REC-007",
+      "path": "recovery/invalid_escape.rbs",
+      "kind": "rbs",
+      "features": [
+        "rbs-recovery",
+        "rbs-invalid-escape"
+      ],
+      "expected": {
+        "outcome": "recovery",
+        "fullyParsed": false,
+        "declarations": [
+          "x"
+        ],
+        "diagnostics": [
+          {
+            "code": "rbs/invalid-literal",
+            "provider": "rbs",
+            "severity": "error",
+            "startLine": 1,
+            "startColumn": 11,
+            "endLine": 1,
+            "endColumn": 15,
+            "startOffset": 10,
+            "endOffset": 14
+          }
+        ]
+      }
+    },
+    {
+      "id": "F13-INLINE-CORE-001",
+      "path": "inline/core_features.rb",
+      "kind": "ruby-inline",
+      "features": [
+        "inline-generics",
+        "inline-methods",
+        "inline-trailing",
+        "inline-attributes",
+        "inline-mixins",
+        "inline-aliases",
+        "inline-alias-keyword",
+        "inline-visibility",
+        "inline-singleton-class",
+        "inline-annotated-block",
+        "inline-ivar",
+        "inline-self-ivar",
+        "inline-cvar",
+        "inline-endless-method",
+        "inline-data-struct"
+      ],
+      "expected": {
+        "outcome": "inline",
+        "fullyParsed": true,
+        "enabled": true,
+        "declarations": [
+          "ClassMethods",
+          "Player",
+          "PlayerAlias"
+        ],
+        "members": [
+          "ClassMethods#helper",
+          "Player#@name",
+          "Player#CONST",
+          "Player#Enumerable",
+          "Player#Helpers",
+          "Player#build",
+          "Player#collect",
+          "Player#convert",
+          "Player#endless",
+          "Player#hidden",
+          "Player#id",
+          "Player#initialize",
+          "Player#name_alias",
+          "Player#raw"
+        ],
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "F13-INLINE-DOC-001",
+      "path": "inline/doc_and_annotations.rb",
+      "kind": "ruby-inline",
+      "features": [
+        "inline-doc-annotations",
+        "inline-percent-a",
+        "inline-percent-a-delimiters",
+        "inline-use",
+        "inline-override"
+      ],
+      "expected": {
+        "outcome": "inline",
+        "fullyParsed": true,
+        "enabled": true,
+        "declarations": [
+          "Document"
+        ],
+        "members": [
+          "Document#annotated",
+          "Document#check",
+          "Document#overridden"
+        ],
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "F13-INLINE-DATA-001",
+      "path": "inline/data_struct_embedded.rb",
+      "kind": "ruby-inline",
+      "features": [
+        "inline-data-struct",
+        "inline-data-options",
+        "inline-embedded-rbs",
+        "inline-attributes"
+      ],
+      "expected": {
+        "outcome": "inline",
+        "fullyParsed": true,
+        "enabled": true,
+        "declarations": [
+          "Embedded",
+          "Pair",
+          "Point",
+          "Triple"
+        ],
+        "members": [
+          "Embedded#value",
+          "Pair#left",
+          "Pair#right",
+          "Point#x",
+          "Point#y",
+          "Point#z",
+          "Triple#a"
+        ],
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "F13-INLINE-DIR-001",
+      "path": "inline/directives_enabled.rb",
+      "kind": "ruby-inline",
+      "features": [
+        "inline-directives"
+      ],
+      "expected": {
+        "outcome": "inline",
+        "fullyParsed": true,
+        "enabled": true,
+        "declarations": [
+          "Enabled"
+        ],
+        "members": [
+          "Enabled#value"
+        ],
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "F13-INLINE-DIR-002",
+      "path": "inline/directives_disabled.rb",
+      "kind": "ruby-inline",
+      "features": [
+        "inline-directives",
+        "inline-directive-disabled"
+      ],
+      "expected": {
+        "outcome": "inline",
+        "fullyParsed": true,
+        "enabled": false,
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "F13-INLINE-FN-001",
+      "path": "inline/module_function.rb",
+      "kind": "ruby-inline",
+      "features": [
+        "inline-module-function",
+        "inline-visibility"
+      ],
+      "expected": {
+        "outcome": "inline",
+        "fullyParsed": true,
+        "enabled": true,
+        "declarations": [
+          "Formatter"
+        ],
+        "members": [
+          "Formatter#format"
+        ],
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "F13-INLINE-MOD-001",
+      "path": "inline/visibility_modifiers.rb",
+      "kind": "ruby-inline",
+      "features": [
+        "inline-visibility-modifiers",
+        "inline-modifier-def",
+        "inline-named-visibility",
+        "inline-skip",
+        "inline-inherits",
+        "inline-class-generic-header",
+        "inline-module-header",
+        "inline-endless-method"
+      ],
+      "expected": {
+        "outcome": "inline",
+        "fullyParsed": true,
+        "enabled": true,
+        "declarations": [
+          "Box",
+          "Mix",
+          "Visibility"
+        ],
+        "members": [
+          "Visibility#endless",
+          "Visibility#hidden_value",
+          "Visibility#named",
+          "Visibility#secret"
+        ],
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "F13-INLINE-ENC-001",
+      "path": "encoding/inline_crlf.rb",
+      "kind": "ruby-inline",
+      "features": [
+        "inline-spans-crlf",
+        "inline-trailing"
+      ],
+      "expected": {
+        "outcome": "inline",
+        "fullyParsed": true,
+        "enabled": true,
+        "declarations": [
+          "CrlfInline"
+        ],
+        "members": [
+          "CrlfInline#value"
+        ],
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "F13-INLINE-REC-001",
+      "path": "recovery/inline_malformed.rb",
+      "kind": "ruby-inline",
+      "features": [
+        "inline-recovery",
+        "inline-malformed-annotation"
+      ],
+      "expected": {
+        "outcome": "recovery",
+        "fullyParsed": false,
+        "enabled": true,
+        "declarations": [
+          "Malformed"
+        ],
+        "members": [
+          "Malformed#broken"
+        ],
+        "diagnostics": [
+          {
+            "code": "rbs/invalid-inline-annotation",
+            "provider": "rbs",
+            "severity": "error",
+            "startLine": 3,
+            "startColumn": 3,
+            "endLine": 3,
+            "endColumn": 21,
+            "startOffset": 82,
+            "endOffset": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "F13-INLINE-REC-002",
+      "path": "recovery/inline_directive_misplaced.rb",
+      "kind": "ruby-inline",
+      "features": [
+        "inline-recovery",
+        "inline-invalid-directive"
+      ],
+      "expected": {
+        "outcome": "recovery",
+        "fullyParsed": false,
+        "enabled": true,
+        "declarations": [
+          "Misplaced"
+        ],
+        "members": [
+          "Misplaced#value"
+        ],
+        "diagnostics": [
+          {
+            "code": "rbs/invalid-inline-directive",
+            "provider": "rbs",
+            "severity": "error",
+            "startLine": 3,
+            "startColumn": 3,
+            "endLine": 3,
+            "endColumn": 25,
+            "startOffset": 82,
+            "endOffset": 104
+          }
+        ]
+      }
+    },
+    {
+      "id": "F13-INLINE-REC-003",
+      "path": "recovery/inline_directive_malformed.rb",
+      "kind": "ruby-inline",
+      "features": [
+        "inline-recovery",
+        "inline-invalid-directive",
+        "inline-directive-malformed"
+      ],
+      "expected": {
+        "outcome": "recovery",
+        "fullyParsed": false,
+        "enabled": true,
+        "declarations": [
+          "MalformedDirective"
+        ],
+        "members": [
+          "MalformedDirective#value"
+        ],
+        "diagnostics": [
+          {
+            "code": "rbs/invalid-inline-directive",
+            "provider": "rbs",
+            "severity": "error",
+            "startLine": 2,
+            "startColumn": 1,
+            "endLine": 2,
+            "endColumn": 22,
+            "startOffset": 64,
+            "endOffset": 85
+          }
+        ]
+      }
+    },
+    {
+      "id": "F13-INLINE-REC-004",
+      "path": "recovery/inline_directive_duplicate.rb",
+      "kind": "ruby-inline",
+      "features": [
+        "inline-recovery",
+        "inline-invalid-directive",
+        "inline-directive-duplicate"
+      ],
+      "expected": {
+        "outcome": "recovery",
+        "fullyParsed": false,
+        "enabled": true,
+        "declarations": [
+          "DuplicateDirective"
+        ],
+        "members": [
+          "DuplicateDirective#value"
+        ],
+        "diagnostics": [
+          {
+            "code": "rbs/invalid-inline-directive",
+            "provider": "rbs",
+            "severity": "error",
+            "startLine": 3,
+            "startColumn": 1,
+            "endLine": 3,
+            "endColumn": 22,
+            "startOffset": 86,
+            "endOffset": 107
+          }
+        ]
+      }
+    }
+  ]
+}

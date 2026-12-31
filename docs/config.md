@@ -93,7 +93,10 @@ Config parser tests include fuzz seeds; size limit 1 MiB; no panics/hangs.
 Parser/profile/encoding diagnostics always run when analyzing Ruby regardless of
 `preset = "none"` or `[lint.rules]` settings; CLI filters narrow reporting/exit
 only and never affect parsing or formatter refusal (see
-[docs/diagnostics.md](diagnostics.md)).
+[docs/diagnostics.md](diagnostics.md)). Non-`lint` provider rules (`syntax/*`,
+`rbs/*`, future `types/*`) are never configurable via `[lint.rules]`; F13
+generalized `config/unknown-rule` diagnostics to name the rejecting provider
+(for example `rbs`) while retaining all rules for CLI filter/SARIF validation.
 Engine resolution warnings (unparseable/unbundled target version, SDK mismatch/
 invalid) are non-fatal F07 warnings separate from schema errors.
 

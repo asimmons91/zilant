@@ -20,6 +20,8 @@ import (
 	"github.com/asimmons91/zilant/internal/metadata"
 	"github.com/asimmons91/zilant/internal/metadata/generator"
 	"github.com/asimmons91/zilant/internal/policy"
+	"github.com/asimmons91/zilant/internal/rbsconformance"
+	"github.com/asimmons91/zilant/internal/rbssyntaxgen"
 	"github.com/asimmons91/zilant/internal/reference"
 	"github.com/asimmons91/zilant/internal/syntaxgen"
 	"github.com/asimmons91/zilant/internal/tooling"
@@ -72,6 +74,8 @@ func run(args []string) error {
 		return cmdSyntaxGen(args[1:])
 	case "f08-coverage":
 		return cmdF08Coverage(args[1:])
+	case "rbs-coverage":
+		return cmdRBSCoverage(args[1:])
 	case "reference":
 		return cmdReference(args[1:])
 	default:
@@ -103,6 +107,7 @@ Commands:
   metadata-gen    metadata pack generator hook
   syntax-gen      maintainer-only strict JSON syntax schema codegen/--check
   f08-coverage    generate/check deterministic F08 delta/fixture coverage report
+  rbs-coverage    generate/check deterministic F13 RBS/inline feature coverage report
   reference       maintainer-only pinned mRuby reference reconstruction workflow
   help            show this help
 `
@@ -221,7 +226,11 @@ func cmdVerify(args []string) error {
 	}
 	for _, step := range []func() error{
 		func() error { return cmdSyntaxGen([]string{"--check"}) },
+		func() error {
+			return rbssyntaxgen.Check("internal/rbssyntax/schema", "internal/rbssyntax/generated.go")
+		},
 		func() error { return cmdF08Coverage([]string{"--check"}) },
+		func() error { return cmdRBSCoverage([]string{"--check"}) },
 		func() error { return cmdExec(nil, "go", "vet", "./...") },
 		func() error { return cmdExec(nil, "go", "test", "./...") },
 		func() error { return cmdVerifyPolicy(nil) },
@@ -388,6 +397,45 @@ func cmdBenchSmoke(args []string) error {
 		return err
 	}
 	fmt.Printf("bench-smoke: provisional=%v samples=%d report=%s\n", report.Provisional, len(report.Samples), *out)
+	return nil
+}
+
+func cmdRBSCoverage(args []string) error {
+	fs := flag.NewFlagSet("rbs-coverage", flag.ContinueOnError)
+	out := fs.String("out", "docs/research/f13/coverage.json", "deterministic F13 feature coverage report path")
+	check := fs.Bool("check", false, "verify committed coverage report is up to date without writing")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	loaded, res, err := rbsconformance.LoadAndVerify(".")
+	if err != nil {
+		return err
+	}
+	if len(res.Failures) > 0 {
+		return fmt.Errorf("offline F13 conformance failures (%d): %s", len(res.Failures), strings.Join(res.Failures, "; "))
+	}
+	b, err := rbsconformance.MarshalCoverage(rbsconformance.BuildCoverage(loaded))
+	if err != nil {
+		return err
+	}
+	if *check {
+		existing, rerr := os.ReadFile(*out)
+		if rerr != nil {
+			return fmt.Errorf("read %s: %w", *out, rerr)
+		}
+		if string(existing) != string(b) {
+			return fmt.Errorf("%s is out of date; run zilant-tool rbs-coverage", *out)
+		}
+		fmt.Printf("rbs coverage: OK (%s)\n", *out)
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(*out), 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(*out, b, 0o644); err != nil {
+		return err
+	}
+	fmt.Printf("wrote %s\n", *out)
 	return nil
 }
 

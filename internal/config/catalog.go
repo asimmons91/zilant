@@ -78,6 +78,18 @@ func (c metadataCatalog) NonConfigurableRule(id string) bool {
 	return ok && rule.Provider != "lint"
 }
 
+// RuleProvider returns the metadata provider for a known rule ID.
+func (c metadataCatalog) RuleProvider(id string) string {
+	if c.reg == nil {
+		return ""
+	}
+	rule, ok := c.reg.Rule(id)
+	if !ok {
+		return ""
+	}
+	return rule.Provider
+}
+
 func (c metadataCatalog) RuleIDs() []string {
 	if c.reg == nil {
 		return nil

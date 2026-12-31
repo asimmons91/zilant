@@ -1,0 +1,13 @@
+# Original synthetic MIT RBS 4.4.1 generics/annotations fixture.
+%a{declaration metadata}
+class Generic[in T, unchecked out U < Upper > Lower = Default]
+  %a{foo: bar}
+  %a(bar)
+  %a[baz]
+  %a|qux|
+  %a<quux>
+  def method: %a{method metadata} () -> (Integer | String)
+end
+
+class Aliases = Generic
+module ModuleAliases = Kernel

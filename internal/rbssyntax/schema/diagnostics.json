@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "diagnostics": [
+    {"code": "rbs/unexpected-token", "title": "Unexpected RBS token", "summary": "RBS source contains an unexpected or invalid token or construct.", "defaultSeverity": "error", "provider": "rbs", "preset": "recommended"},
+    {"code": "rbs/expected-token", "title": "Expected RBS token", "summary": "A required RBS token, terminator, delimiter, or operand is missing.", "defaultSeverity": "error", "provider": "rbs", "preset": "recommended"},
+    {"code": "rbs/unterminated-construct", "title": "Unterminated RBS construct", "summary": "An RBS string, annotation, or other construct is not terminated.", "defaultSeverity": "error", "provider": "rbs", "preset": "recommended"},
+    {"code": "rbs/invalid-literal", "title": "Invalid RBS literal", "summary": "An RBS numeric, string, or other literal is malformed.", "defaultSeverity": "error", "provider": "rbs", "preset": "recommended"},
+    {"code": "rbs/limit-exceeded", "title": "RBS parser limit exceeded", "summary": "RBS input, token, nesting, or diagnostic limit was exceeded.", "defaultSeverity": "error", "provider": "rbs", "preset": "recommended"},
+    {"code": "rbs/invalid-inline-annotation", "title": "Invalid inline RBS annotation", "summary": "An inline RBS annotation is malformed, misplaced, unknown, or conflicting.", "defaultSeverity": "error", "provider": "rbs", "preset": "recommended"},
+    {"code": "rbs/invalid-inline-directive", "title": "Invalid inline RBS directive", "summary": "A # rbs_inline file directive is malformed, misplaced, duplicate, or conflicting.", "defaultSeverity": "error", "provider": "rbs", "preset": "recommended"}
+  ]
+}

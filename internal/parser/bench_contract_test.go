@@ -41,17 +41,48 @@ func TestCommittedParserBenchmarkBaselinesAndEnvelope(t *testing.T) {
 	seen := map[string]bool{}
 	for _, bl := range doc.Baselines {
 		seen[bl.ID] = true
-		if bl.GOOS != "linux" || bl.GOARCH != "amd64" || bl.GoVersion != "go1.27.5" || bl.RunnerClass != "github-actions-linux-amd64" {
+		if bl.GOOS != "linux" || bl.GOARCH != "amd64" || bl.GoVersion != "go1.27.5" {
 			t.Errorf("baseline platform provenance = %+v", bl)
 		}
-		if bl.Samples < 5 || bl.TolerancePct != 20 || !bl.MemoryGated || bl.Provisional {
+		isM1Parser := strings.Contains(bl.ID, "/BenchmarkParse")
+		isM2RBS := strings.Contains(bl.ID, "/BenchmarkRBS")
+		if !isM1Parser && !isM2RBS {
+			t.Errorf("baseline id should be canonical benchmark name: %s", bl.ID)
+		}
+		if strings.HasSuffix(bl.ID, "-16") {
+			t.Errorf("baseline id should not include CPU suffix: %s", bl.ID)
+		}
+		if isM1Parser && (bl.RunnerClass != "github-actions-linux-amd64" || bl.Provisional) {
+			t.Errorf("M1 baseline platform/gate provenance = %+v", bl)
+		}
+		if isM2RBS {
+			switch bl.RunnerClass {
+			case "local-dev-linux-amd64":
+				if !bl.Provisional {
+					t.Errorf("local-dev RBS baseline must remain provisional: %+v", bl)
+				}
+			case "github-actions-linux-amd64":
+				if bl.Provisional {
+					t.Errorf("CI RBS baseline should be stable: %+v", bl)
+				}
+			default:
+				t.Errorf("RBS baseline runner class = %+v", bl)
+			}
+		}
+		if bl.Samples < 5 || bl.TolerancePct != 20 || !bl.MemoryGated {
 			t.Errorf("baseline gate policy = %+v", bl)
 		}
 		if bl.NsPerOp <= 0 || bl.BytesPerOp <= 0 || bl.AllocsPerOp <= 0 {
 			t.Errorf("baseline metrics = %+v", bl)
 		}
-		if strings.HasSuffix(bl.ID, "-16") || !strings.Contains(bl.ID, "/BenchmarkParse") {
-			t.Errorf("baseline id should be canonical benchmark name: %s", bl.ID)
+	}
+	for _, name := range []string{"BenchmarkRBSParse1000Line", "BenchmarkRBSParseLargeFlat", "BenchmarkRBSParseMalformedRecovery", "BenchmarkRBSInlineExtract"} {
+		id := "github.com/asimmons91/zilant/internal/rbsparser/" + name
+		if name == "BenchmarkRBSInlineExtract" {
+			id = "github.com/asimmons91/zilant/internal/inlinerbs/" + name
+		}
+		if !seen[id] {
+			t.Errorf("missing RBS baseline %s", id)
 		}
 	}
 	for _, name := range []string{"BenchmarkParse1000Line", "BenchmarkParseLargeFlat", "BenchmarkParseMalformedRecovery"} {
