@@ -811,16 +811,15 @@ architecture and guide, not as a runtime dependency.
   `require`/`require_relative` syntax hooks for later consumers without resolving
   the load graph. See `docs/requirements/milestone-1-decisions.md` for the running
   decision log.
-- Track grammar changes from both upstream Prism and supported DragonRuby/mRuby
-  releases as ongoing maintenance.
-
-  **Implementation status (2026-12-31):** F08–F12 are implemented as pure-Go
+- **Implementation status (2026-12-31):** F08–F12 are implemented as pure-Go
   packages `internal/syntax`, `internal/syntaxgen`, `internal/lexer`,
   `internal/parser`, `internal/conformance`, and `internal/reference`; see
   `docs/parser.md`, `docs/diagnostics.md`, `docs/research/f08/`, and
   `docs/requirements/milestone-1-traceability.md`. Required CI remains offline
   and SDK-free; the maintainer-only reference workflow is documented in
   `docs/contributing.md`.
+- Track grammar changes from both upstream Prism and supported DragonRuby/mRuby
+  releases as ongoing maintenance.
 
 ### 3.3 Syntax representation and robustness
 

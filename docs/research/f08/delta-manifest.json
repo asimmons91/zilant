@@ -145,9 +145,9 @@
         "dragonruby-mruby-7.patch"
       ],
       "citations": [
-        "dragonruby-mruby-6.patch parse.y endless_method_name",
-        "dragonruby-mruby-6.patch parse.y command_asgn/arg endless productions",
-        "dragonruby-mruby-7.patch parse.y (duplicate hunk content without trailing newline)"
+        "dragonruby-mruby-6.patch:22-179 (parse.y endless_method_name + command_asgn/arg endless hunk ranges)",
+        "dragonruby-mruby-7.patch:22-179 (duplicate diff hunks; commit metadata/trailing newline differ)",
+        "upstream commit 07c847027875a955ba64d3c84f8f456e96155b31 command syntax in endless method; c43dd75ea9e2b2f3387e40617d4f4cd86d3841dc heredoc fix"
       ],
       "provenance": [
         "upstream commits 07c847027875a955ba64d3c84f8f456e96155b31 and c43dd75ea9e2b2f3387e40617d4f4cd86d3841dc cited by patch headers"
@@ -167,8 +167,8 @@
         "dragonruby-mruby-7.patch"
       ],
       "citations": [
-        "dragonruby-mruby-6.patch parse.y heredoc fix hunk",
-        "upstream commit c43dd75ea9e2"
+        "dragonruby-mruby-6.patch:22-179 (parse.y heredoc_remove_indent overflow-fix hunk)",
+        "dragonruby-mruby-7.patch:22-179 (duplicate hunk)"
       ],
       "provenance": [
         "F08-R3"
@@ -187,8 +187,8 @@
         "dragonruby-mruby-9.patch"
       ],
       "citations": [
-        "dragonruby-mruby-9.patch parse.y tIT lexer/primary productions",
-        "dragonruby-mruby-9.patch parse.y tIT primary new_nvar"
+        "dragonruby-mruby-9.patch:7-97 (parse.y tIT lexer/primary productions)",
+        "dragonruby-mruby-9.patch:98-12174 (y.tab.c generated parser table)"
       ],
       "provenance": [
         "F08-R3"
@@ -207,8 +207,8 @@
         "dragonruby-mruby-9.patch"
       ],
       "citations": [
-        "dragonruby-mruby-9.patch parse.y lhs/var_lhs can't assign to it",
-        "dragonruby-mruby-9.patch parse.y f_bad_arg formal argument cannot be it"
+        "dragonruby-mruby-9.patch:7-97 (parse.y lhs/var_lhs/f_bad_arg tIT restrictions)",
+        "dragonruby-mruby-9.patch:98-12174 (y.tab.c generated parser state tables)"
       ],
       "provenance": [
         "F08-R3"
@@ -227,7 +227,7 @@
         "dragonruby-mruby-10.patch"
       ],
       "citations": [
-        "dragonruby-mruby-10.patch load.c compile_ruby hunk"
+        "dragonruby-mruby-10.patch:38-49 (load.c compile_ruby INT32 width fix)"
       ],
       "provenance": [
         "F08-R3"
@@ -251,8 +251,12 @@
         "dragonruby-mruby-8.patch"
       ],
       "citations": [
-        "dragonruby-mruby-1.patch codegen.c/mrbgems hunks",
-        "dragonruby-mruby-2.patch..5.patch and 8.patch runtime-only hunks"
+        "dragonruby-mruby-1.patch:7-4897 (runtime headers/mrbgems; codegen.c at 3680-4897)",
+        "dragonruby-mruby-2.patch:42-97 (runtime mrblib fixes)",
+        "dragonruby-mruby-3.patch:28-40 (mruby-random)",
+        "dragonruby-mruby-4.patch:12-46 (gc.c)",
+        "dragonruby-mruby-5.patch:23-46 (state.c)",
+        "dragonruby-mruby-8.patch:28-50 (proc.c)"
       ],
       "provenance": [
         "F08-R3 patch inventory"

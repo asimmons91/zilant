@@ -219,7 +219,7 @@ func TestLexerLimitsCancellationAndMalformedLiterals(t *testing.T) {
 	if res.Err == nil {
 		t.Fatal("canceled context returned no error")
 	}
-	for _, bad := range []string{`x = "unterminated`, "x = 0x", "x = /abc", "x = %w[a b", "s = <<~TXT\nhello\n", "=begin\nhello\n"} {
+	for _, bad := range []string{`x = "unterminated`, "x = 0x", "x = 0xG", "x = 0b102", "x = 0o89", "x = 08", "x = /abc", "x = %w[a b", "s = <<~TXT\nhello\n", "=begin\nhello\n"} {
 		r := lex(bad, Options{})
 		if reconstruct(r) != bad {
 			t.Fatalf("malformed %q not lossless", bad)
@@ -227,6 +227,15 @@ func TestLexerLimitsCancellationAndMalformedLiterals(t *testing.T) {
 		if len(r.Diagnostics) == 0 {
 			t.Fatalf("malformed %q produced no diagnostics", bad)
 		}
+		if r.Diagnostics[0].Code != "syntax/invalid-literal" && (strings.HasPrefix(bad, "x = 0") || strings.HasPrefix(bad, "mask")) {
+			if strings.Contains(bad, "0") {
+				t.Fatalf("malformed literal %q code = %s", bad, r.Diagnostics[0].Code)
+			}
+		}
+	}
+	valid := lex("a = 0xFF; b = 0b1010; c = 0o755; d = 0755; e = 0.5; f = 0e3; g = 0\n", Options{})
+	if len(valid.Diagnostics) != 0 || reconstruct(valid) != "a = 0xFF; b = 0b1010; c = 0o755; d = 0755; e = 0.5; f = 0e3; g = 0\n" {
+		t.Fatalf("valid numeric forms rejected: %+v", valid.Diagnostics)
 	}
 }
 

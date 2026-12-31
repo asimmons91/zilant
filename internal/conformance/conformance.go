@@ -208,6 +208,9 @@ func loadPaths(fixtureRoot, manifestPath, corpusPath, deltaPath string, reg *met
 	if err != nil {
 		return nil, fmt.Errorf("read corpus.json: %w", err)
 	}
+	if bytes.Contains(cb, []byte("\r")) || !bytes.HasSuffix(cb, []byte("\n")) {
+		return nil, fmt.Errorf("corpus.json must use LF line endings and a trailing newline")
+	}
 	if err := metadata.DecodeStrict(cb, &corpus, false); err != nil {
 		return nil, fmt.Errorf("decode corpus.json: %w", err)
 	}
@@ -215,6 +218,9 @@ func loadPaths(fixtureRoot, manifestPath, corpusPath, deltaPath string, reg *met
 	db, err := os.ReadFile(deltaPath)
 	if err != nil {
 		return nil, fmt.Errorf("read delta manifest: %w", err)
+	}
+	if bytes.Contains(db, []byte("\r")) || !bytes.HasSuffix(db, []byte("\n")) {
+		return nil, fmt.Errorf("delta manifest must use LF line endings and a trailing newline")
 	}
 	if err := metadata.DecodeStrict(db, &dm, false); err != nil {
 		return nil, fmt.Errorf("decode delta manifest: %w", err)

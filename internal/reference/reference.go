@@ -284,7 +284,7 @@ func Run(ctx context.Context, cfg Config) (*Result, error) {
 		tag := ""
 		if hasTag(fx.Tags, "reference-accept") {
 			tag = "reference-accept"
-		} else if hasTag(fx.Tags, "reference-reject") && !hasTag(fx.Tags, "divergent") {
+		} else if hasTag(fx.Tags, "reference-reject") {
 			tag = "reference-reject"
 		}
 		if tag == "" {

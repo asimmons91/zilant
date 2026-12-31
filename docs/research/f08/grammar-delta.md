@@ -43,12 +43,12 @@ Ruby, or project code.
 |---|---|---|---|---|
 | LANG-DELTA-001 | accepted | Patched mRuby 3.0.0 profile (not CRuby/Prism authority) | all patches; F01-LANG-01..05 | `class Player; def initialize; end; end` |
 | LANG-DELTA-002 | accepted | FAQ Ruby 2.x compatibility bounded to shared mRuby + explicit deltas | F01-LANG-06 | `items.each { |item| puts item }` |
-| LANG-DELTA-003 | accepted | Endless methods with optional parens, command-style bodies, rescue modifiers, singleton forms | patches 6/7 `parse.y` endless productions | `def answer = 42` / `def greet(name) = puts "hi #{name}"` |
+| LANG-DELTA-003 | accepted | Endless methods with optional parens, command-style bodies, rescue modifiers, singleton forms | patches 6/7 `parse.y:22-179` endless productions | `def answer = 42` / `def greet(name) = puts "hi #{name}"` |
 | LANG-DELTA-004 | accepted | Heredoc indent heap-overflow robustness fix; no syntax change | patches 6/7 `parse.y` heredoc fix | `s = <<~TXT` |
-| LANG-DELTA-005 | accepted | Implicit `it` block parameter inside blocks | patch 9 `tIT` parser/lexer | `items.map { it * 2 }` |
-| LANG-DELTA-006 | rejected | Assigning to `it` or using `it` as formal block parameter rejected | patch 9 `lhs`/`var_lhs`/`f_bad_arg` | `items.each { it = 1 }` |
-| LANG-DELTA-007 | accepted | Integer > INT32 compile fix; non-grammar codegen/runtime delta | patch 10 `compile_ruby` | `big = 4294967296` |
-| LANG-DELTA-008 | accepted | Runtime/API/GC/string/array/enumerator/proc patches; no grammar productions | patches 1–5, 8 | `name.upcase` |
+| LANG-DELTA-005 | accepted | Implicit `it` block parameter inside blocks | patch 9 `parse.y:7-97` `tIT` parser/lexer | `items.map { it * 2 }` |
+| LANG-DELTA-006 | rejected | Assigning to `it` or using `it` as formal block parameter rejected | patch 9 `parse.y:7-97` `lhs`/`var_lhs`/`f_bad_arg` | `items.each { it = 1 }` |
+| LANG-DELTA-007 | accepted | Integer > INT32 compile fix; non-grammar codegen/runtime delta | patch 10 `load.c:38-49` `compile_ruby` | `big = 4294967296` |
+| LANG-DELTA-008 | accepted | Runtime/API/GC/string/array/enumerator/proc patches; no grammar productions | patches 1 (`codegen.c:3680-4897`), 2–5, 8 | `name.upcase` |
 | LANG-DELTA-009 | divergent | Hash value omission shorthand absent (CRuby 3.1) | F01-LANG-15; F08-R5 | `h = { key: }` |
 | LANG-DELTA-010 | divergent | Anonymous block forwarding absent (CRuby 3.1) | F01-LANG-15; F08-R5 | `def collect(&); each(&); end` |
 | LANG-DELTA-011 | accepted | UTF-8/BOM/CRLF/magic-encoding policy | F01-LANG-22..24; F09 | `# encoding: utf-8` |

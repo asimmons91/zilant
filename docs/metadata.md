@@ -73,6 +73,16 @@ Sections in every pack:
 - `contentSha256`: SHA-256 over canonical JSON with the hash omitted; loader
   verifies it and fails fast on corruption/tampering.
 
+## Evolution and versioning
+
+Schema version 1 evolves additively (for example the Milestone 1 `language`
+section and provider-`syntax` rule entries). Breaking shape changes require a new
+metadata schema major, explicit consumer migration, and updated generator/
+canonical/hash tests. New DragonRuby releases add a new profile pack with its own
+`language` facts/deltas/provenance/coverage through the same reviewed overlay/
+generator/reference workflow; older bundled profile packs remain pinned and
+unchanged (no heuristic fact reuse across profiles, no runtime fetch/update).
+
 ## IDs, statuses, provenance, and content rules
 
 - Canonical API IDs follow `Owner::Container#method` / `Module.method` /

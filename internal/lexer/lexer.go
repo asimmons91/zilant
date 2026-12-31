@@ -676,6 +676,20 @@ func isHex(b byte) bool   { return isDigit(b) || (b >= 'a' && b <= 'f') || (b >=
 func isOct(b byte) bool   { return b >= '0' && b <= '7' }
 func isBin(b byte) bool   { return b == '0' || b == '1' }
 
+func isWordByte(b byte) bool {
+	return isDigit(b) || (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '_' || b >= 0x80
+}
+
+func (l *lexer) consumeInvalidNumberEnd(i int) int {
+	for i < len(l.src) && isWordByte(l.src[i]) {
+		i++
+	}
+	if i == 0 {
+		i = 1
+	}
+	return i
+}
+
 func (l *lexer) scanNumber(start int) {
 	i := start
 	kind := syntax.TokenInteger
@@ -687,8 +701,8 @@ func (l *lexer) scanNumber(start int) {
 			for i < len(l.src) && (isHex(l.src[i]) || l.src[i] == '_') {
 				i++
 			}
-			if i == j || (i == j+1 && l.src[j] == '_') {
-				l.invalidLiteral(start, i, "invalid hexadecimal literal")
+			if i == j || (i == j+1 && l.src[j] == '_') || (i < len(l.src) && isWordByte(l.src[i])) {
+				l.invalidLiteral(start, l.consumeInvalidNumberEnd(i), "invalid hexadecimal literal")
 				return
 			}
 			l.pos = i
@@ -701,8 +715,8 @@ func (l *lexer) scanNumber(start int) {
 			for i < len(l.src) && (isBin(l.src[i]) || l.src[i] == '_') {
 				i++
 			}
-			if i == j {
-				l.invalidLiteral(start, i, "invalid binary literal")
+			if i == j || (i < len(l.src) && isWordByte(l.src[i])) {
+				l.invalidLiteral(start, l.consumeInvalidNumberEnd(i), "invalid binary literal")
 				return
 			}
 			l.pos = i
@@ -715,14 +729,38 @@ func (l *lexer) scanNumber(start int) {
 			for i < len(l.src) && (isOct(l.src[i]) || l.src[i] == '_') {
 				i++
 			}
-			if i == j {
-				l.invalidLiteral(start, i, "invalid octal literal")
+			if i == j || (i < len(l.src) && isWordByte(l.src[i])) {
+				l.invalidLiteral(start, l.consumeInvalidNumberEnd(i), "invalid octal literal")
 				return
 			}
 			l.pos = i
 			l.add(syntax.TokenInteger, start, i, 0, "", "")
 			l.lineStart = false
 			return
+		default:
+			if isDigit(l.src[i+1]) {
+				// Legacy leading-zero octal form: reject invalid octal digits.
+				j := i + 1
+				invalid := false
+				for j < len(l.src) && (isDigit(l.src[j]) || l.src[j] == '_') {
+					if l.src[j] == '8' || l.src[j] == '9' {
+						invalid = true
+					}
+					j++
+				}
+				if invalid || (j < len(l.src) && isWordByte(l.src[j])) {
+					l.invalidLiteral(start, l.consumeInvalidNumberEnd(j), "invalid octal literal")
+					return
+				}
+				if j < len(l.src) && l.src[j] == '.' && j+1 < len(l.src) && isDigit(l.src[j+1]) {
+					// fall through to normal float scanning below starting at start
+				} else {
+					l.pos = j
+					l.add(syntax.TokenInteger, start, j, 0, "", "")
+					l.lineStart = false
+					return
+				}
+			}
 		}
 	}
 	for i < len(l.src) && (isDigit(l.src[i]) || l.src[i] == '_') {
