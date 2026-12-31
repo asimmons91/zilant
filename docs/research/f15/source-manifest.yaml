@@ -1,0 +1,50 @@
+schema-version: 1
+captured: 2026-12-31
+scope: F15 type checking and M1 parser gap fact-pinning research spike
+repository_commit: 5719d8deeafda369d9179186947d2b20160d3260
+references:
+  parser_docs: docs/parser.md
+  diagnostics_docs: docs/diagnostics.md
+  design: docs/DESIGN.md
+  parser_requirements: docs/requirements/f10-syntax-schema-parser-trees.md
+  diagnostics_requirements: docs/requirements/f11-error-recovery-syntax-diagnostics.md
+  rbs_facts: docs/research/f13/rbs-and-inline-facts.md
+  core_profile_facts: docs/research/f14/mruby-core-profile-facts.md
+  f08_delta_manifest: docs/research/f08/delta-manifest.json
+file_hashes:
+  internal/parser/parser.go: 24189b89dbbb93439df2842fdd0542c61453099641271d62e8b285d033f83a9e
+  internal/parser/grammar.go: 7cbecf9e039085f5e65a4b9ec341feb60aefbb89408085aea4106f2d9fbca95d
+  internal/parser/expr.go: f3f05dd84fb63328ba91428610405ae3b8f4c37bc518789b1b38e9358353088a
+  internal/lexer/lexer.go: 15dcee5b4e85792482ee513d99a6066034eb1e2d1209201a0a1c9cfa21445e58
+  internal/syntax/schema/nodes.json: cc666c99591211c8d21aceecf12e1990d17303352ce3a5e9cf770ac09b465fbd
+  internal/syntax/schema/tokens.json: eae75d030f7472e305546c388de6a464ee7e289096a022c44486574c381e88f3
+  internal/syntax/schema/diagnostics.json: 4aea332c6e4c1821a51e13a02a24969e0e1754e87801ec49db7cb42cacfc368d
+  benchmarks/baselines.json: ba5fbd41141dae368181c35295889f2393331110add86edbe15fc4528f0582bf
+  docs/parser.md: 46b313bec6c6c022c0ccdb183f479f97b146fe8198fcba73e402dae0517481eb
+  docs/diagnostics.md: a1ea5bbc3f43b6b95db4a48491409652d6c774995f18eab5a33fcf5411853a00
+  docs/DESIGN.md: e68f30e121ee060b0930278c881a9b6daf3f0a3f4b84e1b3812de7e49db99bf9
+  internal/metadata/packs/dragonruby-7.25.json: 86c09a493f4a47e0017dd169f6773cb0f0d6f6f897ef8f2ee403c102c6049d59
+m1_baseline:
+  syntax_tokens: 27
+  syntax_nodes: 68
+  syntax_diagnostics: 8
+  f08_fixtures: 31
+  parser_goldens: 13
+  cli_goldens: 11
+  fuzz_targets_total: 9
+  parser_fuzz_targets: [FuzzParse, FuzzLexer]
+  parser_limits: {MaxInputBytes: 16777216, MaxNestingDepth: 256, MaxTokens: 1000000, MaxDiagnostics: 100, MaxErrors: 100}
+  benchmark_runner: {goos: linux, goarch: amd64, goVersion: go1.27.5, runnerClass: github-actions-linux-amd64, samples: 5, tolerancePct: 20}
+  benchmark_medians:
+    BenchmarkParse1000Line: {nsPerOp: 6607263.0, bytesPerOp: 11292798.0, allocsPerOp: 63120.0}
+    BenchmarkParseLargeFlat: {nsPerOp: 62165590.0, bytesPerOp: 170316800.0, allocsPerOp: 811415.0}
+    BenchmarkParseMalformedRecovery: {nsPerOp: 2496107.0, bytesPerOp: 1947891.0, allocsPerOp: 13917.0}
+  design_dx_targets:
+    lint_or_format_1000_line_ms: 150
+    lsp_startup_ms: 200
+    completion_hover_signature_p95_ms: 100
+  proposed_m2_limits: reuse M1 per-file defaults; final type-checker environment limits/baselines to be established in F15 implementation
+open_measurements: >
+  No M2 RBS/inline/type-checker implementation or benchmarks exist yet; F15 must
+  author representative synthetic corpus, measure baselines on matching runner/
+  Go/platform, and lock numeric envelopes in requirements/implementation.

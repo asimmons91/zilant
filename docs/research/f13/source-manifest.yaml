@@ -1,0 +1,69 @@
+schema-version: 1
+captured: 2026-12-31
+scope: F13 RBS 4.4.1 and Zilant Inline RBS v1 fact-pinning research spike
+method: >
+  Public upstream archives fetched to an external temporary workspace, hashed,
+  and inspected read-only; no upstream source, core/stdlib signatures, or tests
+  committed. Source-tree digest is SHA-256 over sorted
+  "<file-sha256>  ./<path>\n" records in bytewise path order.
+external_sources:
+  - repository: https://github.com/ruby/rbs
+    tag: v4.4.1
+    tag_object: 61318eeacefd4359b80f089c76d601c10fd24e7b
+    commit: 2a7370da4fbd9241a670a7f07d7b6cf626c05099
+    archive_url: https://github.com/ruby/rbs/archive/2a7370da4fbd9241a670a7f07d7b6cf626c05099.tar.gz
+    archive_sha256: 21bd5539319617d2b3bfb3203f81e3924da6f42869d6af36f5c91c785e918cb6
+    source_tree_sha256: 65ec8f7894de35e2c5533fb1699fee9b4a41362b8d2915491acb8ef1ca413ab5
+    license: BSD-2-Clause OR Ruby
+    elected_license: BSD-2-Clause
+    copyright: "Copyright (C) 2019 Soutaro Matsumoto. All rights reserved."
+    accessed: 2026-12-31
+  - repository: https://github.com/soutaro/rbs-inline
+    tag: v0.14.0
+    tag_object: b8b995a1de2c928d481e91b9169592a7f080c483
+    commit: 67b34baa166c95f4cd67ee5df8b3ac7dc0f83d76
+    archive_url: https://github.com/soutaro/rbs-inline/archive/67b34baa166c95f4cd67ee5df8b3ac7dc0f83d76.tar.gz
+    archive_sha256: 63e62c379933b21dd987630941b14d1f65edc6ea7a16122ff0977886c7487d1c
+    source_tree_sha256: 962ee6dbaa195051d936817d957db28cb48c0698a5ed497018177b74c39c2536
+    license: MIT
+    copyright: "Copyright (c) 2024 Soutaro Matsumoto"
+    accessed: 2026-12-31
+rbs_file_hashes:
+  COPYING: ce18e8cf25116b1337ec71be21379ca2deb6a0468a09426135fa22744aeff162
+  BSDL: 210c7cbebe4ac8dc2944af3e2486ca3b00a023322bf861a0784474d285df1b9e
+  docs/syntax.md: 89b34b236f5a4087906c7559dddd20f086721dd7f54ac676b531b14ef402c2c7
+  docs/inline.md: 05e67a229eefaabeceb3ac5b9ca89d5abddf7afc45af1c92e4eea5249c24102d
+  docs/encoding.md: 217582437251ef0e995cc5b04294e4b07286eeda2e0e18fc78adf7c74fb261a1
+  src/parser.c: e139fc352dee447eb919a1a3f470679f01bc8bc9ed4dbf88f973f90584c6c592
+  src/lexer.re: 0f065b501f5c4d9f6bd8b0299d96fbe313dab5e4d09ddb57fadcd7d7f6d1a4bd
+  src/ast.c: b828c7f31f0676b26df1181f18dee8384696620de4d8182539fa22ff0b629d21
+  lib/rbs/version.rb: 67b3b05e4e0afea294081ca24fb97f56546461c02f66e3b421b2fa9291efd001
+  lib/rbs/inline_parser.rb: 4087bba362bc714a0e3e418eb8efd16d3cf82c487694ad0d07e0aecdff8111a1
+  lib/rbs/inline_parser/comment_association.rb: f1c2f1694cd95269d1c982ef802a41b630567c7a38b4afbfbdb6ce89ddee367f
+  test/rbs/parser_test.rb: 019f99fd5830a4580dae6c73ce2869ce509a0f7c35ed42a8d68e9cdf78319e5e
+  test/rbs/inline_parser_test.rb: b22b393da50323fe4d790316a4967c42a37950b06a59fae25752b15b2b970016
+  test/rbs/inline_annotation_parsing_test.rb: 7c1e311e8bdc2b1bcf8e4a6b54ca57005d7e0bd9aa6221396cfe0dfefaff0c86
+  CHANGELOG.md: f84d371fc3333f8b4a5d5c410f2a782dc4a111e1352896215de43bc720e376c3
+  rbs.gemspec: 39f9edff07c06cfd327ecf22e054b2e5117937e14d8295b7a5a501f145a385c8
+rbs_inline_file_hashes:
+  LICENSE.txt: 8a3369ba34682fcbb99c39ddc3e0457bf142ab275c1ef17acf6b12de40d500b1
+  README.md: 54e0a1cae53f8daec6c4adeff59d502fc43a1cc1937b868904368eaca84afaf5
+  CHANGELOG.md: 797b861a1d455a1e2305b1ce8598263cfa793fcbeed5baee5450bbfe8a941db1
+  lib/rbs/inline/version.rb: d489dac60e5b7b0eb8078953d61392473f9ac2e2c6e140535b3a1bb6dd2f230a
+  lib/rbs/inline/parser.rb: 2002fcdbe1461622d086adffdb3e49fd2ae54f4ba56af660bcfb9eff2892f90a
+  lib/rbs/inline/annotation_parser.rb: 3bfed9cb1ebcedd706723ce1201e5ca854bbdc1d5bd079e9fa8e9f93157f3904
+  lib/rbs/inline/annotation_parser/tokenizer.rb: d0735723be6ea92f103196dc96894ed244d69a5a5dbd215cf1b4540638fc205d
+  lib/rbs/inline/ast/annotations.rb: 48a20b6e28001ee4cdd4c8e44063048ccc76b1ace1fe174cf2324fd9b89902f4
+  lib/rbs/inline/ast/declarations.rb: 860e2ac16aa8491b40eb4d74d1b01fbb03ab7d44502aeab6fb577aea39ffc963
+  lib/rbs/inline/ast/members.rb: 1eb2834880858a0a63f72671e74ff0255d02c7958dec3bbae38e1d2880ee5a0c
+  test/rbs/inline/parser_test.rb: 9f08acc2c2e3fa019f9f682dd5e9384723861ab3113a64459da60b8c6f0cfda0
+  test/rbs/inline/annotation_parser_test.rb: ba293caac9b86ca2317d7df452b41412b4b9a8df59e2a7e372b1d51d9127fdca
+  test/rbs/inline/writer_test.rb: adc36f03025441b5634ba78e8f1b4bd57f62faf1aabb4cd07408c8a61d55e803
+rbs_directory_stats:
+  core: {files: 91, rbs_files: 91, bytes: 2418414}
+  stdlib: {files: 184, rbs_files: 167, bytes: 2350872}
+  test: {files: 278, bytes: 2245920}
+fixture_policy: >
+  No upstream files committed during this spike. F13 fixtures must be original
+  synthetic MIT fixtures plus only minimal per-file verified-permissive excerpts
+  with revision/copyright/attribution in flat manifest and NOTICE updates.
