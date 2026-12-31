@@ -1230,3 +1230,19 @@ func TestReviewRound8SkippedEmbedded(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewRound9SkippedVisibilityBlocks(t *testing.T) {
+	for _, src := range []string{
+		"# @rbs skip\nprivate foo do\n  # @rbs!\n  # class Hidden\n  # end\nend\n",
+		"class A\n  # @rbs skip\n  private foo do\n    # @rbs!\n    # class Hidden\n    # end\n  end\nend\n",
+		"# @rbs skip\ninclude Mixin do\n  # @rbs!\n  # class Hidden\n  # end\nend\n",
+	} {
+		r := extractRuby(t, src)
+		if !r.FullyParsed {
+			t.Errorf("skipped embedded diagnostics:\n%s\n%+v", src, r.Diagnostics)
+		}
+		if findDecl(r, "Hidden") != nil {
+			t.Errorf("embedded declaration extracted from skipped call block:\n%s\n%+v", src, r.Declarations)
+		}
+	}
+}

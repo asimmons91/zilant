@@ -2010,6 +2010,7 @@ func (e *extractor) processStatementExpr(node *syntax.Node, sc *scope) {
 			return
 		}
 		if pb.skip {
+			e.markSkipped(node.Span)
 			return
 		}
 		if word == "module_function" {
@@ -2389,6 +2390,20 @@ func mergeParsedBlocks(dst, src *parsedBlock) {
 	}
 }
 
+func (e *extractor) markSkipped(span syntax.Span) {
+	e.skippedSpans = append(e.skippedSpans, span)
+}
+
+func (e *extractor) markSkippedCall(node *syntax.Node) {
+	if node == nil {
+		return
+	}
+	e.markSkipped(node.Span)
+	if b := callBlockNode(node); b != nil {
+		e.markSkipped(b.Span)
+	}
+}
+
 func (e *extractor) extractMethod(node *syntax.Node, sc *scope) {
 	indent := e.indentAt(node.Span.Start)
 	leadBlock := e.leadingBlockFor(node.Span, indent)
@@ -2430,6 +2445,7 @@ func (e *extractor) extractMethodWithBlocks(node *syntax.Node, sc *scope, pb, tp
 		}
 	}
 	if pb.skip {
+		e.markSkipped(node.Span)
 		return
 	}
 	name := ""
@@ -2576,6 +2592,7 @@ func (e *extractor) extractAliasStatement(node *syntax.Node, sc *scope) {
 	e.res.Annotations = append(e.res.Annotations, pb.refs...)
 	emitted := e.validateAnnotationsFor(pb, "alias", node.Span)
 	if pb.skip {
+		e.markSkipped(node.Span)
 		return
 	}
 	if sc == nil || sc.decl == nil {
@@ -2884,7 +2901,7 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 			e.addInlineDiag(pb.firstSpan(node.Span), "inline RBS annotation is not valid on a receiver call")
 		}
 		if pb.skip {
-			e.skippedSpans = append(e.skippedSpans, node.Span)
+			e.markSkippedCall(node)
 		}
 		return
 	}
@@ -2897,6 +2914,7 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 		e.res.Annotations = append(e.res.Annotations, pb.refs...)
 		emitted := e.validateAnnotationsFor(pb, "mixin", node.Span)
 		if pb.skip {
+			e.markSkippedCall(node)
 			return
 		}
 		if sc == nil || sc.decl == nil {
@@ -2954,6 +2972,7 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 		e.res.Annotations = append(e.res.Annotations, pb.refs...)
 		emitted := e.validateAnnotationsFor(pb, "alias", node.Span)
 		if pb.skip {
+			e.markSkippedCall(node)
 			return
 		}
 		if sc == nil || sc.decl == nil {
@@ -2986,6 +3005,9 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 			emitted := e.validateAnnotationsFor(pb, "visibility", node.Span)
 			if !emitted && !pb.skip && pb.hasContent {
 				e.addInlineDiag(pb.firstSpan(node.Span), "top-level visibility inline annotations are not supported")
+			}
+			if pb.skip {
+				e.markSkippedCall(node)
 			}
 			return
 		}
@@ -3031,6 +3053,7 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 		e.res.Annotations = append(e.res.Annotations, pb.refs...)
 		e.validateAnnotationsFor(pb, "visibility", node.Span)
 		if pb.skip {
+			e.markSkippedCall(node)
 			return
 		}
 		names := e.literalArgs(args)
@@ -3059,7 +3082,7 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 	if block := callBlockNode(node); block != nil {
 		e.res.Annotations = append(e.res.Annotations, pb.refs...)
 		if pb.skip {
-			e.skippedSpans = append(e.skippedSpans, node.Span)
+			e.markSkippedCall(node)
 			return
 		}
 		if pb.blockDecl != nil {
@@ -3125,6 +3148,7 @@ func (e *extractor) extractAttributes(node, args *syntax.Node, sc *scope, pb, tp
 	e.res.Annotations = append(e.res.Annotations, pb.refs...)
 	emitted := e.validateAnnotationsFor(pb, "attr", node.Span)
 	if pb.skip {
+		e.markSkipped(node.Span)
 		return
 	}
 	if sc == nil || sc.decl == nil {

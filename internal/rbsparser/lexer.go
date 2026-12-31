@@ -596,9 +596,20 @@ func (l *rbsLexer) lexQuotedMethod() {
 			}
 			break
 		}
-		if j >= len(l.src) || (l.src[j] != ':' && l.src[j] != '(' && l.src[j] != ')') {
+		followsMethod := j < len(l.src) && (l.src[j] == ':' || l.src[j] == '(' || l.src[j] == ')')
+		contentLooksLikeType := false
+		for i := st + 1; i < close; i++ {
+			if l.src[i] == ':' || l.src[i] == '>' {
+				contentLooksLikeType = true
+				break
+			}
+		}
+		if !followsMethod && contentLooksLikeType {
+			// An invalid backtick-prefixed construct containing `#` and
+			// method-type punctuation must not fall back to an operator token
+			// that could form a different valid parse (e.g. alias ` a).
 			l.pos++
-			l.add(rbssyntax.TokenOperator, st, l.pos, 0, "", "")
+			l.add(rbssyntax.TokenError, st, l.pos, rbssyntax.TokenFlagError, "", "invalid quoted method name")
 			return
 		}
 	}

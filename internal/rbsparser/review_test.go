@@ -724,3 +724,17 @@ func TestReviewRound8UseAndQuotedComments(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewRound9QuotedAliasAndBracketAdjacency(t *testing.T) {
+	r := parseRBS(t, "class A\n  alias `a # b` foo\nend\n", Options{})
+	if !r.FullyParsed {
+		t.Fatalf("hash quoted alias rejected: %+v", r.Diagnostics)
+	}
+	decl := r.Declarations[0]
+	if len(decl.Members) != 1 || decl.Members[0].Kind != rbssyntax.MemberAlias || decl.Members[0].Name != "a # b" || decl.Members[0].Target != "foo" {
+		t.Fatalf("hash quoted alias parsed as: %+v", decl.Members)
+	}
+	if r := parseRBS(t, "class A\n  def [ ]: () -> void\nend\n", Options{}); r.FullyParsed {
+		t.Fatal("non-adjacent [] method name accepted")
+	}
+}

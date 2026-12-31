@@ -1188,7 +1188,7 @@ func (p *parser) parseMethodName() (string, rbssyntax.Span, bool) {
 		}
 		return name, p.outSpan(rbssyntax.Span{Start: start, End: end}), true
 	case rbssyntax.TokenOperator:
-		if t.Lexeme == "[" && p.peek(1).Kind == rbssyntax.TokenOperator && p.peek(1).Lexeme == "]" {
+		if t.Lexeme == "[" && p.peek(1).Kind == rbssyntax.TokenOperator && p.peek(1).Lexeme == "]" && p.peek(1).Span.Start == t.Span.End {
 			p.advance()
 			p.advance()
 			name := "[]"
