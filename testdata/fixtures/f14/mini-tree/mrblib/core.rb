@@ -8,6 +8,14 @@ class Array
   class << self
     attr_reader :single_reader
     attr_accessor :single_both
+
+    def shared
+    end
+
+    alias other shared
+  end
+
+  def shared
   end
 
   def each

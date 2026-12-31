@@ -53,7 +53,8 @@ func TestExtractMiniTreeInventoryAvailabilityAndProvenance(t *testing.T) {
 		"Array::INFINITY", "Kernel#puts", "Kernel#helper", "Rat", "Rat#new", "Rat#[]", "Rat.make",
 		"Math", "Math::DomainError", "Math::DomainError#msg", "Array::Constants",
 		"Array#marker", "Array#writer=", "Array#both", "Array#both=", "Array.single_reader",
-		"Array.single_both", "Array.single_both=", "Array::SAMPLE", "EnumerableConst", "Enumerable::NONE",
+		"Array.single_both", "Array.single_both=", "Array.shared", "Array#shared",
+		"Array::SAMPLE", "EnumerableConst", "Enumerable::NONE",
 	}
 	for _, id := range expectedAvailable {
 		e, ok := findCoreEntity(cp, id)
@@ -83,6 +84,14 @@ func TestExtractMiniTreeInventoryAvailabilityAndProvenance(t *testing.T) {
 	}
 	if _, ok := findCoreEntity(cp, "Array#ghost_from_comment"); ok {
 		t.Error("commented-out method registration was extracted")
+	}
+	sharedSingleton, _ := findCoreEntity(cp, "Array.shared")
+	if len(sharedSingleton.Aliases) != 1 || sharedSingleton.Aliases[0] != "Array.other" {
+		t.Errorf("singleton alias mapping = %+v", sharedSingleton.Aliases)
+	}
+	sharedInstance, _ := findCoreEntity(cp, "Array#shared")
+	if len(sharedInstance.Aliases) != 0 {
+		t.Errorf("singleton alias leaked to instance method: %+v", sharedInstance.Aliases)
 	}
 	cond, ok := findCoreEntity(cp, "Array#conditional_method")
 	if !ok || cond.Status != "uncertain" || !strings.Contains(cond.Notes, "Preprocessor-conditional") {
@@ -223,7 +232,7 @@ func TestGenerateMiniTreeArtifactsJoinsAndDeterminism(t *testing.T) {
 		t.Fatalf("signature packs/layers = %+v", out.RBS.SignaturePacks)
 	}
 	coreRBS := string(out.PackFiles["core/core.rbs"])
-	for _, want := range []string{"class Array", "class BareError", "def size: () -> Integer", "def self?.pair", "alias map each", "alias collect each", "alias choose each", "alias self.duo self.pair", "module Kernel", "def marker:", "def writer=:", "def both:", "def both=:", "def self.single_reader:", "def self.single_both:", "def self.single_both=:", "SAMPLE: untyped", "NONE: untyped", "EnumerableConst: untyped"} {
+	for _, want := range []string{"class Array", "class BareError", "def size: () -> Integer", "def self?.pair", "alias map each", "alias collect each", "alias choose each", "alias self.duo self.pair", "module Kernel", "def marker:", "def writer=:", "def both:", "def both=:", "def self.single_reader:", "def self.single_both:", "def self.single_both=:", "alias self.other self.shared", "SAMPLE: untyped", "NONE: untyped", "EnumerableConst: untyped"} {
 		if !strings.Contains(coreRBS, want) {
 			t.Errorf("core RBS missing %q\n%s", want, coreRBS)
 		}

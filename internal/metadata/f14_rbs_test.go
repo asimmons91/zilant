@@ -310,6 +310,10 @@ func TestF14RBSValidationRejectsCorruption(t *testing.T) {
 		{"mruby version mismatch", func(p *Pack) {
 			p.RBS.CoreProfile.MRubyVersion = "9.9.9"
 		}, "does not match language.mrubyVersion"},
+		{"inline diagnostic codes missing provider rule", func(p *Pack) {
+			codes := p.RBS.InlineRBS.DiagnosticCodes
+			p.RBS.InlineRBS.DiagnosticCodes = codes[:len(codes)-1]
+		}, "missing provider rbs rule"},
 		{"gem-only source is not positive evidence", func(p *Pack) {
 			e := findEntity(p, "Array")
 			e.Provenance = []CoreProvenance{{Kind: "source", Ref: "mrbgems/mruby-array-ext/mrblib/array.rb:1"}}

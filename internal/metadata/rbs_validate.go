@@ -254,6 +254,11 @@ func validateInlineRBS(in *InlineRBSMetadata, rules []RuleMetadata) error {
 			return fmt.Errorf("rbs.inlineRbs diagnostic code %q missing provider rbs rule", code)
 		}
 	}
+	for _, rule := range rules {
+		if rule.Provider == in.DiagnosticProvider && !seen[rule.ID] {
+			return fmt.Errorf("rbs.inlineRbs diagnosticCodes missing provider rbs rule %q", rule.ID)
+		}
+	}
 	return nil
 }
 

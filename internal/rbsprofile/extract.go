@@ -72,6 +72,7 @@ type extractor struct {
 type pendingAlias struct {
 	owner, newName, oldName string
 	status                  string
+	singleton               bool
 	prov                    []metadata.CoreProvenance
 	patchRefs               []string
 	reviewer                string
@@ -982,7 +983,7 @@ func (ex *extractor) extractRuby(f cSourceFile) {
 			if owner == "" {
 				continue
 			}
-			ex.aliases = append(ex.aliases, pendingAlias{owner: owner, newName: strings.Trim(m[1], ":"), oldName: strings.Trim(m[2], ":"), status: f.status, prov: ex.provFor(f.rel, i+1, f.provExtra), patchRefs: ex.patchesFor(f.rel)})
+			ex.aliases = append(ex.aliases, pendingAlias{owner: owner, newName: strings.Trim(m[1], ":"), oldName: strings.Trim(m[2], ":"), status: f.status, singleton: topIsSingleton(scopes), prov: ex.provFor(f.rel, i+1, f.provExtra), patchRefs: ex.patchesFor(f.rel)})
 			continue
 		}
 		if m := reRubyAliasMethod.FindStringSubmatch(trimmed); m != nil {
@@ -993,7 +994,7 @@ func (ex *extractor) extractRuby(f cSourceFile) {
 			if owner == "" {
 				continue
 			}
-			ex.aliases = append(ex.aliases, pendingAlias{owner: owner, newName: strings.Trim(m[1], ":"), oldName: strings.Trim(m[2], ":"), status: f.status, prov: ex.provFor(f.rel, i+1, f.provExtra), patchRefs: ex.patchesFor(f.rel)})
+			ex.aliases = append(ex.aliases, pendingAlias{owner: owner, newName: strings.Trim(m[1], ":"), oldName: strings.Trim(m[2], ":"), status: f.status, singleton: topIsSingleton(scopes), prov: ex.provFor(f.rel, i+1, f.provExtra), patchRefs: ex.patchesFor(f.rel)})
 		}
 	}
 }
@@ -1046,17 +1047,21 @@ func (ex *extractor) resolveAliases() {
 		}
 		var targetID, aliasID, kind string
 		var sep byte = '#'
-		// Prefer instance method; fall back to singleton.
-		if cur, ok := ex.entities[a.owner+"#"+a.oldName]; ok {
-			targetID = a.owner + "#" + a.oldName
-			aliasID = a.owner + "#" + a.newName
-			kind = cur.entity.Kind
-			sep = '#'
-		} else if cur, ok := ex.entities[a.owner+"."+a.oldName]; ok {
-			targetID = a.owner + "." + a.oldName
-			aliasID = a.owner + "." + a.newName
-			kind = cur.entity.Kind
-			sep = '.'
+		instanceID := a.owner + "#" + a.oldName
+		singletonID := a.owner + "." + a.oldName
+		// Prefer the target form matching the alias scope (class << self vs class body).
+		if a.singleton {
+			if cur, ok := ex.entities[singletonID]; ok {
+				targetID, aliasID, kind, sep = singletonID, a.owner+"."+a.newName, cur.entity.Kind, '.'
+			} else if cur, ok := ex.entities[instanceID]; ok {
+				targetID, aliasID, kind, sep = instanceID, a.owner+"#"+a.newName, cur.entity.Kind, '#'
+			} else {
+				continue
+			}
+		} else if cur, ok := ex.entities[instanceID]; ok {
+			targetID, aliasID, kind, sep = instanceID, a.owner+"#"+a.newName, cur.entity.Kind, '#'
+		} else if cur, ok := ex.entities[singletonID]; ok {
+			targetID, aliasID, kind, sep = singletonID, a.owner+"."+a.newName, cur.entity.Kind, '.'
 		} else {
 			continue
 		}
