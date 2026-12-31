@@ -97,6 +97,10 @@ only and never affect parsing or formatter refusal (see
 `rbs/*`, future `types/*`) are never configurable via `[lint.rules]`; F13
 generalized `config/unknown-rule` diagnostics to name the rejecting provider
 (for example `rbs`) while retaining all rules for CLI filter/SARIF validation.
+F14 typed `rbs` metadata (core profile/availability, embedded signature packs,
+joins/coverage) is read-only embedded data: no new config keys, external pack
+paths, SDK scans, or runtime overrides are introduced (F15 adds `[rbs]`
+type-diagnostics behavior only).
 Engine resolution warnings (unparseable/unbundled target version, SDK mismatch/
 invalid) are non-fatal F07 warnings separate from schema errors.
 

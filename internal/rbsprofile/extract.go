@@ -1,0 +1,868 @@
+package rbsprofile
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/asimmons91/zilant/internal/metadata"
+)
+
+type ExtractInput struct {
+	TreeRoot          string
+	Pins              Pins
+	PatchTouched      map[string][]string
+	ProfileID         string
+	ReleaseVersion    string
+	MRubyVersion      string
+	PatchedTreeSHA256 string
+	PatchedTreeFiles  int
+	Reviewer          string
+}
+
+var (
+	reFieldClass       = regexp.MustCompile(`mrb->([A-Za-z0-9_]+)\s*=\s*(?:([A-Za-z_][A-Za-z0-9_]*)\s*=\s*)?mrb_define_(class|module)\s*\(\s*mrb\s*,\s*"([^"]+)"`)
+	reVarClass         = regexp.MustCompile(`(?:struct\s+RClass\s*\*\s*)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*mrb_define_(class|module)\s*\(\s*mrb\s*,\s*"([^"]+)"`)
+	reUnderClass       = regexp.MustCompile(`(?:struct\s+RClass\s*\*\s*)?([A-Za-z_][A-Za-z0-9_]*)?\s*=?\s*mrb_define_(class|module)_under\s*\(\s*mrb\s*,\s*([^,]+?)\s*,\s*"([^"]+)"`)
+	reBootstrapConstID = regexp.MustCompile(`mrb_define_const_id\s*\(\s*mrb\s*,\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*MRB_SYM\(([A-Za-z0-9_]+)\)\s*,\s*mrb_obj_value\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)\s*\)`)
+	reMethodCall       = regexp.MustCompile(`(?s)mrb_define_(method|class_method|singleton_method|module_function)\s*\(([^;]*?)\)\s*;`)
+	reConstCall        = regexp.MustCompile(`(?s)mrb_define_(global_)?const\s*\(([^;]*?)\)\s*;`)
+	reMRBSym           = regexp.MustCompile(`^MRB_SYM(?:_Q|_END)?\(([A-Za-z0-9_!?=]+)\)$`)
+	reRubyClass        = regexp.MustCompile(`^(class|module)\s+([A-Z][A-Za-z0-9_:]*)(?:\s*<\s*[A-Za-z0-9_:]+)?`)
+	reRubyDef          = regexp.MustCompile(`^def\s+(self\.)?([^\s(]+)`)
+	reRubyAlias        = regexp.MustCompile(`^alias\s+([^\s]+)\s+([^\s]+)`)
+	reGemboxGem        = regexp.MustCompile(`conf\.gem\s+:core\s*=>\s*"([^"]+)"`)
+	reGemboxBox        = regexp.MustCompile(`conf\.gembox\s+"([^"]+)"`)
+)
+
+var defaultFieldOwners = map[string]string{
+	"object_class": "Object", "kernel_module": "Kernel", "proc_class": "Proc",
+	"module_class": "Module", "class_class": "Class", "array_class": "Array",
+	"hash_class": "Hash", "string_class": "String", "symbol_class": "Symbol",
+	"range_class": "Range", "float_class": "Float", "integer_class": "Integer",
+	"nil_class": "NilClass", "true_class": "TrueClass", "false_class": "FalseClass",
+	"eException_class": "Exception", "eStandardError_class": "StandardError",
+}
+
+type rawEntity struct {
+	entity metadata.CoreProfileEntity
+}
+
+type extractor struct {
+	entities map[string]*rawEntity
+	aliases  []pendingAlias
+	touched  map[string][]string
+	reviewer string
+}
+
+type pendingAlias struct {
+	owner, newName, oldName string
+	prov                    []metadata.CoreProvenance
+	patchRefs               []string
+	reviewer                string
+}
+
+type cSourceFile struct {
+	rel       string
+	data      []byte
+	status    string
+	notes     string
+	gemName   string
+	provExtra []metadata.CoreProvenance
+}
+
+// Extract statically scans a reconstructed patched mRuby tree into the
+// deterministic core-profile inventory. It never executes source or builds.
+func Extract(in ExtractInput) (*metadata.CoreProfileMetadata, error) {
+	if in.TreeRoot == "" {
+		return nil, fmt.Errorf("extraction tree root is required")
+	}
+	if in.ProfileID == "" {
+		in.ProfileID = "dragonruby-7.25"
+	}
+	if in.ReleaseVersion == "" {
+		in.ReleaseVersion = "7.25"
+	}
+	if in.MRubyVersion == "" {
+		in.MRubyVersion = "3.0.0"
+	}
+	if in.Reviewer == "" {
+		in.Reviewer = "zilant-f14-extraction"
+	}
+	if in.PatchedTreeSHA256 == "" {
+		in.PatchedTreeSHA256 = in.Pins.PatchedTreeSHA256
+	}
+	if in.PatchedTreeFiles == 0 {
+		in.PatchedTreeFiles = in.Pins.PatchedTreeFiles
+	}
+	ex := &extractor{entities: map[string]*rawEntity{}, touched: in.PatchTouched, reviewer: in.Reviewer}
+	if in.PatchTouched == nil {
+		ex.touched = map[string][]string{}
+	}
+
+	coreFiles, gemFiles, err := collectSourceFiles(in.TreeRoot)
+	if err != nil {
+		return nil, err
+	}
+	var cFiles []cSourceFile
+	var rubyFiles []cSourceFile
+	for _, rel := range coreFiles {
+		b, err := os.ReadFile(filepath.Join(in.TreeRoot, filepath.FromSlash(rel)))
+		if err != nil {
+			return nil, err
+		}
+		f := cSourceFile{rel: rel, data: b, status: "available"}
+		if strings.HasSuffix(rel, ".c") {
+			cFiles = append(cFiles, f)
+		} else {
+			rubyFiles = append(rubyFiles, f)
+		}
+	}
+	for _, gf := range gemFiles {
+		b, err := os.ReadFile(filepath.Join(in.TreeRoot, filepath.FromSlash(gf.rel)))
+		if err != nil {
+			return nil, err
+		}
+		f := gf
+		f.data = b
+		f.status = "uncertain"
+		f.notes = "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain."
+		f.provExtra = []metadata.CoreProvenance{{Kind: "mrbgem", Ref: "mrbgems/" + gf.gemName, Note: "upstream default gembox membership is not proof of DragonRuby build configuration"}}
+		if strings.HasSuffix(gf.rel, ".c") {
+			cFiles = append(cFiles, f)
+		} else {
+			rubyFiles = append(rubyFiles, f)
+		}
+	}
+	sort.Slice(cFiles, func(i, j int) bool { return cFiles[i].rel < cFiles[j].rel })
+	sort.Slice(rubyFiles, func(i, j int) bool { return rubyFiles[i].rel < rubyFiles[j].rel })
+	if err := ex.extractC(cFiles); err != nil {
+		return nil, err
+	}
+	for _, f := range rubyFiles {
+		ex.extractRuby(f)
+	}
+	ex.resolveAliases()
+	// Explicit, evidence-backed absence for Data (F14 research fact).
+	if _, exists := ex.entities["Data"]; !exists {
+		ex.add("Data", "class", "absent", []metadata.CoreProvenance{{
+			Kind: "absence",
+			Ref:  "docs/research/f14/mruby-core-profile-facts.md#2",
+			Note: "no Ruby-level Data class/gem or DragonRuby patch addition in 7.25",
+		}}, nil, "No Ruby-level Data class or Data.define in mruby 3.0.0, upstream mrbgems, DragonRuby patches 1-10, or OSS runtime usage.", "zilant-f14-curation")
+	}
+
+	groups := buildGroups(ex.entities)
+	patchChanged := buildPatchChanged(ex.entities)
+	cp := &metadata.CoreProfileMetadata{
+		ID:                       "mruby-core-profile",
+		SchemaVersion:            1,
+		Version:                  "1",
+		EngineProfileID:          in.ProfileID,
+		ReleaseVersion:           in.ReleaseVersion,
+		MRubyVersion:             in.MRubyVersion,
+		MRubyCommit:              in.Pins.Upstream.Commit,
+		UpstreamArchiveSHA256:    in.Pins.Upstream.ArchiveSHA256,
+		UpstreamSourceTreeSHA256: in.Pins.Upstream.SourceTreeSHA256,
+		PatchedSourceTreeSHA256:  in.PatchedTreeSHA256,
+		PatchedSourceTreeFiles:   in.PatchedTreeFiles,
+		Inventory:                groups,
+		PatchChanged:             patchChanged,
+		Coverage:                 metadata.ComputeCoreCoverage(groups, len(patchChanged)),
+		Provenance: []string{
+			"docs/research/f14/mruby-core-profile-facts.md",
+			"docs/research/f08/delta-manifest.json",
+			"static extraction from pinned upstream mruby 3.0.0 + DragonRuby 7.25 patches; no source copied",
+		},
+		Reviewer: in.Reviewer,
+	}
+	for _, p := range in.Pins.PatchSeries {
+		cp.PatchSeries = append(cp.PatchSeries, metadata.LanguagePatchRef{Name: p.Name, SHA256: p.SHA256})
+	}
+	return cp, nil
+}
+
+func (ex *extractor) add(id, kind, status string, prov []metadata.CoreProvenance, patchRefs []string, notes, reviewer string) {
+	if !metadata.IsValidCoreProfileEntityID(kind, id) {
+		return
+	}
+	if reviewer == "" {
+		reviewer = ex.reviewer
+	}
+	if cur, ok := ex.entities[id]; ok {
+		e := &cur.entity
+		if e.Kind != kind {
+			return
+		}
+		if e.Status != "available" && status == "available" {
+			e.Status = status
+		}
+		if status == e.Status && notes != "" && e.Notes == "" {
+			e.Notes = notes
+		}
+		e.Provenance = mergeProvenance(e.Provenance, prov)
+		e.PatchRefs = mergeStrings(e.PatchRefs, patchRefs)
+		if e.Reviewer == "" {
+			e.Reviewer = reviewer
+		}
+		return
+	}
+	ex.entities[id] = &rawEntity{entity: metadata.CoreProfileEntity{
+		ID: id, Kind: kind, Status: status, Provenance: mergeProvenance(nil, prov),
+		PatchRefs: mergeStrings(nil, patchRefs), Notes: notes, Reviewer: reviewer,
+	}}
+}
+
+func mergeProvenance(dst, add []metadata.CoreProvenance) []metadata.CoreProvenance {
+	seen := map[metadata.CoreProvenance]bool{}
+	for _, p := range dst {
+		seen[p] = true
+	}
+	for _, p := range add {
+		if p.Kind == "" || p.Ref == "" || seen[p] {
+			continue
+		}
+		seen[p] = true
+		dst = append(dst, p)
+	}
+	return dst
+}
+
+func mergeStrings(dst, add []string) []string {
+	for _, s := range add {
+		if s == "" {
+			continue
+		}
+		found := false
+		for _, d := range dst {
+			if d == s {
+				found = true
+				break
+			}
+		}
+		if !found {
+			dst = append(dst, s)
+		}
+	}
+	return dst
+}
+
+func (ex *extractor) provFor(rel string, line int, extra []metadata.CoreProvenance) []metadata.CoreProvenance {
+	out := []metadata.CoreProvenance{{Kind: "source", Ref: fmt.Sprintf("%s:%d", rel, line)}}
+	out = append(out, extra...)
+	return out
+}
+
+func (ex *extractor) patchesFor(rel string) []string {
+	refs := append([]string(nil), ex.touched[rel]...)
+	sort.Strings(refs)
+	return refs
+}
+
+func (ex *extractor) extractC(files []cSourceFile) error {
+	fieldOwners := map[string]string{}
+	for k, v := range defaultFieldOwners {
+		fieldOwners[k] = v
+	}
+	fileVars := map[string]map[string]string{}
+	type underDef struct {
+		rel, outer, name, kind, status, notes string
+		line                                  int
+		extra                                 []metadata.CoreProvenance
+	}
+	var underDefs []underDef
+	// Pass 1: discover classes/modules and variable/field bindings.
+	for _, f := range files {
+		vm := map[string]string{}
+		fileVars[f.rel] = vm
+		forEachMatch(reFieldClass, f.data, func(start int, g []string) {
+			field, variable, kind, name := g[1], g[2], g[3], g[4]
+			line := lineNumber(f.data, start)
+			fieldOwners[field] = name
+			if variable != "" {
+				vm[variable] = name
+			}
+			if metadata.ValidClassModuleName(name) {
+				ex.add(name, kind, f.status, ex.provFor(f.rel, line, f.provExtra), ex.patchesFor(f.rel), f.notes, ex.reviewer)
+			}
+		})
+		forEachMatch(reVarClass, f.data, func(start int, g []string) {
+			variable, kind, name := g[1], g[2], g[3]
+			line := lineNumber(f.data, start)
+			if metadata.ValidClassModuleName(name) {
+				vm[variable] = name
+				ex.add(name, kind, f.status, ex.provFor(f.rel, line, f.provExtra), ex.patchesFor(f.rel), f.notes, ex.reviewer)
+			}
+		})
+		forEachMatch(reBootstrapConstID, f.data, func(start int, g []string) {
+			// Bootstrap constants name a newly allocated class/module value; map
+			// the value variable (rhs) to its canonical name so subsequent method
+			// registrations resolve to BasicObject/Object/Module/Class.
+			name, rhs := g[2], g[3]
+			if !metadata.ValidClassModuleName(name) {
+				return
+			}
+			line := lineNumber(f.data, start)
+			vm[rhs] = name
+			ex.add(name, "class", f.status, ex.provFor(f.rel, line, f.provExtra), ex.patchesFor(f.rel), f.notes, ex.reviewer)
+		})
+		forEachMatch(reUnderClass, f.data, func(start int, g []string) {
+			variable, kind, outer, name := g[1], g[2], strings.TrimSpace(g[3]), g[4]
+			underDefs = append(underDefs, underDef{rel: f.rel, outer: outer, name: name, kind: kind, status: f.status, notes: f.notes, line: lineNumber(f.data, start), extra: f.provExtra})
+			_ = variable
+		})
+	}
+	// Resolve class/module_under definitions iteratively (nested namespace support).
+	for pass := 0; pass < 3; pass++ {
+		var remain []underDef
+		for _, u := range underDefs {
+			outer := resolveTarget(u.outer, fileVars[u.rel], fieldOwners)
+			if outer == "" {
+				remain = append(remain, u)
+				continue
+			}
+			full := outer + "::" + u.name
+			if !metadata.ValidClassModuleName(full) {
+				continue
+			}
+			if vm := fileVars[u.rel]; vm != nil {
+				// Bind a synthetic variable token to the nested name if literal call has no var.
+				_ = vm
+			}
+			ex.add(full, u.kind, u.status, ex.provFor(u.rel, u.line, u.extra), ex.patchesFor(u.rel), u.notes, ex.reviewer)
+		}
+		underDefs = remain
+		if len(underDefs) == 0 {
+			break
+		}
+	}
+	// Pass 2: methods and constants.
+	for _, f := range files {
+		vm := fileVars[f.rel]
+		forEachMatch(reMethodCall, f.data, func(start int, g []string) {
+			kindTok, argsRaw := g[1], g[2]
+			args := splitTopLevelArgs(argsRaw)
+			if len(args) < 3 {
+				return
+			}
+			target := resolveTarget(args[1], vm, fieldOwners)
+			if target == "" {
+				return
+			}
+			name, ok := parseCNameArg(args[2])
+			if !ok || !metadata.ValidMethodName(name) {
+				return
+			}
+			line := lineNumber(f.data, start)
+			var kind, id string
+			switch kindTok {
+			case "method":
+				kind, id = "instance-method", target+"#"+name
+			case "class_method", "singleton_method":
+				kind, id = "singleton-method", target+"."+name
+			case "module_function":
+				kind, id = "module-function", target+"#"+name
+			}
+			ex.add(id, kind, f.status, ex.provFor(f.rel, line, f.provExtra), ex.patchesFor(f.rel), f.notes, ex.reviewer)
+			if kind == "module-function" {
+				if cur, ok := ex.entities[id]; ok {
+					cur.entity.Aliases = mergeStrings(cur.entity.Aliases, []string{target + "." + name})
+				}
+			}
+		})
+		forEachMatch(reConstCall, f.data, func(start int, g []string) {
+			global, argsRaw := g[1], g[2]
+			args := splitTopLevelArgs(argsRaw)
+			line := lineNumber(f.data, start)
+			if global != "" {
+				if len(args) < 2 {
+					return
+				}
+				name, ok := parseCNameArg(args[1])
+				if !ok || !isConstantToken(name) {
+					return
+				}
+				ex.add(name, "constant", f.status, ex.provFor(f.rel, line, f.provExtra), ex.patchesFor(f.rel), f.notes, ex.reviewer)
+				return
+			}
+			if len(args) < 3 {
+				return
+			}
+			target := resolveTarget(args[1], vm, fieldOwners)
+			name, ok := parseCNameArg(args[2])
+			if target == "" || !ok || !isConstantToken(name) {
+				return
+			}
+			id := target + "::" + name
+			if metadata.IsValidCoreProfileEntityID("constant", id) {
+				ex.add(id, "constant", f.status, ex.provFor(f.rel, line, f.provExtra), ex.patchesFor(f.rel), f.notes, ex.reviewer)
+			}
+		})
+	}
+	return nil
+}
+
+func isConstantToken(name string) bool {
+	if name == "" || name[0] < 'A' || name[0] > 'Z' {
+		return false
+	}
+	for _, r := range name {
+		if !((r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '_') {
+			return false
+		}
+	}
+	return true
+}
+
+func resolveTarget(expr string, vars map[string]string, fields map[string]string) string {
+	s := strings.TrimSpace(expr)
+	for strings.HasPrefix(s, "(") && strings.HasSuffix(s, ")") {
+		s = strings.TrimSpace(s[1 : len(s)-1])
+	}
+	// Strip C casts like "(struct RObject*)c".
+	if strings.HasPrefix(s, "(struct ") {
+		if idx := strings.LastIndex(s, ")"); idx >= 0 {
+			s = strings.TrimSpace(s[idx+1:])
+		}
+	}
+	s = strings.TrimLeft(s, "*&")
+	s = strings.TrimSpace(s)
+	if strings.HasPrefix(s, "mrb->") {
+		field := strings.TrimPrefix(s, "mrb->")
+		field = strings.TrimSpace(field)
+		return fields[field]
+	}
+	if strings.HasPrefix(s, "mrb_class_get_id") || strings.HasPrefix(s, "mrb_class_get") || strings.HasPrefix(s, "mrb_module_get_id") || strings.HasPrefix(s, "mrb_module_get") {
+		if name := extractSymbolName(s); name != "" {
+			return name
+		}
+	}
+	if vars != nil {
+		if v, ok := vars[s]; ok {
+			return v
+		}
+	}
+	// Handle a bare C identifier after cast/whitespace.
+	if fields != nil {
+		if v, ok := fields[s]; ok {
+			return v
+		}
+	}
+	return ""
+}
+
+func extractSymbolName(s string) string {
+	if m := reMRBSym.FindStringSubmatch(strings.TrimSpace(s)); m != nil {
+		return m[1]
+	}
+	// Inside mrb_class_get_id(mrb, MRB_SYM(Name))
+	if idx := strings.Index(s, "MRB_SYM("); idx >= 0 {
+		rest := s[idx+len("MRB_SYM("):]
+		if end := strings.IndexByte(rest, ')'); end > 0 {
+			return strings.TrimSpace(rest[:end])
+		}
+	}
+	if idx := strings.Index(s, `"`); idx >= 0 {
+		if end := strings.IndexByte(s[idx+1:], '"'); end >= 0 {
+			return s[idx+1 : idx+1+end]
+		}
+	}
+	return ""
+}
+
+func splitTopLevelArgs(raw string) []string {
+	var out []string
+	depth := 0
+	inStr := false
+	escaped := false
+	start := 0
+	for i := 0; i < len(raw); i++ {
+		c := raw[i]
+		if inStr {
+			if escaped {
+				escaped = false
+				continue
+			}
+			if c == '\\' {
+				escaped = true
+			} else if c == '"' {
+				inStr = false
+			}
+			continue
+		}
+		switch c {
+		case '"':
+			inStr = true
+		case '(':
+			depth++
+		case ')':
+			if depth > 0 {
+				depth--
+			}
+		case ',':
+			if depth == 0 {
+				out = append(out, strings.TrimSpace(raw[start:i]))
+				start = i + 1
+			}
+		}
+	}
+	out = append(out, strings.TrimSpace(raw[start:]))
+	return out
+}
+
+func parseCNameArg(arg string) (string, bool) {
+	s := strings.TrimSpace(arg)
+	if strings.HasPrefix(s, `"`) {
+		if u, err := strconv.Unquote(s); err == nil {
+			return u, u != ""
+		}
+		return "", false
+	}
+	if m := reMRBSym.FindStringSubmatch(s); m != nil {
+		return m[1], true
+	}
+	return "", false
+}
+
+type rubyScope struct {
+	kind   string // class|module|singleton|method
+	name   string // full owner for namespace/singleton, method name for method
+	indent int
+}
+
+func (ex *extractor) extractRuby(f cSourceFile) {
+	lines := strings.Split(strings.TrimPrefix(string(f.data), "\ufeff"), "\n")
+	var scopes []rubyScope
+	for i, raw := range lines {
+		line := strings.TrimSuffix(raw, "\r")
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		indent := rubyIndent(line)
+		for len(scopes) > 0 && indent <= scopes[len(scopes)-1].indent {
+			scopes = scopes[:len(scopes)-1]
+		}
+		if strings.HasPrefix(trimmed, "end") || strings.HasPrefix(trimmed, "else") || strings.HasPrefix(trimmed, "elsif") || strings.HasPrefix(trimmed, "when") || strings.HasPrefix(trimmed, "rescue") || strings.HasPrefix(trimmed, "ensure") {
+			continue
+		}
+		if trimmed == "class << self" || strings.HasPrefix(trimmed, "class << self ") {
+			owner := currentOwner(scopes)
+			if owner != "" {
+				scopes = append(scopes, rubyScope{kind: "singleton", name: owner, indent: indent})
+			}
+			continue
+		}
+		if m := reRubyClass.FindStringSubmatch(trimmed); m != nil {
+			kind, name := m[1], m[2]
+			parent := currentNamespaceOwner(scopes)
+			full := name
+			if parent != "" && !strings.Contains(name, "::") {
+				full = parent + "::" + name
+			}
+			if metadata.ValidClassModuleName(full) {
+				ex.add(full, kind, f.status, ex.provFor(f.rel, i+1, f.provExtra), ex.patchesFor(f.rel), f.notes, ex.reviewer)
+				scopes = append(scopes, rubyScope{kind: kind, name: full, indent: indent})
+			}
+			continue
+		}
+		if m := reRubyDef.FindStringSubmatch(trimmed); m != nil {
+			if topIsMethod(scopes) {
+				continue
+			}
+			owner := currentOwner(scopes)
+			if owner == "" {
+				continue
+			}
+			selfRecv := m[1] != ""
+			name := strings.TrimRight(m[2], ")")
+			if name == "" {
+				continue
+			}
+			// Ignore trailing argument text for definitions like `def foo(a,b)`.
+			if idx := strings.IndexAny(name, "(,;"); idx >= 0 {
+				name = name[:idx]
+			}
+			if !metadata.ValidMethodName(name) {
+				continue
+			}
+			kind := "instance-method"
+			id := owner + "#" + name
+			if selfRecv || topIsSingleton(scopes) {
+				kind = "singleton-method"
+				id = owner + "." + name
+			}
+			ex.add(id, kind, f.status, ex.provFor(f.rel, i+1, f.provExtra), ex.patchesFor(f.rel), f.notes, ex.reviewer)
+			scopes = append(scopes, rubyScope{kind: "method", name: name, indent: indent})
+			continue
+		}
+		if m := reRubyAlias.FindStringSubmatch(trimmed); m != nil {
+			if topIsMethod(scopes) {
+				continue
+			}
+			owner := currentOwner(scopes)
+			if owner == "" {
+				continue
+			}
+			ex.aliases = append(ex.aliases, pendingAlias{owner: owner, newName: strings.Trim(m[1], ":"), oldName: strings.Trim(m[2], ":"), prov: ex.provFor(f.rel, i+1, f.provExtra), patchRefs: ex.patchesFor(f.rel), reviewer: f.status})
+		}
+	}
+}
+
+func rubyIndent(line string) int {
+	n := 0
+	for _, r := range line {
+		switch r {
+		case ' ':
+			n++
+		case '\t':
+			n += 2
+		default:
+			return n
+		}
+	}
+	return n
+}
+
+func currentOwner(scopes []rubyScope) string {
+	for i := len(scopes) - 1; i >= 0; i-- {
+		if scopes[i].kind == "class" || scopes[i].kind == "module" || scopes[i].kind == "singleton" {
+			return scopes[i].name
+		}
+	}
+	return ""
+}
+
+func currentNamespaceOwner(scopes []rubyScope) string {
+	for i := len(scopes) - 1; i >= 0; i-- {
+		if scopes[i].kind == "class" || scopes[i].kind == "module" {
+			return scopes[i].name
+		}
+	}
+	return ""
+}
+
+func topIsMethod(scopes []rubyScope) bool {
+	return len(scopes) > 0 && scopes[len(scopes)-1].kind == "method"
+}
+
+func topIsSingleton(scopes []rubyScope) bool {
+	return len(scopes) > 0 && scopes[len(scopes)-1].kind == "singleton"
+}
+
+func (ex *extractor) resolveAliases() {
+	for _, a := range ex.aliases {
+		if a.newName == "" || a.oldName == "" {
+			continue
+		}
+		var targetID, aliasID, kind string
+		var sep byte = '#'
+		// Prefer instance method; fall back to singleton.
+		if cur, ok := ex.entities[a.owner+"#"+a.oldName]; ok {
+			targetID = a.owner + "#" + a.oldName
+			aliasID = a.owner + "#" + a.newName
+			kind = cur.entity.Kind
+			sep = '#'
+		} else if cur, ok := ex.entities[a.owner+"."+a.oldName]; ok {
+			targetID = a.owner + "." + a.oldName
+			aliasID = a.owner + "." + a.newName
+			kind = cur.entity.Kind
+			sep = '.'
+		} else {
+			continue
+		}
+		_ = sep
+		if !metadata.ValidMethodName(a.newName) {
+			continue
+		}
+		if kind == "module-function" {
+			aliasID = a.owner + "." + a.newName
+		}
+		if !metadata.IsValidCoreProfileEntityID(kind, aliasID) {
+			continue
+		}
+		if _, collision := ex.entities[aliasID]; collision {
+			continue
+		}
+		target := ex.entities[targetID]
+		if target == nil {
+			continue
+		}
+		if kind != "module-function" && kind != "instance-method" && kind != "singleton-method" {
+			continue
+		}
+		// Validation currently permits aliases for method kinds; ensure valid form.
+		if kind == "instance-method" && aliasID[strings.LastIndex(aliasID, "#"):] == "" {
+			continue
+		}
+		target.entity.Aliases = mergeStrings(target.entity.Aliases, []string{aliasID})
+		target.entity.Provenance = mergeProvenance(target.entity.Provenance, a.prov)
+		target.entity.PatchRefs = mergeStrings(target.entity.PatchRefs, a.patchRefs)
+	}
+}
+
+func collectSourceFiles(treeRoot string) (core []string, gems []cSourceFile, err error) {
+	coreSet := map[string]bool{}
+	for _, pattern := range []string{"src/*.c", "mrblib/*.rb"} {
+		matches, gerr := filepath.Glob(filepath.Join(treeRoot, filepath.FromSlash(pattern)))
+		if gerr != nil {
+			return nil, nil, gerr
+		}
+		for _, m := range matches {
+			rel, rerr := filepath.Rel(treeRoot, m)
+			if rerr == nil {
+				coreSet[filepath.ToSlash(rel)] = true
+			}
+		}
+	}
+	for rel := range coreSet {
+		core = append(core, rel)
+	}
+	sort.Strings(core)
+	gemNames, err := resolveDefaultGemboxGems(treeRoot)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, gem := range gemNames {
+		if strings.HasPrefix(gem, "mruby-bin-") {
+			continue
+		}
+		for _, sub := range []string{"src", "mrblib"} {
+			root := filepath.Join(treeRoot, "mrbgems", gem, sub)
+			_ = filepath.WalkDir(root, func(p string, d os.DirEntry, werr error) error {
+				if werr != nil || d == nil || d.IsDir() {
+					return nil
+				}
+				if !strings.HasSuffix(d.Name(), ".c") && !strings.HasSuffix(d.Name(), ".rb") {
+					return nil
+				}
+				rel, rerr := filepath.Rel(treeRoot, p)
+				if rerr != nil {
+					return nil
+				}
+				gems = append(gems, cSourceFile{rel: filepath.ToSlash(rel), gemName: gem})
+				return nil
+			})
+		}
+	}
+	sort.Slice(gems, func(i, j int) bool { return gems[i].rel < gems[j].rel })
+	return core, gems, nil
+}
+
+func resolveDefaultGemboxGems(treeRoot string) ([]string, error) {
+	seenBox := map[string]bool{}
+	gemSet := map[string]bool{}
+	var visit func(name string) error
+	visit = func(name string) error {
+		if seenBox[name] {
+			return nil
+		}
+		seenBox[name] = true
+		p := filepath.Join(treeRoot, "mrbgems", name+".gembox")
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return fmt.Errorf("read gembox %s: %w", name, err)
+		}
+		text := string(b)
+		for _, m := range reGemboxGem.FindAllStringSubmatch(text, -1) {
+			gemSet[m[1]] = true
+		}
+		for _, m := range reGemboxBox.FindAllStringSubmatch(text, -1) {
+			if err := visit(m[1]); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if err := visit("default"); err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(gemSet))
+	for g := range gemSet {
+		out = append(out, g)
+	}
+	sort.Strings(out)
+	return out, nil
+}
+
+func buildGroups(entities map[string]*rawEntity) []metadata.CoreProfileGroup {
+	order := []string{"class", "constant", "instance-method", "module", "module-function", "singleton-method"}
+	byKind := map[string][]metadata.CoreProfileEntity{}
+	for _, re := range entities {
+		e := re.entity
+		sort.Strings(e.Aliases)
+		sort.Strings(e.PatchRefs)
+		byKind[e.Kind] = append(byKind[e.Kind], e)
+	}
+	var groups []metadata.CoreProfileGroup
+	for _, kind := range order {
+		es := byKind[kind]
+		if len(es) == 0 {
+			continue
+		}
+		for i := range es {
+			// Deterministic provenance ordering.
+			sort.Slice(es[i].Provenance, func(a, b int) bool {
+				if es[i].Provenance[a].Kind != es[i].Provenance[b].Kind {
+					return es[i].Provenance[a].Kind < es[i].Provenance[b].Kind
+				}
+				if es[i].Provenance[a].Ref != es[i].Provenance[b].Ref {
+					return es[i].Provenance[a].Ref < es[i].Provenance[b].Ref
+				}
+				return es[i].Provenance[a].Note < es[i].Provenance[b].Note
+			})
+		}
+		sort.Slice(es, func(i, j int) bool { return es[i].ID < es[j].ID })
+		groups = append(groups, metadata.CoreProfileGroup{Kind: kind, Entities: es})
+	}
+	return groups
+}
+
+func buildPatchChanged(entities map[string]*rawEntity) []metadata.PatchChangedAPI {
+	var out []metadata.PatchChangedAPI
+	for _, re := range entities {
+		if len(re.entity.PatchRefs) == 0 {
+			continue
+		}
+		refs := append([]string(nil), re.entity.PatchRefs...)
+		sort.Strings(refs)
+		out = append(out, metadata.PatchChangedAPI{EntityID: re.entity.ID, PatchRefs: refs, Status: re.entity.Status})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].EntityID < out[j].EntityID })
+	return out
+}
+
+func forEachMatch(re *regexp.Regexp, data []byte, fn func(start int, groups []string)) {
+	all := re.FindAllSubmatchIndex(data, -1)
+	for _, loc := range all {
+		if len(loc) == 0 {
+			continue
+		}
+		groups := make([]string, len(loc)/2)
+		for i := 0; i < len(loc)/2; i++ {
+			s, e := loc[2*i], loc[2*i+1]
+			if s >= 0 && e >= s {
+				groups[i] = string(data[s:e])
+			}
+		}
+		fn(loc[0], groups)
+	}
+}
+
+func lineNumber(data []byte, offset int) int {
+	if offset < 0 {
+		return 1
+	}
+	if offset > len(data) {
+		offset = len(data)
+	}
+	return bytes.Count(data[:offset], []byte("\n")) + 1
+}
+
+var _ = path.Clean

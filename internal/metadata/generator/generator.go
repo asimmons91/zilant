@@ -60,6 +60,12 @@ func Generate(opts Options) (Result, error) {
 	if opts.OutDir == "" {
 		opts.OutDir = "internal/metadata/packs"
 	}
+	if isInside(sdkAbs, opts.OutDir) {
+		return Result{}, fmt.Errorf("refusing to write generated pack inside SDK path: %s", opts.OutDir)
+	}
+	if opts.CoverageOut != "" && isInside(sdkAbs, opts.CoverageOut) {
+		return Result{}, fmt.Errorf("refusing to write coverage output inside SDK path: %s", opts.CoverageOut)
+	}
 	rel, rerr := versionFromSDK(sdkAbs)
 	if rerr != nil {
 		return Result{}, rerr
@@ -749,10 +755,27 @@ func computeCoverage(p metadata.Pack) []metadata.CoverageReport {
 		{Area: "configSchemas", Counts: map[string]int{"schemas": len(p.ConfigSchemas), "keys": keyCount, "complete": complete, "partial": partial}},
 		{Area: "hlsl", Counts: map[string]int{"stages": len(p.HLSL.Stages), "features": len(p.HLSL.Features), "builtins": len(p.HLSL.Builtins)}},
 		{Area: "layout", Counts: map[string]int{"layouts": len(p.Layout.Layouts), "exclusions": len(p.Layout.BuiltinExclusions), "fileRoles": len(p.Layout.FileRoles)}, Notes: []string{"config placement verified by 2026-12-30 packaging spike"}},
-		{Area: "rbs", Counts: map[string]int{"joinHooks": len(p.RBS.JoinHooks)}, Notes: []string{"signatures populated by F13-F15"}},
+		{Area: "rbs", Counts: map[string]int{
+			"coreProfileEntities": p.RBS.CoreProfile.Coverage.Total,
+			"coreAvailable":       p.RBS.CoreProfile.Coverage.Available,
+			"coreUncertain":       p.RBS.CoreProfile.Coverage.Uncertain,
+			"coreAbsent":          p.RBS.CoreProfile.Coverage.Absent,
+			"signaturePacks":      len(p.RBS.SignaturePacks),
+			"signatureMethods":    rbsSignatureMethodCount(p.RBS.SignaturePacks),
+			"joinOwners":          len(p.RBS.Joins.Owners),
+			"joinRows":            len(p.RBS.Joins.Rows),
+		}, Notes: []string{"typed F14 core profile, embedded signature packs, and joins"}},
 		{Area: "language", Counts: map[string]int{"patchSeries": len(p.Language.PatchSeries), "grammarDeltas": len(p.Language.GrammarDeltas), "divergentSyntax": len(p.Language.DivergentSyntax), "unresolved": len(p.Language.Unresolved)}},
 		{Area: "tiers", Counts: map[string]int{"capabilities": len(p.Tiers), "uncertainCells": uncertainTiers, "tierSignals": len(p.TierSignals)}},
 	}
+}
+
+func rbsSignatureMethodCount(packs []metadata.RBSSignaturePack) int {
+	n := 0
+	for _, p := range packs {
+		n += p.Counts.Methods
+	}
+	return n
 }
 
 func coverageJSON(p metadata.Pack) ([]byte, error) {

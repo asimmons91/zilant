@@ -76,13 +76,13 @@ func ValidatePack(p *Pack) error {
 	if err := validateAPI(&p.API, p.AssetRegistry); err != nil {
 		return err
 	}
-	if err := validateRBS(&p.RBS); err != nil {
-		return err
-	}
 	if err := validateLanguage(&p.Language, p.ProfileID, p.ReleaseVersion); err != nil {
 		return err
 	}
 	if err := validateRules(p.Rules); err != nil {
+		return err
+	}
+	if err := validateRBS(&p.RBS, p); err != nil {
 		return err
 	}
 	if err := validateTierSignals(p.TierSignals); err != nil {
@@ -647,33 +647,6 @@ func numberAsInt(v any) (int, bool) {
 	default:
 		return 0, false
 	}
-}
-
-func validateRBS(r *RBSCatalog) error {
-	if r.InlineRBS == nil || len(r.InlineRBS) == 0 {
-		return fmt.Errorf("rbs.inlineRbs is required")
-	}
-	enabled, ok := r.InlineRBS["enabled"].(bool)
-	if !ok || !enabled {
-		return fmt.Errorf("rbs.inlineRbs.enabled must be true")
-	}
-	if v, _ := r.InlineRBS["version"].(string); strings.TrimSpace(v) == "" {
-		return fmt.Errorf("rbs.inlineRbs.version is required")
-	}
-	if r.CoreProfile == nil {
-		return fmt.Errorf("rbs.coreProfile.status is required")
-	}
-	status, ok := r.CoreProfile["status"].(string)
-	if !ok || strings.TrimSpace(status) == "" {
-		return fmt.Errorf("rbs.coreProfile.status is required")
-	}
-	if len(r.Provenance) == 0 {
-		return fmt.Errorf("rbs section missing provenance")
-	}
-	if strings.TrimSpace(r.Reviewer) == "" {
-		return fmt.Errorf("rbs section missing reviewer")
-	}
-	return nil
 }
 
 func validateLanguage(l *LanguageProfile, profileID, releaseVersion string) error {

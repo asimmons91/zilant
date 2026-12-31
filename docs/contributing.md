@@ -28,8 +28,10 @@
 - `docs/requirements/` — approved Milestone 0 and Milestone 1 (F08–F12)
   implementation contracts; `docs/requirements/milestone-1-decisions.md` and
   `docs/requirements/milestone-1-traceability.md` record decisions/evidence.
-- `docs/research/f01/` and `docs/research/f08/` — source-cited DragonRuby 7.25
-  facts, grammar-delta fact sheet/manifest/provenance, and coverage report.
+- `docs/research/f01/`, `docs/research/f08/`, `docs/research/f13/`, and
+  `docs/research/f14/` — source-cited DragonRuby 7.25 facts, grammar-delta/
+  RBS/inline fact sheets/manifests/provenance, and coverage reports; generated
+  F14 coverage is `docs/rbs-coverage.json`.
 
 ## Cross-platform commands
 
@@ -53,6 +55,7 @@ go run ./cmd/zilant-tool syntax-gen --check
 go run ./cmd/zilant-rbs-syntax-gen --check
 go run ./cmd/zilant-tool f08-coverage --check
 go run ./cmd/zilant-tool rbs-coverage --check
+go run ./cmd/zilant-tool rbs-packs --check
 ```
 
 - Fuzz smoke discovers `Fuzz*` targets across packages and runs each for 5s by
@@ -125,6 +128,46 @@ go run ./cmd/zilant-tool reference cleanup --workdir /tmp/zilant-reference
   same-runner/platform/Go runs (at least five samples; runner class
   `github-actions-linux-amd64`, Go 1.27.5, Linux amd64) and verify the 1000-line
   ≤30 ms envelope and >20% ns/bytes/allocs comparator gate.
+
+## Maintainer-only F14 core-profile/signature-packs workflow
+
+Required CI/tests never require Ruby, upstream source, network, or an SDK.
+Maintainers with a local licensed DragonRuby SDK (read-only) and network access
+for the pinned upstream mruby archive may run:
+
+```sh
+go run ./cmd/zilant-tool rbs-profile --sdk "$ZILANT_DRAGONRUBY_PATH" \
+  --workdir /tmp/zilant-f14-reference --check
+go run ./cmd/zilant-tool rbs-profile --sdk "$ZILANT_DRAGONRUBY_PATH" \
+  --workdir /tmp/zilant-f14-reference --write
+go run ./cmd/zilant-tool rbs-profile cleanup \
+  --sdk "$ZILANT_DRAGONRUBY_PATH" --workdir /tmp/zilant-f14-reference
+go run ./cmd/zilant-tool rbs-packs --check
+```
+
+- `rbs-profile` verifies SDK patch hashes/order, fetches/verifies the pinned
+  upstream archive/tree, applies normalized copies only in the external
+  workdir, checks the patched-tree digest, statically extracts the core profile,
+  and generates canonical signature packs/manifests, metadata overlay, coverage
+  report, and embedded metadata pack. Default/`--check` is check-only; only
+  explicit `--write` updates reviewed committed artifacts. No auto-commit/push/
+  upload occurs and no SDK/upstream content is committed.
+- `--reference-build` optionally runs upstream mRuby build prerequisites (Ruby +
+  rake, C toolchain, Git) in an isolated external tree and enumerates built
+  reference modules/methods into a sanitized external report; without them
+  static extraction proceeds and CI never requires a build.
+- Curated owner kinds, core availability/evidence, and signatures live in
+  `internal/rbssigs/overlays/dragonruby-7.25.json` (strict JSON). Reviewed
+  profile/signature/join refresh changes are additive and validated against F13.
+- Optional approved engine probes produce only sanitized derived ID/status JSON
+  and are reconciled advisorily with
+  `zilant-tool rbs-profile reconcile --probe probe.json --out reconciliation.json`;
+  reconciliation never mutates runtime/profile data and results are promoted
+  only through reviewed overlays and `rbs-profile --write`.
+- `zilant-tool rbs-packs --check` verifies embedded packs/manifests/source
+  hashes, F13 parsing, declaration/join/coverage consistency, overlay sync, and
+  `docs/rbs-coverage.json` drift offline; it is part of `verify`, `verify-policy`,
+  and required CI.
 
 ## Dependency policy
 

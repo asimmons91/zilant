@@ -16,6 +16,7 @@ import (
 	"github.com/asimmons91/zilant/internal/conformance"
 	"github.com/asimmons91/zilant/internal/fixtures"
 	"github.com/asimmons91/zilant/internal/rbsconformance"
+	"github.com/asimmons91/zilant/internal/rbssigs"
 	"github.com/asimmons91/zilant/internal/tooling"
 )
 
@@ -44,6 +45,9 @@ func VerifyRepository(repoRoot string) error {
 	gotCov, err := os.ReadFile(filepath.Join(repoRoot, "docs", "research", "f13", "coverage.json"))
 	if err != nil || !bytes.Equal(gotCov, wantCov) {
 		return fmt.Errorf("F13 RBS/inline coverage report is missing or out of date; run zilant-tool rbs-coverage")
+	}
+	if err := rbssigs.VerifyCommitted(repoRoot); err != nil {
+		return fmt.Errorf("F14 RBS core-profile/signature-pack policy: %w", err)
 	}
 	if err := verifyTrackedSDKFree(repoRoot); err != nil {
 		return err
@@ -80,6 +84,7 @@ func VerifyRequiredFiles(repoRoot string) error {
 	for _, rel := range []string{
 		"README.md", "docs/contributing.md", "docs/ci.md", "docs/release.md", "docs/dependencies.md",
 		"docs/cli.md", "docs/config.md", "docs/metadata.md", "docs/discovery.md", "docs/engine.md",
+		"docs/rbs.md", "docs/rbs-coverage.json",
 		"docs/schemas/lint-json-v1.schema.json",
 		"benchmarks/schema.json", "benchmarks/baselines.json",
 	} {

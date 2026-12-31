@@ -202,12 +202,198 @@ type TierSignalDescriptor struct {
 	Reviewer   string            `json:"reviewer,omitempty"`
 }
 
+type InlineRBSMetadata struct {
+	Enabled            bool     `json:"enabled"`
+	Identity           string   `json:"identity"`
+	Version            string   `json:"version"`
+	BaseLanguage       string   `json:"baseLanguage"`
+	Spec               string   `json:"spec"`
+	Sources            []string `json:"sources,omitempty"`
+	DiagnosticProvider string   `json:"diagnosticProvider"`
+	DiagnosticCodes    []string `json:"diagnosticCodes"`
+	Provenance         []string `json:"provenance,omitempty"`
+}
+
+type CoreProvenance struct {
+	Kind string `json:"kind"`
+	Ref  string `json:"ref"`
+	Note string `json:"note,omitempty"`
+}
+
+type CoreProfileEntity struct {
+	ID         string           `json:"id"`
+	Kind       string           `json:"kind"`
+	Status     string           `json:"status"`
+	Aliases    []string         `json:"aliases,omitempty"`
+	Provenance []CoreProvenance `json:"provenance"`
+	PatchRefs  []string         `json:"patchRefs,omitempty"`
+	Notes      string           `json:"notes,omitempty"`
+	Reviewer   string           `json:"reviewer,omitempty"`
+}
+
+type CoreProfileGroup struct {
+	Kind     string              `json:"kind"`
+	Entities []CoreProfileEntity `json:"entities"`
+}
+
+type CoreStatusCounts struct {
+	Available int `json:"available"`
+	Absent    int `json:"absent"`
+	Uncertain int `json:"uncertain"`
+}
+
+type CoreProfileCoverage struct {
+	Total        int                         `json:"total"`
+	Available    int                         `json:"available"`
+	Absent       int                         `json:"absent"`
+	Uncertain    int                         `json:"uncertain"`
+	ByKind       map[string]CoreStatusCounts `json:"byKind"`
+	PatchChanged int                         `json:"patchChanged"`
+}
+
+type PatchChangedAPI struct {
+	EntityID  string   `json:"entityId"`
+	PatchRefs []string `json:"patchRefs"`
+	Status    string   `json:"status"`
+}
+
+type CoreProfileMetadata struct {
+	ID                       string              `json:"id"`
+	SchemaVersion            int                 `json:"schemaVersion"`
+	Version                  string              `json:"version"`
+	EngineProfileID          string              `json:"engineProfileId"`
+	ReleaseVersion           string              `json:"releaseVersion"`
+	MRubyVersion             string              `json:"mrubyVersion"`
+	MRubyCommit              string              `json:"mrubyCommit"`
+	UpstreamArchiveSHA256    string              `json:"upstreamArchiveSha256"`
+	UpstreamSourceTreeSHA256 string              `json:"upstreamSourceTreeSha256"`
+	PatchedSourceTreeSHA256  string              `json:"patchedSourceTreeSha256"`
+	PatchedSourceTreeFiles   int                 `json:"patchedSourceTreeFiles"`
+	PatchSeries              []LanguagePatchRef  `json:"patchSeries"`
+	Inventory                []CoreProfileGroup  `json:"inventory"`
+	PatchChanged             []PatchChangedAPI   `json:"patchChanged,omitempty"`
+	Coverage                 CoreProfileCoverage `json:"coverage"`
+	Provenance               []string            `json:"provenance,omitempty"`
+	Reviewer                 string              `json:"reviewer,omitempty"`
+}
+
+type RBSFileHash struct {
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+}
+
+type RBSAttribution struct {
+	Subject   string `json:"subject"`
+	License   string `json:"license"`
+	Copyright string `json:"copyright"`
+	Source    string `json:"source"`
+	Notice    string `json:"notice,omitempty"`
+}
+
+type RBSSignatureCounts struct {
+	Declarations int `json:"declarations"`
+	Methods      int `json:"methods"`
+	Signed       int `json:"signed"`
+	Untyped      int `json:"untyped"`
+	Deferred     int `json:"deferred"`
+}
+
+type RBSSignatureDeclaration struct {
+	ID      string   `json:"id"`
+	Kind    string   `json:"kind"`
+	Owner   string   `json:"owner,omitempty"`
+	Status  string   `json:"status"`
+	Aliases []string `json:"aliases,omitempty"`
+}
+
+type RBSSignatureLayer struct {
+	ID            string                    `json:"id"`
+	Order         int                       `json:"order"`
+	SourceFiles   []RBSFileHash             `json:"sourceFiles"`
+	ContentSHA256 string                    `json:"contentSha256"`
+	Declarations  []RBSSignatureDeclaration `json:"declarations"`
+	Counts        RBSSignatureCounts        `json:"counts"`
+	Provenance    []string                  `json:"provenance,omitempty"`
+}
+
+type RBSSignaturePack struct {
+	SchemaVersion         int                 `json:"schemaVersion"`
+	ID                    string              `json:"id"`
+	Version               string              `json:"version"`
+	EngineProfileID       string              `json:"engineProfileId"`
+	ReleaseVersion        string              `json:"releaseVersion"`
+	ParserLanguage        string              `json:"parserLanguage"`
+	ParserSchemaVersion   int                 `json:"parserSchemaVersion"`
+	Capabilities          []string            `json:"capabilities,omitempty"`
+	Layers                []RBSSignatureLayer `json:"layers"`
+	CombinedContentSHA256 string              `json:"combinedContentSha256"`
+	EmbeddedAsset         string              `json:"embeddedAsset"`
+	Attribution           []RBSAttribution    `json:"attribution"`
+	Counts                RBSSignatureCounts  `json:"counts"`
+	Provenance            []string            `json:"provenance,omitempty"`
+	Reviewer              string              `json:"reviewer,omitempty"`
+}
+
+type RBSOwnerJoin struct {
+	ID              string   `json:"id"`
+	Name            string   `json:"name"`
+	Kind            string   `json:"kind"`
+	SignatureID     string   `json:"signatureId"`
+	SignatureLayer  string   `json:"signatureLayer"`
+	Availability    string   `json:"availability"`
+	SignatureStatus string   `json:"signatureStatus"`
+	Provenance      []string `json:"provenance"`
+	Reviewer        string   `json:"reviewer"`
+}
+
+type RBSJoinRow struct {
+	ID              string   `json:"id"`
+	SourceKind      string   `json:"sourceKind"`
+	SourceID        string   `json:"sourceId"`
+	TargetKind      string   `json:"targetKind"`
+	TargetLayer     string   `json:"targetLayer"`
+	TargetID        string   `json:"targetId"`
+	SignatureStatus string   `json:"signatureStatus"`
+	Availability    string   `json:"availability"`
+	Rationale       string   `json:"rationale,omitempty"`
+	Provenance      []string `json:"provenance"`
+	Reviewer        string   `json:"reviewer"`
+}
+
+type RBSJoinStatusCounts struct {
+	Total    int `json:"total"`
+	Joined   int `json:"joined"`
+	Missing  int `json:"missing"`
+	Signed   int `json:"signed"`
+	Untyped  int `json:"untyped"`
+	Deferred int `json:"deferred"`
+}
+
+type RBSJoinCoverage struct {
+	Total        int                            `json:"total"`
+	Joined       int                            `json:"joined"`
+	Missing      int                            `json:"missing"`
+	Signed       int                            `json:"signed"`
+	Untyped      int                            `json:"untyped"`
+	Deferred     int                            `json:"deferred"`
+	BySourceKind map[string]RBSJoinStatusCounts `json:"bySourceKind"`
+}
+
+type RBSJoins struct {
+	Owners     []RBSOwnerJoin  `json:"owners"`
+	Rows       []RBSJoinRow    `json:"rows"`
+	Coverage   RBSJoinCoverage `json:"coverage"`
+	Provenance []string        `json:"provenance,omitempty"`
+	Reviewer   string          `json:"reviewer,omitempty"`
+}
+
 type RBSCatalog struct {
-	InlineRBS   map[string]any   `json:"inlineRbs"`
-	CoreProfile map[string]any   `json:"coreProfile"`
-	JoinHooks   []map[string]any `json:"joinHooks"`
-	Provenance  []string         `json:"provenance,omitempty"`
-	Reviewer    string           `json:"reviewer,omitempty"`
+	InlineRBS      InlineRBSMetadata   `json:"inlineRbs"`
+	CoreProfile    CoreProfileMetadata `json:"coreProfile"`
+	SignaturePacks []RBSSignaturePack  `json:"signaturePacks"`
+	Joins          RBSJoins            `json:"joins"`
+	Provenance     []string            `json:"provenance,omitempty"`
+	Reviewer       string              `json:"reviewer,omitempty"`
 }
 
 type LanguagePatchRef struct {

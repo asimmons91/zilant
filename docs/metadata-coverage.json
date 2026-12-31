@@ -63,10 +63,17 @@
     {
       "area": "rbs",
       "counts": {
-        "joinHooks": 1
+        "coreAbsent": 1,
+        "coreAvailable": 422,
+        "coreProfileEntities": 1014,
+        "coreUncertain": 591,
+        "joinOwners": 111,
+        "joinRows": 2278,
+        "signatureMethods": 2230,
+        "signaturePacks": 1
       },
       "notes": [
-        "signatures populated by F13-F15"
+        "typed F14 core profile, embedded signature packs, and joins"
       ]
     },
     {

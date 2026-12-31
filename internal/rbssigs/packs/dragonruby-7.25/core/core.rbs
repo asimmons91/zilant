@@ -1,0 +1,481 @@
+# Zilant-owned RBS core signatures for dragonruby-7.25 (mRuby 3.0.0 + DragonRuby patches).
+# Filtered/adapted with RBS 4.4.1 as a type reference; only available profile entities.
+class ArgumentError
+end
+class Array
+  def *: (?) -> untyped
+  def +: (?) -> untyped
+  def <<: (?) -> untyped
+  def <=>: (?) -> untyped
+  def ==: (?) -> untyped
+  def []: (?) -> untyped
+  def []=: (?) -> untyped
+  def __ary_cmp: (?) -> untyped
+  def __ary_eq: (?) -> untyped
+  def __ary_index: (?) -> untyped
+  def __svalue: (?) -> untyped
+  def _inspect: (?) -> untyped
+  def clear: (?) -> untyped
+  def collect!: (?) -> untyped
+  def concat: (?) -> untyped
+  def delete: (?) -> untyped
+  def delete_at: (?) -> untyped
+  def each: { (untyped) -> void } -> self
+  def each_index: (?) -> untyped
+  def empty?: () -> bool
+  def eql?: (?) -> untyped
+  def first: (?Integer) -> untyped
+  def index: (?) -> untyped
+  def initialize: (?) -> untyped
+  def initialize_copy: (?) -> untyped
+  def inspect: (?) -> untyped
+  def join: (?) -> untyped
+  def last: (?) -> untyped
+  def length: () -> Integer
+  def pop: () -> untyped
+  def push: (*untyped) -> self
+  def replace: (?) -> untyped
+  def reverse: (?) -> untyped
+  def reverse!: (?) -> untyped
+  def rindex: (?) -> untyped
+  def shift: (?) -> untyped
+  def size: () -> Integer
+  def slice: (?) -> untyped
+  def sort: (?) -> untyped
+  def sort!: (?) -> untyped
+  def to_a: (?) -> untyped
+  def unshift: (?) -> untyped
+  def self.[]: (?) -> untyped
+  alias append push
+  alias map! collect!
+  alias prepend unshift
+  alias to_s inspect
+end
+class BasicObject
+  def !: (?) -> untyped
+  def !=: (?) -> untyped
+  def ==: (?) -> untyped
+  def __id__: (?) -> untyped
+  def __send__: (?) -> untyped
+  def equal?: (?) -> untyped
+  def initialize: (?) -> untyped
+  def instance_eval: (?) -> untyped
+end
+class Class
+  def allocate: (?) -> untyped
+  def inherited: (?) -> untyped
+  def initialize: (?) -> untyped
+  def superclass: (?) -> untyped
+  def self.new: (?) -> untyped
+end
+module Comparable
+  def <: (?) -> untyped
+  def <=: (?) -> untyped
+  def ==: (?) -> untyped
+  def >: (?) -> untyped
+  def >=: (?) -> untyped
+  def between?: (?) -> untyped
+end
+module Enumerable
+  def self?.__update_hash: (?) -> untyped
+  def all?: (?) -> untyped
+  def any?: (?) -> untyped
+  def collect: (?) -> untyped
+  def detect: (?) -> untyped
+  def each_with_index: (?) -> untyped
+  def entries: (?) -> untyped
+  def find_all: (?) -> untyped
+  def grep: (?) -> untyped
+  def hash: (?) -> untyped
+  def include?: (?) -> untyped
+  def inject: (?) -> untyped
+  def max: (?) -> untyped
+  def min: (?) -> untyped
+  def partition: (?) -> untyped
+  def reject: (?) -> untyped
+  def sort: (?) -> untyped
+  alias find detect
+  alias map collect
+  alias member? include?
+  alias reduce inject
+  alias select find_all
+  alias to_a entries
+end
+class Exception
+  def backtrace: (?) -> untyped
+  def exception: (?) -> untyped
+  def initialize: (?) -> untyped
+  def inspect: (?) -> untyped
+  def message: () -> String
+  def set_backtrace: (?) -> untyped
+  def to_s: (?) -> untyped
+  def self.exception: (?) -> untyped
+end
+class FalseClass
+  def &: (?) -> untyped
+  def ^: (?) -> untyped
+  def inspect: (?) -> untyped
+  def to_s: (?) -> untyped
+  def |: (?) -> untyped
+end
+class Float
+  def %: (?) -> untyped
+  def &: (?) -> untyped
+  def *: (?) -> untyped
+  def **: (?) -> untyped
+  def +: (?) -> untyped
+  def -: (?) -> untyped
+  def /: (?) -> untyped
+  def <: (?) -> untyped
+  def <<: (?) -> untyped
+  def <=: (?) -> untyped
+  def <=>: (?) -> untyped
+  def ==: (?) -> untyped
+  def >: (?) -> untyped
+  def >=: (?) -> untyped
+  def >>: (?) -> untyped
+  def ^: (?) -> untyped
+  def ceil: (?) -> untyped
+  def div: (?) -> untyped
+  def divmod: (?) -> untyped
+  def eql?: (?) -> untyped
+  def finite?: (?) -> untyped
+  def floor: (?) -> untyped
+  def infinite?: (?) -> untyped
+  def inspect: (?) -> untyped
+  def nan?: (?) -> untyped
+  def quo: (?) -> untyped
+  def round: (?) -> untyped
+  def step: (?) -> untyped
+  def to_f: () -> Float
+  def to_i: () -> Integer
+  def to_int: (?) -> untyped
+  def to_s: (?) -> untyped
+  def truncate: (?) -> untyped
+  def |: (?) -> untyped
+  def ~: (?) -> untyped
+end
+class FloatDomainError
+end
+class FrozenError
+end
+module GC
+  def self.disable: (?) -> untyped
+  def self.enable: (?) -> untyped
+  def self.generational_mode: (?) -> untyped
+  def self.generational_mode=: (?) -> untyped
+  def self.interval_ratio: (?) -> untyped
+  def self.interval_ratio=: (?) -> untyped
+  def self.start: (?) -> untyped
+  def self.step_ratio: (?) -> untyped
+  def self.step_ratio=: (?) -> untyped
+end
+class Hash
+  def ==: (?) -> untyped
+  def []: (?) -> untyped
+  def []=: (?) -> untyped
+  def __delete: (?) -> untyped
+  def _inspect: (?) -> untyped
+  def clear: (?) -> untyped
+  def default: (?) -> untyped
+  def default=: (?) -> untyped
+  def default_proc: (?) -> untyped
+  def default_proc=: (?) -> untyped
+  def delete: (?) -> untyped
+  def each: { (untyped, untyped) -> void } -> self
+  def each_key: (?) -> untyped
+  def each_value: (?) -> untyped
+  def empty?: () -> bool
+  def eql?: (?) -> untyped
+  def has_key?: (?) -> untyped
+  def has_value?: (?) -> untyped
+  def include?: (?) -> untyped
+  def initialize: (?) -> untyped
+  def initialize_copy: (?) -> untyped
+  def inspect: (?) -> untyped
+  def key?: (?) -> untyped
+  def keys: () -> Array[untyped]
+  def length: () -> Integer
+  def member?: (?) -> untyped
+  def merge: (?) -> untyped
+  def rehash: (?) -> untyped
+  def reject: (?) -> untyped
+  def reject!: (?) -> untyped
+  def replace: (?) -> untyped
+  def select: (?) -> untyped
+  def select!: (?) -> untyped
+  def shift: (?) -> untyped
+  def size: () -> Integer
+  def store: (?) -> untyped
+  def value?: (?) -> untyped
+  def values: () -> Array[untyped]
+  alias each_pair each
+  alias filter select
+  alias filter! select!
+  alias to_s inspect
+end
+class IndexError
+end
+class Integer
+  def %: (?) -> untyped
+  def &: (?) -> untyped
+  def *: (?) -> untyped
+  def **: (?) -> untyped
+  def +: (Numeric) -> Numeric
+  def -: (?) -> untyped
+  def /: (?) -> untyped
+  def <: (?) -> untyped
+  def <<: (?) -> untyped
+  def <=: (?) -> untyped
+  def <=>: (?) -> untyped
+  def ==: (?) -> untyped
+  def >: (?) -> untyped
+  def >=: (?) -> untyped
+  def >>: (?) -> untyped
+  def ^: (?) -> untyped
+  def __coerce_step_counter: (?) -> untyped
+  def ceil: (?) -> untyped
+  def div: (?) -> untyped
+  def divmod: (?) -> untyped
+  def downto: (?) -> untyped
+  def eql?: (?) -> untyped
+  def floor: (?) -> untyped
+  def inspect: (?) -> untyped
+  def next: (?) -> untyped
+  def quo: (?) -> untyped
+  def round: (?) -> untyped
+  def step: (?) -> untyped
+  def times: (?) -> untyped
+  def to_f: () -> Float
+  def to_i: () -> Integer
+  def to_int: (?) -> untyped
+  def to_s: (?Integer) -> String
+  def truncate: (?) -> untyped
+  def upto: (?) -> untyped
+  def |: (?) -> untyped
+  def ~: (?) -> untyped
+  alias succ next
+end
+module Kernel
+  def !~: (?) -> untyped
+  def ===: (?) -> untyped
+  def __case_eqq: (?) -> untyped
+  def __to_int: (?) -> untyped
+  def __to_str: (?) -> untyped
+  def _inspect: (?) -> untyped
+  def `: (?) -> untyped
+  def block_given?: (?) -> untyped
+  def class: (?) -> untyped
+  def clone: (?) -> untyped
+  def dup: (?) -> untyped
+  def eql?: (?) -> untyped
+  def extend: (?) -> untyped
+  def freeze: (?) -> untyped
+  def frozen?: (?) -> untyped
+  def hash: (?) -> untyped
+  def initialize_copy: (?) -> untyped
+  def inspect: (?) -> untyped
+  def instance_of?: (?) -> untyped
+  def is_a?: (?) -> untyped
+  def iterator?: (?) -> untyped
+  def kind_of?: (?) -> untyped
+  def lambda: (?) -> untyped
+  def loop: (?) -> untyped
+  def method_missing: (?) -> untyped
+  def nil?: (?) -> untyped
+  def object_id: (?) -> untyped
+  def raise: (?) -> untyped
+  def remove_instance_variable: (?) -> untyped
+  def respond_to?: (?) -> untyped
+  def to_enum: (?) -> untyped
+  def to_s: (?) -> untyped
+  def self.block_given?: (?) -> untyped
+  def self.iterator?: (?) -> untyped
+  def self.lambda: (?) -> untyped
+  def self.raise: (?) -> untyped
+  alias enum_for to_enum
+end
+class KeyError
+end
+class LocalJumpError
+end
+class Module
+  def ===: (?) -> untyped
+  def alias_method: (?) -> untyped
+  def ancestors: (?) -> untyped
+  def append_features: (?) -> untyped
+  def attr_accessor: (?) -> untyped
+  def attr_reader: (?) -> untyped
+  def attr_writer: (?) -> untyped
+  def class_eval: (?) -> untyped
+  def const_defined?: (?) -> untyped
+  def const_get: (?) -> untyped
+  def const_missing: (?) -> untyped
+  def const_set: (?) -> untyped
+  def define_method: (?) -> untyped
+  def dup: (?) -> untyped
+  def extend_object: (?) -> untyped
+  def extended: (?) -> untyped
+  def include: (?) -> untyped
+  def include?: (?) -> untyped
+  def included: (?) -> untyped
+  def initialize: (?) -> untyped
+  def inspect: (?) -> untyped
+  def method_defined?: (?) -> untyped
+  def module_eval: (?) -> untyped
+  def module_function: (?) -> untyped
+  def prepend: (?) -> untyped
+  def prepend_features: (?) -> untyped
+  def prepended: (?) -> untyped
+  def private: (?) -> untyped
+  def protected: (?) -> untyped
+  def public: (?) -> untyped
+  def remove_const: (?) -> untyped
+  def to_s: (?) -> untyped
+  def undef_method: (?) -> untyped
+  alias attr attr_reader
+end
+class NameError
+  def initialize: (?) -> untyped
+end
+class NilClass
+  def &: (?) -> untyped
+  def ^: (?) -> untyped
+  def inspect: (?) -> untyped
+  def nil?: (?) -> untyped
+  def to_s: () -> String
+  def |: (?) -> untyped
+end
+class NoMemoryError
+end
+class NoMethodError
+  def initialize: (?) -> untyped
+end
+class NotImplementedError
+end
+class Numeric
+  def +@: (?) -> untyped
+  def -@: (?) -> untyped
+  def abs: (?) -> untyped
+  def finite?: (?) -> untyped
+  def infinite?: (?) -> untyped
+end
+class Object
+  Fixnum: untyped
+end
+class Proc
+  def arity: (?) -> untyped
+  def initialize_copy: (?) -> untyped
+  def self.new: (?) -> untyped
+end
+class Range
+  def ==: (?) -> untyped
+  def ===: (?) -> untyped
+  def begin: (?) -> untyped
+  def each: (?) -> untyped
+  def end: (?) -> untyped
+  def eql?: (?) -> untyped
+  def exclude_end?: (?) -> untyped
+  def first: (?) -> untyped
+  def hash: (?) -> untyped
+  def include?: (?) -> untyped
+  def initialize: (?) -> untyped
+  def initialize_copy: (?) -> untyped
+  def inspect: (?) -> untyped
+  def last: (?) -> untyped
+  def member?: (?) -> untyped
+  def to_a: (?) -> untyped
+  def to_s: (?) -> untyped
+end
+class RangeError
+end
+class RegexpError
+end
+class ScriptError
+end
+class StandardError
+end
+class StopIteration
+end
+class String
+  def *: (?) -> untyped
+  def +: (?) -> untyped
+  def <=>: (?) -> untyped
+  def ==: (?) -> untyped
+  def []: (?) -> untyped
+  def []=: (?) -> untyped
+  def __sub_replace: (?) -> untyped
+  def bytes: (?) -> untyped
+  def bytesize: (?) -> untyped
+  def byteslice: (?) -> untyped
+  def capitalize: (?) -> untyped
+  def capitalize!: (?) -> untyped
+  def chomp: (?) -> untyped
+  def chomp!: (?) -> untyped
+  def chop: (?) -> untyped
+  def chop!: (?) -> untyped
+  def downcase: (?) -> untyped
+  def downcase!: (?) -> untyped
+  def each_byte: (?) -> untyped
+  def each_line: (?) -> untyped
+  def empty?: () -> bool
+  def eql?: (?) -> untyped
+  def getbyte: (?) -> untyped
+  def gsub: (?) -> untyped
+  def gsub!: (?) -> untyped
+  def hash: (?) -> untyped
+  def include?: (?) -> untyped
+  def index: (?) -> untyped
+  def initialize: (?) -> untyped
+  def initialize_copy: (?) -> untyped
+  def inspect: (?) -> untyped
+  def intern: (?) -> untyped
+  def length: () -> Integer
+  def replace: (?) -> untyped
+  def reverse: (?) -> untyped
+  def reverse!: (?) -> untyped
+  def rindex: (?) -> untyped
+  def setbyte: (?) -> untyped
+  def size: () -> Integer
+  def slice: (?) -> untyped
+  def split: (?) -> untyped
+  def sub: (?) -> untyped
+  def sub!: (?) -> untyped
+  def to_f: (?) -> untyped
+  def to_i: () -> Integer
+  def to_s: () -> String
+  def to_str: (?) -> untyped
+  def to_sym: (?) -> untyped
+  def upcase: (?) -> untyped
+  def upcase!: (?) -> untyped
+end
+class Symbol
+  def <=>: (?) -> untyped
+  def id2name: (?) -> untyped
+  def inspect: (?) -> untyped
+  def to_proc: (?) -> untyped
+  def to_s: () -> String
+  def to_sym: (?) -> untyped
+  alias intern to_sym
+end
+class SystemStackError
+end
+class TrueClass
+  def &: (?) -> untyped
+  def ^: (?) -> untyped
+  def inspect: (?) -> untyped
+  def to_s: (?) -> untyped
+  def |: (?) -> untyped
+end
+class TypeError
+end
+class ZeroDivisionError
+end
+MRUBY_COPYRIGHT: untyped
+MRUBY_DESCRIPTION: untyped
+MRUBY_RELEASE_DATE: untyped
+MRUBY_RELEASE_NO: untyped
+MRUBY_VERSION: untyped
+RUBY_ENGINE: untyped
+RUBY_ENGINE_VERSION: untyped
+RUBY_VERSION: untyped

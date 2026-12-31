@@ -201,7 +201,7 @@ func NormalizePack(p *Pack) {
 		return a.Target < b.Target
 	})
 	sort.Slice(p.API.Gaps, func(i, j int) bool { return p.API.Gaps[i].ID < p.API.Gaps[j].ID })
-	sort.Strings(p.RBS.Provenance)
+	normalizeRBS(&p.RBS)
 	sort.Slice(p.Language.PatchSeries, func(i, j int) bool {
 		ni, nj := languagePatchOrder(p.Language.PatchSeries[i].Name), languagePatchOrder(p.Language.PatchSeries[j].Name)
 		if ni != nj {
@@ -233,6 +233,91 @@ func NormalizePack(p *Pack) {
 
 func sortFeatureStatuses(s []FeatureStatus) {
 	sort.Slice(s, func(i, j int) bool { return s[i].Name < s[j].Name })
+}
+
+func normalizeRBS(r *RBSCatalog) {
+	sort.Strings(r.InlineRBS.Sources)
+	sort.Strings(r.InlineRBS.DiagnosticCodes)
+	sort.Strings(r.InlineRBS.Provenance)
+	sort.Strings(r.Provenance)
+
+	cp := &r.CoreProfile
+	sort.Slice(cp.PatchSeries, func(i, j int) bool {
+		ni, nj := languagePatchOrder(cp.PatchSeries[i].Name), languagePatchOrder(cp.PatchSeries[j].Name)
+		if ni != nj {
+			return ni < nj
+		}
+		return cp.PatchSeries[i].Name < cp.PatchSeries[j].Name
+	})
+	sort.Slice(cp.Inventory, func(i, j int) bool { return cp.Inventory[i].Kind < cp.Inventory[j].Kind })
+	for i := range cp.Inventory {
+		entities := cp.Inventory[i].Entities
+		sort.Slice(entities, func(a, b int) bool { return entities[a].ID < entities[b].ID })
+		for j := range entities {
+			e := &entities[j]
+			sort.Strings(e.Aliases)
+			sort.Strings(e.PatchRefs)
+			sort.Slice(e.Provenance, func(a, b int) bool {
+				if e.Provenance[a].Kind != e.Provenance[b].Kind {
+					return e.Provenance[a].Kind < e.Provenance[b].Kind
+				}
+				if e.Provenance[a].Ref != e.Provenance[b].Ref {
+					return e.Provenance[a].Ref < e.Provenance[b].Ref
+				}
+				return e.Provenance[a].Note < e.Provenance[b].Note
+			})
+		}
+	}
+	sort.Slice(cp.PatchChanged, func(i, j int) bool { return cp.PatchChanged[i].EntityID < cp.PatchChanged[j].EntityID })
+	for i := range cp.PatchChanged {
+		sort.Strings(cp.PatchChanged[i].PatchRefs)
+	}
+	sort.Strings(cp.Provenance)
+	if cp.Coverage.ByKind == nil {
+		cp.Coverage.ByKind = map[string]CoreStatusCounts{}
+	}
+
+	packs := r.SignaturePacks
+	sort.Slice(packs, func(i, j int) bool { return packs[i].ID < packs[j].ID })
+	for i := range packs {
+		sp := &packs[i]
+		sort.Strings(sp.Capabilities)
+		sort.Strings(sp.Provenance)
+		sort.Slice(sp.Layers, func(a, b int) bool {
+			if sp.Layers[a].Order != sp.Layers[b].Order {
+				return sp.Layers[a].Order < sp.Layers[b].Order
+			}
+			return sp.Layers[a].ID < sp.Layers[b].ID
+		})
+		for li := range sp.Layers {
+			l := &sp.Layers[li]
+			sort.Slice(l.SourceFiles, func(a, b int) bool { return l.SourceFiles[a].Path < l.SourceFiles[b].Path })
+			sort.Slice(l.Declarations, func(a, b int) bool { return l.Declarations[a].ID < l.Declarations[b].ID })
+			for di := range l.Declarations {
+				sort.Strings(l.Declarations[di].Aliases)
+			}
+			sort.Strings(l.Provenance)
+		}
+		sort.Slice(sp.Attribution, func(a, b int) bool {
+			if sp.Attribution[a].Subject != sp.Attribution[b].Subject {
+				return sp.Attribution[a].Subject < sp.Attribution[b].Subject
+			}
+			return sp.Attribution[a].License < sp.Attribution[b].License
+		})
+	}
+	j := &r.Joins
+	sort.Slice(j.Owners, func(i, k int) bool { return j.Owners[i].Name < j.Owners[k].Name })
+	for i := range j.Owners {
+		sort.Strings(j.Owners[i].Provenance)
+	}
+	sort.Slice(j.Rows, func(i, k int) bool { return j.Rows[i].ID < j.Rows[k].ID })
+	for i := range j.Rows {
+		sort.Strings(j.Rows[i].Provenance)
+	}
+	if j.Coverage.BySourceKind == nil {
+		j.Coverage.BySourceKind = map[string]RBSJoinStatusCounts{}
+	}
+	sort.Strings(j.Provenance)
 }
 
 // ComputeContentHash computes the canonical content SHA-256 for a pack with

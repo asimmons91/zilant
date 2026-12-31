@@ -35,3 +35,10 @@ fixtures:
     license: MIT
     origin: "Authored for zilant F05; synthetic docs candidate mapping."
     purpose: "Generator advisory docs mapping extraction fixture."
+  - path: rbs-synthetic-overlay.json
+    kind: overlay
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F14; synthetic minimal typed RBS metadata overlay for mini-SDK generator tests."
+    purpose: "Generator F05 fixture RBS-section join/validation compatibility (not committed 7.25 data)."

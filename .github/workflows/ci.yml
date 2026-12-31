@@ -40,6 +40,8 @@ jobs:
         run: go run ./cmd/zilant-tool f08-coverage --check
       - name: Offline F13 RBS/inline conformance and coverage check
         run: go run ./cmd/zilant-tool rbs-coverage --check
+      - name: Offline F14 embedded signature packs/overlay/coverage check
+        run: go run ./cmd/zilant-tool rbs-packs --check
       - name: Policy, license, fixture, workflow checks
         run: go run ./cmd/zilant-tool verify-policy
       - name: Dependency and license inventory

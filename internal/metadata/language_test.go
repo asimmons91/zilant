@@ -139,6 +139,13 @@ func TestAdditiveLanguageProfilePreservesOlderBundledProfile(t *testing.T) {
 	next.Language.GrammarDeltas = append([]LanguageDelta(nil), base.Language.GrammarDeltas...)
 	next.Language.PatchSeries = append([]LanguagePatchRef(nil), base.Language.PatchSeries...)
 	next.Language.DivergentSyntax = append([]DivergentSyntax(nil), base.Language.DivergentSyntax...)
+	next.RBS.CoreProfile.EngineProfileID = "dragonruby-7.26"
+	next.RBS.CoreProfile.ReleaseVersion = "7.26"
+	next.RBS.SignaturePacks = append([]RBSSignaturePack(nil), base.RBS.SignaturePacks...)
+	for i := range next.RBS.SignaturePacks {
+		next.RBS.SignaturePacks[i].EngineProfileID = "dragonruby-7.26"
+		next.RBS.SignaturePacks[i].ReleaseVersion = "7.26"
+	}
 	if err := SealPack(&next); err != nil {
 		t.Fatal(err)
 	}

@@ -1,0 +1,540 @@
+{
+  "layer": "rbs",
+  "rbs": {
+    "coreProfile": {
+      "coverage": {
+        "absent": 0,
+        "available": 1,
+        "byKind": {
+          "class": {
+            "absent": 0,
+            "available": 1,
+            "uncertain": 0
+          }
+        },
+        "patchChanged": 0,
+        "total": 1,
+        "uncertain": 0
+      },
+      "engineProfileId": "dragonruby-7.25",
+      "id": "mruby-core-profile",
+      "inventory": [
+        {
+          "entities": [
+            {
+              "id": "Object",
+              "kind": "class",
+              "provenance": [
+                {
+                  "kind": "source",
+                  "ref": "src/object.c:1"
+                }
+              ],
+              "reviewer": "test",
+              "status": "available"
+            }
+          ],
+          "kind": "class"
+        }
+      ],
+      "mrubyCommit": "0f45836b5954accf508f333f932741b925214471",
+      "mrubyVersion": "3.0.0",
+      "patchSeries": [
+        {
+          "name": "dragonruby-mruby-1.patch",
+          "sha256": "370d980e346eba98d7339e6a8d0ea02e2be5ce05bfb822c0b5a8a82ddbf2f39a"
+        },
+        {
+          "name": "dragonruby-mruby-2.patch",
+          "sha256": "f5177e25913f1ba8e5f72c3673ea5b8c012e6c2ed9884c6bd458403cea006514"
+        },
+        {
+          "name": "dragonruby-mruby-3.patch",
+          "sha256": "aa17a0bb6d0fdaff582e0bf2d5395daaa58190d3e6fa65bfa992a697fde65fc4"
+        },
+        {
+          "name": "dragonruby-mruby-4.patch",
+          "sha256": "ed4c9f587e4fd03e7ac3d88d1a2956ec2adeea84ba3e881706a46e120c644c85"
+        },
+        {
+          "name": "dragonruby-mruby-5.patch",
+          "sha256": "5ac6e67bc24299e9ed8e1c0f238cf56841df48535a8d087fdc7766d916144432"
+        },
+        {
+          "name": "dragonruby-mruby-6.patch",
+          "sha256": "1d37f5abb2b07ef52f3cc986a00a810754c0b296828b15e8601f1e0627096d30"
+        },
+        {
+          "name": "dragonruby-mruby-7.patch",
+          "sha256": "f6569c3a8bfd49ab80596a9af69685950e63234d58955a68ecc7f41d26de41d6"
+        },
+        {
+          "name": "dragonruby-mruby-8.patch",
+          "sha256": "df7a594fa32aa4008a3ebc28dd04b445ccb5e0d6d7abe3050af0ca3caf6e2fd6"
+        },
+        {
+          "name": "dragonruby-mruby-9.patch",
+          "sha256": "7499b313c21d195d3b7d5a464185df247b6591d91721f6170a1a671cc9dda616"
+        },
+        {
+          "name": "dragonruby-mruby-10.patch",
+          "sha256": "02fb817d5ab151f1024204055fbf1477706168900d8fcb6e80bc62c29906c2c8"
+        }
+      ],
+      "patchedSourceTreeFiles": 454,
+      "patchedSourceTreeSha256": "bbfdbbe623532d022afcca8d7834393d6081c679ad15765f10e3d1a02ee422a0",
+      "provenance": [
+        "test synthetic core profile"
+      ],
+      "releaseVersion": "7.25",
+      "reviewer": "test",
+      "schemaVersion": 1,
+      "upstreamArchiveSha256": "09a3430ebe65eadfbd9efdfd0b260bbb6fd75f25dee263324520ca541143553f",
+      "upstreamSourceTreeSha256": "528cdc1c255634f6488738186e10771de4cbffb2993c3a6569c51238aaefdfb9",
+      "version": "1"
+    },
+    "inlineRbs": {
+      "baseLanguage": "rbs-4.4.1",
+      "diagnosticCodes": [
+        "rbs/expected-token",
+        "rbs/invalid-inline-annotation",
+        "rbs/invalid-inline-directive",
+        "rbs/invalid-literal",
+        "rbs/limit-exceeded",
+        "rbs/unexpected-token",
+        "rbs/unterminated-construct"
+      ],
+      "diagnosticProvider": "rbs",
+      "enabled": true,
+      "identity": "zilant-inline-rbs-v1",
+      "provenance": [
+        "test"
+      ],
+      "sources": [
+        "test"
+      ],
+      "spec": "docs/inline-rbs-v1.md",
+      "version": "v1"
+    },
+    "joins": {
+      "coverage": {
+        "bySourceKind": {
+          "api-entity": {
+            "deferred": 0,
+            "joined": 9,
+            "missing": 0,
+            "signed": 9,
+            "total": 9,
+            "untyped": 0
+          },
+          "core-profile": {
+            "deferred": 0,
+            "joined": 1,
+            "missing": 0,
+            "signed": 1,
+            "total": 1,
+            "untyped": 0
+          }
+        },
+        "deferred": 0,
+        "joined": 10,
+        "missing": 0,
+        "signed": 10,
+        "total": 10,
+        "untyped": 0
+      },
+      "owners": [
+        {
+          "availability": "available",
+          "id": "owner:DR",
+          "kind": "module",
+          "name": "DR",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureId": "DR",
+          "signatureLayer": "dragonruby",
+          "signatureStatus": "signed"
+        },
+        {
+          "availability": "available",
+          "id": "owner:GTK::Args",
+          "kind": "class",
+          "name": "GTK::Args",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureId": "GTK::Args",
+          "signatureLayer": "dragonruby",
+          "signatureStatus": "signed"
+        },
+        {
+          "availability": "available",
+          "id": "owner:GTK::Outputs",
+          "kind": "class",
+          "name": "GTK::Outputs",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureId": "GTK::Outputs",
+          "signatureLayer": "dragonruby",
+          "signatureStatus": "signed"
+        },
+        {
+          "availability": "available",
+          "id": "owner:GTK::Synthetic",
+          "kind": "class",
+          "name": "GTK::Synthetic",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureId": "GTK::Synthetic",
+          "signatureLayer": "dragonruby",
+          "signatureStatus": "signed"
+        },
+        {
+          "availability": "available",
+          "id": "owner:Kernel",
+          "kind": "module",
+          "name": "Kernel",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureId": "Kernel",
+          "signatureLayer": "dragonruby",
+          "signatureStatus": "signed"
+        }
+      ],
+      "provenance": [
+        "test"
+      ],
+      "reviewer": "test",
+      "rows": [
+        {
+          "availability": "available",
+          "id": "core:Object",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureStatus": "signed",
+          "sourceId": "Object",
+          "sourceKind": "core-profile",
+          "targetId": "Object",
+          "targetKind": "declaration",
+          "targetLayer": "core"
+        },
+        {
+          "availability": "available",
+          "id": "api:DR.read_file",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureStatus": "signed",
+          "sourceId": "DR.read_file",
+          "sourceKind": "api-entity",
+          "targetId": "DR.read_file",
+          "targetKind": "member",
+          "targetLayer": "dragonruby"
+        },
+        {
+          "availability": "available",
+          "id": "api:DR.write_file",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureStatus": "signed",
+          "sourceId": "DR.write_file",
+          "sourceKind": "api-entity",
+          "targetId": "DR.write_file",
+          "targetKind": "member",
+          "targetLayer": "dragonruby"
+        },
+        {
+          "availability": "available",
+          "id": "api:GTK::Args#outputs",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureStatus": "signed",
+          "sourceId": "GTK::Args#outputs",
+          "sourceKind": "api-entity",
+          "targetId": "GTK::Args#outputs",
+          "targetKind": "member",
+          "targetLayer": "dragonruby"
+        },
+        {
+          "availability": "available",
+          "id": "api:GTK::Outputs#shader",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureStatus": "signed",
+          "sourceId": "GTK::Outputs#shader",
+          "sourceKind": "api-entity",
+          "targetId": "GTK::Outputs#shader",
+          "targetKind": "member",
+          "targetLayer": "dragonruby"
+        },
+        {
+          "availability": "available",
+          "id": "api:GTK::Outputs#sprites",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureStatus": "signed",
+          "sourceId": "GTK::Outputs#sprites",
+          "sourceKind": "api-entity",
+          "targetId": "GTK::Outputs#sprites",
+          "targetKind": "member",
+          "targetLayer": "dragonruby"
+        },
+        {
+          "availability": "available",
+          "id": "api:GTK::Synthetic#ping",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureStatus": "signed",
+          "sourceId": "GTK::Synthetic#ping",
+          "sourceKind": "api-entity",
+          "targetId": "GTK::Synthetic#ping",
+          "targetKind": "member",
+          "targetLayer": "dragonruby"
+        },
+        {
+          "availability": "available",
+          "id": "api:GTK::Synthetic.kind",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureStatus": "signed",
+          "sourceId": "GTK::Synthetic.kind",
+          "sourceKind": "api-entity",
+          "targetId": "GTK::Synthetic.kind",
+          "targetKind": "member",
+          "targetLayer": "dragonruby"
+        },
+        {
+          "availability": "available",
+          "id": "api:Kernel#tick_count",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureStatus": "signed",
+          "sourceId": "Kernel#tick_count",
+          "sourceKind": "api-entity",
+          "targetId": "Kernel#tick_count",
+          "targetKind": "member",
+          "targetLayer": "dragonruby"
+        },
+        {
+          "availability": "available",
+          "id": "api:Kernel#version_pro?",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureStatus": "signed",
+          "sourceId": "Kernel#version_pro?",
+          "sourceKind": "api-entity",
+          "targetId": "Kernel#version_pro?",
+          "targetKind": "member",
+          "targetLayer": "dragonruby"
+        }
+      ]
+    },
+    "provenance": [
+      "test"
+    ],
+    "reviewer": "test",
+    "signaturePacks": [
+      {
+        "attribution": [
+          {
+            "copyright": "test",
+            "license": "BSD-2-Clause",
+            "source": "test",
+            "subject": "test rbs"
+          },
+          {
+            "copyright": "test",
+            "license": "MIT",
+            "source": "test",
+            "subject": "test mruby"
+          }
+        ],
+        "capabilities": [
+          "test"
+        ],
+        "combinedContentSha256": "0fc3fe3fa77e1270f3a94c23a4ddc47286466d3ebb474e0847365ea20e8a58d0",
+        "counts": {
+          "declarations": 6,
+          "deferred": 0,
+          "methods": 9,
+          "signed": 15,
+          "untyped": 0
+        },
+        "embeddedAsset": "internal/rbssigs/packs/dragonruby-7.25",
+        "engineProfileId": "dragonruby-7.25",
+        "id": "sigpack-dragonruby-7.25",
+        "layers": [
+          {
+            "contentSha256": "6300bd5d72f304bfd8fad28f50ea05fc580d59b4e24b911397e27b7f38d56896",
+            "counts": {
+              "declarations": 1,
+              "deferred": 0,
+              "methods": 0,
+              "signed": 1,
+              "untyped": 0
+            },
+            "declarations": [
+              {
+                "id": "Object",
+                "kind": "class",
+                "status": "signed"
+              }
+            ],
+            "id": "core",
+            "order": 1,
+            "provenance": [
+              "test"
+            ],
+            "sourceFiles": [
+              {
+                "path": "core/core.rbs",
+                "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+              }
+            ]
+          },
+          {
+            "contentSha256": "77060f1cb2dfc1ee2d56cb58270ca9f0674781dad08a340c5920bcf53023fe5a",
+            "counts": {
+              "declarations": 5,
+              "deferred": 0,
+              "methods": 9,
+              "signed": 14,
+              "untyped": 0
+            },
+            "declarations": [
+              {
+                "id": "DR",
+                "kind": "module",
+                "status": "signed"
+              },
+              {
+                "id": "GTK::Args",
+                "kind": "class",
+                "status": "signed"
+              },
+              {
+                "id": "GTK::Outputs",
+                "kind": "class",
+                "status": "signed"
+              },
+              {
+                "id": "GTK::Synthetic",
+                "kind": "class",
+                "status": "signed"
+              },
+              {
+                "id": "Kernel",
+                "kind": "module",
+                "status": "signed"
+              },
+              {
+                "id": "DR.read_file",
+                "kind": "singleton-method",
+                "owner": "DR",
+                "status": "signed"
+              },
+              {
+                "id": "DR.write_file",
+                "kind": "singleton-method",
+                "owner": "DR",
+                "status": "signed"
+              },
+              {
+                "id": "GTK::Args#outputs",
+                "kind": "instance-method",
+                "owner": "GTK::Args",
+                "status": "signed"
+              },
+              {
+                "id": "GTK::Outputs#shader",
+                "kind": "instance-method",
+                "owner": "GTK::Outputs",
+                "status": "signed"
+              },
+              {
+                "id": "GTK::Outputs#sprites",
+                "kind": "instance-method",
+                "owner": "GTK::Outputs",
+                "status": "signed"
+              },
+              {
+                "id": "GTK::Synthetic#ping",
+                "kind": "instance-method",
+                "owner": "GTK::Synthetic",
+                "status": "signed"
+              },
+              {
+                "id": "GTK::Synthetic.kind",
+                "kind": "singleton-method",
+                "owner": "GTK::Synthetic",
+                "status": "signed"
+              },
+              {
+                "id": "Kernel#tick_count",
+                "kind": "instance-method",
+                "owner": "Kernel",
+                "status": "signed"
+              },
+              {
+                "id": "Kernel#version_pro?",
+                "kind": "instance-method",
+                "owner": "Kernel",
+                "status": "signed"
+              }
+            ],
+            "id": "dragonruby",
+            "order": 2,
+            "provenance": [
+              "test"
+            ],
+            "sourceFiles": [
+              {
+                "path": "dragonruby/dragonruby.rbs",
+                "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+              }
+            ]
+          }
+        ],
+        "parserLanguage": "rbs-4.4.1",
+        "parserSchemaVersion": 1,
+        "provenance": [
+          "test"
+        ],
+        "releaseVersion": "7.25",
+        "reviewer": "test",
+        "schemaVersion": 1,
+        "version": "1"
+      }
+    ]
+  },
+  "reviewer": "test",
+  "source": "test"
+}
