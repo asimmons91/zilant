@@ -4,22 +4,22 @@
   ],
   "availability": {
     "absent": 1,
-    "available": 386,
+    "available": 389,
     "byKind": {
       "class": {
         "absent": 1,
         "available": 37,
-        "uncertain": 29
+        "uncertain": 30
       },
       "constant": {
         "absent": 0,
         "available": 9,
-        "uncertain": 0
+        "uncertain": 40
       },
       "instance-method": {
         "absent": 0,
-        "available": 318,
-        "uncertain": 469
+        "available": 321,
+        "uncertain": 555
       },
       "module": {
         "absent": 0,
@@ -29,17 +29,17 @@
       "module-function": {
         "absent": 0,
         "available": 1,
-        "uncertain": 25
+        "uncertain": 34
       },
       "singleton-method": {
         "absent": 0,
         "available": 17,
-        "uncertain": 99
+        "uncertain": 102
       }
     },
-    "patchChanged": 313,
-    "total": 1013,
-    "uncertain": 626
+    "patchChanged": 319,
+    "total": 1155,
+    "uncertain": 765
   },
   "excluded": [
     "CRuby 4.1-only classes/methods/overloads are excluded from bundled signature layers",
@@ -57,19 +57,19 @@
       },
       "core-profile": {
         "deferred": 0,
-        "joined": 386,
+        "joined": 389,
         "missing": 0,
         "signed": 65,
-        "total": 386,
-        "untyped": 321
+        "total": 389,
+        "untyped": 324
       }
     },
     "deferred": 0,
-    "joined": 2242,
+    "joined": 2245,
     "missing": 0,
     "signed": 68,
-    "total": 2242,
-    "untyped": 2174
+    "total": 2245,
+    "untyped": 2177
   },
   "mrubyCommit": "0f45836b5954accf508f333f932741b925214471",
   "mrubyVersion": "3.0.0",
@@ -98,28 +98,28 @@
           "subject": "mRuby 3.0.0 core and OSS runtime facts"
         }
       ],
-      "combinedContentSha256": "f75b589b7b1a2d904a7aa73bd8500980dbad2a534f2f33bb0142a67e856ae93f",
+      "combinedContentSha256": "74561c0517b1126cfb5593989ce8ca655c3ab6527490cf8854430baa94b2a48b",
       "embeddedAsset": "internal/rbssigs/packs/dragonruby-7.25",
       "engineProfileId": "dragonruby-7.25",
       "fileCount": 2,
       "id": "sigpack-dragonruby-7.25",
       "layers": [
         {
-          "bytes": 11653,
-          "contentSha256": "b772c5513786653778dea36ec1e70ea79833436275ba43202b558bb9afb4d256",
+          "bytes": 11571,
+          "contentSha256": "8ad56cbe405a97e3c03699b39cc478b729601aee01f1ca883f08e6d81445ea25",
           "counts": {
             "declarations": 50,
             "deferred": 0,
-            "methods": 336,
+            "methods": 339,
             "signed": 65,
-            "untyped": 321
+            "untyped": 324
           },
           "fileCount": 1,
           "files": [
             {
-              "bytes": 11653,
+              "bytes": 11571,
               "path": "core/core.rbs",
-              "sha256": "7493cb90b5bafa71f90090fe90498801de0137ab58b78879b5dcab2a9b204bdb"
+              "sha256": "adc9f39136bc5ef61a3973cc5ee911f2fc90f209c00f3e363dd12167de1b0635"
             }
           ],
           "id": "core",
@@ -147,7 +147,7 @@
           "order": 2
         }
       ],
-      "manifestBytes": 388524,
+      "manifestBytes": 388508,
       "parserLanguage": "rbs-4.4.1",
       "parserSchemaVersion": 1,
       "provenance": [
@@ -167,7 +167,7 @@
         "internal/metadata/overlays/api.json (curated Kernel#version_pro? contract)"
       ],
       "schemaVersion": 1,
-      "sourceBytes": 82449,
+      "sourceBytes": 82367,
       "version": "1"
     }
   ],
@@ -313,13 +313,6 @@
       "status": "uncertain"
     },
     {
-      "entityId": "Array#push",
-      "patchRefs": [
-        "dragonruby-mruby-2.patch"
-      ],
-      "status": "available"
-    },
-    {
       "entityId": "Array#reject!",
       "patchRefs": [
         "dragonruby-mruby-2.patch"
@@ -348,9 +341,33 @@
       "status": "uncertain"
     },
     {
+      "entityId": "Array#sample",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch",
+        "dragonruby-mruby-3.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
       "entityId": "Array#select!",
       "patchRefs": [
         "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#shuffle",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch",
+        "dragonruby-mruby-3.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Array#shuffle!",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch",
+        "dragonruby-mruby-3.patch"
       ],
       "status": "uncertain"
     },
@@ -388,13 +405,6 @@
         "dragonruby-mruby-2.patch"
       ],
       "status": "uncertain"
-    },
-    {
-      "entityId": "Array#unshift",
-      "patchRefs": [
-        "dragonruby-mruby-2.patch"
-      ],
-      "status": "available"
     },
     {
       "entityId": "Array#|",
@@ -482,6 +492,13 @@
     },
     {
       "entityId": "Class#initialize",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Class#new",
       "patchRefs": [
         "dragonruby-mruby-1.patch"
       ],
@@ -1231,6 +1248,20 @@
     },
     {
       "entityId": "Float#~",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float::INFINITY",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Float::NAN",
       "patchRefs": [
         "dragonruby-mruby-1.patch"
       ],
@@ -2023,7 +2054,21 @@
       "status": "available"
     },
     {
+      "entityId": "Proc#[]",
+      "patchRefs": [
+        "dragonruby-mruby-8.patch"
+      ],
+      "status": "available"
+    },
+    {
       "entityId": "Proc#arity",
+      "patchRefs": [
+        "dragonruby-mruby-8.patch"
+      ],
+      "status": "available"
+    },
+    {
+      "entityId": "Proc#call",
       "patchRefs": [
         "dragonruby-mruby-8.patch"
       ],
@@ -2426,9 +2471,9 @@
   "signatureCoverage": {
     "declarations": 161,
     "deferred": 0,
-    "methods": 2192,
+    "methods": 2195,
     "signed": 179,
-    "untyped": 2174
+    "untyped": 2177
   },
   "uncertainEntities": [
     "Addrinfo",
@@ -2456,6 +2501,8 @@
     "Addrinfo.unix",
     "Array#&",
     "Array#-",
+    "Array#assoc",
+    "Array#at",
     "Array#bsearch",
     "Array#bsearch_index",
     "Array#combination",
@@ -2473,16 +2520,22 @@
     "Array#keep_if",
     "Array#pack",
     "Array#permutation",
+    "Array#rassoc",
     "Array#reject!",
     "Array#reverse_each",
     "Array#rotate",
     "Array#rotate!",
+    "Array#sample",
     "Array#select!",
+    "Array#shuffle",
+    "Array#shuffle!",
+    "Array#slice!",
     "Array#to_h",
     "Array#transpose",
     "Array#union",
     "Array#uniq",
     "Array#uniq!",
+    "Array#values_at",
     "Array#|",
     "BasicObject#instance_exec",
     "BasicSocket",
@@ -2646,6 +2699,32 @@
     "File.unlink",
     "File.zero?",
     "File::Constants",
+    "File::Constants::ALT_SEPARATOR",
+    "File::Constants::APPEND",
+    "File::Constants::BINARY",
+    "File::Constants::CREAT",
+    "File::Constants::DIRECT",
+    "File::Constants::DSYNC",
+    "File::Constants::EXCL",
+    "File::Constants::LOCK_EX",
+    "File::Constants::LOCK_NB",
+    "File::Constants::LOCK_SH",
+    "File::Constants::LOCK_UN",
+    "File::Constants::NOATIME",
+    "File::Constants::NOCTTY",
+    "File::Constants::NOFOLLOW",
+    "File::Constants::NONBLOCK",
+    "File::Constants::NULL",
+    "File::Constants::PATH_SEPARATOR",
+    "File::Constants::RDONLY",
+    "File::Constants::RDWR",
+    "File::Constants::RSYNC",
+    "File::Constants::SEPARATOR",
+    "File::Constants::SHARE_DELETE",
+    "File::Constants::SYNC",
+    "File::Constants::TMPFILE",
+    "File::Constants::TRUNC",
+    "File::Constants::WRONLY",
     "FileTest",
     "FileTest.directory?",
     "FileTest.exist?",
@@ -2691,6 +2770,18 @@
     "Float#truncate",
     "Float#|",
     "Float#~",
+    "Float::DIG",
+    "Float::EPSILON",
+    "Float::INFINITY",
+    "Float::MANT_DIG",
+    "Float::MAX",
+    "Float::MAX_10_EXP",
+    "Float::MAX_EXP",
+    "Float::MIN",
+    "Float::MIN_10_EXP",
+    "Float::MIN_EXP",
+    "Float::NAN",
+    "Float::RADIX",
     "Hash#<",
     "Hash#<=",
     "Hash#>",
@@ -2699,6 +2790,7 @@
     "Hash#compact!",
     "Hash#delete_if",
     "Hash#dig",
+    "Hash#except",
     "Hash#fetch",
     "Hash#fetch_values",
     "Hash#flatten",
@@ -2706,12 +2798,14 @@
     "Hash#keep_if",
     "Hash#key",
     "Hash#merge!",
+    "Hash#slice",
     "Hash#to_h",
     "Hash#to_proc",
     "Hash#transform_keys",
     "Hash#transform_keys!",
     "Hash#transform_values",
     "Hash#transform_values!",
+    "Hash#values_at",
     "Hash.[]",
     "IO",
     "IO#<<",
@@ -2774,25 +2868,53 @@
     "IPSocket.getaddress",
     "IPSocket.ntop",
     "IPSocket.pton",
+    "Integer#allbits?",
+    "Integer#anybits?",
     "Integer#chr",
+    "Integer#nobits?",
     "Integer#round",
     "Integer#to_f",
     "Integer#to_r",
     "Integer#truncate",
+    "Kernel#Array",
     "Kernel#Complex",
+    "Kernel#Float",
+    "Kernel#Hash",
+    "Kernel#Integer",
     "Kernel#Rational",
+    "Kernel#String",
+    "Kernel#__method__",
+    "Kernel#__printstr__",
+    "Kernel#caller",
+    "Kernel#define_singleton_method",
     "Kernel#eval",
+    "Kernel#fail",
+    "Kernel#format",
     "Kernel#gets",
+    "Kernel#global_variables",
+    "Kernel#instance_variable_defined?",
+    "Kernel#instance_variable_get",
+    "Kernel#instance_variable_set",
+    "Kernel#instance_variables",
     "Kernel#itself",
+    "Kernel#local_variables",
     "Kernel#method",
+    "Kernel#methods",
     "Kernel#open",
     "Kernel#p",
     "Kernel#print",
     "Kernel#printf",
+    "Kernel#private_methods",
     "Kernel#proc",
+    "Kernel#protected_methods",
+    "Kernel#public_methods",
     "Kernel#puts",
     "Kernel#rand",
+    "Kernel#send",
+    "Kernel#singleton_class",
     "Kernel#singleton_method",
+    "Kernel#singleton_methods",
+    "Kernel#sprintf",
     "Kernel#srand",
     "Kernel#tap",
     "Kernel#yield_self",
@@ -2822,6 +2944,9 @@
     "Math#sqrt",
     "Math#tan",
     "Math#tanh",
+    "Math::DomainError",
+    "Math::E",
+    "Math::PI",
     "Method",
     "Method#<<",
     "Method#==",
@@ -2845,7 +2970,27 @@
     "Module#<=>",
     "Module#>",
     "Module#>=",
+    "Module#class_exec",
+    "Module#class_variable_defined?",
+    "Module#class_variable_get",
+    "Module#class_variable_set",
+    "Module#class_variables",
+    "Module#constants",
+    "Module#included_modules",
     "Module#instance_method",
+    "Module#instance_methods",
+    "Module#method_removed",
+    "Module#module_exec",
+    "Module#name",
+    "Module#remove_class_variable",
+    "Module#remove_method",
+    "Module#singleton_class?",
+    "Module.constants",
+    "Module.nesting",
+    "NilClass#to_a",
+    "NilClass#to_f",
+    "NilClass#to_h",
+    "NilClass#to_i",
     "Numeric#negative?",
     "Numeric#nonzero?",
     "Numeric#positive?",
@@ -2858,7 +3003,12 @@
     "Proc#===",
     "Proc#>>",
     "Proc#curry",
+    "Proc#inspect",
+    "Proc#lambda?",
+    "Proc#parameters",
+    "Proc#source_location",
     "Proc#to_proc",
+    "Proc#to_s",
     "Proc#yield",
     "Random",
     "Random#initialize",
@@ -2866,8 +3016,10 @@
     "Random#srand",
     "Random.rand",
     "Random.srand",
+    "Range#cover?",
     "Range#max",
     "Range#min",
+    "Range#size",
     "Rational",
     "Rational#*",
     "Rational#+",
@@ -2915,18 +3067,36 @@
     "Socket::Option.int",
     "SocketError",
     "String#%",
+    "String#<<",
+    "String#__lines",
     "String#__upto_endless",
     "String#casecmp",
     "String#casecmp?",
     "String#chars",
+    "String#chr",
     "String#clear",
     "String#codepoints",
+    "String#concat",
+    "String#count",
+    "String#delete",
+    "String#delete!",
+    "String#delete_prefix",
+    "String#delete_prefix!",
+    "String#delete_suffix",
+    "String#delete_suffix!",
+    "String#dump",
     "String#each_char",
+    "String#end_with?",
+    "String#hex",
     "String#insert",
     "String#lines",
     "String#ljust",
     "String#lstrip",
     "String#lstrip!",
+    "String#next",
+    "String#next!",
+    "String#oct",
+    "String#ord",
     "String#partition",
     "String#prepend",
     "String#rjust",
@@ -2934,9 +3104,20 @@
     "String#rstrip",
     "String#rstrip!",
     "String#slice!",
+    "String#squeeze",
+    "String#squeeze!",
+    "String#start_with?",
     "String#strip",
     "String#strip!",
+    "String#succ",
+    "String#succ!",
+    "String#swapcase",
+    "String#swapcase!",
     "String#to_f",
+    "String#tr",
+    "String#tr!",
+    "String#tr_s",
+    "String#tr_s!",
     "String#unpack",
     "String#unpack1",
     "String#upto",
@@ -2966,7 +3147,10 @@
     "Symbol#casecmp?",
     "Symbol#downcase",
     "Symbol#empty?",
+    "Symbol#length",
+    "Symbol#size",
     "Symbol#upcase",
+    "Symbol.all_symbols",
     "TCPServer",
     "TCPServer#accept",
     "TCPServer#accept_nonblock",

@@ -46,9 +46,7 @@ class Array
   def to_a: (?) -> untyped
   def unshift: (?) -> untyped
   def self.[]: (?) -> untyped
-  alias append push
   alias map! collect!
-  alias prepend unshift
   alias to_s inspect
 end
 class BasicObject
@@ -65,6 +63,7 @@ class Class
   def allocate: (?) -> untyped
   def inherited: (?) -> untyped
   def initialize: (?) -> untyped
+  def new: (?) -> untyped
   def superclass: (?) -> untyped
   def self.new: (?) -> untyped
 end
@@ -175,9 +174,6 @@ class Hash
   def store: (?) -> untyped
   def value?: (?) -> untyped
   def values: () -> Array[untyped]
-  alias each_pair each
-  alias filter select
-  alias filter! select!
   alias to_s inspect
 end
 class IndexError
@@ -256,7 +252,6 @@ module Kernel
   def self.iterator?: (?) -> untyped
   def self.lambda: (?) -> untyped
   def self.raise: (?) -> untyped
-  alias enum_for to_enum
 end
 class KeyError
 end
@@ -327,7 +322,9 @@ class Object
   Fixnum: untyped
 end
 class Proc
+  def []: (?) -> untyped
   def arity: (?) -> untyped
+  def call: (?) -> untyped
   def initialize_copy: (?) -> untyped
   def self.new: (?) -> untyped
 end
@@ -420,7 +417,6 @@ class Symbol
   def to_proc: (?) -> untyped
   def to_s: () -> String
   def to_sym: (?) -> untyped
-  alias intern to_sym
 end
 class SyntaxError
 end

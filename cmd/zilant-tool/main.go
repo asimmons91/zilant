@@ -475,12 +475,33 @@ func cmdRBSPacks(args []string) error {
 	return nil
 }
 
-func isInsideMainPath(root, target string) bool {
-	r, err1 := filepath.Abs(root)
-	t, err2 := filepath.Abs(target)
-	if err1 != nil || err2 != nil {
-		return false
+func resolveBoundaryPath(p string) string {
+	abs, err := filepath.Abs(p)
+	if err != nil {
+		return filepath.Clean(p)
 	}
+	cur := abs
+	var suffix []string
+	for {
+		if ev, eerr := filepath.EvalSymlinks(cur); eerr == nil {
+			for i := len(suffix) - 1; i >= 0; i-- {
+				ev = filepath.Join(ev, suffix[i])
+			}
+			return ev
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			break
+		}
+		suffix = append(suffix, filepath.Base(cur))
+		cur = parent
+	}
+	return abs
+}
+
+func isInsideMainPath(root, target string) bool {
+	r := resolveBoundaryPath(root)
+	t := resolveBoundaryPath(target)
 	rel, err := filepath.Rel(r, t)
 	if err != nil {
 		return false

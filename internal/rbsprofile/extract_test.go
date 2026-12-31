@@ -63,12 +63,16 @@ func TestExtractMiniTreeInventoryAvailabilityAndProvenance(t *testing.T) {
 		t.Errorf("Array#size provenance = %+v", size.Provenance)
 	}
 	pair, ok := findCoreEntity(cp, "Array#pair")
-	if !ok || pair.Kind != "module-function" || len(pair.Aliases) != 1 || pair.Aliases[0] != "Array.pair" {
+	if !ok || pair.Kind != "module-function" || len(pair.Aliases) != 2 || pair.Aliases[0] != "Array.duo" || pair.Aliases[1] != "Array.pair" {
 		t.Errorf("module-function entity = %+v %v", pair, ok)
 	}
 	each, _ := findCoreEntity(cp, "Array#each")
-	if len(each.Aliases) != 2 || each.Aliases[0] != "Array#collect" || each.Aliases[1] != "Array#map" {
+	if len(each.Aliases) != 3 || each.Aliases[0] != "Array#choose" || each.Aliases[1] != "Array#collect" || each.Aliases[2] != "Array#map" {
 		t.Errorf("Ruby alias/alias_method mapping = %+v", each.Aliases)
+	}
+	pairEntity, _ := findCoreEntity(cp, "Array#pair")
+	if len(pairEntity.Aliases) != 2 || pairEntity.Aliases[0] != "Array.duo" || pairEntity.Aliases[1] != "Array.pair" {
+		t.Errorf("module-function alias mapping = %+v", pairEntity.Aliases)
 	}
 	if _, ok := findCoreEntity(cp, "Array#ghost_from_comment"); ok {
 		t.Error("commented-out method registration was extracted")
@@ -208,7 +212,7 @@ func TestGenerateMiniTreeArtifactsJoinsAndDeterminism(t *testing.T) {
 		t.Fatalf("signature packs/layers = %+v", out.RBS.SignaturePacks)
 	}
 	coreRBS := string(out.PackFiles["core/core.rbs"])
-	for _, want := range []string{"class Array", "class BareError", "def size: () -> Integer", "def self?.pair", "alias map each", "alias collect each", "module Kernel"} {
+	for _, want := range []string{"class Array", "class BareError", "def size: () -> Integer", "def self?.pair", "alias map each", "alias collect each", "alias choose each", "alias self.duo self.pair", "module Kernel"} {
 		if !strings.Contains(coreRBS, want) {
 			t.Errorf("core RBS missing %q\n%s", want, coreRBS)
 		}
@@ -362,5 +366,33 @@ func TestGenerateRejectsInvalidOverlayInputs(t *testing.T) {
 	bad := strings.Replace(string(base), `"reviewer":`, `"unexpectedField": true, "reviewer":`, 1)
 	if err := metadata.DecodeStrict([]byte(bad), &ov, false); err == nil || !strings.Contains(err.Error(), "unknown field") {
 		t.Fatalf("strict overlay decode err = %v", err)
+	}
+}
+
+func TestBuildCoreLayerClassAlias(t *testing.T) {
+	cp := &metadata.CoreProfileMetadata{
+		Inventory: []metadata.CoreProfileGroup{{
+			Kind: "class",
+			Entities: []metadata.CoreProfileEntity{{
+				ID: "Array", Kind: "class", Status: "available", Aliases: []string{"ArrayAlias"},
+				Provenance: []metadata.CoreProvenance{{Kind: "source", Ref: "src/array.c:1"}}, Reviewer: "test",
+			}},
+		}},
+	}
+	rbs, decls, _, _, err := buildCoreLayer(cp, map[string]SignatureOverlay{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rbs, "class ArrayAlias = Array\n") {
+		t.Fatalf("class alias RBS missing:\n%s", rbs)
+	}
+	found := false
+	for _, d := range decls {
+		if d.ID == "Array" && len(d.Aliases) == 1 && d.Aliases[0] == "ArrayAlias" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("class alias declaration index missing: %+v", decls)
 	}
 }

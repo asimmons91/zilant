@@ -199,8 +199,26 @@ func LoadEmbedded() (*Registry, error) {
 	if err != nil {
 		return nil, err
 	}
+	profiles := metaReg.Profiles()
+	knownProfiles := map[string]bool{}
+	for _, p := range profiles {
+		knownProfiles[p.ProfileID] = true
+	}
+	entries, rerr := fs.ReadDir(sub, ".")
+	if rerr != nil {
+		return nil, fmt.Errorf("read embedded signature packs root: %w", rerr)
+	}
+	for _, e := range entries {
+		name := e.Name()
+		if !e.IsDir() && name == "README.md" {
+			continue
+		}
+		if !e.IsDir() || !knownProfiles[name] {
+			return nil, fmt.Errorf("unexpected embedded signature-pack entry %q", name)
+		}
+	}
 	reg := &Registry{profiles: map[string]*ProfileView{}}
-	for _, p := range metaReg.Profiles() {
+	for _, p := range profiles {
 		packCopy := p
 		view, lerr := loadProfileFromFS(sub, &packCopy)
 		if lerr != nil {

@@ -627,6 +627,7 @@ func applyDragonRubiesValidation(p *metadata.Pack, list []SignatureOverlay, owne
 type coreOwnerDecl struct {
 	name      string
 	kind      string
+	aliases   []string
 	methods   []metadata.CoreProfileEntity
 	constants []metadata.CoreProfileEntity
 }
@@ -644,8 +645,10 @@ func buildCoreLayer(cp *metadata.CoreProfileMetadata, sigs map[string]SignatureO
 			case "class", "module":
 				od := owners[e.ID]
 				if od == nil {
-					od = &coreOwnerDecl{name: e.ID, kind: e.Kind}
+					od = &coreOwnerDecl{name: e.ID, kind: e.Kind, aliases: append([]string(nil), e.Aliases...)}
 					owners[e.ID] = od
+				} else {
+					od.aliases = mergeStrings(od.aliases, e.Aliases)
 				}
 			}
 		}
@@ -700,7 +703,8 @@ func buildCoreLayer(cp *metadata.CoreProfileMetadata, sigs map[string]SignatureO
 			kindName = "module"
 		}
 		b.WriteString(kindName + " " + owner.name + "\n")
-		decls = append(decls, metadata.RBSSignatureDeclaration{ID: owner.name, Kind: owner.kind, Status: "signed"})
+		sort.Strings(owner.aliases)
+		decls = append(decls, metadata.RBSSignatureDeclaration{ID: owner.name, Kind: owner.kind, Status: "signed", Aliases: append([]string(nil), owner.aliases...)})
 		statusByID[owner.name] = "signed"
 		sort.Slice(owner.constants, func(i, j int) bool { return owner.constants[i].ID < owner.constants[j].ID })
 		for _, c := range owner.constants {
@@ -750,15 +754,18 @@ func buildCoreLayer(cp *metadata.CoreProfileMetadata, sigs map[string]SignatureO
 		// Emit aliases after methods for deterministic resolution.
 		var aliasLines []string
 		for _, m := range owner.methods {
-			if m.Kind == "module-function" {
-				continue
-			}
 			for _, a := range m.Aliases {
 				ao, an, sep, ok := metadata.SplitMethodID(a)
 				if !ok || ao != owner.name {
 					continue
 				}
-				if m.Kind == "singleton-method" && sep == '.' {
+				if m.Kind == "module-function" {
+					dual := owner.name + "." + methodNameOf(m.ID)
+					if a == dual || sep != '.' {
+						continue
+					}
+					aliasLines = append(aliasLines, "  alias self."+formatRBSMethodName(an)+" self."+formatRBSMethodName(methodNameOf(m.ID))+"\n")
+				} else if m.Kind == "singleton-method" && sep == '.' {
 					aliasLines = append(aliasLines, "  alias self."+formatRBSMethodName(an)+" self."+formatRBSMethodName(methodNameOf(m.ID))+"\n")
 				} else if m.Kind == "instance-method" && sep == '#' {
 					aliasLines = append(aliasLines, "  alias "+formatRBSMethodName(an)+" "+formatRBSMethodName(methodNameOf(m.ID))+"\n")
@@ -770,6 +777,21 @@ func buildCoreLayer(cp *metadata.CoreProfileMetadata, sigs map[string]SignatureO
 			b.WriteString(line)
 		}
 		b.WriteString("end\n")
+	}
+	var nsAliasLines []string
+	for _, ownerName := range ownerNames {
+		owner := owners[ownerName]
+		for _, alias := range owner.aliases {
+			decl := "class"
+			if owner.kind == "module" {
+				decl = "module"
+			}
+			nsAliasLines = append(nsAliasLines, decl+" "+alias+" = "+owner.name+"\n")
+		}
+	}
+	sort.Strings(nsAliasLines)
+	for _, line := range nsAliasLines {
+		b.WriteString(line)
 	}
 	if len(topConstants) > 0 {
 		sort.Slice(topConstants, func(i, j int) bool { return topConstants[i].ID < topConstants[j].ID })
@@ -1123,19 +1145,29 @@ func CheckOutputs(repoRoot string, out *Output) error {
 	for rel := range out.PackFiles {
 		expected[filepath.ToSlash(rel)] = true
 	}
-	err := filepath.WalkDir(packDir, func(p string, d os.DirEntry, werr error) error {
+	packsRoot := filepath.Join(repoRoot, "internal", "rbssigs", "packs")
+	err := filepath.WalkDir(packsRoot, func(p string, d os.DirEntry, werr error) error {
 		if werr != nil {
 			return werr
 		}
 		if d.IsDir() {
 			return nil
 		}
-		rel, rerr := filepath.Rel(packDir, p)
+		rel, rerr := filepath.Rel(packsRoot, p)
 		if rerr != nil {
 			return rerr
 		}
-		if !expected[filepath.ToSlash(rel)] {
-			return fmt.Errorf("unexpected file in signature pack %s: %s", packDir, filepath.ToSlash(rel))
+		rel = filepath.ToSlash(rel)
+		if rel == "README.md" {
+			return nil
+		}
+		prefix := out.ProfileID + "/"
+		if !strings.HasPrefix(rel, prefix) {
+			return fmt.Errorf("unexpected file under signature packs root: %s", rel)
+		}
+		sub := strings.TrimPrefix(rel, prefix)
+		if !expected[sub] {
+			return fmt.Errorf("unexpected file in signature pack %s: %s", packDir, sub)
 		}
 		return nil
 	})

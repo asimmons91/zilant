@@ -356,7 +356,11 @@ func validateCoreProfileMetadata(cp *CoreProfileMetadata, p *Pack) error {
 					return fmt.Errorf("rbs.coreProfile entity %q has invalid provenance entry", e.ID)
 				}
 				switch ev.Kind {
-				case "source", "presym", "reference-build", "oss-runtime", "review":
+				case "source":
+					if strings.HasPrefix(ev.Ref, "src/") || strings.HasPrefix(ev.Ref, "mrblib/") {
+						positive = true
+					}
+				case "presym", "reference-build", "oss-runtime", "review":
 					positive = true
 				case "absence":
 					absence = true

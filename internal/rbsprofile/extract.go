@@ -32,13 +32,17 @@ var (
 	reBareClass        = regexp.MustCompile(`mrb_define_(class|module)\s*\(\s*mrb\s*,\s*"([^"]+)"`)
 	reUnderClass       = regexp.MustCompile(`(?:struct\s+RClass\s*\*\s*)?([A-Za-z_][A-Za-z0-9_]*)?\s*=?\s*mrb_define_(class|module)_under\s*\(\s*mrb\s*,\s*([^,]+?)\s*,\s*"([^"]+)"`)
 	reBootstrapConstID = regexp.MustCompile(`mrb_define_const_id\s*\(\s*mrb\s*,\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*MRB_SYM\(([A-Za-z0-9_]+)\)\s*,\s*mrb_obj_value\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)\s*\)`)
-	reMethodCall       = regexp.MustCompile(`(?s)mrb_define_(method|class_method|singleton_method|module_function)\s*\(([^;]*?)\)\s*;`)
+	reMethodCall       = regexp.MustCompile(`(?s)mrb_define_(method_raw|method_id|method|class_method|singleton_method|module_function)\s*\(([^;]*?)\)\s*;`)
 	reConstCall        = regexp.MustCompile(`(?s)mrb_define_(global_)?const\s*\(([^;]*?)\)\s*;`)
-	reMRBSym           = regexp.MustCompile(`^MRB_SYM(?:_Q|_END)?\(([A-Za-z0-9_!?=]+)\)$`)
+	reConstIDCall      = regexp.MustCompile(`(?s)mrb_define_const_id\s*\(\s*mrb\s*,\s*([^,]+?)\s*,\s*(MRB_[A-Z0-9_]+\([^)]*\))\s*,`)
+	reBareClassID      = regexp.MustCompile(`mrb_define_(class|module)_id\s*\(\s*mrb\s*,\s*(MRB_[A-Z0-9_]+\([^)]*\))`)
+	reUnderClassID     = regexp.MustCompile(`(?:struct\s+RClass\s*\*\s*)?([A-Za-z_][A-Za-z0-9_]*)?\s*=?\s*mrb_define_(class|module)_under_id\s*\(\s*mrb\s*,\s*([^,]+?)\s*,\s*(MRB_[A-Z0-9_]+\([^)]*\))`)
+	reVarAlias         = regexp.MustCompile(`(?:struct\s+RClass\s*\*\s*)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(mrb->[A-Za-z0-9_]+|mrb_(?:class|module)_get(?:_id|_under_id)?\s*\([^;]*\))`)
+	reMRBSym           = regexp.MustCompile(`^MRB_(OPSYM|SYM_B|SYM_E|SYM_2|SYM)\(([A-Za-z0-9_!?=]+)\)$`)
 	reRubyClass        = regexp.MustCompile(`^(class|module)\s+([A-Z][A-Za-z0-9_:]*)(?:\s*<\s*[A-Za-z0-9_:]+)?`)
 	reRubyDef          = regexp.MustCompile(`^def\s+(self\.)?([^\s(]+)`)
 	reRubyAlias        = regexp.MustCompile(`^alias\s+([^\s]+)\s+([^\s]+)`)
-	reRubyAliasMethod  = regexp.MustCompile(`^alias_method\s+["':]?([^"',\s]+)["']?\s*,\s*["':]?([^"',\s]+)["']?`)
+	reRubyAliasMethod  = regexp.MustCompile(`^alias_method\s*\(?\s*["':]?([^"',\s)]+)["']?\s*,\s*["':]?([^"',\s)]+)["']?\s*\)?`)
 	reGemboxGem        = regexp.MustCompile(`conf\.gem\s+:core\s*=>\s*"([^"]+)"`)
 	reGemboxBox        = regexp.MustCompile(`conf\.gembox\s+"([^"]+)"`)
 )
@@ -65,6 +69,7 @@ type extractor struct {
 
 type pendingAlias struct {
 	owner, newName, oldName string
+	status                  string
 	prov                    []metadata.CoreProvenance
 	patchRefs               []string
 	reviewer                string
@@ -206,8 +211,9 @@ func (ex *extractor) add(id, kind, status string, prov []metadata.CoreProvenance
 		}
 		if e.Status != "available" && status == "available" {
 			e.Status = status
+			e.Notes = ""
 		}
-		if status == e.Status && notes != "" && e.Notes == "" {
+		if status == e.Status && status != "available" && notes != "" && e.Notes == "" {
 			e.Notes = notes
 		}
 		e.Provenance = mergeProvenance(e.Provenance, prov)
@@ -370,10 +376,13 @@ func (ex *extractor) extractC(files []cSourceFile) error {
 	fileVars := map[string]map[string]string{}
 	type underDef struct {
 		rel, outer, name, kind, status, notes string
+		variable                              string
 		line                                  int
 		extra                                 []metadata.CoreProvenance
 	}
 	var underDefs []underDef
+	type aliasDef struct{ rel, variable, expr string }
+	var aliasDefs []aliasDef
 	for i := range files {
 		files[i].codeMask = maskCCommentsAndStrings(files[i].data)
 		files[i].condMask = conditionalMask(files[i].data)
@@ -420,6 +429,41 @@ func (ex *extractor) extractC(files []cSourceFile) error {
 				ex.add(name, kind, status, ex.provFor(f.rel, line, f.provExtra), ex.patchesFor(f.rel), notes, ex.reviewer)
 			}
 		})
+		forEachMatch(reBareClassID, f.data, func(start int, g []string) {
+			ok, status, notes := f.matchStatus(start)
+			if !ok {
+				return
+			}
+			kind := g[1]
+			name, okName := parsePresymToken(g[2])
+			if !okName || !metadata.ValidClassModuleName(name) {
+				return
+			}
+			line := lineNumber(f.data, start)
+			ex.add(name, kind, status, ex.provFor(f.rel, line, f.provExtra), ex.patchesFor(f.rel), notes, ex.reviewer)
+		})
+		forEachMatch(reConstIDCall, f.data, func(start int, g []string) {
+			// Handled in pass 2 after class/field bindings exist.
+		})
+		forEachMatch(reVarAlias, f.data, func(start int, g []string) {
+			ok, _, _ := f.matchStatus(start)
+			if !ok {
+				return
+			}
+			aliasDefs = append(aliasDefs, aliasDef{rel: f.rel, variable: g[1], expr: strings.TrimSpace(g[2])})
+		})
+		forEachMatch(reUnderClassID, f.data, func(start int, g []string) {
+			ok, status, notes := f.matchStatus(start)
+			if !ok {
+				return
+			}
+			variable, kind, outer, token := g[1], g[2], strings.TrimSpace(g[3]), g[4]
+			name, okName := parsePresymToken(token)
+			if !okName {
+				return
+			}
+			underDefs = append(underDefs, underDef{rel: f.rel, outer: outer, name: name, kind: kind, status: status, notes: notes, variable: variable, line: lineNumber(f.data, start), extra: f.provExtra})
+		})
 		forEachMatch(reBootstrapConstID, f.data, func(start int, g []string) {
 			ok, status, notes := f.matchStatus(start)
 			if !ok {
@@ -442,9 +486,29 @@ func (ex *extractor) extractC(files []cSourceFile) error {
 				return
 			}
 			variable, kind, outer, name := g[1], g[2], strings.TrimSpace(g[3]), g[4]
-			underDefs = append(underDefs, underDef{rel: f.rel, outer: outer, name: name, kind: kind, status: status, notes: notes, line: lineNumber(f.data, start), extra: f.provExtra})
+			underDefs = append(underDefs, underDef{rel: f.rel, outer: outer, name: name, kind: kind, status: status, notes: notes, variable: variable, line: lineNumber(f.data, start), extra: f.provExtra})
 			_ = variable
 		})
+	}
+	// Resolve local RClass aliases to known owners iteratively.
+	for pass := 0; pass < 5; pass++ {
+		changed := false
+		for _, ad := range aliasDefs {
+			vm := fileVars[ad.rel]
+			if vm == nil {
+				continue
+			}
+			if _, exists := vm[ad.variable]; exists {
+				continue
+			}
+			if owner := resolveTarget(ad.expr, vm, fieldOwners); owner != "" {
+				vm[ad.variable] = owner
+				changed = true
+			}
+		}
+		if !changed {
+			break
+		}
 	}
 	// Resolve class/module_under definitions iteratively (nested namespace support).
 	for pass := 0; pass < 3; pass++ {
@@ -459,9 +523,10 @@ func (ex *extractor) extractC(files []cSourceFile) error {
 			if !metadata.ValidClassModuleName(full) {
 				continue
 			}
-			if vm := fileVars[u.rel]; vm != nil {
-				// Bind a synthetic variable token to the nested name if literal call has no var.
-				_ = vm
+			if u.variable != "" {
+				if vm := fileVars[u.rel]; vm != nil {
+					vm[u.variable] = full
+				}
 			}
 			ex.add(full, u.kind, u.status, ex.provFor(u.rel, u.line, u.extra), ex.patchesFor(u.rel), u.notes, ex.reviewer)
 		}
@@ -494,7 +559,7 @@ func (ex *extractor) extractC(files []cSourceFile) error {
 			line := lineNumber(f.data, start)
 			var kind, id string
 			switch kindTok {
-			case "method":
+			case "method", "method_raw", "method_id":
 				kind, id = "instance-method", target+"#"+name
 			case "class_method", "singleton_method":
 				kind, id = "singleton-method", target+"."+name
@@ -537,6 +602,28 @@ func (ex *extractor) extractC(files []cSourceFile) error {
 			}
 			id := target + "::" + name
 			if metadata.IsValidCoreProfileEntityID("constant", id) {
+				ex.add(id, "constant", status, ex.provFor(f.rel, line, f.provExtra), ex.patchesFor(f.rel), notes, ex.reviewer)
+			}
+		})
+		forEachMatch(reConstIDCall, f.data, func(start int, g []string) {
+			ok, status, notes := f.matchStatus(start)
+			if !ok {
+				return
+			}
+			target := resolveTarget(g[1], vm, fieldOwners)
+			name, okName := parsePresymToken(g[2])
+			if target == "" || !okName || !isConstantToken(name) {
+				return
+			}
+			// Skip bootstrap self-constant aliases whose names are class/module
+			// entities (e.g. Object::Module/Class); other constants like
+			// Float::INFINITY/Math::PI are real profile constants.
+			if existing, exists := ex.entities[name]; exists && (existing.entity.Kind == "class" || existing.entity.Kind == "module") {
+				return
+			}
+			id := target + "::" + name
+			if metadata.IsValidCoreProfileEntityID("constant", id) {
+				line := lineNumber(f.data, start)
 				ex.add(id, "constant", status, ex.provFor(f.rel, line, f.provExtra), ex.patchesFor(f.rel), notes, ex.reviewer)
 			}
 		})
@@ -594,14 +681,17 @@ func resolveTarget(expr string, vars map[string]string, fields map[string]string
 }
 
 func extractSymbolName(s string) string {
-	if m := reMRBSym.FindStringSubmatch(strings.TrimSpace(s)); m != nil {
-		return m[1]
+	if name, ok := parsePresymToken(strings.TrimSpace(s)); ok {
+		return name
 	}
-	// Inside mrb_class_get_id(mrb, MRB_SYM(Name))
-	if idx := strings.Index(s, "MRB_SYM("); idx >= 0 {
-		rest := s[idx+len("MRB_SYM("):]
-		if end := strings.IndexByte(rest, ')'); end > 0 {
-			return strings.TrimSpace(rest[:end])
+	if idx := strings.Index(s, "MRB_"); idx >= 0 {
+		if open := strings.IndexByte(s[idx:], '('); open >= 0 {
+			start := idx + open + 1
+			if close := strings.IndexByte(s[start:], ')'); close > 0 {
+				if name, ok := presymNameFromKindPrefix(s[idx:idx+open], strings.TrimSpace(s[start:start+close])); ok {
+					return name
+				}
+			}
 		}
 	}
 	if idx := strings.Index(s, `"`); idx >= 0 {
@@ -653,17 +743,49 @@ func splitTopLevelArgs(raw string) []string {
 }
 
 func parseCNameArg(arg string) (string, bool) {
-	s := strings.TrimSpace(arg)
+	return parsePresymToken(strings.TrimSpace(arg))
+}
+
+func parsePresymToken(s string) (string, bool) {
+	s = strings.TrimSpace(s)
 	if strings.HasPrefix(s, `"`) {
 		if u, err := strconv.Unquote(s); err == nil {
 			return u, u != ""
 		}
 		return "", false
 	}
-	if m := reMRBSym.FindStringSubmatch(s); m != nil {
-		return m[1], true
+	m := reMRBSym.FindStringSubmatch(s)
+	if m == nil {
+		return "", false
 	}
-	return "", false
+	return presymNameFromKindPrefix("MRB_"+m[1], m[2])
+}
+
+func presymNameFromKindPrefix(prefix, name string) (string, bool) {
+	switch prefix {
+	case "MRB_SYM", "MRB_SYM_2", "MRB_SYM_Q", "MRB_SYM_END":
+		return name, true
+	case "MRB_SYM_B":
+		return name + "!", true
+	case "MRB_SYM_E":
+		return name + "=", true
+	case "MRB_OPSYM":
+		if mapped, ok := opsymNames[name]; ok {
+			return mapped, true
+		}
+		return "", false
+	default:
+		return "", false
+	}
+}
+
+var opsymNames = map[string]string{
+	"not": "!", "mod": "%", "and": "&", "mul": "*", "add": "+", "sub": "-",
+	"div": "/", "lt": "<", "gt": ">", "xor": "^", "tick": "`", "or": "|",
+	"neg": "-@", "neq": "!=", "nmatch": "!~", "andand": "&&", "pow": "**",
+	"plus": "+@", "minus": "-@", "lshift": "<<", "le": "<=", "eq": "==",
+	"match": "=~", "ge": ">=", "rshift": ">>", "aref": "[]", "aset": "[]=",
+	"oror": "||", "cmp": "<=>", "eqq": "===",
 }
 
 type rubyScope struct {
@@ -746,7 +868,7 @@ func (ex *extractor) extractRuby(f cSourceFile) {
 			if owner == "" {
 				continue
 			}
-			ex.aliases = append(ex.aliases, pendingAlias{owner: owner, newName: strings.Trim(m[1], ":"), oldName: strings.Trim(m[2], ":"), prov: ex.provFor(f.rel, i+1, f.provExtra), patchRefs: ex.patchesFor(f.rel)})
+			ex.aliases = append(ex.aliases, pendingAlias{owner: owner, newName: strings.Trim(m[1], ":"), oldName: strings.Trim(m[2], ":"), status: f.status, prov: ex.provFor(f.rel, i+1, f.provExtra), patchRefs: ex.patchesFor(f.rel)})
 			continue
 		}
 		if m := reRubyAliasMethod.FindStringSubmatch(trimmed); m != nil {
@@ -757,7 +879,7 @@ func (ex *extractor) extractRuby(f cSourceFile) {
 			if owner == "" {
 				continue
 			}
-			ex.aliases = append(ex.aliases, pendingAlias{owner: owner, newName: strings.Trim(m[1], ":"), oldName: strings.Trim(m[2], ":"), prov: ex.provFor(f.rel, i+1, f.provExtra), patchRefs: ex.patchesFor(f.rel)})
+			ex.aliases = append(ex.aliases, pendingAlias{owner: owner, newName: strings.Trim(m[1], ":"), oldName: strings.Trim(m[2], ":"), status: f.status, prov: ex.provFor(f.rel, i+1, f.provExtra), patchRefs: ex.patchesFor(f.rel)})
 		}
 	}
 }
@@ -828,12 +950,6 @@ func (ex *extractor) resolveAliases() {
 		if !metadata.ValidMethodName(a.newName) {
 			continue
 		}
-		if kind == "module-function" {
-			aliasID = a.owner + "." + a.newName
-		}
-		if !metadata.IsValidCoreProfileEntityID(kind, aliasID) {
-			continue
-		}
 		if _, collision := ex.entities[aliasID]; collision {
 			continue
 		}
@@ -844,8 +960,19 @@ func (ex *extractor) resolveAliases() {
 		if kind != "module-function" && kind != "instance-method" && kind != "singleton-method" {
 			continue
 		}
-		// Validation currently permits aliases for method kinds; ensure valid form.
-		if kind == "instance-method" && aliasID[strings.LastIndex(aliasID, "#"):] == "" {
+		if a.status == "uncertain" && target.entity.Status == "available" {
+			// Do not attach gem/uncertain aliases to available core APIs.
+			continue
+		}
+		if kind == "module-function" {
+			if !metadata.ValidMethodName(a.newName) {
+				continue
+			}
+			aliasID = a.owner + "." + a.newName
+			if _, collision := ex.entities[aliasID]; collision {
+				continue
+			}
+		} else if !metadata.IsValidCoreProfileEntityID(kind, aliasID) {
 			continue
 		}
 		target.entity.Aliases = mergeStrings(target.entity.Aliases, []string{aliasID})

@@ -25170,7 +25170,7 @@
       "reviewer": "zilant-f01-curation"
     }
   ],
-  "contentSha256": "3b81cf541b6cdf020273c6c946a1036769e3c8efdd8fb408711e1645dfc1d3ec",
+  "contentSha256": "79d42715750e3688f9bd7153230c9c701905c9a82c6c389960d676d5410b14fb",
   "coverage": [
     {
       "area": "api",
@@ -25236,12 +25236,12 @@
       "area": "rbs",
       "counts": {
         "coreAbsent": 1,
-        "coreAvailable": 386,
-        "coreProfileEntities": 1013,
-        "coreUncertain": 626,
+        "coreAvailable": 389,
+        "coreProfileEntities": 1155,
+        "coreUncertain": 765,
         "joinOwners": 111,
-        "joinRows": 2242,
-        "signatureMethods": 2192,
+        "joinRows": 2245,
+        "signatureMethods": 2195,
         "signaturePacks": 1
       },
       "notes": [
@@ -25720,22 +25720,22 @@
     "coreProfile": {
       "coverage": {
         "absent": 1,
-        "available": 386,
+        "available": 389,
         "byKind": {
           "class": {
             "absent": 1,
             "available": 37,
-            "uncertain": 29
+            "uncertain": 30
           },
           "constant": {
             "absent": 0,
             "available": 9,
-            "uncertain": 0
+            "uncertain": 40
           },
           "instance-method": {
             "absent": 0,
-            "available": 318,
-            "uncertain": 469
+            "available": 321,
+            "uncertain": 555
           },
           "module": {
             "absent": 0,
@@ -25745,17 +25745,17 @@
           "module-function": {
             "absent": 0,
             "available": 1,
-            "uncertain": 25
+            "uncertain": 34
           },
           "singleton-method": {
             "absent": 0,
             "available": 17,
-            "uncertain": 99
+            "uncertain": 102
           }
         },
-        "patchChanged": 313,
-        "total": 1013,
-        "uncertain": 626
+        "patchChanged": 319,
+        "total": 1155,
+        "uncertain": 765
       },
       "engineProfileId": "dragonruby-7.25",
       "id": "mruby-core-profile",
@@ -26147,7 +26147,6 @@
             {
               "id": "Float",
               "kind": "class",
-              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -26336,6 +26335,24 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "Math::DomainError",
+              "kind": "class",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-math"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-math/src/math.c:732"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "Method",
@@ -26599,6 +26616,10 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-rational/mrblib/rational.rb:1"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-rational/src/rational.c:363"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -27036,6 +27057,690 @@
         {
           "entities": [
             {
+              "id": "File::Constants::ALT_SEPARATOR",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:626"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:628"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::APPEND",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:635"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::BINARY",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:641"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::CREAT",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:636"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::DIRECT",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:648"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::DSYNC",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:644"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::EXCL",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:637"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::LOCK_EX",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:620"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::LOCK_NB",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:622"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::LOCK_SH",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:619"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::LOCK_UN",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:621"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::NOATIME",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:647"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::NOCTTY",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:640"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::NOFOLLOW",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:646"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::NONBLOCK",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:639"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::NULL",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:630"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::PATH_SEPARATOR",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:624"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::RDONLY",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:632"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::RDWR",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:634"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::RSYNC",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:645"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::SEPARATOR",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:623"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::SHARE_DELETE",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:642"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::SYNC",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:643"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::TMPFILE",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:649"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::TRUNC",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:638"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "File::Constants::WRONLY",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-io"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:633"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Float::DIG",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-numeric-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-numeric-ext/src/numeric_ext.c:67"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Float::EPSILON",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-numeric-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-numeric-ext/src/numeric_ext.c:66"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Float::INFINITY",
+              "kind": "constant",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
+              "patchRefs": [
+                "dragonruby-mruby-1.patch"
+              ],
+              "provenance": [
+                {
+                  "kind": "source",
+                  "ref": "src/numeric.c:1720"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Float::MANT_DIG",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-numeric-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-numeric-ext/src/numeric_ext.c:65"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Float::MAX",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-numeric-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-numeric-ext/src/numeric_ext.c:72"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Float::MAX_10_EXP",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-numeric-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-numeric-ext/src/numeric_ext.c:73"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Float::MAX_EXP",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-numeric-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-numeric-ext/src/numeric_ext.c:71"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Float::MIN",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-numeric-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-numeric-ext/src/numeric_ext.c:69"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Float::MIN_10_EXP",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-numeric-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-numeric-ext/src/numeric_ext.c:70"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Float::MIN_EXP",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-numeric-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-numeric-ext/src/numeric_ext.c:68"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Float::NAN",
+              "kind": "constant",
+              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
+              "patchRefs": [
+                "dragonruby-mruby-1.patch"
+              ],
+              "provenance": [
+                {
+                  "kind": "source",
+                  "ref": "src/numeric.c:1723"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Float::RADIX",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-numeric-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-numeric-ext/src/numeric_ext.c:64"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "MRUBY_COPYRIGHT",
               "kind": "constant",
               "provenance": [
@@ -27094,6 +27799,50 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "Math::E",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-math"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-math/src/math.c:743"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-math/src/math.c:745"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Math::PI",
+              "kind": "constant",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-math"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-math/src/math.c:737"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-math/src/math.c:739"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "Object::Fixnum",
@@ -27631,6 +28380,42 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "Array#assoc",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-array-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-array-ext/src/array.c:191"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Array#at",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-array-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-array-ext/src/array.c:192"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "Array#bsearch",
@@ -28229,14 +29014,21 @@
               "status": "available"
             },
             {
-              "aliases": [
-                "Array#append"
-              ],
               "id": "Array#push",
               "kind": "instance-method",
-              "patchRefs": [
-                "dragonruby-mruby-2.patch"
+              "provenance": [
+                {
+                  "kind": "source",
+                  "ref": "src/array.c:1317"
+                }
               ],
+              "reviewer": "zilant-f14-curation",
+              "status": "available"
+            },
+            {
+              "id": "Array#rassoc",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
               "provenance": [
                 {
                   "kind": "mrbgem",
@@ -28245,15 +29037,11 @@
                 },
                 {
                   "kind": "source",
-                  "ref": "mrbgems/mruby-array-ext/mrblib/array.rb:943"
-                },
-                {
-                  "kind": "source",
-                  "ref": "src/array.c:1317"
+                  "ref": "mrbgems/mruby-array-ext/src/array.c:193"
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Array#reject!",
@@ -28388,6 +29176,28 @@
               "status": "uncertain"
             },
             {
+              "id": "Array#sample",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "patchRefs": [
+                "dragonruby-mruby-1.patch",
+                "dragonruby-mruby-3.patch"
+              ],
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-random"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-random/src/random.c:341"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "aliases": [
                 "Array#filter!"
               ],
@@ -28428,6 +29238,50 @@
               "status": "available"
             },
             {
+              "id": "Array#shuffle",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "patchRefs": [
+                "dragonruby-mruby-1.patch",
+                "dragonruby-mruby-3.patch"
+              ],
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-random"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-random/src/random.c:339"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Array#shuffle!",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "patchRefs": [
+                "dragonruby-mruby-1.patch",
+                "dragonruby-mruby-3.patch"
+              ],
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-random"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-random/src/random.c:340"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "Array#size",
               "kind": "instance-method",
               "provenance": [
@@ -28450,6 +29304,24 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "Array#slice!",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-array-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-array-ext/src/array.c:195"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "Array#sort",
@@ -28593,14 +29465,21 @@
               "status": "uncertain"
             },
             {
-              "aliases": [
-                "Array#prepend"
-              ],
               "id": "Array#unshift",
               "kind": "instance-method",
-              "patchRefs": [
-                "dragonruby-mruby-2.patch"
+              "provenance": [
+                {
+                  "kind": "source",
+                  "ref": "src/array.c:1325"
+                }
               ],
+              "reviewer": "zilant-f14-curation",
+              "status": "available"
+            },
+            {
+              "id": "Array#values_at",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
               "provenance": [
                 {
                   "kind": "mrbgem",
@@ -28609,15 +29488,11 @@
                 },
                 {
                   "kind": "source",
-                  "ref": "mrbgems/mruby-array-ext/mrblib/array.rb:944"
-                },
-                {
-                  "kind": "source",
-                  "ref": "src/array.c:1325"
+                  "ref": "mrbgems/mruby-array-ext/src/array.c:194"
                 }
               ],
               "reviewer": "zilant-f14-curation",
-              "status": "available"
+              "status": "uncertain"
             },
             {
               "id": "Array#|",
@@ -28745,7 +29620,6 @@
             {
               "id": "BasicObject#instance_eval",
               "kind": "instance-method",
-              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -29167,6 +30041,21 @@
                 {
                   "kind": "source",
                   "ref": "src/class.c:2879"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "available"
+            },
+            {
+              "id": "Class#new",
+              "kind": "instance-method",
+              "patchRefs": [
+                "dragonruby-mruby-1.patch"
+              ],
+              "provenance": [
+                {
+                  "kind": "source",
+                  "ref": "src/class.c:2826"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -29759,7 +30648,6 @@
             {
               "id": "Enumerable#all?",
               "kind": "instance-method",
-              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-2.patch"
               ],
@@ -29784,7 +30672,6 @@
             {
               "id": "Enumerable#any?",
               "kind": "instance-method",
-              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-2.patch"
               ],
@@ -32462,21 +33349,9 @@
               "status": "uncertain"
             },
             {
-              "aliases": [
-                "Hash#each_pair"
-              ],
               "id": "Hash#each",
               "kind": "instance-method",
               "provenance": [
-                {
-                  "kind": "mrbgem",
-                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
-                  "ref": "mrbgems/mruby-hash-ext"
-                },
-                {
-                  "kind": "source",
-                  "ref": "mrbgems/mruby-hash-ext/mrblib/hash.rb:4"
-                },
                 {
                   "kind": "source",
                   "ref": "mrblib/hash.rb:81"
@@ -32535,6 +33410,24 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "Hash#except",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-hash-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-hash-ext/src/hash-ext.c:105"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "Hash#fetch",
@@ -32890,21 +33783,9 @@
               "status": "available"
             },
             {
-              "aliases": [
-                "Hash#filter"
-              ],
               "id": "Hash#select",
               "kind": "instance-method",
               "provenance": [
-                {
-                  "kind": "mrbgem",
-                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
-                  "ref": "mrbgems/mruby-hash-ext"
-                },
-                {
-                  "kind": "source",
-                  "ref": "mrbgems/mruby-hash-ext/mrblib/hash.rb:498"
-                },
                 {
                   "kind": "source",
                   "ref": "mrblib/hash.rb:288"
@@ -32914,21 +33795,9 @@
               "status": "available"
             },
             {
-              "aliases": [
-                "Hash#filter!"
-              ],
               "id": "Hash#select!",
               "kind": "instance-method",
               "provenance": [
-                {
-                  "kind": "mrbgem",
-                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
-                  "ref": "mrbgems/mruby-hash-ext"
-                },
-                {
-                  "kind": "source",
-                  "ref": "mrbgems/mruby-hash-ext/mrblib/hash.rb:499"
-                },
                 {
                   "kind": "source",
                   "ref": "mrblib/hash.rb:257"
@@ -32966,6 +33835,24 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "Hash#slice",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-hash-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-hash-ext/src/hash-ext.c:104"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "Hash#store",
@@ -33119,6 +34006,24 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "Hash#values_at",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-hash-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-hash-ext/src/hash-ext.c:103"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "IO#<<",
@@ -34214,9 +35119,44 @@
               "status": "available"
             },
             {
+              "id": "Integer#allbits?",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-numeric-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-numeric-ext/src/numeric_ext.c:59"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Integer#anybits?",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-numeric-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-numeric-ext/src/numeric_ext.c:60"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "Integer#ceil",
               "kind": "instance-method",
-              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -34311,7 +35251,6 @@
             {
               "id": "Integer#floor",
               "kind": "instance-method",
-              "notes": "Preprocessor-conditional registration; DragonRuby build-config dependent availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-1.patch"
               ],
@@ -34361,6 +35300,24 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "Integer#nobits?",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-numeric-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-numeric-ext/src/numeric_ext.c:61"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "Integer#quo",
@@ -34627,6 +35584,42 @@
               "status": "available"
             },
             {
+              "id": "Kernel#__method__",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-kernel-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-kernel-ext/src/kernel.c:214"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Kernel#__printstr__",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-print"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-print/src/print.c:94"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "Kernel#__to_int",
               "kind": "instance-method",
               "provenance": [
@@ -34665,7 +35658,6 @@
             {
               "id": "Kernel#`",
               "kind": "instance-method",
-              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
               "provenance": [
                 {
                   "kind": "mrbgem",
@@ -34719,6 +35711,24 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "Kernel#define_singleton_method",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:691"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "Kernel#dup",
@@ -34799,6 +35809,24 @@
               "status": "uncertain"
             },
             {
+              "id": "Kernel#global_variables",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:678"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "Kernel#hash",
               "kind": "instance-method",
               "provenance": [
@@ -34845,6 +35873,78 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "Kernel#instance_variable_defined?",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:682"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Kernel#instance_variable_get",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:683"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Kernel#instance_variable_set",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:684"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Kernel#instance_variables",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:685"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "Kernel#is_a?",
@@ -34916,6 +36016,24 @@
               "status": "available"
             },
             {
+              "id": "Kernel#local_variables",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:679"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "Kernel#loop",
               "kind": "instance-method",
               "provenance": [
@@ -34956,6 +36074,24 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "Kernel#methods",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:686"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "Kernel#nil?",
@@ -35028,8 +36164,17 @@
                   "ref": "mrbgems/mruby-io"
                 },
                 {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-print"
+                },
+                {
                   "kind": "source",
                   "ref": "mrbgems/mruby-io/mrblib/kernel.rb:16"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-print/src/print.c:95"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -35063,6 +36208,24 @@
               "status": "uncertain"
             },
             {
+              "id": "Kernel#private_methods",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:687"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "Kernel#proc",
               "kind": "instance-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -35081,6 +36244,42 @@
               "status": "uncertain"
             },
             {
+              "id": "Kernel#protected_methods",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:688"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Kernel#public_methods",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:689"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "Kernel#puts",
               "kind": "instance-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -35091,8 +36290,17 @@
                   "ref": "mrbgems/mruby-io"
                 },
                 {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-print"
+                },
+                {
                   "kind": "source",
                   "ref": "mrbgems/mruby-io/mrblib/kernel.rb:20"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-print/src/print.c:96"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -35157,6 +36365,42 @@
               "status": "available"
             },
             {
+              "id": "Kernel#send",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:692"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Kernel#singleton_class",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:681"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "Kernel#singleton_method",
               "kind": "instance-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -35169,6 +36413,24 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-method/mrblib/kernel.rb:2"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Kernel#singleton_methods",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:690"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -35215,12 +36477,8 @@
               "status": "uncertain"
             },
             {
-              "aliases": [
-                "Kernel#enum_for"
-              ],
               "id": "Kernel#to_enum",
               "kind": "instance-method",
-              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
               "patchRefs": [
                 "dragonruby-mruby-2.patch"
               ],
@@ -35233,10 +36491,6 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-enumerator/mrblib/enumerator.rb:648"
-                },
-                {
-                  "kind": "source",
-                  "ref": "mrbgems/mruby-enumerator/mrblib/enumerator.rb:651"
                 },
                 {
                   "kind": "source",
@@ -35804,6 +37058,96 @@
               "status": "available"
             },
             {
+              "id": "Module#class_exec",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-class-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-class-ext/src/class.c:67"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Module#class_variable_defined?",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:696"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Module#class_variable_get",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:697"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Module#class_variable_set",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:698"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Module#class_variables",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:694"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "Module#const_defined?",
               "kind": "instance-method",
               "patchRefs": [
@@ -35862,6 +37206,24 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "Module#constants",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:703"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "Module#define_method",
@@ -35966,6 +37328,24 @@
               "status": "available"
             },
             {
+              "id": "Module#included_modules",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:699"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "Module#initialize",
               "kind": "instance-method",
               "patchRefs": [
@@ -36014,6 +37394,24 @@
               "status": "uncertain"
             },
             {
+              "id": "Module#instance_methods",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:700"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "Module#method_defined?",
               "kind": "instance-method",
               "patchRefs": [
@@ -36027,6 +37425,24 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "Module#method_removed",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:702"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "Module#module_eval",
@@ -36044,6 +37460,24 @@
               "status": "available"
             },
             {
+              "id": "Module#module_exec",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-class-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-class-ext/src/class.c:66"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "Module#module_function",
               "kind": "instance-method",
               "patchRefs": [
@@ -36057,6 +37491,24 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "Module#name",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-class-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-class-ext/src/class.c:64"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "Module#prepend",
@@ -36146,6 +37598,24 @@
               "status": "available"
             },
             {
+              "id": "Module#remove_class_variable",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:695"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "Module#remove_const",
               "kind": "instance-method",
               "patchRefs": [
@@ -36159,6 +37629,42 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "Module#remove_method",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:701"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Module#singleton_class?",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-class-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-class-ext/src/class.c:65"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "Module#to_s",
@@ -36249,6 +37755,78 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "NilClass#to_a",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-object-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-object-ext/src/object.c:118"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "NilClass#to_f",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-object-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-object-ext/src/object.c:120"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "NilClass#to_h",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-object-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-object-ext/src/object.c:122"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "NilClass#to_i",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-object-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-object-ext/src/object.c:123"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "NilClass#to_s",
@@ -36497,6 +38075,21 @@
               "status": "uncertain"
             },
             {
+              "id": "Proc#[]",
+              "kind": "instance-method",
+              "patchRefs": [
+                "dragonruby-mruby-8.patch"
+              ],
+              "provenance": [
+                {
+                  "kind": "source",
+                  "ref": "src/proc.c:322"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "available"
+            },
+            {
               "id": "Proc#arity",
               "kind": "instance-method",
               "patchRefs": [
@@ -36506,6 +38099,21 @@
                 {
                   "kind": "source",
                   "ref": "src/proc.c:317"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "available"
+            },
+            {
+              "id": "Proc#call",
+              "kind": "instance-method",
+              "patchRefs": [
+                "dragonruby-mruby-8.patch"
+              ],
+              "provenance": [
+                {
+                  "kind": "source",
+                  "ref": "src/proc.c:321"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -36545,6 +38153,78 @@
               "status": "available"
             },
             {
+              "id": "Proc#inspect",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-proc-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-proc-ext/src/proc.c:188"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Proc#lambda?",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-proc-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-proc-ext/src/proc.c:185"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Proc#parameters",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-proc-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-proc-ext/src/proc.c:189"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Proc#source_location",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-proc-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-proc-ext/src/proc.c:186"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "Proc#to_proc",
               "kind": "instance-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -36557,6 +38237,24 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-proc-ext/mrblib/proc.rb:11"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Proc#to_s",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-proc-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-proc-ext/src/proc.c:187"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -36681,6 +38379,24 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "Range#cover?",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-range-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-range-ext/src/range.c:161"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "Range#each",
@@ -36875,6 +38591,24 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-range-ext/mrblib/range.rb:78"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Range#size",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-range-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-range-ext/src/range.c:162"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -37386,6 +39120,24 @@
               "status": "available"
             },
             {
+              "id": "String#<<",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1209"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "String#<=>",
               "kind": "instance-method",
               "provenance": [
@@ -37432,6 +39184,24 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "String#__lines",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1234"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "String#__sub_replace",
@@ -37626,6 +39396,24 @@
               "status": "available"
             },
             {
+              "id": "String#chr",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1223"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "String#clear",
               "kind": "instance-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -37669,6 +39457,150 @@
               "status": "uncertain"
             },
             {
+              "id": "String#concat",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1208"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#count",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1210"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#delete",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1217"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#delete!",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1218"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#delete_prefix",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1230"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#delete_prefix!",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1229"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#delete_suffix",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1232"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#delete_suffix!",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1231"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "String#downcase",
               "kind": "instance-method",
               "provenance": [
@@ -37691,6 +39623,24 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "String#dump",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1205"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "String#each_byte",
@@ -37745,6 +39695,24 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "String#end_with?",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1220"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "String#eql?",
@@ -37805,6 +39773,24 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "String#hex",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1221"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "String#include?",
@@ -37975,6 +39961,78 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-string-ext/mrblib/string.rb:78"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#next",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1226"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#next!",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1227"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#oct",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1222"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#ord",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1228"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -38203,6 +40261,60 @@
               "status": "available"
             },
             {
+              "id": "String#squeeze",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1215"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#squeeze!",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1216"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#start_with?",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1219"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "String#strip",
               "kind": "instance-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -38261,6 +40373,78 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "String#succ",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1224"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#succ!",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1225"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#swapcase",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1207"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#swapcase!",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1206"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "String#to_f",
@@ -38322,6 +40506,78 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "String#tr",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1211"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#tr!",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1212"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#tr_s",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1213"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "String#tr_s!",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-string-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-string-ext/src/string.c:1214"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             },
             {
               "id": "String#unpack",
@@ -38877,6 +41133,42 @@
               "status": "available"
             },
             {
+              "id": "Symbol#length",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-symbol-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-symbol-ext/src/symbol.c:65"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Symbol#size",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-symbol-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-symbol-ext/src/symbol.c:66"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "Symbol#to_proc",
               "kind": "instance-method",
               "provenance": [
@@ -38901,21 +41193,9 @@
               "status": "available"
             },
             {
-              "aliases": [
-                "Symbol#intern"
-              ],
               "id": "Symbol#to_sym",
               "kind": "instance-method",
               "provenance": [
-                {
-                  "kind": "mrbgem",
-                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
-                  "ref": "mrbgems/mruby-symbol-ext"
-                },
-                {
-                  "kind": "source",
-                  "ref": "mrbgems/mruby-symbol-ext/mrblib/symbol.rb:4"
-                },
                 {
                   "kind": "source",
                   "ref": "src/symbol.c:670"
@@ -40522,6 +42802,10 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-io/mrblib/file_constants.rb:2"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-io/src/file.c:618"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -40691,6 +42975,132 @@
             },
             {
               "aliases": [
+                "Kernel.Array"
+              ],
+              "id": "Kernel#Array",
+              "kind": "module-function",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-kernel-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-kernel-ext/src/kernel.c:220"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "aliases": [
+                "Kernel.Float"
+              ],
+              "id": "Kernel#Float",
+              "kind": "module-function",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-kernel-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-kernel-ext/src/kernel.c:217"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "aliases": [
+                "Kernel.Hash"
+              ],
+              "id": "Kernel#Hash",
+              "kind": "module-function",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-kernel-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-kernel-ext/src/kernel.c:221"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "aliases": [
+                "Kernel.Integer"
+              ],
+              "id": "Kernel#Integer",
+              "kind": "module-function",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-kernel-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-kernel-ext/src/kernel.c:215"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "aliases": [
+                "Kernel.String"
+              ],
+              "id": "Kernel#String",
+              "kind": "module-function",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-kernel-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-kernel-ext/src/kernel.c:219"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "aliases": [
+                "Kernel.caller"
+              ],
+              "id": "Kernel#caller",
+              "kind": "module-function",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-kernel-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-kernel-ext/src/kernel.c:213"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "aliases": [
                 "Kernel.eval"
               ],
               "id": "Kernel#eval",
@@ -40705,6 +43115,69 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-eval/src/eval.c:173"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "aliases": [
+                "Kernel.fail"
+              ],
+              "id": "Kernel#fail",
+              "kind": "module-function",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-kernel-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-kernel-ext/src/kernel.c:212"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "aliases": [
+                "Kernel.format"
+              ],
+              "id": "Kernel#format",
+              "kind": "module-function",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-sprintf"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-sprintf/src/sprintf.c:1187"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "aliases": [
+                "Kernel.sprintf"
+              ],
+              "id": "Kernel#sprintf",
+              "kind": "module-function",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-sprintf"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-sprintf/src/sprintf.c:1186"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -42717,6 +45190,42 @@
               "status": "available"
             },
             {
+              "id": "Module.constants",
+              "kind": "singleton-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:704"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Module.nesting",
+              "kind": "singleton-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-metaprog"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-metaprog/src/metaprog.c:705"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "ObjectSpace.count_objects",
               "kind": "singleton-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -43157,6 +45666,24 @@
               "status": "uncertain"
             },
             {
+              "id": "Symbol.all_symbols",
+              "kind": "singleton-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-symbol-ext"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-symbol-ext/src/symbol.c:63"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "TCPSocket._allocate",
               "kind": "singleton-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -43491,13 +46018,6 @@
           "status": "uncertain"
         },
         {
-          "entityId": "Array#push",
-          "patchRefs": [
-            "dragonruby-mruby-2.patch"
-          ],
-          "status": "available"
-        },
-        {
           "entityId": "Array#reject!",
           "patchRefs": [
             "dragonruby-mruby-2.patch"
@@ -43526,9 +46046,33 @@
           "status": "uncertain"
         },
         {
+          "entityId": "Array#sample",
+          "patchRefs": [
+            "dragonruby-mruby-1.patch",
+            "dragonruby-mruby-3.patch"
+          ],
+          "status": "uncertain"
+        },
+        {
           "entityId": "Array#select!",
           "patchRefs": [
             "dragonruby-mruby-2.patch"
+          ],
+          "status": "uncertain"
+        },
+        {
+          "entityId": "Array#shuffle",
+          "patchRefs": [
+            "dragonruby-mruby-1.patch",
+            "dragonruby-mruby-3.patch"
+          ],
+          "status": "uncertain"
+        },
+        {
+          "entityId": "Array#shuffle!",
+          "patchRefs": [
+            "dragonruby-mruby-1.patch",
+            "dragonruby-mruby-3.patch"
           ],
           "status": "uncertain"
         },
@@ -43566,13 +46110,6 @@
             "dragonruby-mruby-2.patch"
           ],
           "status": "uncertain"
-        },
-        {
-          "entityId": "Array#unshift",
-          "patchRefs": [
-            "dragonruby-mruby-2.patch"
-          ],
-          "status": "available"
         },
         {
           "entityId": "Array#|",
@@ -43660,6 +46197,13 @@
         },
         {
           "entityId": "Class#initialize",
+          "patchRefs": [
+            "dragonruby-mruby-1.patch"
+          ],
+          "status": "available"
+        },
+        {
+          "entityId": "Class#new",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
@@ -44409,6 +46953,20 @@
         },
         {
           "entityId": "Float#~",
+          "patchRefs": [
+            "dragonruby-mruby-1.patch"
+          ],
+          "status": "uncertain"
+        },
+        {
+          "entityId": "Float::INFINITY",
+          "patchRefs": [
+            "dragonruby-mruby-1.patch"
+          ],
+          "status": "uncertain"
+        },
+        {
+          "entityId": "Float::NAN",
           "patchRefs": [
             "dragonruby-mruby-1.patch"
           ],
@@ -45201,7 +47759,21 @@
           "status": "available"
         },
         {
+          "entityId": "Proc#[]",
+          "patchRefs": [
+            "dragonruby-mruby-8.patch"
+          ],
+          "status": "available"
+        },
+        {
           "entityId": "Proc#arity",
+          "patchRefs": [
+            "dragonruby-mruby-8.patch"
+          ],
+          "status": "available"
+        },
+        {
+          "entityId": "Proc#call",
           "patchRefs": [
             "dragonruby-mruby-8.patch"
           ],
@@ -45643,19 +48215,19 @@
           },
           "core-profile": {
             "deferred": 0,
-            "joined": 386,
+            "joined": 389,
             "missing": 0,
             "signed": 65,
-            "total": 386,
-            "untyped": 321
+            "total": 389,
+            "untyped": 324
           }
         },
         "deferred": 0,
-        "joined": 2242,
+        "joined": 2245,
         "missing": 0,
         "signed": 68,
-        "total": 2242,
-        "untyped": 2174
+        "total": 2245,
+        "untyped": 2177
       },
       "owners": [
         {
@@ -75515,8 +78087,6 @@
           "id": "core:Array#push",
           "provenance": [
             "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
-            "mrbgem:mrbgems/mruby-array-ext",
-            "source:mrbgems/mruby-array-ext/mrblib/array.rb:943",
             "source:src/array.c:1317"
           ],
           "rationale": "Curated conservative core signature; append returns the receiver.",
@@ -75683,8 +78253,6 @@
           "availability": "available",
           "id": "core:Array#unshift",
           "provenance": [
-            "mrbgem:mrbgems/mruby-array-ext",
-            "source:mrbgems/mruby-array-ext/mrblib/array.rb:944",
             "source:src/array.c:1325"
           ],
           "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
@@ -75904,6 +78472,21 @@
           "sourceId": "Class#initialize",
           "sourceKind": "core-profile",
           "targetId": "Class#initialize",
+          "targetKind": "member",
+          "targetLayer": "core"
+        },
+        {
+          "availability": "available",
+          "id": "core:Class#new",
+          "provenance": [
+            "source:src/class.c:2826"
+          ],
+          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
+          "reviewer": "zilant-f14-curation",
+          "signatureStatus": "untyped",
+          "sourceId": "Class#new",
+          "sourceKind": "core-profile",
+          "targetId": "Class#new",
           "targetKind": "member",
           "targetLayer": "core"
         },
@@ -76949,8 +79532,6 @@
           "id": "core:Hash#each",
           "provenance": [
             "F14 curated core signature overlay; filtered/adapted RBS 4.4.1 core type reference",
-            "mrbgem:mrbgems/mruby-hash-ext",
-            "source:mrbgems/mruby-hash-ext/mrblib/hash.rb:4",
             "source:mrblib/hash.rb:81"
           ],
           "rationale": "Curated block-taking signature; yields untyped key/value pairs and returns receiver.",
@@ -77255,8 +79836,6 @@
           "availability": "available",
           "id": "core:Hash#select",
           "provenance": [
-            "mrbgem:mrbgems/mruby-hash-ext",
-            "source:mrbgems/mruby-hash-ext/mrblib/hash.rb:498",
             "source:mrblib/hash.rb:288"
           ],
           "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
@@ -77272,8 +79851,6 @@
           "availability": "available",
           "id": "core:Hash#select!",
           "provenance": [
-            "mrbgem:mrbgems/mruby-hash-ext",
-            "source:mrbgems/mruby-hash-ext/mrblib/hash.rb:499",
             "source:mrblib/hash.rb:257"
           ],
           "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
@@ -78392,7 +80969,6 @@
           "provenance": [
             "mrbgem:mrbgems/mruby-enumerator",
             "source:mrbgems/mruby-enumerator/mrblib/enumerator.rb:648",
-            "source:mrbgems/mruby-enumerator/mrblib/enumerator.rb:651",
             "source:mrblib/kernel.rb:47"
           ],
           "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
@@ -79427,6 +82003,21 @@
         },
         {
           "availability": "available",
+          "id": "core:Proc#[]",
+          "provenance": [
+            "source:src/proc.c:322"
+          ],
+          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
+          "reviewer": "zilant-f14-curation",
+          "signatureStatus": "untyped",
+          "sourceId": "Proc#[]",
+          "sourceKind": "core-profile",
+          "targetId": "Proc#[]",
+          "targetKind": "member",
+          "targetLayer": "core"
+        },
+        {
+          "availability": "available",
           "id": "core:Proc#arity",
           "provenance": [
             "source:src/proc.c:317"
@@ -79437,6 +82028,21 @@
           "sourceId": "Proc#arity",
           "sourceKind": "core-profile",
           "targetId": "Proc#arity",
+          "targetKind": "member",
+          "targetLayer": "core"
+        },
+        {
+          "availability": "available",
+          "id": "core:Proc#call",
+          "provenance": [
+            "source:src/proc.c:321"
+          ],
+          "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
+          "reviewer": "zilant-f14-curation",
+          "signatureStatus": "untyped",
+          "sourceId": "Proc#call",
+          "sourceKind": "core-profile",
+          "targetId": "Proc#call",
           "targetKind": "member",
           "targetLayer": "core"
         },
@@ -80732,8 +83338,6 @@
           "availability": "available",
           "id": "core:Symbol#to_sym",
           "provenance": [
-            "mrbgem:mrbgems/mruby-symbol-ext",
-            "source:mrbgems/mruby-symbol-ext/mrblib/symbol.rb:4",
             "source:src/symbol.c:670"
           ],
           "rationale": "Conservative untyped signature generated from static mRuby source inventory; typed curation deferred",
@@ -80939,26 +83543,26 @@
           "dragonruby-api",
           "inline-rbs-v1"
         ],
-        "combinedContentSha256": "f75b589b7b1a2d904a7aa73bd8500980dbad2a534f2f33bb0142a67e856ae93f",
+        "combinedContentSha256": "74561c0517b1126cfb5593989ce8ca655c3ab6527490cf8854430baa94b2a48b",
         "counts": {
           "declarations": 161,
           "deferred": 0,
-          "methods": 2192,
+          "methods": 2195,
           "signed": 179,
-          "untyped": 2174
+          "untyped": 2177
         },
         "embeddedAsset": "internal/rbssigs/packs/dragonruby-7.25",
         "engineProfileId": "dragonruby-7.25",
         "id": "sigpack-dragonruby-7.25",
         "layers": [
           {
-            "contentSha256": "b772c5513786653778dea36ec1e70ea79833436275ba43202b558bb9afb4d256",
+            "contentSha256": "8ad56cbe405a97e3c03699b39cc478b729601aee01f1ca883f08e6d81445ea25",
             "counts": {
               "declarations": 50,
               "deferred": 0,
-              "methods": 336,
+              "methods": 339,
               "signed": 65,
-              "untyped": 321
+              "untyped": 324
             },
             "declarations": [
               {
@@ -81158,9 +83762,6 @@
                 "status": "signed"
               },
               {
-                "aliases": [
-                  "Array#append"
-                ],
                 "id": "Array#push",
                 "kind": "instance-method",
                 "owner": "Array",
@@ -81227,9 +83828,6 @@
                 "status": "untyped"
               },
               {
-                "aliases": [
-                  "Array#prepend"
-                ],
                 "id": "Array#unshift",
                 "kind": "instance-method",
                 "owner": "Array",
@@ -81313,6 +83911,12 @@
               },
               {
                 "id": "Class#initialize",
+                "kind": "instance-method",
+                "owner": "Class",
+                "status": "untyped"
+              },
+              {
+                "id": "Class#new",
                 "kind": "instance-method",
                 "owner": "Class",
                 "status": "untyped"
@@ -81738,9 +84342,6 @@
                 "status": "untyped"
               },
               {
-                "aliases": [
-                  "Hash#each_pair"
-                ],
                 "id": "Hash#each",
                 "kind": "instance-method",
                 "owner": "Hash",
@@ -81864,18 +84465,12 @@
                 "status": "untyped"
               },
               {
-                "aliases": [
-                  "Hash#filter"
-                ],
                 "id": "Hash#select",
                 "kind": "instance-method",
                 "owner": "Hash",
                 "status": "untyped"
               },
               {
-                "aliases": [
-                  "Hash#filter!"
-                ],
                 "id": "Hash#select!",
                 "kind": "instance-method",
                 "owner": "Hash",
@@ -82314,9 +84909,6 @@
                 "status": "untyped"
               },
               {
-                "aliases": [
-                  "Kernel#enum_for"
-                ],
                 "id": "Kernel#to_enum",
                 "kind": "instance-method",
                 "owner": "Kernel",
@@ -82717,7 +85309,19 @@
                 "status": "signed"
               },
               {
+                "id": "Proc#[]",
+                "kind": "instance-method",
+                "owner": "Proc",
+                "status": "untyped"
+              },
+              {
                 "id": "Proc#arity",
+                "kind": "instance-method",
+                "owner": "Proc",
+                "status": "untyped"
+              },
+              {
+                "id": "Proc#call",
                 "kind": "instance-method",
                 "owner": "Proc",
                 "status": "untyped"
@@ -83221,9 +85825,6 @@
                 "status": "signed"
               },
               {
-                "aliases": [
-                  "Symbol#intern"
-                ],
                 "id": "Symbol#to_sym",
                 "kind": "instance-method",
                 "owner": "Symbol",
@@ -83294,7 +85895,7 @@
             "sourceFiles": [
               {
                 "path": "core/core.rbs",
-                "sha256": "7493cb90b5bafa71f90090fe90498801de0137ab58b78879b5dcab2a9b204bdb"
+                "sha256": "adc9f39136bc5ef61a3973cc5ee911f2fc90f209c00f3e363dd12167de1b0635"
               }
             ]
           },

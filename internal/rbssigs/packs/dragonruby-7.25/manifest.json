@@ -27,26 +27,26 @@
     "dragonruby-api",
     "inline-rbs-v1"
   ],
-  "combinedContentSha256": "f75b589b7b1a2d904a7aa73bd8500980dbad2a534f2f33bb0142a67e856ae93f",
+  "combinedContentSha256": "74561c0517b1126cfb5593989ce8ca655c3ab6527490cf8854430baa94b2a48b",
   "counts": {
     "declarations": 161,
     "deferred": 0,
-    "methods": 2192,
+    "methods": 2195,
     "signed": 179,
-    "untyped": 2174
+    "untyped": 2177
   },
   "embeddedAsset": "internal/rbssigs/packs/dragonruby-7.25",
   "engineProfileId": "dragonruby-7.25",
   "id": "sigpack-dragonruby-7.25",
   "layers": [
     {
-      "contentSha256": "b772c5513786653778dea36ec1e70ea79833436275ba43202b558bb9afb4d256",
+      "contentSha256": "8ad56cbe405a97e3c03699b39cc478b729601aee01f1ca883f08e6d81445ea25",
       "counts": {
         "declarations": 50,
         "deferred": 0,
-        "methods": 336,
+        "methods": 339,
         "signed": 65,
-        "untyped": 321
+        "untyped": 324
       },
       "declarations": [
         {
@@ -246,9 +246,6 @@
           "status": "signed"
         },
         {
-          "aliases": [
-            "Array#append"
-          ],
           "id": "Array#push",
           "kind": "instance-method",
           "owner": "Array",
@@ -315,9 +312,6 @@
           "status": "untyped"
         },
         {
-          "aliases": [
-            "Array#prepend"
-          ],
           "id": "Array#unshift",
           "kind": "instance-method",
           "owner": "Array",
@@ -401,6 +395,12 @@
         },
         {
           "id": "Class#initialize",
+          "kind": "instance-method",
+          "owner": "Class",
+          "status": "untyped"
+        },
+        {
+          "id": "Class#new",
           "kind": "instance-method",
           "owner": "Class",
           "status": "untyped"
@@ -826,9 +826,6 @@
           "status": "untyped"
         },
         {
-          "aliases": [
-            "Hash#each_pair"
-          ],
           "id": "Hash#each",
           "kind": "instance-method",
           "owner": "Hash",
@@ -952,18 +949,12 @@
           "status": "untyped"
         },
         {
-          "aliases": [
-            "Hash#filter"
-          ],
           "id": "Hash#select",
           "kind": "instance-method",
           "owner": "Hash",
           "status": "untyped"
         },
         {
-          "aliases": [
-            "Hash#filter!"
-          ],
           "id": "Hash#select!",
           "kind": "instance-method",
           "owner": "Hash",
@@ -1402,9 +1393,6 @@
           "status": "untyped"
         },
         {
-          "aliases": [
-            "Kernel#enum_for"
-          ],
           "id": "Kernel#to_enum",
           "kind": "instance-method",
           "owner": "Kernel",
@@ -1805,7 +1793,19 @@
           "status": "signed"
         },
         {
+          "id": "Proc#[]",
+          "kind": "instance-method",
+          "owner": "Proc",
+          "status": "untyped"
+        },
+        {
           "id": "Proc#arity",
+          "kind": "instance-method",
+          "owner": "Proc",
+          "status": "untyped"
+        },
+        {
+          "id": "Proc#call",
           "kind": "instance-method",
           "owner": "Proc",
           "status": "untyped"
@@ -2309,9 +2309,6 @@
           "status": "signed"
         },
         {
-          "aliases": [
-            "Symbol#intern"
-          ],
           "id": "Symbol#to_sym",
           "kind": "instance-method",
           "owner": "Symbol",
@@ -2382,7 +2379,7 @@
       "sourceFiles": [
         {
           "path": "core/core.rbs",
-          "sha256": "7493cb90b5bafa71f90090fe90498801de0137ab58b78879b5dcab2a9b204bdb"
+          "sha256": "adc9f39136bc5ef61a3973cc5ee911f2fc90f209c00f3e363dd12167de1b0635"
         }
       ]
     },
