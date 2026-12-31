@@ -27,26 +27,26 @@
     "dragonruby-api",
     "inline-rbs-v1"
   ],
-  "combinedContentSha256": "74561c0517b1126cfb5593989ce8ca655c3ab6527490cf8854430baa94b2a48b",
+  "combinedContentSha256": "55728171b77eb87cab9c11de20e29c38d77216198891d4f89dfb1134a8b071bb",
   "counts": {
-    "declarations": 161,
+    "declarations": 162,
     "deferred": 0,
-    "methods": 2195,
+    "methods": 2200,
     "signed": 179,
-    "untyped": 2177
+    "untyped": 2183
   },
   "embeddedAsset": "internal/rbssigs/packs/dragonruby-7.25",
   "engineProfileId": "dragonruby-7.25",
   "id": "sigpack-dragonruby-7.25",
   "layers": [
     {
-      "contentSha256": "8ad56cbe405a97e3c03699b39cc478b729601aee01f1ca883f08e6d81445ea25",
+      "contentSha256": "625d8379287433a7cdc084e3686954e9b61d48af1cb91167469ae85e2e992d94",
       "counts": {
-        "declarations": 50,
+        "declarations": 51,
         "deferred": 0,
-        "methods": 339,
+        "methods": 344,
         "signed": 65,
-        "untyped": 324
+        "untyped": 330
       },
       "declarations": [
         {
@@ -584,6 +584,11 @@
           "id": "Enumerable#sort",
           "kind": "instance-method",
           "owner": "Enumerable",
+          "status": "untyped"
+        },
+        {
+          "id": "Enumerable::NONE",
+          "kind": "constant",
           "status": "untyped"
         },
         {
@@ -1681,6 +1686,18 @@
           "status": "untyped"
         },
         {
+          "id": "NameError#name",
+          "kind": "instance-method",
+          "owner": "NameError",
+          "status": "untyped"
+        },
+        {
+          "id": "NameError#name=",
+          "kind": "instance-method",
+          "owner": "NameError",
+          "status": "untyped"
+        },
+        {
           "id": "NilClass",
           "kind": "class",
           "status": "signed"
@@ -1730,6 +1747,12 @@
           "id": "NoMethodError",
           "kind": "class",
           "status": "signed"
+        },
+        {
+          "id": "NoMethodError#args",
+          "kind": "instance-method",
+          "owner": "NoMethodError",
+          "status": "untyped"
         },
         {
           "id": "NoMethodError#initialize",
@@ -1973,6 +1996,18 @@
           "id": "StopIteration",
           "kind": "class",
           "status": "signed"
+        },
+        {
+          "id": "StopIteration#result",
+          "kind": "instance-method",
+          "owner": "StopIteration",
+          "status": "untyped"
+        },
+        {
+          "id": "StopIteration#result=",
+          "kind": "instance-method",
+          "owner": "StopIteration",
+          "status": "untyped"
         },
         {
           "id": "String",
@@ -2379,7 +2414,7 @@
       "sourceFiles": [
         {
           "path": "core/core.rbs",
-          "sha256": "adc9f39136bc5ef61a3973cc5ee911f2fc90f209c00f3e363dd12167de1b0635"
+          "sha256": "dd7598793fa382417f4c1c49d0189171669c2e52f304ed8f801a247db0b152a0"
         }
       ]
     },

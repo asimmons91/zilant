@@ -52,6 +52,8 @@ func TestExtractMiniTreeInventoryAvailabilityAndProvenance(t *testing.T) {
 		"Enumerable#count", "Array.new", "Array#pair", "Array#macro_method", "Array::LIMIT",
 		"Array::INFINITY", "Kernel#puts", "Kernel#helper", "Rat", "Rat#new", "Rat#[]", "Rat.make",
 		"Math", "Math::DomainError", "Math::DomainError#msg", "Array::Constants",
+		"Array#marker", "Array#writer=", "Array#both", "Array#both=", "Array::SAMPLE",
+		"EnumerableConst", "Enumerable::NONE",
 	}
 	for _, id := range expectedAvailable {
 		e, ok := findCoreEntity(cp, id)
@@ -221,7 +223,7 @@ func TestGenerateMiniTreeArtifactsJoinsAndDeterminism(t *testing.T) {
 		t.Fatalf("signature packs/layers = %+v", out.RBS.SignaturePacks)
 	}
 	coreRBS := string(out.PackFiles["core/core.rbs"])
-	for _, want := range []string{"class Array", "class BareError", "def size: () -> Integer", "def self?.pair", "alias map each", "alias collect each", "alias choose each", "alias self.duo self.pair", "module Kernel"} {
+	for _, want := range []string{"class Array", "class BareError", "def size: () -> Integer", "def self?.pair", "alias map each", "alias collect each", "alias choose each", "alias self.duo self.pair", "module Kernel", "def marker:", "def writer=:", "def both:", "def both=:", "SAMPLE: untyped", "NONE: untyped", "EnumerableConst: untyped"} {
 		if !strings.Contains(coreRBS, want) {
 			t.Errorf("core RBS missing %q\n%s", want, coreRBS)
 		}

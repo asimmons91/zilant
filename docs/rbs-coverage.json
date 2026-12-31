@@ -4,7 +4,7 @@
   ],
   "availability": {
     "absent": 1,
-    "available": 389,
+    "available": 395,
     "byKind": {
       "class": {
         "absent": 1,
@@ -13,13 +13,13 @@
       },
       "constant": {
         "absent": 0,
-        "available": 9,
-        "uncertain": 193
+        "available": 10,
+        "uncertain": 205
       },
       "instance-method": {
         "absent": 0,
-        "available": 321,
-        "uncertain": 561
+        "available": 326,
+        "uncertain": 579
       },
       "module": {
         "absent": 0,
@@ -37,9 +37,9 @@
         "uncertain": 103
       }
     },
-    "patchChanged": 319,
-    "total": 1315,
-    "uncertain": 925
+    "patchChanged": 328,
+    "total": 1351,
+    "uncertain": 955
   },
   "excluded": [
     "CRuby 4.1-only classes/methods/overloads are excluded from bundled signature layers",
@@ -57,19 +57,19 @@
       },
       "core-profile": {
         "deferred": 0,
-        "joined": 389,
+        "joined": 395,
         "missing": 0,
         "signed": 65,
-        "total": 389,
-        "untyped": 324
+        "total": 395,
+        "untyped": 330
       }
     },
     "deferred": 0,
-    "joined": 2245,
+    "joined": 2251,
     "missing": 0,
     "signed": 68,
-    "total": 2245,
-    "untyped": 2177
+    "total": 2251,
+    "untyped": 2183
   },
   "mrubyCommit": "0f45836b5954accf508f333f932741b925214471",
   "mrubyVersion": "3.0.0",
@@ -98,28 +98,28 @@
           "subject": "mRuby 3.0.0 core and OSS runtime facts"
         }
       ],
-      "combinedContentSha256": "74561c0517b1126cfb5593989ce8ca655c3ab6527490cf8854430baa94b2a48b",
+      "combinedContentSha256": "55728171b77eb87cab9c11de20e29c38d77216198891d4f89dfb1134a8b071bb",
       "embeddedAsset": "internal/rbssigs/packs/dragonruby-7.25",
       "engineProfileId": "dragonruby-7.25",
       "fileCount": 2,
       "id": "sigpack-dragonruby-7.25",
       "layers": [
         {
-          "bytes": 11571,
-          "contentSha256": "8ad56cbe405a97e3c03699b39cc478b729601aee01f1ca883f08e6d81445ea25",
+          "bytes": 11728,
+          "contentSha256": "625d8379287433a7cdc084e3686954e9b61d48af1cb91167469ae85e2e992d94",
           "counts": {
-            "declarations": 50,
+            "declarations": 51,
             "deferred": 0,
-            "methods": 339,
+            "methods": 344,
             "signed": 65,
-            "untyped": 324
+            "untyped": 330
           },
           "fileCount": 1,
           "files": [
             {
-              "bytes": 11571,
+              "bytes": 11728,
               "path": "core/core.rbs",
-              "sha256": "adc9f39136bc5ef61a3973cc5ee911f2fc90f209c00f3e363dd12167de1b0635"
+              "sha256": "dd7598793fa382417f4c1c49d0189171669c2e52f304ed8f801a247db0b152a0"
             }
           ],
           "id": "core",
@@ -147,7 +147,7 @@
           "order": 2
         }
       ],
-      "manifestBytes": 388508,
+      "manifestBytes": 389425,
       "parserLanguage": "rbs-4.4.1",
       "parserSchemaVersion": 1,
       "provenance": [
@@ -167,7 +167,7 @@
         "internal/metadata/overlays/api.json (curated Kernel#version_pro? contract)"
       ],
       "schemaVersion": 1,
-      "sourceBytes": 82367,
+      "sourceBytes": 82524,
       "version": "1"
     }
   ],
@@ -729,6 +729,20 @@
       "status": "uncertain"
     },
     {
+      "entityId": "Enumerator#args",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#args=",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
       "entityId": "Enumerator#each",
       "patchRefs": [
         "dragonruby-mruby-2.patch"
@@ -757,6 +771,13 @@
       "status": "uncertain"
     },
     {
+      "entityId": "Enumerator#fib",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
       "entityId": "Enumerator#initialize",
       "patchRefs": [
         "dragonruby-mruby-2.patch"
@@ -778,6 +799,20 @@
       "status": "uncertain"
     },
     {
+      "entityId": "Enumerator#meth",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#meth=",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
       "entityId": "Enumerator#next",
       "patchRefs": [
         "dragonruby-mruby-2.patch"
@@ -786,6 +821,20 @@
     },
     {
       "entityId": "Enumerator#next_values",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#obj",
+      "patchRefs": [
+        "dragonruby-mruby-2.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "Enumerator#obj=",
       "patchRefs": [
         "dragonruby-mruby-2.patch"
       ],
@@ -891,6 +940,20 @@
     },
     {
       "entityId": "File#mtime",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File#path",
+      "patchRefs": [
+        "dragonruby-mruby-1.patch"
+      ],
+      "status": "uncertain"
+    },
+    {
+      "entityId": "File#path=",
       "patchRefs": [
         "dragonruby-mruby-1.patch"
       ],
@@ -2469,16 +2532,17 @@
   "releaseVersion": "7.25",
   "schemaVersion": 1,
   "signatureCoverage": {
-    "declarations": 161,
+    "declarations": 162,
     "deferred": 0,
-    "methods": 2195,
+    "methods": 2200,
     "signed": 179,
-    "untyped": 2177
+    "untyped": 2183
   },
   "uncertainEntities": [
     "Addrinfo",
     "Addrinfo#_to_array",
     "Addrinfo#afamily",
+    "Addrinfo#canonname",
     "Addrinfo#getnameinfo",
     "Addrinfo#initialize",
     "Addrinfo#inspect",
@@ -2490,6 +2554,8 @@
     "Addrinfo#ipv4?",
     "Addrinfo#ipv6?",
     "Addrinfo#pfamily",
+    "Addrinfo#protocol",
+    "Addrinfo#socktype",
     "Addrinfo#to_sockaddr",
     "Addrinfo#unix?",
     "Addrinfo#unix_path",
@@ -2543,6 +2609,8 @@
     "BasicSocket#_recvfrom",
     "BasicSocket#_setnonblock",
     "BasicSocket#close",
+    "BasicSocket#do_not_reverse_lookup",
+    "BasicSocket#do_not_reverse_lookup=",
     "BasicSocket#getpeereid",
     "BasicSocket#getpeername",
     "BasicSocket#getsockname",
@@ -2619,15 +2687,22 @@
     "Enumerable#uniq",
     "Enumerable#zip",
     "Enumerator",
+    "Enumerator#args",
+    "Enumerator#args=",
     "Enumerator#each",
     "Enumerator#each_with_index",
     "Enumerator#enumerator_block_call",
     "Enumerator#feed",
+    "Enumerator#fib",
     "Enumerator#initialize",
     "Enumerator#initialize_copy",
     "Enumerator#inspect",
+    "Enumerator#meth",
+    "Enumerator#meth=",
     "Enumerator#next",
     "Enumerator#next_values",
+    "Enumerator#obj",
+    "Enumerator#obj=",
     "Enumerator#peek",
     "Enumerator#peek_values",
     "Enumerator#rewind",
@@ -2668,6 +2743,8 @@
     "File#flock",
     "File#initialize",
     "File#mtime",
+    "File#path",
+    "File#path=",
     "File#size",
     "File#truncate",
     "File._concat_path",
@@ -2706,6 +2783,11 @@
     "File::Constants::DIRECT",
     "File::Constants::DSYNC",
     "File::Constants::EXCL",
+    "File::Constants::FNM_CASEFOLD",
+    "File::Constants::FNM_DOTMATCH",
+    "File::Constants::FNM_NOESCAPE",
+    "File::Constants::FNM_PATHNAME",
+    "File::Constants::FNM_SYSCASE",
     "File::Constants::LOCK_EX",
     "File::Constants::LOCK_NB",
     "File::Constants::LOCK_SH",
@@ -2860,6 +2942,10 @@
     "IO.read",
     "IO.select",
     "IO.sysopen",
+    "IO::BUF_SIZE",
+    "IO::SEEK_CUR",
+    "IO::SEEK_END",
+    "IO::SEEK_SET",
     "IOError",
     "IPSocket",
     "IPSocket#addr",
@@ -3036,6 +3122,9 @@
     "Rational#to_r",
     "Rational#to_s",
     "Rational._new",
+    "STDERR",
+    "STDIN",
+    "STDOUT",
     "Socket",
     "Socket#accept",
     "Socket#accept_nonblock",
@@ -3218,10 +3307,14 @@
     "Socket::Constants::TCP_WINDOW_CLAMP",
     "Socket::Option",
     "Socket::Option#bool",
+    "Socket::Option#data",
+    "Socket::Option#family",
     "Socket::Option#initialize",
     "Socket::Option#inspect",
     "Socket::Option#int",
+    "Socket::Option#level",
     "Socket::Option#linger",
+    "Socket::Option#optname",
     "Socket::Option#unpack",
     "Socket::Option.bool",
     "Socket::Option.int",

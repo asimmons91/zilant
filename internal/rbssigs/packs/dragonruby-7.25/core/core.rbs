@@ -76,6 +76,7 @@ module Comparable
   def between?: (?) -> untyped
 end
 module Enumerable
+  NONE: untyped
   def self?.__update_hash: (?) -> untyped
   def all?: (?) -> untyped
   def any?: (?) -> untyped
@@ -295,6 +296,8 @@ class Module
 end
 class NameError
   def initialize: (?) -> untyped
+  def name: (?) -> untyped
+  def name=: (?) -> untyped
 end
 class NilClass
   def &: (?) -> untyped
@@ -307,6 +310,7 @@ end
 class NoMemoryError
 end
 class NoMethodError
+  def args: (?) -> untyped
   def initialize: (?) -> untyped
 end
 class NotImplementedError
@@ -358,6 +362,8 @@ end
 class StandardError
 end
 class StopIteration
+  def result: (?) -> untyped
+  def result=: (?) -> untyped
 end
 class String
   def *: (?) -> untyped

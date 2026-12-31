@@ -42,6 +42,8 @@ var (
 	reRubyClass        = regexp.MustCompile(`^(class|module)\s+([A-Z][A-Za-z0-9_:]*)(?:\s*<\s*[A-Za-z0-9_:]+)?`)
 	reRubyDef          = regexp.MustCompile(`^def\s+(self\.)?([^\s(]+)`)
 	reRubyAlias        = regexp.MustCompile(`^alias\s+([^\s]+)\s+([^\s]+)`)
+	reRubyAttr         = regexp.MustCompile(`^attr_(reader|writer|accessor)\s*\(?([^)]*)\)?$`)
+	reRubyConstAssign  = regexp.MustCompile(`^([A-Z][A-Za-z0-9_]*)\s*=\s*([^=~>]|$)`)
 	reRubyAliasMethod  = regexp.MustCompile(`^alias_method\s*\(?\s*["':]?([^"',\s)]+)["']?\s*,\s*["':]?([^"',\s)]+)["']?\s*\)?`)
 	reGemboxGem        = regexp.MustCompile(`conf\.gem\s+:core\s*=>\s*"([^"]+)"`)
 	reGemboxBox        = regexp.MustCompile(`conf\.gembox\s+"([^"]+)"`)
@@ -890,6 +892,49 @@ func (ex *extractor) extractRuby(f cSourceFile) {
 			if metadata.ValidClassModuleName(full) {
 				ex.add(full, kind, f.status, ex.provFor(f.rel, i+1, f.provExtra), ex.patchesFor(f.rel), f.notes, ex.reviewer)
 				scopes = append(scopes, rubyScope{kind: kind, name: full, indent: indent})
+			}
+			continue
+		}
+		if m := reRubyAttr.FindStringSubmatch(trimmed); m != nil {
+			if topIsMethod(scopes) {
+				continue
+			}
+			owner := currentOwner(scopes)
+			if owner == "" {
+				continue
+			}
+			attrKind := m[1]
+			args := strings.Split(m[2], ",")
+			for _, rawArg := range args {
+				name := strings.TrimSpace(rawArg)
+				name = strings.Trim(name, `"':`)
+				name = strings.TrimSpace(name)
+				if name == "" || !metadata.ValidMethodName(name) {
+					continue
+				}
+				if attrKind == "reader" || attrKind == "accessor" {
+					ex.add(owner+"#"+name, "instance-method", f.status, ex.provFor(f.rel, i+1, f.provExtra), ex.patchesFor(f.rel), f.notes, ex.reviewer)
+				}
+				if attrKind == "writer" || attrKind == "accessor" {
+					setter := name + "="
+					if metadata.ValidMethodName(setter) {
+						ex.add(owner+"#"+setter, "instance-method", f.status, ex.provFor(f.rel, i+1, f.provExtra), ex.patchesFor(f.rel), f.notes, ex.reviewer)
+					}
+				}
+			}
+			continue
+		}
+		if m := reRubyConstAssign.FindStringSubmatch(trimmed); m != nil {
+			if topIsMethod(scopes) {
+				continue
+			}
+			owner := currentNamespaceOwner(scopes)
+			id := m[1]
+			if owner != "" {
+				id = owner + "::" + m[1]
+			}
+			if metadata.IsValidCoreProfileEntityID("constant", id) {
+				ex.add(id, "constant", f.status, ex.provFor(f.rel, i+1, f.provExtra), ex.patchesFor(f.rel), f.notes, ex.reviewer)
 			}
 			continue
 		}

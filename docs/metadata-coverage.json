@@ -64,12 +64,12 @@
       "area": "rbs",
       "counts": {
         "coreAbsent": 1,
-        "coreAvailable": 389,
-        "coreProfileEntities": 1315,
-        "coreUncertain": 925,
+        "coreAvailable": 395,
+        "coreProfileEntities": 1351,
+        "coreUncertain": 955,
         "joinOwners": 111,
-        "joinRows": 2245,
-        "signatureMethods": 2195,
+        "joinRows": 2251,
+        "signatureMethods": 2200,
         "signaturePacks": 1
       },
       "notes": [
