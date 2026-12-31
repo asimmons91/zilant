@@ -52,7 +52,8 @@ func TestExtractMiniTreeInventoryAvailabilityAndProvenance(t *testing.T) {
 		"Enumerable#count", "Array.new", "Array#pair", "Array#macro_method", "Array::LIMIT",
 		"Array::INFINITY", "Kernel#puts", "Kernel#helper", "Rat", "Rat#new", "Rat#[]", "Rat.make",
 		"Math", "Math::DomainError", "Math::DomainError#msg", "Array::Constants",
-		"Array#marker", "Array#writer=", "Array#both", "Array#both=", "Array.single_reader",
+		"Array#marker", "Array#writer=", "Array#both", "Array#both=", "Array#commented_reader",
+		"Array#commented_both", "Array#commented_both=", "Array#commented_other", "Array#commented_other=", "Array.single_reader",
 		"Array.single_both", "Array.single_both=", "Array.shared", "Array#shared",
 		"Array::SAMPLE", "EnumerableConst", "Enumerable::NONE",
 	}
@@ -232,7 +233,7 @@ func TestGenerateMiniTreeArtifactsJoinsAndDeterminism(t *testing.T) {
 		t.Fatalf("signature packs/layers = %+v", out.RBS.SignaturePacks)
 	}
 	coreRBS := string(out.PackFiles["core/core.rbs"])
-	for _, want := range []string{"class Array", "class BareError", "def size: () -> Integer", "def self?.pair", "alias map each", "alias collect each", "alias choose each", "alias self.duo self.pair", "module Kernel", "def marker:", "def writer=:", "def both:", "def both=:", "def self.single_reader:", "def self.single_both:", "def self.single_both=:", "alias self.other self.shared", "SAMPLE: untyped", "NONE: untyped", "EnumerableConst: untyped"} {
+	for _, want := range []string{"class Array", "class BareError", "def size: () -> Integer", "def self?.pair", "alias map each", "alias collect each", "alias choose each", "alias self.duo self.pair", "module Kernel", "def marker:", "def writer=:", "def both:", "def both=:", "def commented_reader:", "def commented_both:", "def commented_other=:", "def self.single_reader:", "def self.single_both:", "def self.single_both=:", "alias self.other self.shared", "SAMPLE: untyped", "NONE: untyped", "EnumerableConst: untyped"} {
 		if !strings.Contains(coreRBS, want) {
 			t.Errorf("core RBS missing %q\n%s", want, coreRBS)
 		}
@@ -483,5 +484,19 @@ func TestBuildCoreLayerClassAlias(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("class alias declaration index missing: %+v", decls)
+	}
+}
+
+func TestStripRubyInlineComment(t *testing.T) {
+	cases := map[string]string{
+		"attr_reader :name # comment":        "attr_reader :name ",
+		`attr_reader :"hash#name" # comment`: `attr_reader :"hash#name" `,
+		`attr_reader "escaped\"#name" # c`:   `attr_reader "escaped\"#name" `,
+		"attr_reader :none":                  "attr_reader :none",
+	}
+	for in, want := range cases {
+		if got := stripRubyInlineComment(in); got != want {
+			t.Errorf("stripRubyInlineComment(%q) = %q, want %q", in, got, want)
+		}
 	}
 }

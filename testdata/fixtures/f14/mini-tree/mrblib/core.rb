@@ -2,6 +2,8 @@ class Array
   attr_reader :marker
   attr_writer :writer
   attr_accessor :both
+  attr_reader :commented_reader # trailing comment
+  attr_accessor :commented_both, :commented_other # trailing list comment
 
   SAMPLE = 1
 

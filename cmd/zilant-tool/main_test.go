@@ -57,3 +57,13 @@ func TestIsInsideMainPathResolvesSymlinks(t *testing.T) {
 		t.Fatal("nested relative symlink target containing .. into SDK was not detected")
 	}
 }
+
+func TestNormalizeBoundarySeparatorsWindows(t *testing.T) {
+	got := normalizeBoundarySeparators("C:/repo/link/../inside.json", "windows")
+	if got != `C:\repo\link\..\inside.json` {
+		t.Fatalf("windows separators = %q", got)
+	}
+	if got := normalizeBoundarySeparators("C:/repo/link", "linux"); got != "C:/repo/link" {
+		t.Fatalf("linux separators changed: %q", got)
+	}
+}

@@ -896,7 +896,7 @@ func (ex *extractor) extractRuby(f cSourceFile) {
 			}
 			continue
 		}
-		if m := reRubyAttr.FindStringSubmatch(trimmed); m != nil {
+		if m := reRubyAttr.FindStringSubmatch(strings.TrimSpace(stripRubyInlineComment(trimmed))); m != nil {
 			if topIsMethod(scopes) {
 				continue
 			}
@@ -997,6 +997,32 @@ func (ex *extractor) extractRuby(f cSourceFile) {
 			ex.aliases = append(ex.aliases, pendingAlias{owner: owner, newName: strings.Trim(m[1], ":"), oldName: strings.Trim(m[2], ":"), status: f.status, singleton: topIsSingleton(scopes), prov: ex.provFor(f.rel, i+1, f.provExtra), patchRefs: ex.patchesFor(f.rel)})
 		}
 	}
+}
+
+func stripRubyInlineComment(line string) string {
+	var quote byte
+	escaped := false
+	for i := 0; i < len(line); i++ {
+		c := line[i]
+		if quote != 0 {
+			if escaped {
+				escaped = false
+			} else if c == '\\' {
+				escaped = true
+			} else if c == quote {
+				quote = 0
+			}
+			continue
+		}
+		if c == '"' || c == '\'' || c == '`' {
+			quote = c
+			continue
+		}
+		if c == '#' {
+			return line[:i]
+		}
+	}
+	return line
 }
 
 func rubyIndent(line string) int {

@@ -485,10 +485,18 @@ func resolveBoundaryPath(p string) string {
 	return resolveBoundaryComponents(raw, 0)
 }
 
+func normalizeBoundarySeparators(raw, goos string) string {
+	if goos == "windows" {
+		return strings.ReplaceAll(raw, "/", "\\")
+	}
+	return raw
+}
+
 func resolveBoundaryComponents(raw string, depth int) string {
 	if depth > 40 {
 		return raw
 	}
+	raw = normalizeBoundarySeparators(raw, runtime.GOOS)
 	vol := filepath.VolumeName(raw)
 	rest := strings.TrimPrefix(raw, vol)
 	parts := strings.Split(rest, string(filepath.Separator))
