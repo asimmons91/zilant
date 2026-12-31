@@ -234,6 +234,18 @@ func Run(ctx context.Context, cfg Config) (*Result, error) {
 	}
 	// 3. Apply verified/normalized patches in order via git apply (fakeable runner).
 	appliedMarker := filepath.Join(workdir, ".patches-applied")
+	var digestBuilder strings.Builder
+	for _, p := range dm.PatchSeries {
+		fmt.Fprintf(&digestBuilder, "%d:%s:%s\n", p.Order, p.Name, p.SHA256)
+	}
+	fmt.Fprintf(&digestBuilder, "upstream:%s:%s\n", dm.Upstream.Commit, dm.Upstream.SourceTreeSHA256)
+	patchDigestSum := sha256.Sum256([]byte(digestBuilder.String()))
+	patchDigest := hex.EncodeToString(patchDigestSum[:])
+	if markerDigest, merr := os.ReadFile(appliedMarker); merr == nil {
+		if strings.TrimSpace(string(markerDigest)) != patchDigest {
+			return nil, fmt.Errorf("cached external reference workspace patch set drifted from manifest; run reference cleanup")
+		}
+	}
 	if _, statErr := os.Stat(appliedMarker); statErr != nil {
 		for i, p := range dm.PatchSeries {
 			normPath := filepath.Join(patchDir, fmt.Sprintf("p%02d.patch", i+1))
@@ -248,7 +260,7 @@ func Run(ctx context.Context, cfg Config) (*Result, error) {
 			}
 			res.PatchesApplied = append(res.PatchesApplied, p.Name)
 		}
-		if err := os.WriteFile(appliedMarker, []byte("ok\n"), 0o644); err != nil {
+		if err := os.WriteFile(appliedMarker, []byte(patchDigest+"\n"), 0o644); err != nil {
 			return nil, err
 		}
 	} else {
@@ -301,6 +313,9 @@ func Run(ctx context.Context, cfg Config) (*Result, error) {
 			res.Mismatches = append(res.Mismatches, fmt.Sprintf("%s (%s): reference expected %s got %s", fx.ID, fx.Path, want, actual))
 		}
 	}
+	if len(res.Mismatches) > 0 {
+		return res, fmt.Errorf("reference parser mismatches (%d): %s", len(res.Mismatches), strings.Join(res.Mismatches, "; "))
+	}
 	// 6. Derived coverage report check/write (explicit --write only).
 	cov := conformance.BuildCoverage(loaded)
 	covBytes, cerr := conformance.MarshalCoverage(cov)
@@ -328,9 +343,6 @@ func Run(ctx context.Context, cfg Config) (*Result, error) {
 		if !bytes.Equal(existing, covBytes) {
 			return nil, fmt.Errorf("derived coverage report %s is out of date; review and run maintainer reference with explicit --write", covPath)
 		}
-	}
-	if len(res.Mismatches) > 0 {
-		return res, fmt.Errorf("reference parser mismatches (%d): %s", len(res.Mismatches), strings.Join(res.Mismatches, "; "))
 	}
 	if !cfg.KeepWorkdir {
 		if err := Cleanup(workdir, repoRoot, sdkPath); err != nil {
@@ -372,22 +384,44 @@ func SafeWorkdir(workdir, repoRoot, sdkPath string) (string, error) {
 		return "", fmt.Errorf("reference workdir must not be filesystem root/current directory")
 	}
 	repoAbs, _ := filepath.Abs(repoRoot)
-	if isInside(repoAbs, wd) || wd == repoAbs {
-		return "", fmt.Errorf("reference workdir %s must be outside the repository checkout", wd)
-	}
-	if isInside(wd, repoAbs) {
-		return "", fmt.Errorf("reference workdir %s must not contain the repository checkout", wd)
+	wdChecks := []string{wd, evalSymlinksPath(wd)}
+	repoChecks := []string{repoAbs, evalSymlinksPath(repoAbs)}
+	for _, w := range wdChecks {
+		for _, r := range repoChecks {
+			if w == r || isInside(r, w) {
+				return "", fmt.Errorf("reference workdir %s must be outside the repository checkout", wd)
+			}
+			if isInside(w, r) {
+				return "", fmt.Errorf("reference workdir %s must not contain the repository checkout", wd)
+			}
+		}
 	}
 	if sdkPath != "" {
 		sdkAbs, _ := filepath.Abs(sdkPath)
-		if isInside(sdkAbs, wd) || wd == sdkAbs {
-			return "", fmt.Errorf("reference workdir %s must be outside the SDK directory", wd)
-		}
-		if isInside(wd, sdkAbs) {
-			return "", fmt.Errorf("reference workdir %s must not contain the SDK directory", wd)
+		sdkChecks := []string{sdkAbs, evalSymlinksPath(sdkAbs)}
+		for _, w := range wdChecks {
+			for _, sd := range sdkChecks {
+				if w == sd || isInside(sd, w) {
+					return "", fmt.Errorf("reference workdir %s must be outside the SDK directory", wd)
+				}
+				if isInside(w, sd) {
+					return "", fmt.Errorf("reference workdir %s must not contain the SDK directory", wd)
+				}
+			}
 		}
 	}
 	return wd, nil
+}
+
+func evalSymlinksPath(p string) string {
+	p = filepath.Clean(p)
+	if resolved, err := filepath.EvalSymlinks(p); err == nil {
+		return resolved
+	}
+	if resolved, err := filepath.EvalSymlinks(filepath.Dir(p)); err == nil {
+		return filepath.Join(resolved, filepath.Base(p))
+	}
+	return p
 }
 
 func isInside(parent, child string) bool {

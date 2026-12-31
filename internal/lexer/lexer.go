@@ -308,7 +308,8 @@ func (l *lexer) run() Result {
 			l.scanVariable(start, '$')
 			continue
 		case b == '?':
-			if l.exprStart && l.pos+1 < len(l.src) && l.src[l.pos+1] != ' ' && l.src[l.pos+1] != '\t' && l.src[l.pos+1] != '\n' && l.src[l.pos+1] != '\r' {
+			if l.pos+1 < len(l.src) && l.src[l.pos+1] != ' ' && l.src[l.pos+1] != '\t' && l.src[l.pos+1] != '\n' && l.src[l.pos+1] != '\r' &&
+				(l.exprStart || isCharLiteralTerminator(l.src, l.pos+2)) {
 				l.scanCharLiteral(start)
 				continue
 			}
@@ -774,6 +775,13 @@ func (l *lexer) scanQuoted(start int, quote byte, tk syntax.TokenKind) {
 	for i < len(l.src) {
 		b := l.src[i]
 		if b == '\\' {
+			if i+1 < len(l.src) {
+				if l.src[i+1] == '\n' {
+					l.line++
+				} else if l.src[i+1] == '\r' && i+2 < len(l.src) && l.src[i+2] == '\n' {
+					l.line++
+				}
+			}
 			i += 2
 			continue
 		}
@@ -790,6 +798,7 @@ func (l *lexer) scanQuoted(start int, quote byte, tk syntax.TokenKind) {
 				l.unterminated(start, "unterminated string interpolation")
 				return
 			}
+			l.line += bytes.Count(l.src[i:j], []byte{'\n'})
 			i = j
 			continue
 		}
@@ -843,6 +852,17 @@ func (l *lexer) unterminated(start int, msg string) {
 	l.add(syntax.TokenError, start, i, syntax.TokenFlagError, "", msg)
 	l.diag("syntax/unterminated-construct", "error", syntax.Span{Start: start, End: i}, msg)
 	l.lineStart = false
+}
+
+func isCharLiteralTerminator(src []byte, pos int) bool {
+	if pos >= len(src) {
+		return true
+	}
+	switch src[pos] {
+	case ' ', '\t', '\n', '\r', ',', ')', ']', '}', ';':
+		return true
+	}
+	return false
 }
 
 func (l *lexer) scanCharLiteral(start int) {

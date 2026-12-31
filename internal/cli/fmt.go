@@ -9,6 +9,7 @@ import (
 
 	"github.com/asimmons91/zilant/internal/diag"
 	"github.com/asimmons91/zilant/internal/diff"
+	"github.com/asimmons91/zilant/internal/encoding"
 	"github.com/asimmons91/zilant/internal/formatio"
 	"github.com/asimmons91/zilant/internal/parser"
 	"github.com/asimmons91/zilant/internal/syntax"
@@ -35,11 +36,32 @@ func (f defaultFormatter) Format(path string, content []byte) ([]byte, []diag.Di
 	if f.profile != nil {
 		profile = f.profile(path)
 	}
+	if !isRubySourcePath(path) {
+		return formatNonRuby(path, content)
+	}
 	return formatRuby(f.ctx, content, profile)
 }
 
 func (f defaultFormatter) FormatContext(ctx context.Context, path string, content []byte, profile syntax.Profile) ([]byte, []diag.Diagnostic, error) {
+	if !isRubySourcePath(path) {
+		return formatNonRuby(path, content)
+	}
 	return formatRuby(ctx, content, profile)
+}
+
+func formatNonRuby(path string, content []byte) ([]byte, []diag.Diagnostic, error) {
+	if line, col, _, ok := encoding.FirstInvalidUTF8(content); !ok {
+		return nil, []diag.Diagnostic{{
+			Path: path,
+			Range: diag.Range{
+				Start: diag.Pos{Line: line, Column: col},
+				End:   diag.Pos{Line: line, Column: col + 1},
+			},
+			Severity: diag.SeverityError, Code: "syntax/invalid-utf8",
+			Message: "invalid UTF-8 source encoding", Provider: "syntax",
+		}}, nil
+	}
+	return content, nil, nil
 }
 
 func formatRuby(ctx context.Context, content []byte, profile syntax.Profile) ([]byte, []diag.Diagnostic, error) {

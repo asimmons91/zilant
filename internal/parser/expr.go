@@ -1199,6 +1199,11 @@ func (p *parser) parseParamsBare(stop func() bool) *syntax.Node {
 			p.skipNewlines()
 			continue
 		}
+		if !stop() {
+			miss := p.expectedToken("comma between parameters")
+			miss.Field = "separator"
+			list.AddChild(miss)
+		}
 		break
 	}
 	if len(list.Children) == 0 {

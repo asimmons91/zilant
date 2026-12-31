@@ -685,6 +685,12 @@ func checkOne(res *VerifyResult, fx FixtureSpec, variant string, pres *parser.Re
 		fail("nil tree/program")
 		return
 	}
+	if invErr := parser.CheckSpanInvariants(pres.Program.Root); invErr != nil {
+		fail("AST span invariant: %v", invErr)
+	}
+	if invErr := parser.CheckSpanInvariants(pres.Tree.Root); invErr != nil {
+		fail("CST span invariant: %v", invErr)
+	}
 	if got := string(pres.Tree.Reconstruct()); got != string(src) {
 		fail("lossless reconstruction mismatch")
 	}

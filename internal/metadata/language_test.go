@@ -117,3 +117,48 @@ func TestValidateLanguageRejectsMalformedSections(t *testing.T) {
 		})
 	}
 }
+
+func TestAdditiveLanguageProfilePreservesOlderBundledProfile(t *testing.T) {
+	reg, err := Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, _ := reg.ProfileByID("dragonruby-7.25")
+	raw25, err := base.MarshalCanonical()
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := *base
+	next.ProfileID = "dragonruby-7.26"
+	next.ReleaseVersion = "7.26"
+	next.Build.ReleaseVersion = "7.26"
+	next.Build.Provenance = "synthetic additive language profile test"
+	next.Language.ProfileID = "dragonruby-7.26"
+	next.Language.ReleaseVersion = "7.26"
+	next.Language.GrammarVersion = "dragonruby-7.26-synthetic"
+	next.Language.GrammarDeltas = append([]LanguageDelta(nil), base.Language.GrammarDeltas...)
+	next.Language.PatchSeries = append([]LanguagePatchRef(nil), base.Language.PatchSeries...)
+	next.Language.DivergentSyntax = append([]DivergentSyntax(nil), base.Language.DivergentSyntax...)
+	if err := SealPack(&next); err != nil {
+		t.Fatal(err)
+	}
+	raw26, err := next.MarshalCanonical()
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg2, err := LoadPacks([][]byte{raw25, raw26})
+	if err != nil {
+		t.Fatalf("additive profile load: %v", err)
+	}
+	p25, ok := reg2.ProfileByID("dragonruby-7.25")
+	if !ok || p25.Language.ProfileID != "dragonruby-7.25" || p25.Language.MRubyVersion != "3.0.0" {
+		t.Fatalf("older profile facts drifted: %+v", p25)
+	}
+	p26, ok := reg2.ProfileByID("dragonruby-7.26")
+	if !ok || p26.Language.ProfileID != "dragonruby-7.26" || p26.Language.ReleaseVersion != "7.26" || len(p26.Language.DivergentSyntax) != len(p25.Language.DivergentSyntax) {
+		t.Fatalf("new additive profile language section invalid: %+v", p26)
+	}
+	if p25.ContentSHA256 == p26.ContentSHA256 {
+		t.Fatal("profile content hashes must differ for distinct profiles")
+	}
+}

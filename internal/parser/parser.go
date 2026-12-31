@@ -148,6 +148,7 @@ func Parse(ctx context.Context, src []byte, opts Options) (*Result, error) {
 	if p.canceled != nil {
 		return nil, p.canceled
 	}
+	adjustNodeSpans(astRoot)
 	p.ensureEOFToken()
 	augmentLexicalErrorNodes(astRoot, p.allTokens)
 	treeRoot := buildCST(astRoot, p.allTokens)
@@ -185,6 +186,29 @@ func Parse(ctx context.Context, src []byte, opts Options) (*Result, error) {
 	})
 	res.attachments = computeAttachments(astRoot, tree.Comments(), owned)
 	return res, nil
+}
+
+// adjustNodeSpans enforces parent-span containment for zero-width missing nodes
+// and lexical-error recovery regions added at EOF or around skipped trivia.
+func adjustNodeSpans(n *syntax.Node) syntax.Span {
+	if n == nil {
+		return syntax.Span{}
+	}
+	start, end := n.Span.Start, n.Span.End
+	for _, c := range n.Children {
+		cs := adjustNodeSpans(c)
+		if cs.Start < start {
+			start = cs.Start
+		}
+		if cs.End > end {
+			end = cs.End
+		}
+	}
+	if start < 0 {
+		start = 0
+	}
+	n.Span = syntax.Span{Start: start, End: end}
+	return n.Span
 }
 
 // augmentLexicalErrorNodes ensures lexical error tokens that were skipped as
@@ -1161,3 +1185,33 @@ func collectStatements(n *syntax.Node, out *[]syntax.StatementInfo) {
 }
 
 var _ = strings.TrimSpace
+
+// CheckSpanInvariants validates deterministic AST/CST span containment and
+// non-overlapping sibling spans (zero-width synthetic missing nodes may sit at
+// boundaries inside a later error node).
+func CheckSpanInvariants(root *syntax.Node) error {
+	return checkSpanInvariants(root, nil)
+}
+
+func checkSpanInvariants(n, parent *syntax.Node) error {
+	if n == nil {
+		return nil
+	}
+	if parent != nil && (n.Span.Start < parent.Span.Start || n.Span.End > parent.Span.End) {
+		return fmt.Errorf("span %v for %s escapes parent %s span %v", n.Span, n.Kind, parent.Kind, parent.Span)
+	}
+	var prev *syntax.Node
+	for _, c := range n.Children {
+		if c == nil {
+			continue
+		}
+		if err := checkSpanInvariants(c, n); err != nil {
+			return err
+		}
+		if prev != nil && !c.Span.Empty() && !prev.Span.Empty() && c.Span.Start < prev.Span.End && prev.Span.Start < c.Span.End {
+			return fmt.Errorf("overlapping sibling spans %s%v and %s%v under %s", prev.Kind, prev.Span, c.Kind, c.Span, n.Kind)
+		}
+		prev = c
+	}
+	return nil
+}

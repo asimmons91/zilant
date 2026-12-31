@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -207,5 +208,47 @@ func TestDefaultLintRequireFactsDoNotResolveLoadGraph(t *testing.T) {
 	r := runOS(t, root, []string{"lint", "--format", "json", "app/main.rb"}, "", nil)
 	if r.code != 0 || r.stderr != "" || !strings.Contains(r.stdout, `"diagnostics":[]`) {
 		t.Fatalf("require syntax should not produce load diagnostics: %+v", r)
+	}
+}
+
+func TestDefaultLintFixPathProfileResolution(t *testing.T) {
+	root := t.TempDir()
+	path := writeOSFile(t, root, "app/hash.rb", "x = { key: }\n", 0o644)
+	r := runOS(t, root, []string{"lint", "--fix", "--engine-version", "7.25", "--format", "json", "app/hash.rb"}, "", nil)
+	if r.code != 1 || r.stderr != "" || !strings.Contains(r.stdout, `"code":"mruby/unsupported-syntax"`) {
+		t.Fatalf("lint fix exact profile = %+v", r)
+	}
+	if b, _ := os.ReadFile(path); string(b) != "x = { key: }\n" {
+		t.Fatalf("lint fix modified invalid file: %q", b)
+	}
+}
+
+func TestDefaultHandlersSkipParsingNonRubyTargets(t *testing.T) {
+	root := t.TempDir()
+	// HLSL and RBS content is not valid Ruby; M1 feature parsers are not implemented,
+	// so default handlers must preserve UTF-8 shell behavior/passthrough only.
+	writeOSFile(t, root, "app/shader.frag.hlsl", "float4 main() : SV_Target {\n  return float4(1, 0, 0, 1);\n}\n", 0o644)
+	writeOSFile(t, root, "sig/main.rbs", "class Player\n  def update: (Float) -> void\nend\n", 0o644)
+	r := runOS(t, root, []string{"lint", "app/shader.frag.hlsl", "sig/main.rbs"}, "", nil)
+	if r.code != 0 || r.stderr != "" || !strings.Contains(r.stdout, "no problems found") {
+		t.Fatalf("non-ruby lint = %+v", r)
+	}
+	shaderPath := filepath.Join(root, "app", "shader.frag.hlsl")
+	r = runOS(t, root, []string{"fmt", "app/shader.frag.hlsl", "sig/main.rbs"}, "", nil)
+	if r.code != 0 || r.stderr != "" {
+		t.Fatalf("non-ruby fmt = %+v", r)
+	}
+	if b, _ := os.ReadFile(shaderPath); !strings.Contains(string(b), "float4 main") {
+		t.Fatalf("non-ruby fmt changed file: %q", b)
+	}
+	// Invalid UTF-8 is still reported by the shared shell encoding check.
+	writeOSFile(t, root, "sig/bad.rbs", string([]byte{'o', 'k', '\n', 0xff}), 0o644)
+	r = runOS(t, root, []string{"lint", "sig/bad.rbs"}, "", nil)
+	if r.code != 1 || !strings.Contains(r.stdout, "syntax/invalid-utf8") {
+		t.Fatalf("non-ruby invalid utf8 lint = %+v", r)
+	}
+	r = runOS(t, root, []string{"fmt", "sig/bad.rbs"}, "", nil)
+	if r.code != 1 || !strings.Contains(r.stderr, "syntax/invalid-utf8") {
+		t.Fatalf("non-ruby invalid utf8 fmt = %+v", r)
 	}
 }

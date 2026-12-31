@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -683,6 +684,9 @@ func (rt *cmdRuntime) syntaxProfileFor(ctx *rootContext) syntax.Profile {
 }
 
 func (rt *cmdRuntime) syntaxProfileForPath(path string, virtual bool) syntax.Profile {
+	if path != "" && !virtual && !filepath.IsAbs(path) {
+		path = workspace.ResolveOperandPathFor(rt.cwd, path, rt.opts.Platform)
+	}
 	ctx, cf, err := rt.ctxForPath(path, virtual)
 	if err != nil || cf != nil || ctx == nil {
 		return syntax.Profile{}

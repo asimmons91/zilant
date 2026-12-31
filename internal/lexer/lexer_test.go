@@ -25,6 +25,20 @@ func reconstruct(res Result) string {
 func TestLexLosslessAndTokenClasses(t *testing.T) {
 	src := "\xef\xbb\xbf#!/usr/bin/env ruby\r\n# coding: utf-8\r\n" +
 		"class Foo < Bar\r\n  def run(a = 1, *rest, key:, &blk)\r\n    @x = %w[a b]\r\n    $g = @@c = 0xFF + 1.2e3\r\n    sym = :name\r\n    s = 'single' + \"double #{a}\" + `cmd`\r\n    r = /ab+c/i\r\n    c = ?z\r\n    return s if a != nil\r\n  end\r\nend\r\n"
+	// Command-argument character literal after an identifier is recognized.
+	cq := lex("puts ?a\n", Options{})
+	if reconstruct(cq) != "puts ?a\n" || len(cq.Diagnostics) != 0 {
+		t.Fatalf("command char literal lex = %+v", cq.Diagnostics)
+	}
+	foundChar := false
+	for _, tok := range cq.Tokens {
+		if tok.Kind == syntax.TokenCharacter {
+			foundChar = true
+		}
+	}
+	if !foundChar {
+		t.Fatal("puts ?a did not produce TokenCharacter")
+	}
 	res := lex(src, Options{})
 	if res.Err != nil || res.LimitExceeded {
 		t.Fatalf("lex error=%v limit=%v", res.Err, res.LimitExceeded)
@@ -89,6 +103,8 @@ func TestMagicCommentsAndRawPreservation(t *testing.T) {
 		{"later line ignored", "\n\n# encoding: Shift_JIS\nputs 1\n", false, 0, ""},
 		{"rbs and directive raw", "# @rbs return: String\n#: nodoc:\n# @rbs! extend Foo\n# zilant:disable all\nputs 1\n", false, 0, ""},
 		{"embdoc not magic", "=begin\n# encoding: Shift_JIS\n=end\nputs 1\n", false, 0, ""},
+		{"multiline interpolation not magic", "x = \"#{1 +\n2}\"\n# encoding: Shift_JIS\nputs 1\n", false, 0, ""},
+		{"escaped newline not magic", "x = \"a\\\nb\"\n# encoding: Shift_JIS\nputs 1\n", false, 0, ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

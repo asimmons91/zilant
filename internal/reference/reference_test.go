@@ -258,12 +258,24 @@ func TestReferenceFailuresAndMismatches(t *testing.T) {
 	if _, err := Run(context.Background(), e.cfg()); err == nil || !strings.Contains(err.Error(), "git apply") {
 		t.Fatalf("apply failure error = %v", err)
 	}
-	// Reference parser reject mismatch reported.
+	// Reference parser reject mismatch reported and --write does not emit coverage on mismatch.
 	e = newFixtureEnv(t)
 	e.runner.acceptRejectMismatch = true
 	res, err := Run(context.Background(), e.cfg())
 	if err == nil || !strings.Contains(err.Error(), "mismatches") || len(res.Mismatches) != 1 {
 		t.Fatalf("mismatch reporting = %v / %+v", err, res)
+	}
+	if _, statErr := os.Stat(filepath.Join(e.repoRoot, "docs", "research", "f08", "coverage.json")); !os.IsNotExist(statErr) {
+		t.Fatal("mismatch run wrote coverage artifact")
+	}
+	// Cached reference workspace rejects changed patch manifest.
+	e = newFixtureEnv(t)
+	if _, err := Run(context.Background(), e.cfg()); err != nil {
+		t.Fatalf("seed cached workspace: %v", err)
+	}
+	e.loaded.Deltas.PatchSeries[0].SHA256 = strings.Repeat("a", 64)
+	if _, err := Run(context.Background(), e.cfg()); err == nil {
+		t.Fatal("drifted cached workspace should fail")
 	}
 	// No auto-commit/push commands issued.
 	for _, c := range e.runner.calls {
@@ -287,5 +299,26 @@ func TestPatchNormalizationAndTarSafety(t *testing.T) {
 	bad := makeTarGz(t, "top", map[string]string{"../escape.txt": "bad"})
 	if err := ExtractTarGz(bad, t.TempDir()); err == nil {
 		t.Fatal("path traversal tar accepted")
+	}
+}
+
+func TestReferenceSkipsIdenticalDuplicatePatchHunks(t *testing.T) {
+	e := newFixtureEnv(t)
+	// Add a second patch whose diff hunks are identical to patch 1 but whose
+	// commit metadata header differs (mirrors local SDK patch 6/7 snapshot).
+	origPath := filepath.Join(e.sdkPath, "docs", "oss", "mruby", "dragonruby-mruby-1.patch")
+	orig, _ := os.ReadFile(origPath)
+	dup := append([]byte("commit 1111111111111111111111111111111111111111\nAuthor: Test\n\n"), patchBody(orig)...)
+	dupPath := filepath.Join(e.sdkPath, "docs", "oss", "mruby", "dragonruby-mruby-2.patch")
+	if err := os.WriteFile(dupPath, dup, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e.loaded.Deltas.PatchSeries = append(e.loaded.Deltas.PatchSeries, conformance.PatchInfo{Order: 2, Name: "dragonruby-mruby-2.patch", SHA256: shaHex(dup)})
+	res, err := Run(context.Background(), e.cfg())
+	if err != nil {
+		t.Fatalf("duplicate patch run: %v", err)
+	}
+	if len(res.PatchesVerified) != 2 || len(res.PatchesApplied) != 1 || len(res.PatchesSkipped) != 1 {
+		t.Fatalf("duplicate patch result = %+v", res)
 	}
 }

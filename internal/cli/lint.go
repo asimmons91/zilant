@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"path/filepath"
 	"sort"
 	"strings"
 
 	"github.com/asimmons91/zilant/internal/buildinfo"
 	"github.com/asimmons91/zilant/internal/diag"
+	"github.com/asimmons91/zilant/internal/encoding"
 	"github.com/asimmons91/zilant/internal/fix"
 	"github.com/asimmons91/zilant/internal/formatio"
 	"github.com/asimmons91/zilant/internal/metadata"
@@ -38,10 +40,16 @@ func (a defaultAnalyzer) Analyze(path string, content []byte) ([]diag.Diagnostic
 	if a.profile != nil {
 		profile = a.profile(path)
 	}
+	if !isRubySourcePath(path) {
+		return validateNonRubyUTF8(path, content), nil
+	}
 	return analyzeRuby(a.ctx, content, profile)
 }
 
 func (a defaultAnalyzer) AnalyzeContext(ctx context.Context, path string, content []byte, profile syntax.Profile) ([]diag.Diagnostic, error) {
+	if !isRubySourcePath(path) {
+		return validateNonRubyUTF8(path, content), nil
+	}
 	return analyzeRuby(ctx, content, profile)
 }
 
@@ -54,6 +62,27 @@ func analyzeRuby(ctx context.Context, content []byte, profile syntax.Profile) ([
 		return nil, err
 	}
 	return append([]diag.Diagnostic(nil), res.Diagnostics...), nil
+}
+
+func isRubySourcePath(path string) bool {
+	return strings.EqualFold(filepath.Ext(path), ".rb")
+}
+
+// validateNonRubyUTF8 preserves the M0 shell UTF-8 encoding check for
+// supported non-Ruby targets (RBS/HLSL/config) until their feature parsers land.
+func validateNonRubyUTF8(path string, content []byte) []diag.Diagnostic {
+	if line, col, _, ok := encoding.FirstInvalidUTF8(content); !ok {
+		return []diag.Diagnostic{{
+			Path: path,
+			Range: diag.Range{
+				Start: diag.Pos{Line: line, Column: col},
+				End:   diag.Pos{Line: line, Column: col + 1},
+			},
+			Severity: diag.SeverityError, Code: "syntax/invalid-utf8",
+			Message: "invalid UTF-8 source encoding", Provider: "syntax",
+		}}
+	}
+	return nil
 }
 
 var documentedProviders = []string{"lint", "syntax", "types", "config", "hlsl", "asset"}

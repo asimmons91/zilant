@@ -126,11 +126,15 @@ func (p *parser) parseStatement() *syntax.Node {
 			}
 			node = assign
 		} else {
-			seq := &syntax.Node{Kind: syntax.NodeOperatorExpression, Span: p.spanFrom(start), Extra: ","}
+			seq := &syntax.Node{Kind: syntax.NodeOperatorExpression, Span: p.spanFrom(start), Extra: ",", Flags: syntax.NodeFlagError}
 			for _, it := range items {
 				it.Field = "operand"
 				seq.AddChild(it)
 			}
+			miss := p.expectedToken("= after multiple assignment targets")
+			miss.Field = "assignment"
+			seq.AddChild(miss)
+			seq.Span = p.spanFrom(start)
 			node = seq
 		}
 	}

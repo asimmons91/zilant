@@ -59,7 +59,7 @@ func TestParserEncodingParityMatrix(t *testing.T) {
 		"recovery_missing_end":  "7721366287d7dc08b670cf2c9d0c9b4db28e445401dfd5f48a51eb1f38d3d14d",
 		"recovery_unterminated": "306b7998f03758ac91a5e2c3c605426a6e510bbcbca7ebe3908d504767dd5662",
 		"unsupported_exact":     "10f65ee2d63a5d5086a6290d341c27a7fc3fb10ba24b9b295e1f8af6c04c05dc",
-		"unsupported_fallback":  "774df04c8c446eb61fd2340e8721117f6a3b212afd42601eef3eeae17cd3fd77",
+		"unsupported_fallback":  "81ce39af1b3f0cb62f09e11e6bdb5936b41cb3a305bc67950644f7db0a125bd9",
 		"limit_depth":           "ba9c5b15f62fa554e80d0c2a1632a5c39506ee426cf821a159571fb820bd3351",
 		"limit_input":           "61ec8df96f9b2b91708975a85610ae35b13188c168c57d8f739aff231b58de21",
 	}

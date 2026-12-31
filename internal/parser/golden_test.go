@@ -21,7 +21,7 @@ func TestParserGoldens(t *testing.T) {
 		{"basic_program.json", "# leading comment\nclass Player\n  def initialize(x)\n    @x = x\n  end\nend\n", exactProfile(), Options{}},
 		{"comments_and_require.json", "require 'app/player' # load\n# trailing\ndef run\n  \"ok\" # inside\nend\n# dangling\n", exactProfile(), Options{}},
 		{"literals_heredoc_regex_percent.json", "s = <<~TXT\n  hi\nTXT\nr = /a+/i\nw = %w[a b]\nx = 1 + 2\n", exactProfile(), Options{}},
-		{"bom_crlf_magic_warning.json", "\xef\xbb\xbf# encoding: Shift_JIS\r\nputs 1\r\n", exactProfile(), Options{}},
+		{"bom_crlf_magic_warning.json", "\xef\xbb\xbf#!/usr/bin/env ruby\r\n# encoding: Shift_JIS\r\nputs 1\r\n", exactProfile(), Options{}},
 		{"recovery_missing_end.json", "def compute(x)\n  x + 1\n", exactProfile(), Options{}},
 		{"recovery_unclosed_delimiter.json", "values = [1, 2\n", exactProfile(), Options{}},
 		{"recovery_unterminated_string.json", "x = \"unterminated\n", exactProfile(), Options{}},

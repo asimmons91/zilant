@@ -343,6 +343,8 @@ func FuzzParse(f *testing.F) {
 		"r = /a[b/]+/i\n", "%w[a b]\n", "=begin\nblock\n=end\n", "__END__\ndata\n",
 		"x = \"unterminated", "x = [1, 2", "end\n", "{ key: }\n", "foo(&)\n", "0x\n",
 		"\xff", "x\000y", strings.Repeat("(", 300) + "1" + strings.Repeat(")", 300),
+		"def f\n=begin\nunterminated\n", "def f\n=begin\nhello\n=end\n", "def f\ns = <<~TXT\nhello\n",
+		"class A\n=begin\nx\n", "def broken(\n  if x\n    [1, 2\n",
 	}
 	for _, s := range seeds {
 		f.Add([]byte(s))
@@ -372,6 +374,12 @@ func FuzzParse(f *testing.F) {
 		}
 		if got := res.Tree.Reconstruct(); got != string(data) {
 			t.Fatalf("lossless mismatch: got %q want %q", got, string(data))
+		}
+		if err := CheckSpanInvariants(res.Program.Root); err != nil {
+			t.Fatalf("AST span invariant: %v", err)
+		}
+		if err := CheckSpanInvariants(res.Tree.Root); err != nil {
+			t.Fatalf("CST span invariant: %v", err)
 		}
 		if len(res.Diagnostics) > opts.MaxDiagnostics {
 			t.Fatalf("diagnostics %d exceed cap %d", len(res.Diagnostics), opts.MaxDiagnostics)
@@ -457,4 +465,26 @@ func minInt(a, b int) int {
 		return a
 	}
 	return b
+}
+
+func TestRejectsInvalidStatementForms(t *testing.T) {
+	for _, src := range []string{
+		"a, b\n",
+		"def foo a b\nend\n",
+		"x = 1 y = 2\n",
+	} {
+		res, err := Parse(context.Background(), []byte(src), Options{Profile: exactProfile()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.FullyParsed {
+			t.Errorf("invalid form %q marked FullyParsed", src)
+		}
+		if len(res.Diagnostics) == 0 {
+			t.Errorf("invalid form %q produced no diagnostics", src)
+		}
+		if res.Tree.Reconstruct() != src {
+			t.Errorf("invalid form %q not lossless", src)
+		}
+	}
 }
