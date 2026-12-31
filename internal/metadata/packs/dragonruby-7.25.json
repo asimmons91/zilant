@@ -25170,7 +25170,7 @@
       "reviewer": "zilant-f01-curation"
     }
   ],
-  "contentSha256": "79d42715750e3688f9bd7153230c9c701905c9a82c6c389960d676d5410b14fb",
+  "contentSha256": "4d7c9f7276277318ee100af4055af45e3d4ccf0dbe74e1895a422817eb2df395",
   "coverage": [
     {
       "area": "api",
@@ -25237,8 +25237,8 @@
       "counts": {
         "coreAbsent": 1,
         "coreAvailable": 389,
-        "coreProfileEntities": 1155,
-        "coreUncertain": 765,
+        "coreProfileEntities": 1315,
+        "coreUncertain": 925,
         "joinOwners": 111,
         "joinRows": 2245,
         "signatureMethods": 2195,
@@ -25730,12 +25730,12 @@
           "constant": {
             "absent": 0,
             "available": 9,
-            "uncertain": 40
+            "uncertain": 193
           },
           "instance-method": {
             "absent": 0,
             "available": 321,
-            "uncertain": 555
+            "uncertain": 561
           },
           "module": {
             "absent": 0,
@@ -25750,12 +25750,12 @@
           "singleton-method": {
             "absent": 0,
             "available": 17,
-            "uncertain": 102
+            "uncertain": 103
           }
         },
         "patchChanged": 319,
-        "total": 1155,
-        "uncertain": 765
+        "total": 1315,
+        "uncertain": 925
       },
       "engineProfileId": "dragonruby-7.25",
       "id": "mruby-core-profile",
@@ -27894,6 +27894,2760 @@
               ],
               "reviewer": "zilant-f14-curation",
               "status": "available"
+            },
+            {
+              "id": "Socket::Constants::AF_INET",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:2"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::AF_INET6",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:8"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::AF_LINK",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:14"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::AF_LOCAL",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:20"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::AF_MAX",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:32"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::AF_ROUTE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:41"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::AF_UNIX",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:26"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::AF_UNSPEC",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:35"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::AI_CANONNAME",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:47"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::AI_FQDN",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:50"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::AI_NUMERICHOST",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:53"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::AI_NUMERICSERV",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:56"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::AI_PASSIVE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:59"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPPROTO_AH",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:200"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPPROTO_DSTOPTS",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:203"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPPROTO_ESP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:206"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPPROTO_FRAGMENT",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:209"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPPROTO_ICMP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:212"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPPROTO_ICMPV6",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:215"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPPROTO_IP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:218"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPPROTO_IPV6",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:221"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPPROTO_NONE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:224"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPPROTO_RAW",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:227"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPPROTO_ROUTING",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:230"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPPROTO_TCP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:233"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPPROTO_UDP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:236"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPV6_JOIN_GROUP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:179"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPV6_LEAVE_GROUP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:182"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPV6_MULTICAST_HOPS",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:185"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPV6_MULTICAST_IF",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:188"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPV6_MULTICAST_LOOP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:191"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPV6_UNICAST_HOPS",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:194"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IPV6_V6ONLY",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:197"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_ADD_MEMBERSHIP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:62"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_ADD_SOURCE_MEMBERSHIP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:65"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_BLOCK_SOURCE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:68"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_DROP_MEMBERSHIP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:71"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_DROP_SOURCE_MEMBERSHIP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:74"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_FREEBIND",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:77"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_HDRINCL",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:80"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_IPSEC_POLICY",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:83"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_MINTTL",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:86"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_MSFILTER",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:89"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_MTU",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:92"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_MTU_DISCOVER",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:95"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_MULTICAST_ALL",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:98"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_MULTICAST_IF",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:101"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_MULTICAST_LOOP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:104"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_MULTICAST_TTL",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:107"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_OPTIONS",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:110"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_ORIGDSTADDR",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:113"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_PASSSEC",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:116"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_PKTINFO",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:119"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_PKTOPTIONS",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:122"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_PMTUDISC_DO",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:125"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_PMTUDISC_DONT",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:128"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_PMTUDISC_PROBE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:131"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_PMTUDISC_WANT",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:134"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_RECVDSTADDR",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:137"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_RECVERR",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:140"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_RECVOPTS",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:143"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_RECVORIGDSTADDR",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:146"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_RECVRETOPTS",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:149"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_RECVTOS",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:152"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_RECVTTL",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:155"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_RETOPTS",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:158"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_ROUTER_ALERT",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:161"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_TOS",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:164"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_TRANSPARENT",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:167"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_TTL",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:170"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_UNBLOCK_SOURCE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:173"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::IP_XFRM_POLICY",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:176"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MCAST_BLOCK_SOURCE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:239"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MCAST_JOIN_GROUP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:242"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MCAST_JOIN_SOURCE_GROUP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:245"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MCAST_LEAVE_GROUP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:248"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MCAST_LEAVE_SOURCE_GROUP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:251"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MCAST_MSFILTER",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:254"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MCAST_UNBLOCK_SOURCE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:257"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MSG_BCAST",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:260"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MSG_CTRUNC",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:263"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MSG_DONTROUTE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:266"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MSG_DONTWAIT",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:269"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MSG_EOR",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:272"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MSG_MCAST",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:275"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MSG_NOSIGNAL",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:278"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MSG_OOB",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:281"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MSG_PEEK",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:284"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MSG_TRUNC",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:287"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::MSG_WAITALL",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:290"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::NI_DGRAM",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:293"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::NI_MAXHOST",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:296"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::NI_MAXSERV",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:299"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::NI_NAMEREQD",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:302"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::NI_NOFQDN",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:305"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::NI_NUMERICHOST",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:308"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::NI_NUMERICSERV",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:311"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::PF_INET",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:5"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::PF_INET6",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:11"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::PF_LINK",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:17"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::PF_LOCAL",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:23"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::PF_ROUTE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:44"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::PF_UNIX",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:29"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::PF_UNSPEC",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:38"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SHUT_RD",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:314"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SHUT_RDWR",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:320"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SHUT_WR",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:317"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SOCK_DGRAM",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:389"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SOCK_RAW",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:392"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SOCK_SEQPACKET",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:395"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SOCK_STREAM",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:398"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SOL_IP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:404"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SOL_SOCKET",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:401"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SOL_TCP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:407"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_BINDANY",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:323"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_BROADCAST",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:326"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_DEBUG",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:329"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_DONTROUTE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:332"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_ERROR",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:335"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_KEEPALIVE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:338"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_LINGER",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:341"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_NOSIGPIPE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:344"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_OOBINLINE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:347"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_PEERCRED",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:350"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_RCVBUF",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:353"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_RCVLOWAT",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:356"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_RCVTIMEO",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:359"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_REUSEADDR",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:362"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_REUSEPORT",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:365"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_RTABLE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:368"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_SNDBUF",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:371"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_SNDLOWAT",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:374"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_SNDTIMEO",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:377"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_SPLICE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:380"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_TIMESTAMP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:383"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::SO_TYPE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:386"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::TCP_CONGCTL",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:410"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::TCP_CONGESTION",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:413"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::TCP_CORK",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:416"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::TCP_DEFER_ACCEPT",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:419"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::TCP_INFO",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:422"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::TCP_KEEPCNT",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:425"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::TCP_KEEPIDLE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:428"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::TCP_KEEPINIT",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:431"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::TCP_KEEPINTVL",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:434"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::TCP_LINGER2",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:437"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::TCP_MAXSEG",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:440"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::TCP_MD5SIG",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:443"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::TCP_NODELAY",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:446"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::TCP_QUICKACK",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:449"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::TCP_SACK_ENABLE",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:452"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::TCP_SYNCNT",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:455"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Socket::Constants::TCP_WINDOW_CLAMP",
+              "kind": "constant",
+              "notes": "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-socket"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-socket/src/const.cstub:458"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
             }
           ],
           "kind": "constant"
@@ -38754,6 +41508,24 @@
               "status": "uncertain"
             },
             {
+              "id": "Rational#denominator",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-rational"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-rational/src/rational.c:373"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
               "id": "Rational#inspect",
               "kind": "instance-method",
               "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
@@ -38766,6 +41538,96 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-rational/mrblib/rational.rb:2"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Rational#negative?",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-rational"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-rational/src/rational.c:379"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Rational#numerator",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-rational"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-rational/src/rational.c:372"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Rational#to_f",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-rational"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-rational/src/rational.c:375"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Rational#to_i",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-rational"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-rational/src/rational.c:377"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Rational#to_r",
+              "kind": "instance-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-rational"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-rational/src/rational.c:378"
                 }
               ],
               "reviewer": "zilant-f14-curation",
@@ -45315,6 +48177,24 @@
                 {
                   "kind": "source",
                   "ref": "mrbgems/mruby-random/src/random.c:333"
+                }
+              ],
+              "reviewer": "zilant-f14-curation",
+              "status": "uncertain"
+            },
+            {
+              "id": "Rational._new",
+              "kind": "singleton-method",
+              "notes": "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain.",
+              "provenance": [
+                {
+                  "kind": "mrbgem",
+                  "note": "upstream default gembox membership is not proof of DragonRuby build configuration",
+                  "ref": "mrbgems/mruby-rational"
+                },
+                {
+                  "kind": "source",
+                  "ref": "mrbgems/mruby-rational/src/rational.c:371"
                 }
               ],
               "reviewer": "zilant-f14-curation",

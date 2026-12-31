@@ -186,12 +186,12 @@ content limits, and fuzz seeds.
 
 ### Size and performance baseline (recorded 2026-12-31, Linux amd64, Go 1.27.5)
 
-- Committed `dragonruby-7.25` pack: ~3.25 MiB / 3,406,979 bytes (1,856 API
+- Committed `dragonruby-7.25` pack: ~3.37 MiB / 3,529,965 bytes (1,856 API
   entities including generated OSS structural methods, 9 docs mappings, 4 config
   schemas/46 keys, 10 asset rules, 7 tiers, 21 rules including all eight
   provider-`syntax` and seven provider-`rbs` diagnostics, 10 language patch
-  hashes, 12 grammar deltas, 2 divergent-syntax inventory entries, 1155 core
-  profile entities with 389 available/765 uncertain/1 absent, and 2,245 join
+  hashes, 12 grammar deltas, 2 divergent-syntax inventory entries, 1315 core
+  profile entities with 389 available/925 uncertain/1 absent, and 2,245 join
   rows/111 owner joins; embedded signature packs are separate committed assets
   under `internal/rbssigs/packs/dragonruby-7.25/` with 470,875 bytes total source/
   manifest data, 161 declarations/2,195 methods, and verified hashes).

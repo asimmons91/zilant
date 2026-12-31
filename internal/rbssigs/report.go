@@ -228,40 +228,51 @@ func VerifyCommitted(repoRoot string) error {
 	if ov.RBS == nil {
 		return fmt.Errorf("metadata rbs overlay missing rbs section")
 	}
-	mp, ok := metaReg.ProfileByID(metadata.ProfileID725)
-	if !ok {
-		return fmt.Errorf("missing embedded metadata profile %s", metadata.ProfileID725)
-	}
 	wantOverlay, err := metadata.CanonicalJSON(ov.RBS, false)
 	if err != nil {
 		return err
 	}
-	gotOverlay, err := metadata.CanonicalJSON(mp.RBS, false)
-	if err != nil {
-		return err
+	overlayMatched := false
+	profileIDs := []string{}
+	for _, p := range metaReg.Profiles() {
+		profileIDs = append(profileIDs, p.ProfileID)
+		gotOverlay, cerr := metadata.CanonicalJSON(p.RBS, false)
+		if cerr != nil {
+			return cerr
+		}
+		if bytes.Equal(wantOverlay, gotOverlay) {
+			overlayMatched = true
+		}
+		if _, ok := reg.Profile(p.ProfileID); !ok {
+			return fmt.Errorf("embedded signature registry missing %s", p.ProfileID)
+		}
+		if _, cerr := EmbeddedCoverageBytes(p.ProfileID); cerr != nil {
+			return fmt.Errorf("embedded coverage for %s: %w", p.ProfileID, cerr)
+		}
 	}
-	if !bytes.Equal(wantOverlay, gotOverlay) {
-		return fmt.Errorf("metadata rbs overlay is out of date with embedded metadata pack")
+	if !overlayMatched {
+		return fmt.Errorf("metadata rbs overlay is out of date with all embedded metadata profiles")
 	}
-	// Embedded coverage report must match committed docs/rbs-coverage.json.
-	profileID := metadata.ProfileID725
-	reportBytes, err := EmbeddedCoverageBytes(profileID)
-	if err != nil {
-		return err
-	}
+	// Committed coverage report must match one embedded metadata profile.
 	coveragePath := filepath.Join(repoRoot, "docs", "rbs-coverage.json")
 	committed, err := os.ReadFile(coveragePath)
 	if err != nil {
 		return fmt.Errorf("read %s: %w", coveragePath, err)
 	}
-	if !bytes.Equal(committed, reportBytes) {
+	coverageMatched := false
+	for _, profileID := range profileIDs {
+		reportBytes, cerr := EmbeddedCoverageBytes(profileID)
+		if cerr != nil {
+			return cerr
+		}
+		if bytes.Equal(committed, reportBytes) {
+			coverageMatched = true
+			break
+		}
+	}
+	if !coverageMatched {
 		return fmt.Errorf("%s is out of date; run maintainer rbs-profile --write or regenerate from reviewed data", coveragePath)
 	}
-	view, ok := reg.Profile(profileID)
-	if !ok {
-		return fmt.Errorf("embedded signature registry missing %s", profileID)
-	}
-	_ = view
 	return nil
 }
 

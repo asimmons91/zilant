@@ -65,8 +65,8 @@
       "counts": {
         "coreAbsent": 1,
         "coreAvailable": 389,
-        "coreProfileEntities": 1155,
-        "coreUncertain": 765,
+        "coreProfileEntities": 1315,
+        "coreUncertain": 925,
         "joinOwners": 111,
         "joinRows": 2245,
         "signatureMethods": 2195,

@@ -1,0 +1,3 @@
+#if defined(FIXTURE_ALPHA)
+  define_const(ALPHA);
+#endif

@@ -1146,32 +1146,60 @@ func CheckOutputs(repoRoot string, out *Output) error {
 		expected[filepath.ToSlash(rel)] = true
 	}
 	packsRoot := filepath.Join(repoRoot, "internal", "rbssigs", "packs")
-	err := filepath.WalkDir(packsRoot, func(p string, d os.DirEntry, werr error) error {
+	entries, err := os.ReadDir(packsRoot)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		name := e.Name()
+		if !e.IsDir() {
+			if name != "README.md" {
+				return fmt.Errorf("unexpected file under signature packs root: %s", name)
+			}
+			continue
+		}
+		if name == out.ProfileID {
+			continue
+		}
+		if err := validateOtherPackDir(filepath.Join(packsRoot, name), name); err != nil {
+			return err
+		}
+	}
+	return filepath.WalkDir(packDir, func(p string, d os.DirEntry, werr error) error {
 		if werr != nil {
 			return werr
 		}
 		if d.IsDir() {
 			return nil
 		}
-		rel, rerr := filepath.Rel(packsRoot, p)
+		rel, rerr := filepath.Rel(packDir, p)
 		if rerr != nil {
 			return rerr
 		}
 		rel = filepath.ToSlash(rel)
-		if rel == "README.md" {
-			return nil
-		}
-		prefix := out.ProfileID + "/"
-		if !strings.HasPrefix(rel, prefix) {
-			return fmt.Errorf("unexpected file under signature packs root: %s", rel)
-		}
-		sub := strings.TrimPrefix(rel, prefix)
-		if !expected[sub] {
-			return fmt.Errorf("unexpected file in signature pack %s: %s", packDir, sub)
+		if !expected[rel] {
+			return fmt.Errorf("unexpected file in signature pack %s: %s", packDir, rel)
 		}
 		return nil
 	})
-	return err
+}
+
+func validateOtherPackDir(dir, dirName string) error {
+	raw, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
+	if err != nil {
+		return fmt.Errorf("unknown/orphan signature pack directory %q (no valid manifest.json): %w", dirName, err)
+	}
+	var sp metadata.RBSSignaturePack
+	if err := metadata.DecodeStrict(raw, &sp, false); err != nil {
+		return fmt.Errorf("signature pack directory %q invalid manifest: %w", dirName, err)
+	}
+	if sp.EngineProfileID != dirName {
+		return fmt.Errorf("signature pack directory %q manifest profileId mismatch %q", dirName, sp.EngineProfileID)
+	}
+	if err := metadata.ValidateSignaturePackMetadata(&sp, sp.EngineProfileID, sp.ReleaseVersion); err != nil {
+		return fmt.Errorf("signature pack directory %q manifest invalid: %w", dirName, err)
+	}
+	return nil
 }
 
 func writeAtomic(path string, data []byte) error {

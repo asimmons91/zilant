@@ -56,3 +56,10 @@ fixtures:
     license: MIT
     origin: "Authored for zilant F14; synthetic curated overlay fixture."
     purpose: "Core availability/signature/owner-kind overlay parsing and generation fixture."
+  - path: mini-tree/src/const.cstub
+    kind: fake-reference
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F14; synthetic macro-generated constant include fixture."
+    purpose: "Macro/conditional constant extraction fixture."

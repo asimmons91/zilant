@@ -22,4 +22,11 @@ func TestIsInsideMainPathResolvesSymlinks(t *testing.T) {
 	if isInsideMainPath(sdk, filepath.Join(base, "outside.json")) {
 		t.Fatal("outside path flagged as inside SDK")
 	}
+	dangling := filepath.Join(base, "dangling.json")
+	if err := os.Symlink(filepath.Join(sdk, "new.json"), dangling); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	if !isInsideMainPath(sdk, dangling) {
+		t.Fatal("dangling symlink into SDK was not detected")
+	}
 }

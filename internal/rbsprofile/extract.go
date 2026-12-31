@@ -32,13 +32,13 @@ var (
 	reBareClass        = regexp.MustCompile(`mrb_define_(class|module)\s*\(\s*mrb\s*,\s*"([^"]+)"`)
 	reUnderClass       = regexp.MustCompile(`(?:struct\s+RClass\s*\*\s*)?([A-Za-z_][A-Za-z0-9_]*)?\s*=?\s*mrb_define_(class|module)_under\s*\(\s*mrb\s*,\s*([^,]+?)\s*,\s*"([^"]+)"`)
 	reBootstrapConstID = regexp.MustCompile(`mrb_define_const_id\s*\(\s*mrb\s*,\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*MRB_SYM\(([A-Za-z0-9_]+)\)\s*,\s*mrb_obj_value\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)\s*\)`)
-	reMethodCall       = regexp.MustCompile(`(?s)mrb_define_(method_raw|method_id|method|class_method|singleton_method|module_function)\s*\(([^;]*?)\)\s*;`)
+	reMethodCall       = regexp.MustCompile(`(?s)mrb_define_(method_raw|method_id|method|class_method_id|class_method|singleton_method_id|singleton_method|module_function_id|module_function)\s*\(([^;]*?)\)\s*;`)
 	reConstCall        = regexp.MustCompile(`(?s)mrb_define_(global_)?const\s*\(([^;]*?)\)\s*;`)
 	reConstIDCall      = regexp.MustCompile(`(?s)mrb_define_const_id\s*\(\s*mrb\s*,\s*([^,]+?)\s*,\s*(MRB_[A-Z0-9_]+\([^)]*\))\s*,`)
-	reBareClassID      = regexp.MustCompile(`mrb_define_(class|module)_id\s*\(\s*mrb\s*,\s*(MRB_[A-Z0-9_]+\([^)]*\))`)
+	reBareClassID      = regexp.MustCompile(`(?:struct\s+RClass\s*\*\s*)?([A-Za-z_][A-Za-z0-9_]*)?\s*=?\s*mrb_define_(class|module)_id\s*\(\s*mrb\s*,\s*(MRB_[A-Z0-9_]+\([^)]*\))`)
 	reUnderClassID     = regexp.MustCompile(`(?:struct\s+RClass\s*\*\s*)?([A-Za-z_][A-Za-z0-9_]*)?\s*=?\s*mrb_define_(class|module)_under_id\s*\(\s*mrb\s*,\s*([^,]+?)\s*,\s*(MRB_[A-Z0-9_]+\([^)]*\))`)
 	reVarAlias         = regexp.MustCompile(`(?:struct\s+RClass\s*\*\s*)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(mrb->[A-Za-z0-9_]+|mrb_(?:class|module)_get(?:_id|_under_id)?\s*\([^;]*\))`)
-	reMRBSym           = regexp.MustCompile(`^MRB_(OPSYM|SYM_B|SYM_E|SYM_2|SYM)\(([A-Za-z0-9_!?=]+)\)$`)
+	reMRBSym           = regexp.MustCompile(`^MRB_(OPSYM|SYM_B|SYM_E|SYM_2|SYM_Q|SYM_END|SYM)\(([A-Za-z0-9_!?=]+)\)$`)
 	reRubyClass        = regexp.MustCompile(`^(class|module)\s+([A-Z][A-Za-z0-9_:]*)(?:\s*<\s*[A-Za-z0-9_:]+)?`)
 	reRubyDef          = regexp.MustCompile(`^def\s+(self\.)?([^\s(]+)`)
 	reRubyAlias        = regexp.MustCompile(`^alias\s+([^\s]+)\s+([^\s]+)`)
@@ -77,6 +77,7 @@ type pendingAlias struct {
 
 type cSourceFile struct {
 	rel       string
+	treeRoot  string
 	data      []byte
 	status    string
 	notes     string
@@ -126,7 +127,7 @@ func Extract(in ExtractInput) (*metadata.CoreProfileMetadata, error) {
 		if err != nil {
 			return nil, err
 		}
-		f := cSourceFile{rel: rel, data: b, status: "available"}
+		f := cSourceFile{rel: rel, treeRoot: in.TreeRoot, data: b, status: "available"}
 		if strings.HasSuffix(rel, ".c") {
 			cFiles = append(cFiles, f)
 		} else {
@@ -139,6 +140,7 @@ func Extract(in ExtractInput) (*metadata.CoreProfileMetadata, error) {
 			return nil, err
 		}
 		f := gf
+		f.treeRoot = in.TreeRoot
 		f.data = b
 		f.status = "uncertain"
 		f.notes = "Upstream default gembox gem; DragonRuby build configuration is not shipped, so availability is uncertain."
@@ -434,10 +436,13 @@ func (ex *extractor) extractC(files []cSourceFile) error {
 			if !ok {
 				return
 			}
-			kind := g[1]
-			name, okName := parsePresymToken(g[2])
+			variable, kind, token := g[1], g[2], g[3]
+			name, okName := parsePresymToken(token)
 			if !okName || !metadata.ValidClassModuleName(name) {
 				return
+			}
+			if variable != "" {
+				vm[variable] = name
 			}
 			line := lineNumber(f.data, start)
 			ex.add(name, kind, status, ex.provFor(f.rel, line, f.provExtra), ex.patchesFor(f.rel), notes, ex.reviewer)
@@ -561,9 +566,9 @@ func (ex *extractor) extractC(files []cSourceFile) error {
 			switch kindTok {
 			case "method", "method_raw", "method_id":
 				kind, id = "instance-method", target+"#"+name
-			case "class_method", "singleton_method":
+			case "class_method", "class_method_id", "singleton_method", "singleton_method_id":
 				kind, id = "singleton-method", target+"."+name
-			case "module_function":
+			case "module_function", "module_function_id":
 				kind, id = "module-function", target+"#"+name
 			}
 			ex.add(id, kind, status, ex.provFor(f.rel, line, f.provExtra), ex.patchesFor(f.rel), notes, ex.reviewer)
@@ -627,8 +632,64 @@ func (ex *extractor) extractC(files []cSourceFile) error {
 				ex.add(id, "constant", status, ex.provFor(f.rel, line, f.provExtra), ex.patchesFor(f.rel), notes, ex.reviewer)
 			}
 		})
+		if m := reConstMacroTarget.FindStringSubmatch(string(f.data)); m != nil {
+			macroTarget := resolveTarget(m[1], vm, fieldOwners)
+			if macroTarget != "" {
+				for _, st := range extractMacroConstantSources(f) {
+					for _, loc := range reDefineConstCall.FindAllStringSubmatchIndex(st.text, -1) {
+						name := st.text[loc[2]:loc[3]]
+						if !isConstantToken(name) {
+							continue
+						}
+						id := macroTarget + "::" + name
+						if !metadata.IsValidCoreProfileEntityID("constant", id) {
+							continue
+						}
+						status, notes := f.status, f.notes
+						rel := st.rel
+						line := lineNumber([]byte(st.text), loc[0])
+						if st.conditional || status == "available" {
+							status = "uncertain"
+							notes = "Macro/helper-generated or preprocessor-conditional constant; DragonRuby build-config dependent availability is uncertain."
+						}
+						ex.add(id, "constant", status, ex.provFor(rel, line, f.provExtra), ex.patchesFor(rel), notes, ex.reviewer)
+					}
+				}
+			}
+		}
 	}
 	return nil
+}
+
+var (
+	reConstMacroTarget = regexp.MustCompile(`mrb_define_const\s*\(\s*mrb\s*,\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*#SYM`)
+	reDefineConstCall  = regexp.MustCompile(`define_const\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)`)
+	reIncludeCstub     = regexp.MustCompile(`#include\s+"([^"]+\.cstub)"`)
+)
+
+type macroConstSource struct {
+	rel         string
+	text        string
+	conditional bool
+}
+
+func extractMacroConstantSources(f cSourceFile) []macroConstSource {
+	var out []macroConstSource
+	includeMatches := reIncludeCstub.FindAllStringSubmatch(string(f.data), -1)
+	for _, im := range includeMatches {
+		incRel := path.Join(path.Dir(f.rel), im[1])
+		if len(f.treeRoot) == 0 {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(f.treeRoot, filepath.FromSlash(incRel)))
+		if err != nil {
+			continue
+		}
+		out = append(out, macroConstSource{rel: incRel, text: string(b), conditional: strings.Contains(string(b), "#if")})
+	}
+	// Direct macro calls in the C file itself are handled by the normal const
+	// extractor; the .cstub includes carry the generated list.
+	return out
 }
 
 func isConstantToken(name string) bool {
@@ -763,8 +824,10 @@ func parsePresymToken(s string) (string, bool) {
 
 func presymNameFromKindPrefix(prefix, name string) (string, bool) {
 	switch prefix {
-	case "MRB_SYM", "MRB_SYM_2", "MRB_SYM_Q", "MRB_SYM_END":
+	case "MRB_SYM", "MRB_SYM_2", "MRB_SYM_END":
 		return name, true
+	case "MRB_SYM_Q":
+		return name + "?", true
 	case "MRB_SYM_B":
 		return name + "!", true
 	case "MRB_SYM_E":

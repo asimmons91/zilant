@@ -478,25 +478,44 @@ func cmdRBSPacks(args []string) error {
 func resolveBoundaryPath(p string) string {
 	abs, err := filepath.Abs(p)
 	if err != nil {
-		return filepath.Clean(p)
+		abs = filepath.Clean(p)
 	}
-	cur := abs
-	var suffix []string
-	for {
-		if ev, eerr := filepath.EvalSymlinks(cur); eerr == nil {
-			for i := len(suffix) - 1; i >= 0; i-- {
-				ev = filepath.Join(ev, suffix[i])
+	return resolveBoundaryComponents(abs, 0)
+}
+
+func resolveBoundaryComponents(abs string, depth int) string {
+	if depth > 40 {
+		return filepath.Clean(abs)
+	}
+	cleaned := filepath.Clean(abs)
+	vol := filepath.VolumeName(cleaned)
+	rest := strings.TrimPrefix(cleaned, vol)
+	rest = strings.TrimPrefix(rest, string(filepath.Separator))
+	parts := strings.Split(rest, string(filepath.Separator))
+	cur := vol + string(filepath.Separator)
+	if vol == "" {
+		cur = string(filepath.Separator)
+	}
+	for _, part := range parts {
+		if part == "" || part == "." {
+			continue
+		}
+		if part == ".." {
+			cur = filepath.Dir(cur)
+			continue
+		}
+		next := filepath.Join(cur, part)
+		if info, lerr := os.Lstat(next); lerr == nil && info.Mode()&os.ModeSymlink != 0 {
+			if target, rerr := os.Readlink(next); rerr == nil {
+				if !filepath.IsAbs(target) {
+					target = filepath.Join(cur, target)
+				}
+				next = resolveBoundaryComponents(target, depth+1)
 			}
-			return ev
 		}
-		parent := filepath.Dir(cur)
-		if parent == cur {
-			break
-		}
-		suffix = append(suffix, filepath.Base(cur))
-		cur = parent
+		cur = next
 	}
-	return abs
+	return cur
 }
 
 func isInsideMainPath(root, target string) bool {

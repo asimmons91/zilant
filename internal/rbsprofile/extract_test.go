@@ -47,7 +47,12 @@ func TestExtractMiniTreeInventoryAvailabilityAndProvenance(t *testing.T) {
 	if cp.EngineProfileID != "dragonruby-7.25" || cp.ReleaseVersion != "7.25" || cp.MRubyVersion != "3.0.0" {
 		t.Fatalf("profile identity = %+v", cp)
 	}
-	expectedAvailable := []string{"Array", "BareError", "Enumerable", "Kernel", "Array#size", "Array#length", "Array#each", "Enumerable#count", "Array.new", "Array#pair", "Array#macro_method", "Array::LIMIT", "Kernel#puts"}
+	expectedAvailable := []string{
+		"Array", "BareError", "Enumerable", "Kernel", "Array#size", "Array#length", "Array#each",
+		"Enumerable#count", "Array.new", "Array#pair", "Array#macro_method", "Array::LIMIT",
+		"Array::INFINITY", "Kernel#puts", "Kernel#helper", "Rat", "Rat#new", "Rat#[]", "Rat.make",
+		"Math", "Math::DomainError", "Math::DomainError#msg", "Array::Constants",
+	}
 	for _, id := range expectedAvailable {
 		e, ok := findCoreEntity(cp, id)
 		if !ok {
@@ -122,6 +127,10 @@ func TestExtractMiniTreeInventoryAvailabilityAndProvenance(t *testing.T) {
 		if len(pc.PatchRefs) == 0 || pc.EntityID == "" {
 			t.Errorf("invalid patchChanged row %+v", pc)
 		}
+	}
+	macroConst, ok := findCoreEntity(cp, "Array::Constants::ALPHA")
+	if !ok || macroConst.Status != "uncertain" || !strings.Contains(macroConst.Notes, "Macro/helper-generated") {
+		t.Errorf("macro-generated conditional constant = %+v %v", macroConst, ok)
 	}
 	if cp.Coverage.Total == 0 || cp.Coverage.Available == 0 || cp.Coverage.Uncertain == 0 || cp.Coverage.Absent != 1 {
 		t.Fatalf("coverage = %+v", cp.Coverage)
@@ -297,6 +306,39 @@ func TestGenerateMiniTreeArtifactsJoinsAndDeterminism(t *testing.T) {
 	}
 	if err := CheckOutputs(repo, out); err == nil || !strings.Contains(err.Error(), "out of date") {
 		t.Fatalf("check tampered output err = %v", err)
+	}
+	// A second additive profile pack is accepted; orphan pack directories are rejected.
+	if err := WriteOutputs(repo, out); err != nil {
+		t.Fatal(err)
+	}
+	other := out.RBS.SignaturePacks[0]
+	other.ID = "sigpack-dragonruby-7.26"
+	other.EngineProfileID = "dragonruby-7.26"
+	other.ReleaseVersion = "7.26"
+	other.EmbeddedAsset = "internal/rbssigs/packs/dragonruby-7.26"
+	otherBytes, err := metadata.CanonicalJSON(other, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherDir := filepath.Join(repo, "internal", "rbssigs", "packs", "dragonruby-7.26")
+	if err := os.MkdirAll(otherDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(otherDir, "manifest.json"), append(otherBytes, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckOutputs(repo, out); err != nil {
+		t.Fatalf("second additive profile broke CheckOutputs: %v", err)
+	}
+	orphanDir := filepath.Join(repo, "internal", "rbssigs", "packs", "orphan")
+	if err := os.MkdirAll(orphanDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(orphanDir, "manifest.json"), []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckOutputs(repo, out); err == nil || !strings.Contains(err.Error(), "orphan") {
+		t.Fatalf("orphan pack directory err = %v", err)
 	}
 }
 
