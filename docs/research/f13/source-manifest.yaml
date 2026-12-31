@@ -60,8 +60,8 @@ rbs_inline_file_hashes:
   test/rbs/inline/annotation_parser_test.rb: ba293caac9b86ca2317d7df452b41412b4b9a8df59e2a7e372b1d51d9127fdca
   test/rbs/inline/writer_test.rb: adc36f03025441b5634ba78e8f1b4bd57f62faf1aabb4cd07408c8a61d55e803
 rbs_directory_stats:
-  core: {files: 91, bytes: 2418414}
-  stdlib: {files: 184, bytes: 2350872}
+  core: {files: 91, rbs_files: 91, bytes: 2418414}
+  stdlib: {files: 184, rbs_files: 167, bytes: 2350872}
   test: {files: 278, bytes: 2245920}
 fixture_policy: >
   No upstream files committed during this spike. F13 fixtures must be original

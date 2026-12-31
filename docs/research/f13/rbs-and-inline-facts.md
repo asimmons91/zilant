@@ -60,9 +60,10 @@ per-file-verified fixture excerpts with NOTICE updates.
     with `unchecked`, `in`/`out` variance, upper/lower bounds, default types,
     method generics, `use` directives with aliases/wildcards, comments,
     annotations `%a{...}`/`%a(...)`/`%a[...]`/`%a|...|`/`%a<...>`.
-  - Identifier rules: class/interface/alias leading character must be ASCII
-    (`A`/`_A`/`a`), while later/member identifier characters may be non-ASCII
-    (`docs/syntax.md`).
+  - Identifier rules: the leading character distinguishing class names
+    (`[A-Z]`), interface names (`_[A-Z]`), and type aliases (`[a-z]`) must be
+    ASCII; later identifier characters and method/variable names may be
+    non-ASCII (`docs/syntax.md`).
 - **Encoding facts (confirmed-public, `docs/encoding.md`):** upstream RBS relies
   on Ruby's ASCII-compatible encoding handling; there is no file encoding
   directive; UTF-8 `\uXXXX` string type escapes translate only in UTF-8. Zilant
@@ -77,9 +78,9 @@ per-file-verified fixture excerpts with NOTICE updates.
   - Entire upstream `test/` tree: 278 files / 2,245,920 bytes.
   - Upstream `core/`: 91 `.rbs` files / 2,418,414 bytes; rough declaration scan:
     323 class decls, 45 module decls, 82 interface decls, 39 type aliases,
-    ~2,497 method defs. `stdlib/`: 184 files / 2,350,872 bytes. Upstream
-    CHANGELOG states RBS 4.4 targets CRuby 4.1; not suitable wholesale for
-    DragonRuby/mRuby 3.0.
+    ~2,497 method defs. `stdlib/`: 167 `.rbs` files (184 files total) /
+    2,350,872 bytes. Upstream CHANGELOG states RBS 4.4 targets CRuby 4.1; not
+    suitable wholesale for DragonRuby/mRuby 3.0.
 - **Parser tests cover encoding/lexical edge cases** including CRLF, bare CR,
   invalid UTF-8 comments, non-ASCII identifiers, and high-byte behavior
   (`test/rbs/parser_test.rb`). Zilant must map these cases to its own UTF-8 and
@@ -153,8 +154,8 @@ per-file-verified fixture excerpts with NOTICE updates.
   `docs/inline-rbs-v1.md` before implementation. `%a{...}` remains attached
   metadata with Zilant-defined semantics.
 - Official base has newer behavior also retained (class/module aliases,
-  `self?`-related RBS forms, unannotated method type inheritance from super
-  class, doc-style annotations, method/attr/constant/ivars/mixins/skip).
+  unannotated method type inheritance from a super method, doc-style
+  annotations, method/attr/constant/ivars/mixins/skip).
 
 ## 4. Open facts/gaps for F13 requirements
 

@@ -128,7 +128,8 @@ Derived from committed `internal/metadata/packs/dragonruby-7.25.json`:
   derive class/module declarations and join rules from owner IDs plus curated
   overlays; generated OSS structural methods without reliable signatures become
   explicit `untyped`/deferred rather than guessed.
-- **Docs/asset metadata:** 9 docs mappings (mostly `concept`), 4 tracked gaps
+- **Docs/asset metadata (`api.mappings`/`api.gaps`/`api.assetAnnotations`):**
+  9 docs mappings (7 `concept`, 1 `partial`, 1 `mapped`), 4 tracked gaps
   including `F05-API-GAP-4` (`rbs-join`, reserved for F13-F15), and 4 asset
   annotations. Existing metadata `rbs` section is placeholder maps:
   `inlineRbs.enabled=true/version=v1`, `coreProfile.status=reserved`,
@@ -137,9 +138,10 @@ Derived from committed `internal/metadata/packs/dragonruby-7.25.json`:
   `mruby/missing-stdlib-api` error) and 8 provider `syntax`; no `rbs`/`types`
   provider rules or core-profile availability entries yet.
 - **Pack size:** committed `dragonruby-7.25.json` is 690,793 bytes (4 MiB test
-  budget); upstream RBS `core/` is 2.4 MB/91 files and `stdlib/` 2.35 MB/184
-  files, so bundled signatures must be a curated embedded subset/pack with its
-  own documented size budget, not wholesale upstream core.
+  budget); upstream RBS `core/` is 2.4 MB/91 `.rbs` files and `stdlib/` is
+  2.35 MB/167 `.rbs` files (184 files total), so bundled signatures must be a
+  curated embedded subset/pack with its own documented size budget, not
+  wholesale upstream core.
 
 ## 5. Open facts/gaps for F14 requirements
 
@@ -153,7 +155,7 @@ Derived from committed `internal/metadata/packs/dragonruby-7.25.json`:
 - Upstream RBS core/stdlib filtering and per-entity attribution for derived
   signatures remain to be curated; CRuby 4.1-only classes/methods must not leak
   into mRuby 7.25/available sets.
-- DragonRuby API signature coverage baseline: only 7 curated entities/30 arity
+- DragonRuby API signature coverage baseline: only 7 curated entities/33 arity
   records exist today; F14 must explicitly define overlay input format and
   `untyped`/deferred markers for the 1,849 generated partial rows.
 - License/NOTICE generation for derived RBS signatures (BSD-2-Clause election)
