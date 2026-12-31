@@ -33,8 +33,9 @@ func (p *parser) parseType(stopAtBar bool) *rbssyntax.Type {
 		}
 		if left.Kind == rbssyntax.TypeBase && left.Base == "void" {
 			if p.typeCtx.voidAllowed {
-				p.addDiag("rbs/unexpected-token", left.Span, "void type is not allowed here")
-				p.addErrorNode(rbssyntax.NodeErrorNode, left.Span, "invalid void union member")
+				local := p.localSpan(left.Span)
+				p.addDiag("rbs/unexpected-token", local, "void type is not allowed here")
+				p.addErrorNode(rbssyntax.NodeErrorNode, local, "invalid void union member")
 			}
 		}
 		p.advance()
@@ -71,8 +72,9 @@ func (p *parser) parseIntersection(stopAtBar bool) *rbssyntax.Type {
 		}
 		if left.Kind == rbssyntax.TypeBase && left.Base == "void" {
 			if p.typeCtx.voidAllowed {
-				p.addDiag("rbs/unexpected-token", left.Span, "void type is not allowed here")
-				p.addErrorNode(rbssyntax.NodeErrorNode, left.Span, "invalid void intersection member")
+				local := p.localSpan(left.Span)
+				p.addDiag("rbs/unexpected-token", local, "void type is not allowed here")
+				p.addErrorNode(rbssyntax.NodeErrorNode, local, "invalid void intersection member")
 			}
 		}
 		p.advance()
@@ -226,25 +228,34 @@ func (p *parser) parseNamedType() *rbssyntax.Type {
 	}
 	name := strings.Join(parts, "::")
 	kind := rbssyntax.TypeClass
+	if lastKind == rbssyntax.TokenIdentifier && name == "boolish" && !abs {
+		return &rbssyntax.Type{Kind: rbssyntax.TypeBase, Base: "boolish", Span: p.outSpan(rbssyntax.Span{Start: start, End: end})}
+	}
 	switch lastKind {
 	case rbssyntax.TokenInterface:
 		kind = rbssyntax.TypeInterface
+		if !isASCIIInterfacePath(name) {
+			p.addDiag("rbs/unexpected-token", rbssyntax.Span{Start: start, End: end}, "invalid type interface name `"+clipText(name, 40)+"`")
+			p.addErrorNode(rbssyntax.NodeErrorNode, rbssyntax.Span{Start: start, End: end}, "invalid type name")
+		}
 	case rbssyntax.TokenKeyword:
-		if name != "skip" && name != "return" {
+		kind = rbssyntax.TypeAlias
+		last := lastSegment(name)
+		if (last != "skip" && last != "return") || !isASCIIAliasPath(name) {
 			p.addDiag("rbs/unexpected-token", rbssyntax.Span{Start: start, End: end}, "invalid type name `"+clipText(name, 40)+"`")
 			p.addErrorNode(rbssyntax.NodeErrorNode, rbssyntax.Span{Start: start, End: end}, "invalid type name")
 		}
-		kind = rbssyntax.TypeAlias
 	case rbssyntax.TokenIdentifier:
-		if name == "boolish" && !abs {
-			return &rbssyntax.Type{Kind: rbssyntax.TypeBase, Base: "boolish", Span: p.outSpan(rbssyntax.Span{Start: start, End: end})}
-		}
-		lastSeg := parts[len(parts)-1]
-		if len(lastSeg) == 0 || lastSeg[0] < 'a' || lastSeg[0] > 'z' {
+		kind = rbssyntax.TypeAlias
+		if !isASCIIAliasPath(name) {
 			p.addDiag("rbs/unexpected-token", rbssyntax.Span{Start: start, End: end}, "invalid type alias name `"+clipText(name, 40)+"`")
 			p.addErrorNode(rbssyntax.NodeErrorNode, rbssyntax.Span{Start: start, End: end}, "invalid type name")
 		}
-		kind = rbssyntax.TypeAlias
+	default:
+		if !isASCIIUpperPath(name) {
+			p.addDiag("rbs/unexpected-token", rbssyntax.Span{Start: start, End: end}, "invalid type class name `"+clipText(name, 40)+"`")
+			p.addErrorNode(rbssyntax.NodeErrorNode, rbssyntax.Span{Start: start, End: end}, "invalid type name")
+		}
 	}
 	var args []*rbssyntax.Type
 	if p.atOp("[") {

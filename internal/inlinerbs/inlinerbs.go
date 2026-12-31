@@ -304,6 +304,28 @@ func (e *extractor) ensureLimitDiag(span syntax.Span) {
 	e.limitAdded = true
 }
 
+func (e *extractor) appendEmbeddedDiag(emb *EmbeddedRBS, d diag.Diagnostic) {
+	if e.limitHit {
+		return
+	}
+	span := syntax.Span{Start: d.Range.StartOffset, End: d.Range.EndOffset}
+	if len(e.res.Diagnostics) >= e.maxDiag-1 || len(e.res.Diagnostics) >= e.maxErr-1 {
+		before := e.limitAdded
+		e.ensureLimitDiag(span)
+		if !before && e.limitHit {
+			for i := len(e.res.Diagnostics) - 1; i >= 0; i-- {
+				if e.res.Diagnostics[i].Code == "rbs/limit-exceeded" {
+					emb.Diagnostics = append(emb.Diagnostics, e.res.Diagnostics[i])
+					break
+				}
+			}
+		}
+		return
+	}
+	e.res.Diagnostics = append(e.res.Diagnostics, d)
+	emb.Diagnostics = append(emb.Diagnostics, d)
+}
+
 func (e *extractor) appendDiag(d diag.Diagnostic) {
 	if e.limitHit {
 		return
@@ -590,6 +612,7 @@ func (e *extractor) parseLeadingBlock(b *commentBlock, targetSpan syntax.Span) *
 		return pb
 	}
 	consumedEmbedded := false
+	pendingEmbeddedIdx := -1
 	for idx := 0; idx < len(b.comments); idx++ {
 		ci := b.comments[idx]
 		raw := e.text(ci.c.Span)
@@ -606,7 +629,7 @@ func (e *extractor) parseLeadingBlock(b *commentBlock, targetSpan syntax.Span) *
 				continue
 			}
 			consumedEmbedded = true
-			e.processEmbeddedBlock(b, idx, targetSpan, nil)
+			pendingEmbeddedIdx = idx
 			pb.refs = append(pb.refs, AnnotationRef{Kind: "embedded", Tag: "@rbs!", Raw: trimmed, Span: syntax.Span(ci.c.Span), TargetSpan: targetSpan})
 			idx = len(b.comments) - 1
 			continue
@@ -643,6 +666,9 @@ func (e *extractor) parseLeadingBlock(b *commentBlock, targetSpan syntax.Span) *
 			continue
 		}
 		// Ordinary doc comments are preserved by Ruby formatter and ignored here.
+	}
+	if pendingEmbeddedIdx >= 0 && !pb.skip {
+		e.processEmbeddedBlock(b, pendingEmbeddedIdx, targetSpan, nil)
 	}
 	return pb
 }
@@ -821,12 +847,11 @@ func (e *extractor) parseRBSAnnotationLine(pb *parsedBlock, payload string, payl
 			}
 			if len(pres.Diagnostics) > 0 {
 				e.addInlineDiag(span, "invalid @rbs declaration annotation: "+pres.Diagnostics[0].Message)
-			}
-			if len(pres.Declarations) > 0 && pres.Declarations[0] != nil {
+			} else if len(pres.Declarations) != 1 || pres.Declarations[0] == nil || (pres.File != nil && len(pres.File.Uses) > 0) {
+				e.addInlineDiag(span, "invalid @rbs declaration annotation: header must contain exactly one declaration")
+			} else {
 				pb.blockDecl = pres.Declarations[0]
 				pb.blockDecl.Span = rbssyntax.Span{Start: span.Start, End: span.End}
-			} else {
-				e.addInlineDiag(span, "invalid @rbs declaration annotation")
 			}
 		}
 		pb.refs = append(pb.refs, AnnotationRef{Kind: "leading", Tag: tag, Raw: payload, Span: span, TargetSpan: targetSpan})
@@ -1157,47 +1182,68 @@ func (e *extractor) parseMethodTypesFragment(payload string, start int, span syn
 	}
 	return res.MethodTypes, res.OverloadInherit, false
 }
+func docParamPrefix(prefix string) (name, kind string, ok bool) {
+	marker := ""
+	rest := prefix
+	for _, m := range []string{"**", "*", "&", "?"} {
+		if strings.HasPrefix(prefix, m) {
+			marker = m
+			rest = prefix[len(m):]
+			break
+		}
+	}
+	if strings.ContainsAny(rest, "?*&") {
+		return "", "", false
+	}
+	if marker == "?" && rest == "" {
+		return "", "", false
+	}
+	if rest != "" {
+		for i, r := range rest {
+			if i == 0 {
+				if !(r == '_' || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')) {
+					return "", "", false
+				}
+			} else if !(r == '_' || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9')) {
+				return "", "", false
+			}
+		}
+	}
+	switch marker {
+	case "":
+		if rest == "" {
+			return "", "", false
+		}
+		return rest, "req-or-key", true
+	case "?":
+		return rest, "opt", true
+	case "*":
+		return rest, "rest", true
+	case "**":
+		return rest, "keyrest", true
+	case "&":
+		return rest, "block", true
+	}
+	return "", "", false
+}
+
 func isDocParamTag(payload string) bool {
 	idx := strings.IndexByte(payload, ':')
 	if idx <= 0 {
 		return false
 	}
-	rawPrefix := payload[:idx]
-	name := strings.TrimLeft(rawPrefix, "?*&")
-	if name == "" {
-		return rawPrefix == "?" || rawPrefix == "*" || rawPrefix == "**" || rawPrefix == "&"
-	}
-	for i, r := range name {
-		if i == 0 && !(r == '_' || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')) {
-			return false
-		}
-		if !(r == '_' || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9')) {
-			return false
-		}
-	}
-	return true
+	_, _, ok := docParamPrefix(payload[:idx])
+	return ok
 }
 
 func (e *extractor) parseDocParamAnnotation(pb *parsedBlock, payload string, payloadStart int, span syntax.Span, targetSpan syntax.Span) {
 	idx := strings.IndexByte(payload, ':')
-	prefix := payload[:idx]
-	// Reject type-like names such as "name" only if prefix has >1 colon-free words? Already simple.
-	name := strings.TrimLeft(prefix, "?*&")
-	kind := "key"
-	optional := strings.HasPrefix(prefix, "?") || strings.HasPrefix(prefix, "*")
-	rest := payload[idx+1:]
-	if strings.HasPrefix(prefix, "**") {
-		kind = "keyrest"
-	} else if strings.HasPrefix(prefix, "*") {
-		kind = "rest"
-	} else if strings.HasPrefix(prefix, "&") {
-		kind = "block"
-	} else if strings.HasPrefix(prefix, "?") {
-		kind = "opt"
-	} else if strings.HasPrefix(payload, prefix+":") {
-		kind = "req-or-key"
+	name, kind, ok := docParamPrefix(payload[:idx])
+	if !ok {
+		e.addInlineDiag(span, "malformed @rbs parameter annotation")
+		return
 	}
-	_ = optional
+	rest := payload[idx+1:]
 	restStart := payloadStart + idx + 1
 	for restStart < span.End && (e.src[restStart] == ' ' || e.src[restStart] == '\t') {
 		restStart++
@@ -1550,9 +1596,9 @@ func (e *extractor) processEmbeddedBlock(b *commentBlock, startIdx int, targetSp
 			Path: e.opts.Path, Range: e.lineIdx.Range(startOff, endOff),
 			Severity: d.Severity, Code: d.Code, Message: d.Message, Provider: "rbs",
 		}
-		emb.Diagnostics = append(emb.Diagnostics, nd)
-		e.appendDiag(nd)
+		e.appendEmbeddedDiag(&emb, nd)
 	}
+	emb.Diagnostics = diag.Normalize(emb.Diagnostics)
 	if pres.File != nil {
 		for _, u := range pres.File.Uses {
 			if u == nil {
@@ -1632,6 +1678,9 @@ func (e *extractor) processStandaloneEmbedded(sc *scope, span syntax.Span) {
 }
 
 func remapSpan(span rbssyntax.Span, m func(int) int) rbssyntax.Span {
+	if span.Start == 0 && span.End == 0 {
+		return span
+	}
 	return rbssyntax.Span{Start: m(span.Start), End: m(span.End)}
 }
 
@@ -1930,6 +1979,21 @@ func (e *extractor) processControlFlow(node *syntax.Node, sc *scope) {
 	}
 }
 
+func (e *extractor) handleUnsupportedStatement(node *syntax.Node) {
+	if node == nil {
+		return
+	}
+	indent := e.indentAt(node.Span.Start)
+	pb := e.parseLeadingBlock(e.leadingBlockFor(node.Span, indent), node.Span)
+	tp := e.parseTrailingBlock(e.trailingBlockFor(node.Span, indent), node.Span)
+	mergeParsedBlocks(pb, tp)
+	e.res.Annotations = append(e.res.Annotations, pb.refs...)
+	emitted := e.validateAnnotationsFor(pb, "assignment", node.Span)
+	if pb.hasContent && !emitted {
+		e.addInlineDiag(pb.firstSpan(node.Span), "inline RBS annotation is not valid on this expression")
+	}
+}
+
 func (e *extractor) processStatementExpr(node *syntax.Node, sc *scope) {
 	if node == nil || e.cancelled() != nil {
 		return
@@ -2031,7 +2095,9 @@ func (e *extractor) processStatementExpr(node *syntax.Node, sc *scope) {
 			e.addInlineDiag(pb.firstSpan(node.Span), "inline RBS annotation is not valid on a control-flow statement")
 		}
 		e.processControlFlow(node, sc)
+		return
 	}
+	e.handleUnsupportedStatement(node)
 }
 
 func (e *extractor) extractClass(node *syntax.Node, sc *scope, kind rbssyntax.DeclKind, feature string) *Declaration {
@@ -2439,14 +2505,14 @@ func (e *extractor) extractMethodWithBlocks(node *syntax.Node, sc *scope, pb, tp
 		}
 	}
 	e.validateAnnotationsFor(pb, "method", node.Span)
+	if pb.skip {
+		e.markSkipped(node.Span)
+		return
+	}
 	if len(pb.ivars) > 0 {
 		for _, iv := range pb.ivars {
 			sc.decl.Decl.Members = append(sc.decl.Decl.Members, iv)
 		}
-	}
-	if pb.skip {
-		e.markSkipped(node.Span)
-		return
 	}
 	name := ""
 	nameSpan := syntax.Span{}
@@ -2609,6 +2675,10 @@ func (e *extractor) extractAliasStatement(node *syntax.Node, sc *scope) {
 	newName := e.methodNameFromTarget(newNode)
 	oldName := e.methodNameFromTarget(oldNode)
 	if newName == "" || oldName == "" {
+		return
+	}
+	if hasInterpolation(e.text(newNode.Span)) || hasInterpolation(e.text(oldNode.Span)) {
+		e.addInlineDiag(node.Span, "alias target must be a literal method name")
 		return
 	}
 	vis := sc.visibility
@@ -2803,7 +2873,7 @@ func (e *extractor) dataOrStructCall(right *syntax.Node) (feature string, option
 			switch a.Kind {
 			case syntax.NodeSymbolLiteral, syntax.NodeStringLiteral:
 				raw := strings.TrimSpace(e.text(a.Span))
-				if a.Kind == syntax.NodeStringLiteral && (strings.Contains(raw, "#{") || strings.HasPrefix(raw, "%") || strings.HasPrefix(raw, "<<")) {
+				if hasInterpolation(raw) || (a.Kind == syntax.NodeStringLiteral && (strings.HasPrefix(raw, "%") || strings.HasPrefix(raw, "<<"))) {
 					continue
 				}
 				nm := raw
@@ -3140,6 +3210,7 @@ func (e *extractor) extractCall(node *syntax.Node, sc *scope) {
 		return
 	}
 	if pb.hasContent {
+		e.res.Annotations = append(e.res.Annotations, pb.refs...)
 		e.addInlineDiag(pb.firstSpan(node.Span), "inline RBS annotation is not attached to a supported declaration")
 	}
 }
@@ -3206,6 +3277,18 @@ func cloneBoolMap(in map[string]bool) map[string]bool {
 	return out
 }
 
+func hasInterpolation(raw string) bool {
+	for i := 0; i+1 < len(raw); i++ {
+		if raw[i] == '#' {
+			switch raw[i+1] {
+			case '{', '@', '$':
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (e *extractor) literalArgs(args *syntax.Node) []litArg {
 	if args == nil {
 		return nil
@@ -3218,12 +3301,15 @@ func (e *extractor) literalArgs(args *syntax.Node) []litArg {
 		nm := ""
 		switch a.Kind {
 		case syntax.NodeSymbolLiteral:
-			nm = strings.TrimSpace(e.text(a.Span))
-			nm = strings.TrimPrefix(nm, ":")
+			raw := strings.TrimSpace(e.text(a.Span))
+			if hasInterpolation(raw) {
+				continue
+			}
+			nm = strings.TrimPrefix(raw, ":")
 			nm = strings.Trim(nm, "\"'")
 		case syntax.NodeStringLiteral:
 			raw := strings.TrimSpace(e.text(a.Span))
-			if strings.Contains(raw, "#{") || strings.HasPrefix(raw, "%") || strings.HasPrefix(raw, "<<") {
+			if hasInterpolation(raw) || strings.HasPrefix(raw, "%") || strings.HasPrefix(raw, "<<") {
 				continue
 			}
 			nm = strings.Trim(raw, "\"'")

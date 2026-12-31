@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/asimmons91/zilant/internal/diag"
 	"github.com/asimmons91/zilant/internal/parser"
 	"github.com/asimmons91/zilant/internal/rbssyntax"
 	"github.com/asimmons91/zilant/internal/syntax"
@@ -1245,4 +1246,97 @@ func TestReviewRound9SkippedVisibilityBlocks(t *testing.T) {
 			t.Errorf("embedded declaration extracted from skipped call block:\n%s\n%+v", src, r.Declarations)
 		}
 	}
+}
+
+func TestReviewRound10Fixes(t *testing.T) {
+	// Unsupported statement targets diagnose annotations and retain refs.
+	for _, src := range []string{
+		"class A\n  # @rbs return: String\n  123\nend\n",
+		"class A\n  # @rbs return: String\n  undef foo\nend\n",
+		"class A\n  # @rbs return: String\n  return 1\nend\n",
+		"class A\n  # @rbs skip\n  return 1\nend\n",
+	} {
+		r := extractRuby(t, src)
+		if r.FullyParsed || len(r.Diagnostics) == 0 || len(r.Annotations) == 0 {
+			t.Errorf("unsupported statement annotation dropped:\n%s\n%+v refs=%d", src, r.Diagnostics, len(r.Annotations))
+		}
+	}
+	// Inline void union diagnostics map to the annotation line.
+	vr := extractRuby(t, "class A\n  # @rbs return: (void | Integer)\n  def x; end\nend\n")
+	if vr.FullyParsed || len(vr.Diagnostics) == 0 || vr.Diagnostics[0].Range.Start.Line != 2 {
+		t.Fatalf("inline void union range = %+v", vr.Diagnostics)
+	}
+	// Embedded diagnostics respect inline caps.
+	var emb strings.Builder
+	emb.WriteString("# @rbs!\n")
+	for i := 0; i < 20; i++ {
+		emb.WriteString("# class (\n")
+	}
+	pr, err := parser.Parse(context.Background(), []byte(emb.String()), parser.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	capRes, err := Extract(context.Background(), pr, Options{Path: "x.rb", MaxDiagnostics: 2, MaxErrors: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(capRes.Diagnostics) > 2 || len(capRes.Embedded) == 0 || len(capRes.Embedded[0].Diagnostics) > 2 || !hasDiagCode(capRes, "rbs/limit-exceeded") || !containsDiagCode(capRes.Embedded[0].Diagnostics, "rbs/limit-exceeded") {
+		t.Fatalf("embedded cap: diags=%d emb=%d limit=%v", len(capRes.Diagnostics), len(capRes.Embedded[0].Diagnostics), hasDiagCode(capRes, "rbs/limit-exceeded"))
+	}
+	// Interpolated symbol names are not guessed.
+	dyn := extractRuby(t, "class A\n  attr_reader :\"foo#{bar}\"\nend\nX = Data.define(:\"a#{b}\")\nclass B\n  alias_method :\"a#{b}\", :c\nend\n")
+	if findMember(findDecl(dyn, "A"), "foo#{bar}") != nil || len(findDecl(dyn, "X").Decl.Members) != 0 || findDecl(dyn, "B").Decl.Members != nil {
+		t.Fatalf("interpolated names guessed: %+v", dyn.Declarations)
+	}
+	if findDecl(dyn, "B").Decl.Members != nil || len(dyn.Diagnostics) == 0 {
+		t.Fatalf("interpolated alias_method not diagnosed: %+v", dyn.Diagnostics)
+	}
+	// Malformed mixed doc-param markers are diagnosed.
+	for _, src := range []string{
+		"class A\n  # @rbs ?: Integer\n  def x; end\nend\n",
+		"class A\n  # @rbs *?foo: String\n  def x(*foo); end\nend\n",
+		"class A\n  # @rbs **&foo: String\n  def x(**foo); end\nend\n",
+	} {
+		if r := extractRuby(t, src); r.FullyParsed {
+			t.Errorf("malformed doc param accepted:\n%s", src)
+		}
+	}
+	// Synthetic declaration headers require exactly one declaration.
+	for _, src := range []string{
+		"# @rbs class A end class B\nclass Host; end\n",
+		"# @rbs module M end module N\nclass Host; end\n",
+	} {
+		if r := extractRuby(t, src); r.FullyParsed {
+			t.Errorf("multi-declaration header accepted:\n%s", src)
+		}
+	}
+	// Embedded absent spans stay empty.
+	embRes := extractRuby(t, "# @rbs!\n# class Z\n#   def x: () -> void\n# end\n")
+	z := findDecl(embRes, "Z")
+	if z == nil || z.Decl.AliasSpan != (rbssyntax.Span{}) || findMember(z, "x") == nil || findMember(z, "x").TargetSpan != (rbssyntax.Span{}) {
+		t.Fatalf("embedded absent spans corrupted: %+v", z)
+	}
+	// Unsupported call keeps annotation refs.
+	callRes := extractRuby(t, "class A\n  # @rbs return: String\n  puts \"x\"\nend\n")
+	if callRes.FullyParsed || len(callRes.Annotations) == 0 {
+		t.Fatalf("unsupported call refs missing: %+v refs=%d", callRes.Diagnostics, len(callRes.Annotations))
+	}
+	// Skip suppresses same-block embedded declarations and ivars.
+	skipEmb := extractRuby(t, "class A\n  # @rbs skip\n  # @rbs!\n  # class Hidden\n  # end\n  def foo; end\nend\n")
+	if findDecl(skipEmb, "Hidden") != nil {
+		t.Fatalf("skipped method embedded extracted: %+v", skipEmb.Declarations)
+	}
+	skipIvar := extractRuby(t, "class A\n  # @rbs @x: String\n  # @rbs skip\n  def foo; end\nend\n")
+	if findMember(findDecl(skipIvar, "A"), "@x") != nil {
+		t.Fatalf("skipped method ivar attached: %+v", findDecl(skipIvar, "A").Decl.Members)
+	}
+}
+
+func containsDiagCode(ds []diag.Diagnostic, code string) bool {
+	for _, d := range ds {
+		if d.Code == code {
+			return true
+		}
+	}
+	return false
 }

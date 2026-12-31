@@ -711,6 +711,7 @@ func (p *parser) parseUseClauses(annotations []rbssyntax.Annotation, hasKeyword 
 		before := p.pos
 		clauseStart := p.cur().Span.Start
 		path, pathSpan, kind, ok := "", rbssyntax.Span{}, rbssyntax.TokenKind(""), false
+		reported := false
 		wildcard := false
 		if p.atOp("::") && p.peek(1).Kind == rbssyntax.TokenOperator && p.peek(1).Lexeme == "*" {
 			p.advance()
@@ -724,6 +725,7 @@ func (p *parser) parseUseClauses(annotations []rbssyntax.Annotation, hasKeyword 
 				p.addDiag("rbs/unexpected-token", pathSpan, "invalid use type name `"+clipText(path, 40)+"`")
 				p.addErrorNode(rbssyntax.NodeErrorNode, pathSpan, "invalid use type name")
 				ok = false
+				reported = true
 			} else if ok && p.atOp("::") && p.peek(1).Kind == rbssyntax.TokenOperator && p.peek(1).Lexeme == "*" {
 				if kind == rbssyntax.TokenConstant && isASCIIUpperPath(path) {
 					p.advance()
@@ -734,6 +736,13 @@ func (p *parser) parseUseClauses(annotations []rbssyntax.Annotation, hasKeyword 
 			}
 		}
 		if !ok {
+			if !reported {
+				if p.atEOF() {
+					p.expectedToken("use clause")
+				} else {
+					p.unexpectedToken("expected use directive clause")
+				}
+			}
 			p.recoverTo(",", "use")
 			if p.pos == before && !p.atEOF() {
 				p.advance()

@@ -155,13 +155,20 @@ func (r *Result) NodeAt(offset int) *rbssyntax.Node {
 		}
 		return n
 	}
-	if r.Program != nil {
-		if got := find(r.Program.Root); got != nil {
-			return got
+	if r.Program != nil && r.Program.Root != nil {
+		for _, c := range r.Program.Root.Children {
+			if got := find(c); got != nil {
+				return got
+			}
 		}
 	}
 	if r.Tree != nil {
-		return find(r.Tree.Root)
+		if got := find(r.Tree.Root); got != nil {
+			return got
+		}
+	}
+	if r.Program != nil {
+		return find(r.Program.Root)
 	}
 	return nil
 }

@@ -604,7 +604,8 @@ func (l *rbsLexer) lexQuotedMethod() {
 				break
 			}
 		}
-		if !followsMethod && contentLooksLikeType {
+		aliasContext := l.lastSigLexeme == "alias" || l.lastSigLexeme == "."
+		if !followsMethod && contentLooksLikeType && !aliasContext {
 			// An invalid backtick-prefixed construct containing `#` and
 			// method-type punctuation must not fall back to an operator token
 			// that could form a different valid parse (e.g. alias ` a).

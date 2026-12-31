@@ -738,3 +738,69 @@ func TestReviewRound9QuotedAliasAndBracketAdjacency(t *testing.T) {
 		t.Fatal("non-adjacent [] method name accepted")
 	}
 }
+
+func TestReviewRound10Fixes(t *testing.T) {
+	// Malformed trailing use clauses are diagnosed.
+	for _, src := range []string{
+		"use Foo, 123\nclass A\nend\n",
+		"use Foo,,\n",
+		"use Foo, ::\n",
+		"use ::\n",
+	} {
+		if r := parseRBS(t, src, Options{}); r.FullyParsed {
+			t.Errorf("malformed use clause accepted: %q", src)
+		}
+	}
+	for _, frag := range []string{"Foo, 123", "Foo,,"} {
+		r, err := ParseUseClauses(context.Background(), []byte(frag), Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.FullyParsed {
+			t.Errorf("malformed use fragment accepted: %q", frag)
+		}
+	}
+	// Fragment diagnostics around void union/intersection map once.
+	parent := []byte("0123456789(void | Integer)xxxx")
+	r, err := ParseType(context.Background(), []byte("(void | Integer)"), Options{Path: "p", ParentSource: parent, BaseOffset: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.FullyParsed || len(r.Diagnostics) == 0 || r.Diagnostics[0].Range.StartOffset != 11 || r.Diagnostics[0].Range.EndOffset != 15 {
+		t.Fatalf("fragment void range = %+v", r.Diagnostics)
+	}
+	// Qualified type name validation and qualified skip/return aliases.
+	for _, src := range []string{
+		"type x = foo::Bar\n",
+		"type x = é::Foo\n",
+		"type x = _I::Foo\n",
+	} {
+		if r := parseRBS(t, src, Options{}); r.FullyParsed {
+			t.Errorf("invalid qualified type name accepted: %q", src)
+		}
+	}
+	for _, src := range []string{
+		"type x = Foo::skip\n",
+		"type Foo::skip = Integer\n",
+		"type x = Foo::Bar\n",
+		"type x = Foo::_I\n",
+		"type x = Foo::t\n",
+	} {
+		if r := parseRBS(t, src, Options{}); !r.FullyParsed {
+			t.Errorf("valid qualified type name rejected: %q %+v", src, r.Diagnostics)
+		}
+	}
+	// Hash-containing quoted names with punctuation remain valid in alias context.
+	for _, name := range []string{"a # b: c", "a # b>c"} {
+		src := "class A\n  alias `" + name + "` foo\nend\n"
+		r := parseRBS(t, src, Options{})
+		if !r.FullyParsed || len(r.Declarations) == 0 || len(r.Declarations[0].Members) != 1 || r.Declarations[0].Members[0].Name != name {
+			t.Errorf("quoted alias %q failed: %+v", name, r.Diagnostics)
+		}
+	}
+	// NodeAt falls back to CST for comment offsets.
+	commentRes := parseRBS(t, "# comment\nclass A\nend\n", Options{})
+	if n := commentRes.NodeAt(1); n == nil || n.Kind == rbssyntax.NodeProgram {
+		t.Fatalf("NodeAt comment fallback = %+v", n)
+	}
+}
