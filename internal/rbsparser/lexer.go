@@ -232,6 +232,7 @@ func (l *rbsLexer) run() lexResult {
 			}
 		case c == '$':
 			l.pos++
+			globalOK := false
 			if l.pos < len(l.src) {
 				c2 := l.src[l.pos]
 				switch {
@@ -239,18 +240,24 @@ func (l *rbsLexer) run() lexResult {
 					for l.pos < len(l.src) && l.src[l.pos] >= '0' && l.src[l.pos] <= '9' {
 						l.pos++
 					}
-				case c2 == '-' && l.pos+1 < len(l.src):
-					if r, _ := utf8.DecodeRune(l.src[l.pos+1:]); isWordPart(r) {
-						l.pos++
-						l.consumeWord()
+					globalOK = true
+				case c2 == '-':
+					l.pos++
+					if l.pos < len(l.src) {
+						if r, _ := utf8.DecodeRune(l.src[l.pos:]); isWordPart(r) {
+							l.consumeWord()
+							globalOK = true
+						}
 					}
 				case isWordStart(func() rune { r, _ := utf8.DecodeRune(l.src[l.pos:]); return r }()):
 					l.consumeWord()
+					globalOK = true
 				case strings.ContainsRune("~*?!@/;,=:<>\"&'`+$.\\", rune(c2)):
 					l.pos++
+					globalOK = true
 				}
 			}
-			if l.pos > st+1 {
+			if globalOK {
 				l.add(rbssyntax.TokenGVar, st, l.pos, 0, "", "")
 			} else {
 				l.add(rbssyntax.TokenError, st, l.pos, rbssyntax.TokenFlagError, "", "invalid global variable name")
@@ -541,27 +548,33 @@ func hexVal(c byte) int {
 }
 func (l *rbsLexer) lexQuotedMethod() {
 	st := l.pos
-	// A backtick with no closing backtick on the same line is the single-
-	// backtick method operator token (pinned RBS allows `def \`: -> String`).
-	end := -1
-	for i := st + 1; i < len(l.src); i++ {
-		if l.src[i] == '\n' || l.src[i] == '\r' {
-			break
-		}
-		if l.src[i] == '`' {
-			end = i
-			break
-		}
-	}
-	if end < 0 {
+	// Pinned RBS lexer: a bare backtick is tOPERATOR, while tQIDENT is
+	// "`" [^ :\x00] [^`\x00]* "`". Match that shape so a backtick following a
+	// colon/space is a single operator token and comments/operators cannot pair.
+	if st+1 >= len(l.src) {
 		l.pos++
 		l.add(rbssyntax.TokenOperator, st, l.pos, 0, "", "")
 		return
 	}
-	l.pos = end + 1
-	l.add(rbssyntax.TokenQuotedMethod, st, l.pos, 0, "", "")
+	c1 := l.src[st+1]
+	if c1 == ' ' || c1 == ':' || c1 == 0 {
+		l.pos++
+		l.add(rbssyntax.TokenOperator, st, l.pos, 0, "", "")
+		return
+	}
+	for i := st + 2; i < len(l.src); i++ {
+		if l.src[i] == 0 {
+			break
+		}
+		if l.src[i] == '`' {
+			l.pos = i + 1
+			l.add(rbssyntax.TokenQuotedMethod, st, l.pos, 0, "", "")
+			return
+		}
+	}
+	l.pos++
+	l.add(rbssyntax.TokenOperator, st, l.pos, 0, "", "")
 }
-
 func (l *rbsLexer) lexAnnotation() {
 	st := l.pos
 	open := l.src[l.pos+2]

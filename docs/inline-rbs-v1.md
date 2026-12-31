@@ -90,8 +90,9 @@ expression, including when parsed with the RBS fragment parser. Supported forms:
 - Doc-style parameter annotations:
   `# @rbs name: Type`, `# @rbs ?name: Type`, `# @rbs *name: Type`,
   `# @rbs **name: Type`, `# @rbs &name: Type` (empty `*:`, `**:`, `&:` accepted
-  for anonymous rest/keyword-rest/block parameters; `&name:` takes a proc/
-  method signature type). Parameter kinds combine with the Ruby method
+  for anonymous rest/keyword-rest/block parameters; `&name:` takes a proc type,
+  proc/method signature shorthand, or `^(...) -> ...` procedural type, but not
+  bare `...`). Parameter kinds combine with the Ruby method
   parameter list: names matching keyword/keyword-optional/rest/keyword-rest/
   block parameters become `key`/`keyopt`/`rest`/`keyrest`/`block` with
   `Param.Keyword` populated for keyword parameters; otherwise plain names
@@ -134,9 +135,13 @@ expression, including when parsed with the RBS fragment parser. Supported forms:
 ### 3.2 Trailing/leading `#:` type annotations
 
 - On a method definition: `#: Type` is a return-type annotation, and
-  `#: (Integer) -> String` is method-type shorthand (with `|` overloads and
-  `...`). It is used when no explicit `@rbs` method type exists; a plain type
-  produces a method type with the declared return and no parameter types.
+  `#: (Integer) -> String` / `#: -> String` is method-type shorthand (with `|`
+  overloads and `...`); tuple types such as `#: [Integer, String]` and proc
+  types such as `#: ^(Integer) -> String` remain type annotations. It is used
+  when no explicit `@rbs` method type exists; a plain type produces a method
+  type with the declared return and no parameter types. A leading `#:` line
+  must have `:` immediately after `#`; `# :nodoc:`-style doc comments are not
+  annotations.
 - On `attr_reader`/`attr_writer`/`attr_accessor`: `#: Type` (trailing or
   leading `#:` line) types every attribute on that call; omitted types leave
   attributes explicitly unannotated.

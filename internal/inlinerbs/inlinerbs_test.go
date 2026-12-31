@@ -1102,3 +1102,70 @@ func TestReviewRound4Fixes(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewRound5Fixes(t *testing.T) {
+	// Single-quoted escapes are honored by description/arrow scanners.
+	esc := extractRuby(t, "class A\n  # @rbs return: 'it\\'s ok' -- desc\n  def x; end\n  #: 'it\\'s ok' -- desc\n  def y; end\nend\n")
+	if !esc.FullyParsed {
+		t.Fatalf("single-quoted escape description failed: %+v", esc.Diagnostics)
+	}
+	// Type-vs-method-type classification for union proc, tuple proc, arrow-only method types.
+	cls := extractRuby(t, "class A\n  #: String | ^(Integer) -> String\n  def u; end\n  #: Array[^(Integer) -> String | ^(Float) -> String]\n  def a; end\n  #: -> String\n  def arrow; end\n  # @rbs -> Integer\n  def at_arrow; end\n  # @rbs &blk: String | ^(Integer) -> String\n  def blk(&blk); end\nend\n")
+	if !cls.FullyParsed {
+		t.Fatalf("type/method classification diagnostics: %+v", cls.Diagnostics)
+	}
+	cd := findDecl(cls, "A")
+	if m := findMember(cd, "u"); m == nil || len(m.MethodTypes) != 1 || m.MethodTypes[0].Return == nil || m.MethodTypes[0].Return.Kind != rbssyntax.TypeUnion {
+		t.Fatalf("union proc return = %+v", m)
+	}
+	if m := findMember(cd, "a"); m == nil || len(m.MethodTypes) != 1 || m.MethodTypes[0].Return == nil || m.MethodTypes[0].Return.Kind != rbssyntax.TypeClass {
+		t.Fatalf("array proc return = %+v", m)
+	}
+	if m := findMember(cd, "arrow"); m == nil || len(m.MethodTypes) != 1 || m.MethodTypes[0].Return == nil || m.MethodTypes[0].Return.Name != "String" {
+		t.Fatalf("arrow-only method = %+v", m)
+	}
+	if m := findMember(cd, "at_arrow"); m == nil || len(m.MethodTypes) != 1 || m.MethodTypes[0].Return == nil || m.MethodTypes[0].Return.Name != "Integer" {
+		t.Fatalf("@rbs arrow-only method = %+v", m)
+	}
+	if m := findMember(cd, "blk"); m == nil || len(m.MethodTypes) != 1 || len(m.MethodTypes[0].Params) != 1 || m.MethodTypes[0].Params[0].Type == nil || m.MethodTypes[0].Params[0].Type.Kind != rbssyntax.TypeUnion {
+		t.Fatalf("block union proc = %+v", m)
+	}
+	// #: tuple types are type annotations, not mixin typeargs.
+	tup := extractRuby(t, "class A\n  #: [Integer, String]\n  def x; end\n  #: [Integer, String]\n  attr_reader :y\nend\n")
+	if !tup.FullyParsed {
+		t.Fatalf("tuple #: diagnostics: %+v", tup.Diagnostics)
+	}
+	td := findDecl(tup, "A")
+	if m := findMember(td, "x"); m == nil || len(m.MethodTypes) != 1 || m.MethodTypes[0].Return == nil || m.MethodTypes[0].Return.Kind != rbssyntax.TypeTuple {
+		t.Fatalf("tuple method return = %+v", m)
+	}
+	if m := findMember(td, "y"); m == nil || m.Type == nil || m.Type.Kind != rbssyntax.TypeTuple {
+		t.Fatalf("tuple attribute type = %+v", m)
+	}
+	// # :nodoc: style doc comments are not #: annotations.
+	nodoc := extractRuby(t, "class A\n  # :nodoc:\n  def x; end\nend\n")
+	if !nodoc.FullyParsed {
+		t.Fatalf("doc comment misread as #: annotation: %+v", nodoc.Diagnostics)
+	}
+	// Invalid Ruby superclass is validated even with a declaration header.
+	if r := extractRuby(t, "# @rbs class Box[T]\nclass Box < 123\nend\n"); r.FullyParsed {
+		t.Fatal("invalid Ruby superclass escaped validation with header")
+	}
+	// &blk: ... is malformed and diagnosed.
+	if r := extractRuby(t, "class A\n  # @rbs &blk: ...\n  def x(&blk); end\nend\n"); r.FullyParsed || len(r.Diagnostics) == 0 {
+		t.Fatalf("&blk: ... not diagnosed: fully=%v diags=%+v", r.FullyParsed, r.Diagnostics)
+	}
+	// Embedded @rbs! above a top-level method is not a method annotation.
+	emb := extractRuby(t, "# @rbs!\n# class Z\n# end\ndef foo; end\n")
+	if !emb.FullyParsed {
+		t.Fatalf("embedded block above top-level method diagnosed: %+v", emb.Diagnostics)
+	}
+	if findDecl(emb, "Z") == nil {
+		t.Fatal("embedded class Z missing")
+	}
+	// Malformed @rbs class/module header emits one diagnostic.
+	hdr := extractRuby(t, "class A\n  # @rbs class B <\n  class B; end\nend\n")
+	if hdr.FullyParsed || len(hdr.Diagnostics) != 1 {
+		t.Fatalf("malformed header diagnostics = %+v", hdr.Diagnostics)
+	}
+}

@@ -352,6 +352,7 @@ func (p *parser) parseRecordType() *rbssyntax.Type {
 			normKey = decodeRBSSymbol(key)
 		case rbssyntax.TokenInteger:
 			literalKey = true
+			normKey = normalizeRBSIntegerKey(key)
 		case rbssyntax.TokenKeyword:
 			if key == "true" || key == "false" {
 				literalKey = true
@@ -544,4 +545,27 @@ func decodeRBSLiteral(lit string) string {
 		}
 	}
 	return b.String()
+}
+
+func normalizeRBSIntegerKey(s string) string {
+	sign := ""
+	if strings.HasPrefix(s, "+") {
+		s = s[1:]
+	} else if strings.HasPrefix(s, "-") {
+		sign = "-"
+		s = s[1:]
+	}
+	s = strings.ReplaceAll(s, "_", "")
+	i := 0
+	for i < len(s)-1 && s[i] == '0' {
+		i++
+	}
+	s = s[i:]
+	if s == "" {
+		s = "0"
+	}
+	if s == "0" {
+		sign = ""
+	}
+	return sign + s
 }

@@ -70,9 +70,11 @@ Implemented categories include:
   `$0`, `$1`, `$-w`, `$~`), instance/singleton/module-function methods (`def`,
   `def self.`, `def self?.`), quoted/operator/setter method names (including
   `<=>`, `===`, `=~`, `!~`, `[]`, `[]=`, `+@`, `-@`, and single-backtick
-  operator names; backtick-quoted method names reject a leading space, colon,
-  or NUL), `public`/`private` modifiers and visibility members, `attr_reader`/`attr_writer`/`attr_accessor` including
-  singleton attributes and ivar naming/omission, `include`/`extend`/`prepend`,
+  operator names; backtick-quoted method names follow pinned RBS `tQIDENT`
+  shape and reject a leading space, colon, or NUL), `public`/`private`
+  modifiers and visibility members, `attr_reader`/`attr_writer`/
+  `attr_accessor` including singleton attributes and ivar naming/omission,
+  `include`/`extend`/`prepend`,
   and `alias` members (including matching `self.` targets; interfaces reject
   self aliases). Variable/visibility members reject attached annotations.
 - Declarations/directives: class/module/interface/type alias/constant/global

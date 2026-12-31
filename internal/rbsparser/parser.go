@@ -394,7 +394,19 @@ func parseWithMode(ctx context.Context, src []byte, opts Options, mode parseMode
 				}
 			}
 			if !found {
-				p.addDiag("rbs/unexpected-token", tok.Span, firstNonEmpty(tok.Message, "unexpected RBS token"))
+				for _, rd := range p.diags {
+					if rd.Span.Start <= tok.Span.Start && tok.Span.End <= rd.Span.End {
+						found = true
+						break
+					}
+				}
+			}
+			if !found {
+				effective := tok.Message
+				if effective == "" || effective == "invalid RBS global variable name" {
+					effective = "unexpected RBS token"
+				}
+				p.addDiag("rbs/unexpected-token", tok.Span, effective)
 			}
 		}
 	}

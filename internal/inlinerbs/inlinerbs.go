@@ -605,7 +605,6 @@ func (e *extractor) parseLeadingBlock(b *commentBlock, targetSpan syntax.Span) *
 			}
 			consumedEmbedded = true
 			e.processEmbeddedBlock(b, idx, targetSpan, nil)
-			pb.hasContent = true
 			pb.refs = append(pb.refs, AnnotationRef{Kind: "embedded", Tag: "@rbs!", Raw: trimmed, Span: syntax.Span(ci.c.Span), TargetSpan: targetSpan})
 			idx = len(b.comments) - 1
 			continue
@@ -629,8 +628,9 @@ func (e *extractor) parseLeadingBlock(b *commentBlock, targetSpan syntax.Span) *
 			e.parseArbitraryAnnotation(pb, trimmed, payloadStart, syntax.Span(ci.c.Span), targetSpan)
 			continue
 		}
-		if strings.HasPrefix(trimmed, ":") {
-			// leading `#: Type` annotation (used for Data/Struct/attr style)
+		if strings.HasPrefix(raw, "#:") {
+			// leading `#: Type` annotation (raw comment must start with `#:` so
+			// doc comments like `# :nodoc:` are not annotations)
 			payload := strings.TrimSpace(strings.TrimPrefix(trimmed, ":"))
 			payloadStart := ci.c.Span.Start + strings.Index(raw, ":") + 1
 			for payloadStart < ci.c.Span.End && (e.src[payloadStart] == ' ' || e.src[payloadStart] == '\t') {
@@ -704,18 +704,6 @@ func (e *extractor) parseTrailingAnnotation(pb *parsedBlock, payload string, pay
 	}
 	if strings.HasPrefix(payload, "%a") {
 		e.parseArbitraryAnnotation(pb, payload, payloadStart, span, targetSpan)
-		return
-	}
-	if strings.HasPrefix(payload, "[") {
-		// Type argument list for following mixin/attribute call; represent as tuple.
-		t, ds := e.parseTypeFragment(payload, payloadStart, span)
-		for _, d := range ds {
-			e.appendDiag(d)
-		}
-		if t != nil {
-			pb.params = append(pb.params, docParam{kind: "typeargs", typ: t})
-		}
-		pb.refs = append(pb.refs, AnnotationRef{Kind: kind, Tag: "typeargs", Raw: payload, Span: span, TargetSpan: targetSpan})
 		return
 	}
 	if looksLikeMethodType(payload) {
@@ -833,8 +821,8 @@ func (e *extractor) parseRBSAnnotationLine(pb *parsedBlock, payload string, payl
 			if e.cancelled() != nil {
 				return
 			}
-			for _, d := range pres.Diagnostics {
-				e.addInlineDiag(span, "invalid @rbs declaration annotation: "+d.Message)
+			if len(pres.Diagnostics) > 0 {
+				e.addInlineDiag(span, "invalid @rbs declaration annotation: "+pres.Diagnostics[0].Message)
 			}
 			if len(pres.Declarations) > 0 && pres.Declarations[0] != nil {
 				pb.blockDecl = pres.Declarations[0]
@@ -913,23 +901,94 @@ func (e *extractor) parseRBSAnnotationLine(pb *parsedBlock, payload string, payl
 }
 
 func looksLikeMethodType(payload string) bool {
-	payload = stripRBSDescription(payload)
-	if payload == "..." {
-		return true
-	}
-	if payload == "" {
-		return false
-	}
-	switch payload[0] {
-	case '^', '"', '\'', ':', '{', '-', '+', '.', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
-		return false
-	case '(':
-		if hasTopLevelTypeArrow(payload) {
+	p := stripRBSDescription(payload)
+	for {
+		if p == "..." || strings.HasPrefix(p, "->") {
 			return true
 		}
-		return !parensBalanced(payload) && hasArrowOutsideQuotes(payload)
+		if strings.HasPrefix(p, "%a") && len(p) >= 4 {
+			open := p[2]
+			close := byte('}')
+			switch open {
+			case '(':
+				close = ')'
+			case '[':
+				close = ']'
+			case '|':
+				close = '|'
+			case '<':
+				close = '>'
+			case '{':
+			default:
+				return false
+			}
+			idx := strings.IndexByte(p[3:], close)
+			if idx < 0 {
+				return false
+			}
+			p = strings.TrimSpace(p[3+idx+1:])
+			continue
+		}
+		break
 	}
-	return hasTopLevelTypeArrow(payload)
+	if p == "" {
+		return false
+	}
+	switch p[0] {
+	case '(':
+		if hasTopLevelTypeArrow(p) {
+			return true
+		}
+		return !parensBalanced(p) && hasArrowOutsideQuotes(p)
+	case '[':
+		end := matchingBracketEnd(p)
+		if end < 0 {
+			return false
+		}
+		rest := strings.TrimSpace(p[end+1:])
+		if rest == "" {
+			return false
+		}
+		if strings.HasPrefix(rest, "->") {
+			return true
+		}
+		if rest[0] == '(' || rest[0] == '[' || strings.HasPrefix(rest, "%a") {
+			return looksLikeMethodType(rest)
+		}
+		return false
+	default:
+		return false
+	}
+}
+
+func matchingBracketEnd(s string) int {
+	depth := 0
+	quote := byte(0)
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if quote != 0 {
+			if c == '\\' {
+				i++
+				continue
+			}
+			if c == quote {
+				quote = 0
+			}
+			continue
+		}
+		switch c {
+		case '"', '\'':
+			quote = c
+		case '[':
+			depth++
+		case ']':
+			depth--
+			if depth == 0 {
+				return i
+			}
+		}
+	}
+	return -1
 }
 
 func parensBalanced(s string) bool {
@@ -938,7 +997,7 @@ func parensBalanced(s string) bool {
 	for i := 0; i < len(s); i++ {
 		c := s[i]
 		if quote != 0 {
-			if c == '\\' && quote == '"' {
+			if c == '\\' {
 				i++
 				continue
 			}
@@ -967,7 +1026,7 @@ func hasArrowOutsideQuotes(s string) bool {
 	for i := 0; i < len(s); i++ {
 		c := s[i]
 		if quote != 0 {
-			if c == '\\' && quote == '"' {
+			if c == '\\' {
 				i++
 				continue
 			}
@@ -994,7 +1053,7 @@ func hasTopLevelTypeArrow(s string) bool {
 	for i := 0; i < len(s); i++ {
 		c := s[i]
 		if quote != 0 {
-			if c == '\\' && quote == '"' {
+			if c == '\\' {
 				i++
 				continue
 			}
@@ -1006,15 +1065,19 @@ func hasTopLevelTypeArrow(s string) bool {
 		switch c {
 		case '"', '\'':
 			quote = c
+		case '-':
+			if i+1 < len(s) && s[i+1] == '>' {
+				if depth == 0 {
+					return true
+				}
+				i++
+				continue
+			}
 		case '(', '[', '{', '<':
 			depth++
 		case ')', ']', '}', '>':
 			if depth > 0 {
 				depth--
-			}
-		case '-':
-			if depth == 0 && i+1 < len(s) && s[i+1] == '>' {
-				return true
 			}
 		}
 	}
@@ -1030,7 +1093,7 @@ func stripRBSDescription(s string) string {
 	for i := 0; i < len(s); i++ {
 		c := s[i]
 		if quote != 0 {
-			if c == '\\' && quote == '"' {
+			if c == '\\' {
 				i++
 				continue
 			}
@@ -1042,6 +1105,11 @@ func stripRBSDescription(s string) string {
 		switch c {
 		case '"', '\'':
 			quote = c
+		case '-':
+			if i+1 < len(s) && s[i+1] == '>' {
+				i++
+				continue
+			}
 		case '(', '[', '{', '<':
 			depth++
 		case ')', ']', '}', '>':
@@ -1142,10 +1210,15 @@ func (e *extractor) parseDocParamAnnotation(pb *parsedBlock, payload string, pay
 	var t *rbssyntax.Type
 	var ds []diag.Diagnostic
 	if kind == "block" && looksLikeMethodType(rest) {
-		mts, _, mds := e.parseMethodTypesFragment(rest, restStart, span)
+		mts, inherit, mds := e.parseMethodTypesFragment(rest, restStart, span)
 		ds = append(ds, mds...)
 		if len(mts) > 0 {
 			t = &rbssyntax.Type{Kind: rbssyntax.TypeProc, Proc: mts[0], Span: mts[0].Span}
+		} else if inherit && len(mds) == 0 {
+			// parseMethodTypesFragment intentionally returned no diagnostics for
+			// overload inheritance alone; a block parameter needs a concrete type.
+			e.addInlineDiag(span, "block parameter annotation requires a concrete proc/method type")
+			return
 		}
 	} else {
 		t, ds = e.parseTypeFragment(rest, restStart, span)
@@ -1154,6 +1227,9 @@ func (e *extractor) parseDocParamAnnotation(pb *parsedBlock, payload string, pay
 		e.appendDiag(d)
 	}
 	if t == nil {
+		if len(ds) == 0 && kind == "block" {
+			e.addInlineDiag(span, "invalid block parameter annotation")
+		}
 		return
 	}
 	if kind == "req-or-key" {
@@ -1982,7 +2058,7 @@ func (e *extractor) finishClass(node *syntax.Node, sc *scope, kind rbssyntax.Dec
 		e.addInlineDiag(pb.typeArgsSpan, "type-argument annotation requires a superclass or mixin")
 		emitted = true
 	}
-	if super != nil && pb.inherits == nil && pb.blockDecl == nil && !isInlineClassSuperType(super) {
+	if super != nil && pb.inherits == nil && (pb.blockDecl == nil || pb.blockDecl.Super == nil) && !isInlineClassSuperType(super) {
 		e.addInlineDiag(syntax.Span(super.Span), "superclass must be a class type")
 	}
 	decl := &rbssyntax.Declaration{

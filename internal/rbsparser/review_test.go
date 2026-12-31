@@ -513,3 +513,30 @@ func TestReviewRound4Fixes(t *testing.T) {
 		t.Fatalf("__todo__ rejected: %+v", rr.Diagnostics)
 	}
 }
+
+func TestReviewRound5Fixes(t *testing.T) {
+	// Pinned quoted-method lexing: bare backticks remain operators.
+	if r := parseRBS(t, "class A\n  alias ` `\nend\n", Options{}); !r.FullyParsed {
+		t.Fatalf("backtick alias operators rejected: %+v", r.Diagnostics)
+	}
+	if r := parseRBS(t, "class A\n  def `: () -> void # comment with `\nend\n", Options{}); !r.FullyParsed {
+		t.Fatalf("backtick method with comment backtick rejected: %+v", r.Diagnostics)
+	}
+	// Integer record keys normalize before duplicate checks.
+	for _, src := range []string{
+		"type x = { 1 => Integer, +1 => Integer }\n",
+		"type x = { 1_0 => Integer, 10 => Integer }\n",
+		"type x = { 0 => Integer, -0 => Integer }\n",
+	} {
+		if r := parseRBS(t, src, Options{}); r.FullyParsed {
+			t.Errorf("duplicate normalized integer record key accepted: %s", src)
+		}
+	}
+	// A lexer error token already diagnosed by the parser yields one diagnostic.
+	for _, src := range []string{"$\n", "$-\n"} {
+		r := parseRBS(t, src, Options{})
+		if r.FullyParsed || len(r.Diagnostics) != 1 {
+			t.Errorf("duplicate/cascading lexer diagnostics for %q: fully=%v diags=%+v", src, r.FullyParsed, r.Diagnostics)
+		}
+	}
+}
