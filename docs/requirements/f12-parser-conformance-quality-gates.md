@@ -45,8 +45,8 @@ RBS/type/lint/formatter/LSP feature logic.
   never require SDK/Ruby/network/secrets, and never compare reference AST/error
   snapshots; maintainer-only `zilant-tool` reference workflow verifies/drifts
   locally/externally with explicit `--write`.
-- **Fixture/corpus policy (D10, F01-FIX-02..05):** original synthetic MIT/CC0/
-  Unlicense fixtures or minimal verified-permissive imports with per-file
+- **Fixture/corpus policy (D10, F01-FIX-02..05):** original synthetic MIT fixtures
+  (project MIT license) or minimal verified-permissive imports with per-file
   source/revision/license/attribution/provenance; no Prism snapshots vendored in
   M1; no SDK samples/docs/patches/binaries/reference source; every file under
   fixture root manifested; `internal/fixtures` allowlist/validation plus
@@ -55,8 +55,9 @@ RBS/type/lint/formatter/LSP feature logic.
   all F08 accepted fixtures parse with no syntax/encoding error + lossless tree;
   all rejected fixtures fail with expected Zilant diagnostic code/category/range;
   every F08 delta maps to ≥1 fixture/test; no known valid target syntax rejected/
-  known invalid corpus syntax accepted; unresolved facts explicit/none for
-  bundled profile; no known valid-syntax gap at M1 sign-off.
+  known invalid corpus syntax accepted; no unresolved facts affecting bundled
+  target-syntax acceptance/classification; no known valid-syntax gap at M1
+  sign-off.
 - **Fuzz/golden/benchmark contracts (D21):** mandatory `FuzzParse` (+ `FuzzLexer`
   if standalone) invariants/seeds; 5s fuzz-smoke existing job + normal seed tests;
   generated deterministic versioned pretty JSON goldens under
@@ -144,7 +145,8 @@ RBS/type/lint/formatter/LSP feature logic.
   to profile/delta/features; every expected profile ID/release version exists in
   metadata `language` section; coverage report machine-readable/deterministic;
   uncovered delta/profile/fixture or unknown expectation IDs fail CI. M1 sign-off
-  requires no known valid target-syntax gap for bundled 7.25 profile (D9).
+  requires no unresolved facts affecting bundled 7.25 target-syntax acceptance/
+  rejection/classification and no known valid target-syntax gap (D9).
 - Conformance failures report fixture ID/path/expected-vs-actual code/range/
   invariant deterministically without host paths/secrets/SDK content.
 - **Acceptance:** tests with fixture corpus/expectations/delta metadata prove
@@ -179,16 +181,20 @@ RBS/type/lint/formatter/LSP feature logic.
     verified-permissive revision/attribution/origin/purpose; all files under
     fixture root manifested; forbidden SDK/binary/sample patterns/size limits;
     no unmanifested files;
-  - expectation/delta-mapping metadata file(s) manifested with provenance/schema
-    version validation; fixture IDs unique; expectation outcome/code/category/
-    range/tag schema validated; delta/profile references exist; no contradictory
-    expectations;
+  - separate manifested JSON expectation/delta-mapping file
+    (`testdata/fixtures/f08/corpus.json`) with provenance/schema-version
+    validation; fixture IDs unique; expectation outcome/code/category/range/tag
+    schema validated; delta/profile references exist; no contradictory
+    expectations; imported fixture copyright/attribution recorded in manifest
+    `origin` and `corpus.json`;
   - imported upstream mRuby tests minimal/parser-relevant with per-file
     verified license/attribution/revision/path/NOTICE coverage; original fixtures
     source original/MIT; no Prism snapshots/SDK materials/raw unverified imports.
 - Extend `internal/fixtures`/new schema/tests/docs as needed (preserving existing
-  manifest compatibility; expected metadata JSON manifested separately if
-  reviewed; update fixture manifest docs/validator tests).
+  flat manifest compatibility; expectation/delta mapping metadata lives in the
+  separate manifested `corpus.json` validated by F12 schema; attribution/
+  copyright recorded in manifest `origin` and `corpus.json`; update fixture
+  manifest/validator tests/docs).
 - **Acceptance:** manifest/fixture/expectation/license tests cover missing/
   duplicate/unmanifested/forbidden/size/attribution/license/invalid expectation/
   delta-reference/unknown-profile cases and valid corpus/NOTICE; fixture policy
@@ -213,9 +219,9 @@ RBS/type/lint/formatter/LSP feature logic.
   `go test ./...` runs seeds on every native platform; extended fuzzing local/
   manual optional.
 - Existing `fuzz-smoke` job discovers/runs every `Fuzz*` target for 5s on Linux
-  amd64 without new job/network/SDK; aggregate must fit existing 5-minute job
-  timeout (target ~90s or less for M1; optimize/split only if close to timeout
-  per F02); no-target report stays failure.
+  amd64 without new job/network/SDK; aggregate target is ~2 minutes or less per
+  F02-R7 (if exceeded, split/parallelize or revise policy per F02-R7) while
+  fitting the existing 5-minute job timeout; no-target report stays failure.
 - **Acceptance:** fuzz invariant helpers/seed tests/command discovery tests pass;
   target files/seed corpus committed and normal tests exercise seeds; fuzz-smoke
   config/job test/timeout policy validated; no crash/hang on corpus/fuzz.
@@ -355,11 +361,13 @@ RBS/type/lint/formatter/LSP feature logic.
 - Traceability/acceptance bundle:
   - matrix mapping D1–D22 and F08–F12 R-IDs/decisions to tests/fixtures/gates/
     docs; coverage report (delta/fixture/profile/diagnostic/feature);
-  - M1 sign-off checklist/evidence: full 7.25 conformance/no known valid-syntax
-    gaps, lossless/recovery/fuzz/golden/benchmark baseline/envelope/consumer
+  - M1 sign-off checklist/evidence: full 7.25 conformance/no unresolved target-
+    syntax acceptance facts/no known valid-syntax gaps, lossless/recovery/fuzz/
+    golden/benchmark baseline/envelope/consumer
     contracts/cross-platform parity, docs/fixture/license/NOTICE valid, no SDK/
     Prism/reference contamination, no new deps/vendoring, CI/policy checks
-    green; explicit open facts/gaps list (none for bundled syntax acceptance);
+    green; explicit open facts/gaps list (none affecting bundled target-syntax
+    acceptance/classification);
   - maintainer reference refresh/corpus/golden/baseline runbook validation/
     documented prerequisites/cleanup; optional reference env confirmation
     recorded; user review/sign-off recorded.

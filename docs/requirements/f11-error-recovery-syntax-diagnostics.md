@@ -278,7 +278,8 @@ formatter transformations, or LSP capabilities.
 
 - Parser/lexer/profile/limit/encoding diagnostics are fixed provider-`syntax`
   diagnostics; `[lint.rules]`/`preset`/per-rule `off`/severity/options apply only
-  to metadata rules whose provider is `lint` (correctness/mruby lint/dragonruby).
+  to metadata rules whose provider is `lint` (`correctness/*`, lint-provider
+  `mruby/*`, `dragonruby/*`).
 - F04 rule-catalog adapter (`config.CatalogFromMetadata` or equivalent) exposes
   only provider-`lint` rules as configurable IDs; `syntax/*` and parser-owned
   `mruby/unsupported-syntax` rejected in `zilant.toml` as unknown/non-configurable
@@ -432,7 +433,7 @@ formatter transformations, or LSP capabilities.
 ## 11. Review sign-off
 
 - **Approved by user:** 2026-12-31
-- **Review decisions resolved:** 2026-12-31 (F11-Q1..F11-Q4 accepted as
+- **Review decisions resolved:** 2026-12-31 (F11-Q1..F11-Q3 accepted as
   recommended above).
 - **Status:** F11 detailed requirements approved; all review questions resolved
   and recorded. Milestone 1 detailed requirements (F08–F12) are complete and

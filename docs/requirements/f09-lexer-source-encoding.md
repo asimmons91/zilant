@@ -140,7 +140,7 @@ rules, or resolve engine/SDK profiles (F07).
   reference grammar/lexer determines whether they are valid source, otherwise
   lexical syntax diagnostic at their exact range/byte.
 - Update shared `internal/encoding` position/validation helper(s) for BOM-aware
-  columns/physical offset offsets consistently with F04 TOML/F03 invalid-UTF-8
+  columns/physical offsets consistently with F04 TOML/F03 invalid-UTF-8
   tests; maintain existing `syntax/invalid-utf8` text/JSON/SARIF golden contract
   (BOM-aware tests added).
 - **Acceptance:** encoding/BOM/CRLF/invalid-byte matrix tests including first/
@@ -177,7 +177,8 @@ rules, or resolve engine/SDK profiles (F07).
     and method-name token forms, constants/global/instance/class variables;
   - numeric literals (decimal/hex/octal/binary/floats/exponents/underscores/
     invalid forms per profile), character literals, symbols/symbol-key forms;
-  - single/double/backtick? strings, interpolation segments/nesting, escapes,
+  - single/double strings and profile-confirmed backtick/command string literals
+    per F08 facts, interpolation segments/nesting, escapes,
     line continuations, percent literals (`%q/%Q/%w/%W/%i/%I/%s/%r/%x` etc per
     profile), regex literals vs division context (lexer state per grammar),
     heredocs (delimiters/squiggly/indented forms per F08 facts), comments/
@@ -227,9 +228,11 @@ rules, or resolve engine/SDK profiles (F07).
 
 ### F09-R7 Lexical diagnostics, error tokens, limits, and cancellation
 
-- Emit lexical diagnostics using provider-neutral `Code`/`Severity`/`Range`/
-  `Message` (provider `syntax`/path filled at integration boundary) from the F11
-  catalog:
+- Emit lexical diagnostics during lexing as internal/neutral code/severity/range/
+  message records from the F11 catalog; lexer→parser/Result integration converts
+  them into shared `diag.Diagnostic` entries with `Provider: "syntax"` (path/
+  display filled by the CLI boundary), matching F11-R3; no lexical diagnostic
+  bypasses the catalog/`Result.Diagnostics` contract:
   - `syntax/invalid-utf8` per R3;
   - `syntax/unterminated-construct` for unterminated string/heredoc/regex/percent
     literal/block comment where lexer detects at EOF;

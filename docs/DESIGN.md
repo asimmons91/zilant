@@ -757,10 +757,12 @@ Acceptance rules:
   reference must not receive a syntax error from zilant.
 - CRuby-only syntax rejected by the target mRuby gets a targeted “not supported by
   DragonRuby” diagnostic when the profile can identify it.
-- Conformance tests run per supported DragonRuby version using reconstructed
-  patched-mRuby grammar deltas and conformance fixtures in dev/optional CI only;
-  no engine execution is required. The shipped binary never depends on DragonRuby
-  or mRuby.
+- Required CI runs committed derived conformance fixtures/expectations offline
+  per supported DragonRuby version (no SDK/network/Ruby/reference build); the
+  reconstructed patched-mRuby grammar deltas/corpus are produced and verified in
+  a maintainer-only dev workspace using the reference parser, never in required
+  CI. No engine execution is required; the shipped binary never depends on
+  DragonRuby or mRuby.
 - The DragonRuby engine syntax checker (internal `@ffi_mrb.parse`, returns only
   `"Syntax OK"`; no documented standalone/non-game mode) is not a CI oracle,
   conformance authority, or release gate. An optional maintainer-only/self-hosted
@@ -790,9 +792,10 @@ architecture and guide, not as a runtime dependency.
 - Incorporate the reconstructed patched-mRuby grammar/codegen deltas into zilant's
   parser; acceptance must match the patched reference conformance corpus.
 - Use the reconstructed patched-mRuby reference/oracle, upstream mRuby tests (MIT
-  attribution), original patched-feature fixtures, and Prism snapshots for shared
-  syntax conformance. Any reused code or fixtures retain upstream license and
-  attribution.
+  attribution), and original patched-feature fixtures for conformance; Prism is
+  only a maintainer-side cross-check for overlapping shared syntax (never
+  authority, and no Prism snapshots vendored in M1). Any reused code or fixtures
+  retain upstream license and attribution.
 - Treat the parser as a dedicated workstream with staged milestones: schema and
   generated types, lexer/parser happy path, lossless trivia/comments and error
   recovery, then full conformance/long-tail validation. Downstream tools are built
@@ -1329,7 +1332,9 @@ in section 7.
   errors. Rule configuration uses the unified project config defined in section 7.
 - Default severities are per rule: syntax errors and definite correctness/mRuby
   breaches are errors; tier, deprecation, and most DragonRuby API/best-practice rules
-  default to warnings. All are configurable.
+  default to warnings. All lint-rule severities are configurable; parser/profile
+  syntax diagnostics are fixed provider `syntax` diagnostics and are not
+  configurable via `[lint.rules]` (Milestone 1 decision).
 
 ### 5.4 Initial rule catalogue
 
@@ -1339,8 +1344,10 @@ Starter categories:
   code, duplicate method definitions in the same class scope, and unused locals/
   parameters (with `_`-prefix and configurable allowances). No guessing across
   dynamic dispatch or metaprogramming.
-- `mruby/*`: unsupported syntax/features for the target DragonRuby language profile,
-  and CRuby stdlib APIs absent from that mRuby/DragonRuby profile.
+- `mruby/*`: CRuby stdlib APIs absent from that mRuby/DragonRuby profile (lint
+  rules). `mruby/unsupported-syntax` is parser/profile-owned with provider `syntax`
+  (fixed severity, not configurable in `[lint.rules]`; not duplicated as a lint
+  rule).
 - `dragonruby/*`: tier-restricted API usage (warning only when tier is known and
   availability is definitively denied for that tier; uncertain availability stays
   silent per section 2.5), deprecated/removed APIs for the target version, and

@@ -68,7 +68,7 @@ under the F01 policy.
   never fetch/build/execute reference mRuby, never require Ruby/SDK/network/
   secrets, and consume only committed derived fixtures/expectations/facts.
 - **Fixture/licensing policy (F01-FIX-02..05, D10):** committed fixtures are
-  original synthetic MIT/CC0/Unlicense fixtures or minimal verified-permissive
+  original synthetic MIT fixtures (project MIT license) or minimal verified-permissive
   upstream excerpts with per-file source/revision/license/attribution/provenance
   and NOTICE updates; no SDK samples/docs/prose/patches/binaries/art; Prism
   snapshots are not vendored in M1; every file under a fixture root must be
@@ -85,7 +85,7 @@ under the F01 policy.
 | Maintainer reference tooling | `zilant-tool` maintainer-only subcommands with `--sdk`/`--workdir`: fetch/verify pinned upstream mruby, apply/verify local SDK patches 1..10, build reference parser harness, extract deltas/corpus candidates, verify accept/reject expectations/coverage, explicit `--write`/`--check`, cleanup; no required-CI/network/SDK dependency |
 | Grammar-delta fact sheet/manifest | Deterministic derived inventory of parser/lexer/token/codegen/parser-option deltas from patches, stable delta IDs, patch citations/hashes/hunk references, short original syntax examples, accept/reject/divergent classifications, explicit unresolved-fact statuses, FAQ Ruby 2.x comparison, provenance |
 | Versioned `language` profile data | Additive metadata schema-v1 `language` section/types/validation/generator integration: profile identity/release version, mRuby base/patch series/provenance, delta/feature/restriction/divergence inventory/status, coverage/provenance; parser-consumable read model |
-| Conformance corpus + expectations | `testdata/fixtures/f08/` original synthetic fixtures covering deltas/edge/encoding/recovery/divergence cases, curated parser-relevant upstream mRuby tests with verified attribution, `manifest.yaml` + manifested expectation/delta-mapping metadata, expected accepted/rejected outcomes/codes/ranges, delta-ID coverage map |
+| Conformance corpus + expectations | `testdata/fixtures/f08/` original synthetic fixtures covering deltas/edge/encoding/recovery/divergence cases, curated parser-relevant upstream mRuby tests with verified attribution, `manifest.yaml` + manifested `corpus.json` expectation/delta-mapping metadata, expected accepted/rejected outcomes/codes/ranges, delta-ID coverage map |
 | Coverage/provenance checks | Tool/report mapping every grammar delta ID to ≥1 fixture/test, fixture→profile/delta validation, unresolved-fact/gap reporting, deterministic machine-readable coverage metadata |
 | Documentation | `docs/research/f08/` grammar-delta fact sheet + provenance/source manifest; metadata docs updates; F08/F05 interface notes; maintainer reconstruction/corpus refresh runbook; decision-log fold-in |
 
@@ -160,8 +160,10 @@ under the F01 policy.
   patch contents, source trees, binaries, or copied SDK sample files are
   committed; deterministic regenerated output is reviewable via PR diff.
 - Every recorded delta must be referenced by at least one F08 corpus fixture or
-  F12 parser test/coverage entry before M1 sign-off; unresolved delta facts block
-  declaring profile conformance complete.
+  F12 parser test/coverage entry before M1 sign-off; unresolved delta facts
+  affecting syntax acceptance/classification block declaring profile conformance
+  complete; non-acceptance ambiguities may remain explicit profile statuses but
+  must not create a known missing target-syntax gap.
 - **Acceptance:** schema/manifest validation, stable IDs/citations/examples,
   deterministic regeneration check, delta coverage report; tests reject
   missing/provenance-less/colliding/unknown-status entries.
@@ -229,16 +231,19 @@ under the F01 policy.
     when per-file license/attribution is verified allowlisted (no incompatible
     embedded third-party content), imported minimally as
     `source: verified-permissive` with pinned revision/source path/URL/license/
-    copyright/attribution/purpose, NOTICE updates, and delta-feature tags;
+    copyright/attribution/purpose (attribution/copyright recorded in flat
+    manifest `origin` and in structured `corpus.json` fields), NOTICE updates,
+    and delta-feature tags;
   - do not vendor Prism snapshots in M1; optional Prism revision recorded only in
     dev-cross-check provenance;
-  - expectations/delta-mapping metadata recorded in validated committed data
-    (proposed manifested JSON metadata file such as `corpus.json`, preserving the
-    existing flat manifest format unless review chooses to extend it): fixture
-    ID/path, delta IDs/feature tags, expected outcome (`accepted` with zero
-    error diagnostics, or `rejected` with expected Zilant diagnostic code/
-    category/range; exact-profile/unsupported classification; optional
-    non-reference-oracle tags for Zilant recovery/encoding/limit fixtures).
+  - expectations/delta-mapping metadata recorded in a separate manifested JSON
+    file `testdata/fixtures/f08/corpus.json` validated by F12 schema while
+    keeping the existing flat manifest format unchanged: fixture ID/path, delta
+    IDs/feature tags, source/revision/license/copyright/attribution for imported
+    fixtures where applicable, expected outcome (`accepted` with zero error
+    diagnostics, or `rejected` with expected Zilant diagnostic code/category/
+    range; exact-profile/unsupported classification; optional non-reference-
+    oracle tags for Zilant recovery/encoding/limit fixtures).
 - Every committed fixture/expectation must be valid under schema/license/
   provenance checks; no raw unverified upstream test files, SDK files, reference
   binaries/sources, or oversized snapshots.
@@ -299,9 +304,10 @@ under the F01 policy.
   refresh runbook in `docs/contributing.md`, and consumer interfaces in
   `docs/parser.md`/F09–F12 docs; fold D1–D22 decisions into F08–F12 tables.
 - Provide M1 sign-off evidence: delta/fixture/coverage report and explicit
-  statement of unresolved facts/gaps (must be none for bundled 7.25 syntax
-  acceptance at M1 sign-off per D9), fixture/license manifest validation, and
-  profile/pack validation.
+  statement of unresolved facts/gaps (none affecting bundled 7.25 syntax
+  acceptance/classification at M1 sign-off per D9; any remaining non-acceptance
+  notes explicit profile statuses without a known missing target-syntax gap),
+  fixture/license manifest validation, and profile/pack validation.
 - **Acceptance:** documented artifacts exist/link correctly; offline tests pass
   on PR Linux + main full matrix; no prohibited SDK/material/dependency present;
   sign-off checklist complete.
@@ -311,7 +317,7 @@ under the F01 policy.
 - **Determinism/offline:** committed facts/manifests/corpus order/bytes
   deterministic; no timestamps/host paths/temporary workspace leakage in
   committed artifacts; required CI offline/no-secrets/no-network/no-SDK.
-- **Licensing/compliance:** original MIT/CC0/Unlicense fixtures or verified
+- **Licensing/compliance:** original synthetic MIT fixtures or verified
   permissive imports with attribution/NOTICE; no SDK content; no reference
   binaries/sources; document provenance/licensing review.
 - **Security:** untrusted fixture/tool paths validated; external workdir/cleanup
