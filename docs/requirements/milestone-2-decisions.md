@@ -2,7 +2,9 @@
 
 - **Status:** Milestone 2 planning recommendations accepted and detailed
   F13–F15 requirements approved by user 2026-12-31 (signed off); research spike
-  complete (`docs/research/f13/`, `f14/`, `f15/`); implementation follows.
+  complete (`docs/research/f13/`, `f14/`, `f15/`); implementation complete and
+  merged (F13 PR #6, F14 PR #7, F15 PR #8), with final maintainer/user sign-off
+  recorded 2027-01-01.
 - **Scope:** F13–F15 RBS, mRuby core profile, and conservative type-checking
   workstream.
 - **Purpose:** Record the Milestone 2 planning decisions adopted for the

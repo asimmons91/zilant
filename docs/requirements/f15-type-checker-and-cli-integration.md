@@ -679,4 +679,5 @@ caches, or LSP features.
   raised; Milestone 2 planning decisions M2-D1–M2-D22 applied).
 - **Status:** F15 detailed requirements approved; all review questions resolved
   and recorded. Milestone 2 detailed requirements (F13–F15) are complete and
-  signed off; F13–F15 implementation proceeds under these contracts.
+  signed off; F15 implementation complete and merged (PR #8); final
+  Milestone 2 implementation sign-off recorded 2027-01-01.
