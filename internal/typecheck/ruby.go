@@ -46,7 +46,7 @@ func (b *builder) loadRubySyntaxAndInline() error {
 			return ierr
 		}
 		uses := useSet{Aliases: map[string]string{}}
-		collectUses(inlineRes.Uses, &uses)
+		b.collectUses(f.Path, inlineRes.Uses, &uses)
 		for _, d := range inlineRes.Diagnostics {
 			if d.Path == "" {
 				d.Path = f.Path
@@ -57,6 +57,7 @@ func (b *builder) loadRubySyntaxAndInline() error {
 			b.appendDiag(d)
 		}
 		// Explicit inline annotations layer (order 4).
+		brokenSpans := collectBrokenDeclarationSpans(res.Program)
 		decls := append([]*inlinerbs.Declaration(nil), inlineRes.Declarations...)
 		sort.SliceStable(decls, func(i, j int) bool {
 			if decls[i].Decl == nil || decls[j].Decl == nil {
@@ -66,6 +67,12 @@ func (b *builder) loadRubySyntaxAndInline() error {
 		})
 		for _, d := range decls {
 			if d == nil || d.Decl == nil {
+				continue
+			}
+			if b.cancelErr != nil {
+				return b.cancelErr
+			}
+			if spanWithinBroken(d.RubySpan, brokenSpans) || spanWithinBroken(syntax.Span(d.Decl.Span), brokenSpans) {
 				continue
 			}
 			if d.Feature != "" && !b.featureAvailable(d.Feature) {
@@ -80,6 +87,9 @@ func (b *builder) loadRubySyntaxAndInline() error {
 			if m == nil || m.Type == nil {
 				continue
 			}
+			if err := b.ctx.Err(); err != nil {
+				return err
+			}
 			if !b.consumeDeclaration() {
 				break
 			}
@@ -89,6 +99,12 @@ func (b *builder) loadRubySyntaxAndInline() error {
 		// Syntactic Ruby fallback declarations (lowest precedence).
 		if res.Program != nil && res.Program.Root != nil && !hasInvalidUTF8(res) {
 			b.addRubySyntax(res, f.Path, f.Content)
+		}
+		if b.cancelErr != nil {
+			return b.cancelErr
+		}
+		if err := b.ctx.Err(); err != nil {
+			return err
 		}
 		b.addCoverage("inline", f.Path, len(f.Content))
 		if b.env.limitHit {
@@ -124,15 +140,97 @@ func (b *builder) featureAvailable(feature string) bool {
 	return ok && e.Status == "available"
 }
 
+func nodeBroken(n *syntax.Node) bool {
+	if n == nil {
+		return true
+	}
+	if n.Kind == syntax.NodeErrorNode || n.Kind == syntax.NodeUnsupportedNode || n.Kind == syntax.NodeMissingToken {
+		return true
+	}
+	return n.Flags&(syntax.NodeFlagError|syntax.NodeFlagUnsupported|syntax.NodeFlagMissing) != 0
+}
+
+func subtreeBroken(n *syntax.Node) bool {
+	if n == nil {
+		return false
+	}
+	if nodeBroken(n) {
+		return true
+	}
+	for _, ch := range n.Children {
+		if subtreeBroken(ch) {
+			return true
+		}
+	}
+	return false
+}
+
+func declarationNodeBroken(n *syntax.Node) bool {
+	if n == nil || nodeBroken(n) {
+		return true
+	}
+	switch n.Kind {
+	case syntax.NodeClassDefinition, syntax.NodeModuleDefinition, syntax.NodeMethodDefinition, syntax.NodeSingletonMethodDefinition:
+		if subtreeBroken(n.Child("name")) || subtreeBroken(n.Child("end")) {
+			return true
+		}
+		if n.Child("params") != nil && subtreeBroken(n.Child("params")) {
+			return true
+		}
+		if n.Child("receiver") != nil && subtreeBroken(n.Child("receiver")) {
+			return true
+		}
+		if n.Child("superclass") != nil && subtreeBroken(n.Child("superclass")) {
+			return true
+		}
+	}
+	return false
+}
+
+func collectBrokenDeclarationSpans(program *syntax.Program) []syntax.Span {
+	if program == nil || program.Root == nil {
+		return nil
+	}
+	var out []syntax.Span
+	var walk func(n *syntax.Node)
+	walk = func(n *syntax.Node) {
+		if n == nil {
+			return
+		}
+		switch n.Kind {
+		case syntax.NodeClassDefinition, syntax.NodeModuleDefinition, syntax.NodeMethodDefinition, syntax.NodeSingletonMethodDefinition:
+			if declarationNodeBroken(n) {
+				out = append(out, n.Span)
+			}
+		}
+		for _, ch := range n.Children {
+			walk(ch)
+		}
+	}
+	walk(program.Root)
+	return out
+}
+
+func spanWithinBroken(span syntax.Span, broken []syntax.Span) bool {
+	if span.End <= span.Start {
+		return false
+	}
+	for _, b := range broken {
+		if b.Start <= span.Start && span.End <= b.End {
+			return true
+		}
+	}
+	return false
+}
+
 func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 	var walk func(n *syntax.Node, ctx rubyCtx)
 	walk = func(n *syntax.Node, c rubyCtx) {
-		if b.env.limitHit || n == nil || n.Kind == syntax.NodeErrorNode || n.HasErrors() {
-			// Still traverse children of recoverable nodes? Skip error subtrees to
-			// avoid inventing declarations from malformed syntax.
-			if n == nil {
-				return
-			}
+		if b.env.limitHit || b.cancelErr != nil || n == nil {
+			return
+		}
+		if nodeBroken(n) {
+			return
 		}
 		switch n.Kind {
 		case syntax.NodeProgram, syntax.NodeStatementList, syntax.NodeStatement, syntax.NodeBody,
@@ -146,17 +244,27 @@ func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 			return
 		case syntax.NodeClassDefinition:
 			if n.Extra == "singleton" {
+				if declarationNodeBroken(n) {
+					return
+				}
 				recv := n.Child("receiver")
 				owner := c.owner
 				if recv != nil {
 					t := strings.TrimSpace(nodeText(src, recv))
 					if t != "" && t != "self" {
-						owner = strings.TrimPrefix(t, "::")
+						p, ok := staticConstantPath(src, recv)
+						if !ok {
+							return
+						}
+						owner = p
 					}
 				}
 				if body := n.Child("body"); body != nil {
 					walk(body, rubyCtx{owner: owner, singleton: true})
 				}
+				return
+			}
+			if declarationNodeBroken(n) {
 				return
 			}
 			name := nodeText(src, n.Child("name"))
@@ -175,12 +283,15 @@ func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 			if !b.consumeDeclaration() {
 				return
 			}
-			b.mergeClass(full, "class", super, "ruby-fallback", -1, path, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src, "", "")
+			b.mergeClass(full, "class", super, "ruby-fallback", -1, path, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src, "", "", nil, full, useSet{})
 			if body := n.Child("body"); body != nil {
 				walk(body, rubyCtx{owner: full})
 			}
 			return
 		case syntax.NodeModuleDefinition:
+			if declarationNodeBroken(n) {
+				return
+			}
 			name := strings.TrimSpace(strings.TrimPrefix(nodeText(src, n.Child("name")), "::"))
 			if name == "" || strings.ContainsAny(name, " \t\r\n") {
 				return
@@ -192,12 +303,15 @@ func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 			if !b.consumeDeclaration() {
 				return
 			}
-			b.mergeClass(full, "module", "", "ruby-fallback", -1, path, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src, "", "")
+			b.mergeClass(full, "module", "", "ruby-fallback", -1, path, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src, "", "", nil, full, useSet{})
 			if body := n.Child("body"); body != nil {
 				walk(body, rubyCtx{owner: full})
 			}
 			return
 		case syntax.NodeMethodDefinition, syntax.NodeSingletonMethodDefinition:
+			if declarationNodeBroken(n) {
+				return
+			}
 			owner := c.owner
 			if owner == "" {
 				owner = "Object"
@@ -210,8 +324,16 @@ func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 			if n.Kind == syntax.NodeSingletonMethodDefinition || c.singleton {
 				kind = "singleton-method"
 			}
-			if n.Child("receiver") != nil && kind != "singleton-method" {
+			if recv := n.Child("receiver"); recv != nil {
 				kind = "singleton-method"
+				rt := strings.TrimSpace(nodeText(src, recv))
+				if rt != "self" {
+					p, ok := staticConstantPath(src, recv)
+					if !ok {
+						return
+					}
+					owner = p
+				}
 			}
 			if !b.consumeDeclaration() {
 				return
@@ -293,6 +415,25 @@ func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 				}
 				for _, mix := range constArgNames(src, n.Child("args")) {
 					b.addMixin(c.owner, name, mix, "ruby-fallback", -1, path, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src)
+				}
+				return
+			case "alias_method":
+				owner := c.owner
+				if owner == "" {
+					owner = "Object"
+				}
+				names := attrNames(src, n.Child("args"))
+				if len(names) == 2 && names[0] != "" && names[1] != "" {
+					kind := "instance-method"
+					if c.singleton {
+						kind = "singleton-method"
+					}
+					b.aliasDecls = append(b.aliasDecls, memberAliasDecl{
+						owner: owner, name: names[0], target: names[1], kind: kind,
+						layer: "ruby-fallback", order: -1,
+						span:     rbssyntax.Span{Start: n.Span.Start, End: n.Span.End},
+						diagPath: path, sourcePath: path,
+					})
 				}
 				return
 			}

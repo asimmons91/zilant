@@ -94,8 +94,8 @@ comma), `--rule`, `--exclude-rule`, `--fail-on error|warning|info|hint`, `--fix`
 `--unsafe-fixes` (requires `--fix`), `--stdin-filepath`.
 
 - Provider IDs are validated against the documented registry: `lint`, `syntax`,
-  `types`, `config`, `hlsl`, `asset` (unknown provider/rule IDs are usage errors
-  exit `2` with suggestions/hints).
+  `rbs`, `types`, `config`, `hlsl`, `asset` (unknown provider/rule IDs are usage
+  errors exit `2` with suggestions/hints).
 - Filters: provider and rule categories combine with AND; values within a
   category OR; `--exclude-rule` wins if present in both; filters apply after
   config/severity mapping and before reporting/exit evaluation.

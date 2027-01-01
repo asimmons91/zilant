@@ -470,18 +470,33 @@ same-layer duplicate type aliases/constants emit `rbs/duplicate-declaration`;
 conflicting same-layer signatures/superclasses/kind/type-parameter/module-self/
 alias definitions emit `rbs/conflicting-declaration` and make the affected
 signature conservative unknown; cross-layer user overrides are silent. Method
-aliases resolve in a deterministic second pass after all declarations/members
-merge; `overload inherit` (`| ...`) combines with inherited overloads
-conservatively as unknown when not identical; singleton attributes register
-singleton methods. Unknown user type references (including superclasses and
-class/module alias targets) emit `rbs/unknown-name` after `use` alias/wildcard
-resolution; conditional Data/Struct inline declarations are included only when
-the resolved F14 profile marks the feature available (otherwise preserved but
-not semantically added). Limits default to 4,096 files / 64 MiB / 200,000
-declarations / nesting depth 64 and emit `rbs/limit-exceeded` on cap exceedance
-with a deterministic partial environment; cancellation returns context errors.
-`Environment` exposes immutable copy-on-read lookup/ancestry/coverage/diagnostic
-APIs and is safe for concurrent readers.
+aliases (RBS aliases and static Ruby `alias`/`alias_method` calls) resolve in a
+deterministic second pass after all declarations/members merge; `overload
+inherit` (`| ...`) combines with inherited overloads conservatively as unknown
+when not identical; singleton attributes register singleton methods.
+`use` directives detect duplicate/conflicting aliases and unresolved targets
+(`rbs/duplicate-declaration`/`rbs/conflicting-declaration`/`rbs/unknown-name`);
+wildcard imports that ambiguously match multiple namespaces emit
+`rbs/conflicting-declaration` rather than silently picking one. Type references
+resolve lexically through enclosing namespaces before global scope/`use`
+imports, and superclass references canonicalize through the same resolution;
+unknown user type references (including superclasses and class/module alias
+targets) emit `rbs/unknown-name` after resolution. Method lookup follows Ruby
+ordering: prepended modules (last prepended first), class methods, included
+modules (last included first), then superclass; singleton lookup checks class
+singleton methods, extended modules (last extended first), then superclass.
+Malformed Ruby declarations/error subtrees are excluded from syntactic and
+inline environment contributions while valid siblings remain. Conditional
+Data/Struct inline declarations are included only when the resolved F14 profile
+marks the feature available (otherwise preserved but not semantically added).
+Type-parameter variance (`in`/`out`/invariant) is honored by generic
+compatibility and declared/known generic arity mismatches emit provider-`rbs`
+`rbs/conflicting-declaration` diagnostics. Limits default to 4,096 files /
+64 MiB / 200,000 declarations / nesting depth 64 and emit `rbs/limit-exceeded`
+on cap exceedance with a deterministic partial environment; cancellation is
+checked throughout loading/merging/resolution and returns context errors.
+`Environment` exposes immutable copy-on-read lookup/ancestry/generic/coverage/
+diagnostic APIs and is safe for concurrent readers.
 
 ### Conservative local inference/checking matrix
 
@@ -507,15 +522,21 @@ provable incompatibilities when both expected and actual types are fully known:
   signature exists (including unary `~`, which never assumes boolean).
 - blocks/lambdas use expected block parameter/return signatures when known
   (`types/block-type-mismatch` on known block/yield mismatch); block/lambda
-  parameters shadow outer locals and enclosing declared parameters; unknown
-  blocks skip strict arity/type assumptions; standalone blocks/lambdas,
-  `super(...)` arguments, and blocks on unknown receivers are still traversed.
+  parameters shadow outer locals and enclosing declared parameters (including
+  in block rescue/else/ensure clauses); unknown blocks skip strict arity/type
+  assumptions; standalone blocks/lambdas, `super(...)` arguments, and blocks on
+  unknown receivers are still traversed.
 - returns check explicit `return` and implicit final body values against known
   non-void/untyped declared return types (`types/return-type-mismatch`);
-  explicit `return` inside a block checks only the enclosing method return;
+  explicit `return` inside a block checks the enclosing method return while
+  `return` inside a lambda exits only the lambda and is not checked against the
+  enclosing method; method/class/module/lambda rescue/else/ensure clauses are
+  traversed and rescue/else result values join implicit return checks while
+  `ensure` bodies are checked but excluded from result-value joins; class/module
+  bodies use fresh local scopes; explicit `def Receiver.method` constant
+  receivers determine ownership/self type (dynamic receivers remain unknown);
   control flow/`if`-`else`/`case`/loops/`begin`-`rescue` bodies are traversed
-  and join conservatively, while `ensure` bodies are checked but excluded from
-  result-value joins; no exhaustiveness/condition-type errors.
+  and join conservatively; no exhaustiveness/condition-type errors.
 - nested assignment mismatches return unknown to avoid cascading duplicate
   call-argument diagnostics for the same root cause.
 - `send`/`public_send`/`method_missing`/`define_method`/`eval`/`class_eval`/

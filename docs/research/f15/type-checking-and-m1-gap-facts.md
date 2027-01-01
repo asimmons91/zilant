@@ -153,7 +153,10 @@
   recursive alias cycles), validated offline by
   `TestF15CorpusExpectationsAndFalsePositiveGate` with zero types diagnostics on
   accepted cases plus PR review regression tests in
-  `internal/typecheck/review_fixes_test.go`. `FuzzTypeCheck` is discovered
+  `internal/typecheck/review_fixes_test.go` (including round 2 regressions for
+  lambda/block clauses, lexical namespaces/`use` ambiguity, mixin precedence,
+  explicit receivers, malformed Ruby exclusion, generic variance/arity,
+  cancellation, and `alias_method`). `FuzzTypeCheck` is discovered
   by existing fuzz-smoke. Provisional typecheck benchmarks measured on local
   linux/amd64 Go 1.27.5: environment build ~20.3 ms / 57 MB / 250k allocs for
   1,000-line Ruby+RBS+inline; type check ~2.5 ms / 4.7 MB / 26k allocs; combined

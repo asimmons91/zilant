@@ -305,6 +305,19 @@ type AliasLookup interface {
 	ResolveAlias(name string, args []Type) (Type, bool)
 }
 
+// TypeParamInfo describes a declared generic parameter's variance ("in",
+// "out", "", or "unchecked"). GenericLookup exposes declared parameters for
+// variance-aware compatibility; ok=false means generic metadata is unavailable
+// and compatibility must remain conservative unknown.
+type TypeParamInfo struct {
+	Name     string
+	Variance string
+}
+
+type GenericLookup interface {
+	GenericParams(name string) ([]TypeParamInfo, bool)
+}
+
 type compatState struct {
 	anc         Ancestry
 	aliases     AliasLookup
@@ -318,6 +331,13 @@ func Compatible(expected, actual Type, anc Ancestry) (compatible, known bool) {
 		cs.aliases = al
 	}
 	return cs.compatible(expected, actual, 0)
+}
+
+func (cs *compatState) genericParams(name string) ([]TypeParamInfo, bool) {
+	if gl, ok := cs.anc.(GenericLookup); ok {
+		return gl.GenericParams(name)
+	}
+	return nil, false
 }
 
 func (cs *compatState) beginAlias(t Type, depth int) (Type, func(), bool) {
@@ -594,23 +614,66 @@ func (cs *compatState) compatible(expected, actual Type, depth int) (bool, bool)
 	if expected.Kind == Class || expected.Kind == Interface || expected.Kind == Alias {
 		if actual.Kind == Class || actual.Kind == Interface || actual.Kind == Alias {
 			if expected.Name == actual.Name {
-				// Generic arguments: only check when both are fully simple/identical
-				// or one side has no arguments. Differing arguments remain unknown
-				// unless variance is resolved (conservative).
+				// Generic arguments: equal arguments are trivially compatible;
+				// otherwise honor declared variance when available and remain
+				// conservative unknown when generic metadata is unresolved.
 				if len(expected.Args) == 0 || len(actual.Args) == 0 {
 					return true, true
 				}
 				if len(expected.Args) != len(actual.Args) {
 					return true, false
 				}
+				allEqual := true
 				for i := range expected.Args {
-					ok, known := cs.compatible(expected.Args[i], actual.Args[i], depth+1)
-					if !known {
+					if expected.Args[i].Render() != actual.Args[i].Render() {
+						allEqual = false
+						break
+					}
+				}
+				if allEqual {
+					return true, true
+				}
+				params, hasParams := cs.genericParams(expected.Name)
+				if !hasParams || len(params) != len(expected.Args) {
+					return true, false
+				}
+				allKnown := true
+				allOK := true
+				for i := range expected.Args {
+					variance := params[i].Variance
+					switch variance {
+					case "out":
+						ok, known := cs.compatible(expected.Args[i], actual.Args[i], depth+1)
+						if !known {
+							allKnown = false
+						} else if !ok {
+							allOK = false
+						}
+					case "in":
+						ok, known := cs.compatible(actual.Args[i], expected.Args[i], depth+1)
+						if !known {
+							allKnown = false
+						} else if !ok {
+							allOK = false
+						}
+					case "":
+						ok1, k1 := cs.compatible(expected.Args[i], actual.Args[i], depth+1)
+						ok2, k2 := cs.compatible(actual.Args[i], expected.Args[i], depth+1)
+						if !k1 || !k2 {
+							allKnown = false
+						} else if !ok1 || !ok2 {
+							allOK = false
+						}
+					default:
+						// unchecked/unknown variance: conservative unknown.
 						return true, false
 					}
-					if !ok {
-						return false, true
-					}
+				}
+				if !allKnown {
+					return true, false
+				}
+				if !allOK {
+					return false, true
 				}
 				return true, true
 			}

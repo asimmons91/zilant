@@ -51,6 +51,9 @@ func Check(ctx context.Context, env *Environment, content []byte, opts CheckOpti
 		locals: map[string]rbstypes.Type{}, declared: map[string]rbstypes.Type{},
 	}
 	c.visitRoot(res.Program.Root)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	c.diags = diag.Normalize(c.diags)
 	return c.diags, nil
 }
@@ -77,6 +80,7 @@ type checker struct {
 	blockReturn *rbstypes.Type
 	blockCode   string
 	inMethod    bool
+	inLambda    bool
 }
 
 func (c *checker) addDiag(code, msg string, span syntax.Span) {
@@ -150,18 +154,29 @@ func (c *checker) visitClass(n *syntax.Node, _ bool) {
 		if recv := n.Child("receiver"); recv != nil {
 			t := strings.TrimSpace(nodeText(c.src, recv))
 			if t != "" && t != "self" {
-				owner = strings.TrimPrefix(t, "::")
+				if p, ok := staticConstantPath(c.src, recv); ok {
+					owner = p
+				} else {
+					owner = ""
+				}
 			}
 		}
 		savedOwner, savedSingle, savedSelf := c.owner, c.singleton, c.selfType
+		savedLocals, savedDeclared := c.locals, c.declared
 		c.owner, c.singleton = owner, true
+		c.locals = map[string]rbstypes.Type{}
+		c.declared = map[string]rbstypes.Type{}
 		if owner != "" {
 			c.selfType = rbstypes.Type{Kind: rbstypes.Singleton, Name: owner}
+		} else {
+			c.selfType = rbstypes.UnknownType()
 		}
 		if body := n.Child("body"); body != nil {
 			c.visitRoot(body)
 		}
+		c.visitSiblingClauses(n)
 		c.owner, c.singleton, c.selfType = savedOwner, savedSingle, savedSelf
+		c.locals, c.declared = savedLocals, savedDeclared
 		return
 	}
 	name := strings.TrimSpace(strings.TrimPrefix(nodeText(c.src, n.Child("name")), "::"))
@@ -173,12 +188,17 @@ func (c *checker) visitClass(n *syntax.Node, _ bool) {
 		full = c.owner + "::" + name
 	}
 	savedOwner, savedSingle, savedSelf := c.owner, c.singleton, c.selfType
+	savedLocals, savedDeclared := c.locals, c.declared
 	c.owner, c.singleton = full, false
+	c.locals = map[string]rbstypes.Type{}
+	c.declared = map[string]rbstypes.Type{}
 	c.selfType = rbstypes.Type{Kind: rbstypes.Singleton, Name: full}
 	if body := n.Child("body"); body != nil {
 		c.visitRoot(body)
 	}
+	c.visitSiblingClauses(n)
 	c.owner, c.singleton, c.selfType = savedOwner, savedSingle, savedSelf
+	c.locals, c.declared = savedLocals, savedDeclared
 }
 
 func (c *checker) visitModule(n *syntax.Node) {
@@ -191,12 +211,83 @@ func (c *checker) visitModule(n *syntax.Node) {
 		full = c.owner + "::" + name
 	}
 	savedOwner, savedSingle, savedSelf := c.owner, c.singleton, c.selfType
+	savedLocals, savedDeclared := c.locals, c.declared
 	c.owner, c.singleton = full, false
+	c.locals = map[string]rbstypes.Type{}
+	c.declared = map[string]rbstypes.Type{}
 	c.selfType = rbstypes.Type{Kind: rbstypes.Singleton, Name: full}
 	if body := n.Child("body"); body != nil {
 		c.visitRoot(body)
 	}
+	c.visitSiblingClauses(n)
 	c.owner, c.singleton, c.selfType = savedOwner, savedSingle, savedSelf
+	c.locals, c.declared = savedLocals, savedDeclared
+}
+
+func (c *checker) visitSiblingClauses(n *syntax.Node) {
+	for _, ch := range n.Children {
+		if ch.Kind != syntax.NodeRescueClause && ch.Kind != syntax.NodeElseClause && ch.Kind != syntax.NodeEnsureClause {
+			continue
+		}
+		c.visitRescueClauseParts(ch)
+		body := ch.Child("body")
+		if body == nil {
+			body = ch
+		}
+		if b := body.Child("statements"); b != nil {
+			c.visitBody(b)
+		} else {
+			c.visitBody(body)
+		}
+	}
+}
+
+func (c *checker) visitRescueClauseParts(clause *syntax.Node) {
+	if clause == nil || clause.Kind != syntax.NodeRescueClause {
+		return
+	}
+	for _, ch := range clause.Children {
+		if ch.Field == "exception" {
+			c.visitNestedExpr(ch)
+		}
+		if ch.Field == "target" {
+			if ch.Kind == syntax.NodeVariableReference {
+				name := strings.TrimSpace(nodeText(c.src, ch))
+				if name != "" && !strings.HasPrefix(name, "@") && !strings.HasPrefix(name, "$") {
+					c.locals[name] = rbstypes.UnknownType()
+				}
+			}
+		}
+	}
+}
+
+func staticConstantPath(src []byte, n *syntax.Node) (string, bool) {
+	if n == nil {
+		return "", false
+	}
+	txt := strings.TrimSpace(nodeText(src, n))
+	if txt == "" || strings.ContainsAny(txt, " \t\r\n") {
+		return "", false
+	}
+	txt = strings.TrimPrefix(txt, "::")
+	if txt == "" {
+		return "", false
+	}
+	for _, seg := range strings.Split(txt, "::") {
+		if seg == "" {
+			return "", false
+		}
+		r := []rune(seg)
+		if len(r) == 0 || !(r[0] >= 'A' && r[0] <= 'Z') {
+			return "", false
+		}
+		for _, ch := range r[1:] {
+			if !(ch == '_' || (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch >= 0x80) {
+				return "", false
+			}
+		}
+	}
+	return txt, true
 }
 
 func (c *checker) visitMethod(n *syntax.Node) {
@@ -212,18 +303,35 @@ func (c *checker) visitMethod(n *syntax.Node) {
 	if n.Kind == syntax.NodeSingletonMethodDefinition || c.singleton {
 		kind = "singleton-method"
 	}
-	if n.Child("receiver") != nil {
+	recv := n.Child("receiver")
+	if recv != nil {
 		kind = "singleton-method"
+		rt := strings.TrimSpace(nodeText(c.src, recv))
+		if rt != "self" {
+			if p, ok := staticConstantPath(c.src, recv); ok {
+				owner = p
+			} else {
+				// Dynamic receiver: ownership/self unknown, never fall back to
+				// the enclosing class.
+				owner = ""
+			}
+		}
 	}
-	sig := c.env.LookupMethod(owner, name, kind)
+	var sig *Method
+	if owner != "" {
+		sig = c.env.LookupMethod(owner, name, kind)
+	}
 	savedOwner, savedSingle, savedSelf := c.owner, c.singleton, c.selfType
 	savedLocals, savedDeclared := c.locals, c.declared
 	savedSig, savedMethodID, savedRet := c.methodSig, c.methodID, c.returnExp
 	savedIn := c.inMethod
+	savedInLambda := c.inLambda
 	savedBlockRet, savedBlockCode := c.blockReturn, c.blockCode
 	c.owner = owner
 	c.singleton = kind == "singleton-method"
-	if c.singleton {
+	if owner == "" {
+		c.selfType = rbstypes.UnknownType()
+	} else if c.singleton {
 		c.selfType = rbstypes.Type{Kind: rbstypes.Singleton, Name: owner}
 	} else {
 		c.selfType = rbstypes.Named(owner)
@@ -240,6 +348,7 @@ func (c *checker) visitMethod(n *syntax.Node) {
 	c.blockReturn = nil
 	c.blockCode = ""
 	c.inMethod = true
+	c.inLambda = false
 	if sig != nil && !sig.Sig.UntypedArgs {
 		// Map signature params to Ruby parameter names by position/name.
 		params := paramNames(c.src, n.Child("params"))
@@ -293,10 +402,28 @@ func (c *checker) visitMethod(n *syntax.Node) {
 	if c.returnExp != nil && finalType.Kind != rbstypes.Unknown && finalNode != nil && finalNode.Kind != syntax.NodeReturnStatement {
 		c.checkType(*c.returnExp, finalType, finalNode.Span, "types/return-type-mismatch", "return type mismatch")
 	}
+	afterBodyLocals := copyTypeMap(c.locals)
+	for _, ch := range n.Children {
+		if ch.Kind != syntax.NodeRescueClause && ch.Kind != syntax.NodeElseClause && ch.Kind != syntax.NodeEnsureClause {
+			continue
+		}
+		c.locals = copyTypeMap(afterBodyLocals)
+		c.visitRescueClauseParts(ch)
+		clauseBody := ch.Child("body")
+		if clauseBody == nil {
+			clauseBody = ch
+		}
+		ct, cn := c.visitBody(clauseBody)
+		if ch.Kind != syntax.NodeEnsureClause && c.returnExp != nil && ct.Kind != rbstypes.Unknown && cn != nil && cn.Kind != syntax.NodeReturnStatement {
+			c.checkType(*c.returnExp, ct, cn.Span, "types/return-type-mismatch", "return type mismatch")
+		}
+		c.locals = copyTypeMap(afterBodyLocals)
+	}
 	c.owner, c.singleton, c.selfType = savedOwner, savedSingle, savedSelf
 	c.locals, c.declared = savedLocals, savedDeclared
 	c.methodSig, c.methodID, c.returnExp = savedSig, savedMethodID, savedRet
 	c.inMethod = savedIn
+	c.inLambda = savedInLambda
 	c.blockReturn, c.blockCode = savedBlockRet, savedBlockCode
 }
 
@@ -689,8 +816,9 @@ func (c *checker) visitReturn(n *syntax.Node) rbstypes.Type {
 		}
 	}
 	// Explicit return inside a Ruby block exits the enclosing method (not the
-	// block), so only the enclosing method return expectation applies.
-	if c.returnExp != nil {
+	// block); return inside a lambda exits only the lambda and is not checked
+	// against the enclosing method's declared return type.
+	if !c.inLambda && c.returnExp != nil {
 		c.checkType(*c.returnExp, t, span, "types/return-type-mismatch", "return type mismatch")
 	}
 	return t
@@ -1502,31 +1630,30 @@ func (c *checker) visitBlock(block *syntax.Node, expected *rbstypes.Block) {
 	if block == nil {
 		return
 	}
-	c.visitClosure(block.Child("params"), block.Child("body"), expected)
-	// Traverse block rescue/else/ensure clauses for nested diagnostics.
-	for _, ch := range block.Children {
-		if ch.Field == "body" || ch.Field == "params" {
-			continue
-		}
+	c.visitClosure(block.Child("params"), block.Child("body"), expected, collectClauses(block))
+}
+
+func collectClauses(n *syntax.Node) []*syntax.Node {
+	var out []*syntax.Node
+	for _, ch := range n.Children {
 		if ch.Kind == syntax.NodeRescueClause || ch.Kind == syntax.NodeElseClause || ch.Kind == syntax.NodeEnsureClause {
-			if b := ch.Child("body"); b != nil {
-				c.visitBody(b)
-			} else {
-				c.visitBody(ch)
-			}
+			out = append(out, ch)
 		}
 	}
+	return out
 }
 
 func (c *checker) visitLambda(n *syntax.Node) {
 	block := n.Child("block")
 	params := n.Child("params")
 	body := (*syntax.Node)(nil)
+	var clauses []*syntax.Node
 	if block != nil {
 		if params == nil {
 			params = block.Child("params")
 		}
 		body = block.Child("body")
+		clauses = collectClauses(block)
 	}
 	// Traverse lambda default parameter expressions for nested diagnostics.
 	if params != nil {
@@ -1538,10 +1665,13 @@ func (c *checker) visitLambda(n *syntax.Node) {
 			}
 		}
 	}
-	c.visitClosure(params, body, nil)
+	savedInLambda := c.inLambda
+	c.inLambda = true
+	c.visitClosure(params, body, nil, clauses)
+	c.inLambda = savedInLambda
 }
 
-func (c *checker) visitClosure(paramsNode, body *syntax.Node, expected *rbstypes.Block) {
+func (c *checker) visitClosure(paramsNode, body *syntax.Node, expected *rbstypes.Block, clauses []*syntax.Node) {
 	savedLocals, savedDeclared := c.locals, c.declared
 	savedBlockRet, savedBlockCode := c.blockReturn, c.blockCode
 	c.locals = copyTypeMap(c.locals)
@@ -1587,6 +1717,20 @@ func (c *checker) visitClosure(paramsNode, body *syntax.Node, expected *rbstypes
 	finalType, finalNode := c.visitBody(body)
 	if c.blockReturn != nil && finalType.Kind != rbstypes.Unknown && finalNode != nil && finalNode.Kind != syntax.NodeReturnStatement {
 		c.checkType(*c.blockReturn, finalType, finalNode.Span, "types/block-type-mismatch", "block return type mismatch")
+	}
+	afterBodyLocals := copyTypeMap(c.locals)
+	for _, ch := range clauses {
+		c.locals = copyTypeMap(afterBodyLocals)
+		c.visitRescueClauseParts(ch)
+		clauseBody := ch.Child("body")
+		if clauseBody == nil {
+			clauseBody = ch
+		}
+		ct, cn := c.visitBody(clauseBody)
+		if ch.Kind != syntax.NodeEnsureClause && c.blockReturn != nil && ct.Kind != rbstypes.Unknown && cn != nil && cn.Kind != syntax.NodeReturnStatement {
+			c.checkType(*c.blockReturn, ct, cn.Span, "types/block-type-mismatch", "block return type mismatch")
+		}
+		c.locals = copyTypeMap(afterBodyLocals)
 	}
 	c.locals, c.declared = savedLocals, savedDeclared
 	c.blockReturn, c.blockCode = savedBlockRet, savedBlockCode

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/asimmons91/zilant/internal/diag"
+	"github.com/asimmons91/zilant/internal/rbssyntax"
 	"github.com/asimmons91/zilant/internal/rbstypes"
 )
 
@@ -448,5 +449,392 @@ end
 `
 	if ds := checkReviewRuby(t, env, opt, ""); len(ds) != 0 {
 		t.Fatalf("optional/union compatibility false positive: %+v", ds)
+	}
+}
+
+func TestReviewRound2LambdaAndBlockClauses(t *testing.T) {
+	rbs := `class Lam
+  def takes_integer: (Integer) -> void
+  def ret_lambda: () -> String
+  def lam_rescue: () -> void
+end
+class Blk
+  def each: (?) -> untyped
+  def each_int: () { () -> Integer } -> void
+  def run: (String) -> void
+  def block_ret: () -> void
+end
+`
+	ruby := `class Lam
+  def ret_lambda
+    -> { return 1 }
+  end
+
+  def lam_rescue
+    fn = -> { 1 rescue takes_integer("bad") }
+  end
+end
+
+class Blk
+  def run(x)
+    each do |x|
+      x
+    rescue
+      x = 1
+    end
+  end
+
+  def block_ret
+    each_int do
+      1
+    rescue
+      "bad"
+    end
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, "", nil)
+	ds := checkReviewRuby(t, env, ruby, "")
+	codes := diagCodes(ds)
+	if codes["types/return-type-mismatch"] != 0 {
+		t.Fatalf("lambda return checked against enclosing method: %+v", ds)
+	}
+	if codes["types/argument-type-mismatch"] != 1 {
+		t.Fatalf("lambda rescue call not traversed: %+v", ds)
+	}
+	if codes["types/assignment-type-mismatch"] != 0 {
+		t.Fatalf("block rescue clause lost block-param shadowing: %+v", ds)
+	}
+	if codes["types/block-type-mismatch"] != 1 {
+		t.Fatalf("block rescue return not joined/checked: %+v", ds)
+	}
+}
+
+func TestReviewRound2NamespacesUseAndGenerics(t *testing.T) {
+	rbs := `module A
+  class Foo
+  end
+  type item = Integer
+  class Base
+  end
+  class Bar < Base
+    def make: () -> Foo
+    def takes: (item) -> void
+    def self.build: () -> Foo
+  end
+  class AliasFoo = Foo
+end
+class Sink[in T]
+end
+class Gen
+  def takes: (Sink[Integer]) -> void
+  def takes_num: (Sink[Numeric]) -> void
+  def make_num: () -> Sink[Numeric]
+  def make_int: () -> Sink[Integer]
+  def good: () -> void
+  def bad: () -> void
+  def arity: (Array[Integer, String]) -> void
+end
+class G[T]
+end
+class BadGeneric
+  def x: (G[Integer, String]) -> void
+end
+`
+	env := buildReviewEnv(t, rbs, "", nil)
+	for _, d := range env.Diagnostics() {
+		if d.Code == "rbs/unknown-name" {
+			t.Fatalf("valid lexical/enclosing namespace emitted unknown-name: %+v", d)
+		}
+	}
+	if sup, ok := env.Superclass("A::Bar"); !ok || sup != "A::Base" {
+		t.Fatalf("Superclass(A::Bar) = %q/%v; want A::Base", sup, ok)
+	}
+	if typ, ok := env.ResolveAlias("A::AliasFoo", nil); !ok || typ.Kind != rbstypes.Class || typ.Name != "A::Foo" {
+		t.Fatalf("class alias target not canonicalized: %+v ok=%v", typ, ok)
+	}
+	if !hasDiag(env.Diagnostics(), "rbs/conflicting-declaration", "wrong number of type arguments for Array: expected 1, got 2") {
+		t.Fatalf("missing Array arity diagnostic: %+v", env.Diagnostics())
+	}
+	if !hasDiag(env.Diagnostics(), "rbs/conflicting-declaration", "wrong number of type arguments for G: expected 1, got 2") {
+		t.Fatalf("missing generic class arity diagnostic: %+v", env.Diagnostics())
+	}
+	ruby := `class A
+  class Bar
+    def run
+      make
+      takes("bad")
+      A::Bar.build
+    end
+  end
+end
+class Gen
+  def good
+    takes(make_num())
+  end
+  def bad
+    takes_num(make_int())
+  end
+  def uses_arity
+    arity([1])
+  end
+end
+`
+	ds := checkReviewRuby(t, env, ruby, "")
+	codes := diagCodes(ds)
+	if codes["types/argument-type-mismatch"] != 2 {
+		// One alias mismatch in A::Bar#run and one contravariance-invalid call
+		// in Gen#bad; Gen#good must remain compatible.
+		t.Fatalf("namespace/variance check diagnostics = %+v", ds)
+	}
+}
+
+func TestReviewRound2MixinOrderLocalsLeakAndReceiver(t *testing.T) {
+	rbs := `module Pre
+  def foo: (String) -> void
+end
+module IncA
+  def bar: (String) -> void
+end
+module IncB
+  def bar: (Integer) -> void
+end
+class C
+  prepend Pre
+  include IncA
+  include IncB
+  def foo: (Integer) -> void
+  def run: () -> void
+end
+module Ext
+  def build: (Integer) -> void
+end
+class BaseD
+  def self.build: (String) -> void
+end
+class D < BaseD
+  extend Ext
+  def self.run: () -> void
+end
+class B
+  def takes_integer: (Integer) -> void
+end
+class Other
+  def self.takes: (String) -> void
+end
+class Wrap
+  def self.takes: (Integer) -> void
+end
+`
+	ruby := `class C
+  def run
+    foo("ok")
+    bar(1)
+  end
+end
+class D
+  def self.run
+    build(1)
+  end
+end
+class A
+  x = "leak"
+end
+class B
+  def run
+    takes_integer(x)
+  end
+end
+class Wrap
+  def Other.takes
+    takes("ok")
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, "", nil)
+	if m := env.LookupMethod("C", "foo", "instance-method"); m == nil || m.Owner != "Pre" {
+		t.Fatalf("prepend did not take precedence: %+v", m)
+	}
+	if m := env.LookupMethod("C", "bar", "instance-method"); m == nil || m.Owner != "IncB" {
+		t.Fatalf("last include did not take precedence: %+v", m)
+	}
+	if m := env.LookupMethod("D", "build", "singleton-method"); m == nil || m.Owner != "Ext" {
+		t.Fatalf("extend did not precede superclass singleton: %+v", m)
+	}
+	ds := checkReviewRuby(t, env, ruby, "")
+	if len(ds) != 0 {
+		t.Fatalf("mixin order/locals leak/explicit receiver false positives: %+v", ds)
+	}
+
+	// Syntactic fallback must record an explicit constant receiver under that
+	// receiver rather than the enclosing class.
+	fallback := buildReviewEnv(t, "", "class Other\nend\nclass Wrap\n  def Other.takes\n  end\nend\n", nil)
+	if m := fallback.LookupMethod("Other", "takes", "singleton-method"); m == nil {
+		t.Fatalf("explicit receiver method not recorded under Other: %v", fallback.ClassNames())
+	}
+	if m := fallback.LookupMethod("Wrap", "takes", "singleton-method"); m != nil {
+		t.Fatalf("explicit receiver method leaked under enclosing Wrap: %+v", m)
+	}
+}
+
+func TestReviewRound2MethodClausesMalformedAliasMethodAndUseDiagnostics(t *testing.T) {
+	rbs := `class Clauses
+  def takes: (Integer) -> void
+  def m: () -> Integer
+  def with_rescue: () -> void
+  def with_ensure: () -> void
+  def with_lambda: () -> void
+end
+class AliasMethod
+  def old: () -> Integer
+end
+`
+	ruby := `class Clauses
+  def m
+    1
+  rescue
+    "bad"
+  end
+  def with_rescue
+    begin
+      1
+    rescue
+      takes("bad1")
+    end
+  end
+  def with_ensure
+    1
+  ensure
+    takes("bad2")
+  end
+  def with_lambda
+    fn = -> { 1 rescue takes("bad3") }
+  end
+end
+class AliasMethod
+  alias_method :new_name, :old
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	ds := checkReviewRuby(t, env, ruby, "")
+	codes := diagCodes(ds)
+	if codes["types/return-type-mismatch"] != 1 {
+		t.Fatalf("method rescue return not checked: %+v", ds)
+	}
+	if codes["types/argument-type-mismatch"] < 3 {
+		t.Fatalf("method/ensure/lambda rescue calls not traversed: %+v", ds)
+	}
+	if sig := env.LookupMethod("AliasMethod", "new_name", "instance-method"); sig == nil || sig.Sig.Return.Render() != "Integer" {
+		t.Fatalf("alias_method call not projected: %+v", sig)
+	}
+
+	// Malformed Ruby declarations must not create classes/methods.
+	malformed := buildReviewEnv(t, "", "class Broken\n  def x\n", nil)
+	if malformed.HasClass("Broken") || malformed.LookupMethod("Broken", "x", "instance-method") != nil {
+		t.Fatalf("malformed declaration leaked into environment: %v", malformed.ClassNames())
+	}
+	sibling := buildReviewEnv(t, "", "class Good\n  def ok\n  end\nend\nclass Broken\n  def x\n", nil)
+	if !sibling.HasClass("Good") || sibling.LookupMethod("Good", "ok", "instance-method") == nil {
+		t.Fatalf("valid sibling missing near malformed declaration: %v", sibling.ClassNames())
+	}
+	if sibling.HasClass("Broken") || sibling.LookupMethod("Broken", "x", "instance-method") != nil {
+		t.Fatalf("malformed sibling leaked: %v", sibling.ClassNames())
+	}
+
+	// Use diagnostics: conflicting/duplicate aliases, missing targets, and
+	// ambiguous wildcard matches.
+	useEnv := buildReviewEnv(t, `module A
+  class Foo
+  end
+  class Thing
+  end
+end
+module B
+  class Foo
+  end
+  class Thing
+  end
+end
+use A::Foo
+use B::Foo
+use Missing::Thing
+use A::*
+use B::*
+class C
+  def x: (Thing) -> void
+end
+`, "", nil)
+	useDiags := useEnv.Diagnostics()
+	if !hasDiag(useDiags, "rbs/conflicting-declaration", "conflicting use alias Foo") {
+		t.Fatalf("missing conflicting use alias: %+v", useDiags)
+	}
+	if !hasDiag(useDiags, "rbs/unknown-name", "unknown use target") {
+		t.Fatalf("missing unknown use target: %+v", useDiags)
+	}
+	ambiguousEnv := buildReviewEnv(t, `module A
+  class Thing
+  end
+end
+module B
+  class Thing
+  end
+end
+use A::*
+use B::*
+class C
+  def x: (Thing) -> void
+end
+`, "", nil)
+	if !hasDiag(ambiguousEnv.Diagnostics(), "rbs/conflicting-declaration", "ambiguous type name") {
+		t.Fatalf("missing ambiguous wildcard diagnostic: %+v", ambiguousEnv.Diagnostics())
+	}
+	dupEnv := buildReviewEnv(t, `module A
+  class Foo
+  end
+end
+use A::Foo
+use A::Foo
+`, "", nil)
+	if !hasDiag(dupEnv.Diagnostics(), "rbs/duplicate-declaration", "duplicate use alias Foo") {
+		t.Fatalf("missing duplicate use alias: %+v", dupEnv.Diagnostics())
+	}
+}
+
+func TestReviewRound2Cancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := Build(ctx, Options{ProfileID: "dragonruby-7.25"}); err == nil {
+		t.Fatalf("Build with canceled context returned nil error")
+	}
+	env := buildReviewEnv(t, "class C\n  def x: () -> Integer\nend\n", "", nil)
+	if _, err := Check(ctx, env, []byte("class C\n  def x\n    1\n  end\nend\n"), CheckOptions{Path: "app/check.rb"}); err == nil {
+		t.Fatalf("Check with canceled context returned nil error")
+	}
+	cctx, ccancel := context.WithCancel(context.Background())
+	ccancel()
+	b := &builder{ctx: cctx, opts: Options{MaxDiagnostics: 10, MaxDeclarations: 10}, env: &Environment{classes: map[string]*ClassInfo{}, typeAliases: map[string]rbstypes.Type{}, constants: map[string]rbstypes.Type{}}, seenDiag: map[string]bool{}}
+	b.addDeclaration(&rbssyntax.Declaration{Kind: rbssyntax.DeclClass, Name: "A"}, "a.rbs", "a.rbs", "project", 2, true, useSet{}, nil, "", false, rbssyntax.Span{}, nil, 0)
+	if b.cancelErr == nil {
+		t.Fatalf("addDeclaration swallowed canceled context")
+	}
+}
+
+func TestReviewRound2ClassClausesTraversed(t *testing.T) {
+	rbs := `class ClassClause
+  def self.takes: (Integer) -> void
+end
+`
+	ruby := `class ClassClause
+  takes("class-body")
+rescue
+  takes("class-rescue")
+ensure
+  takes("class-ensure")
+end
+`
+	env := buildReviewEnv(t, rbs, "", nil)
+	ds := checkReviewRuby(t, env, ruby, "")
+	if len(ds) < 3 {
+		t.Fatalf("class body/clause calls not traversed: %+v", ds)
 	}
 }

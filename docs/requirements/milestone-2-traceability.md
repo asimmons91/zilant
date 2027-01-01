@@ -47,7 +47,15 @@
   conflicts, declaration/nesting limits, inline constants, superclass/alias
   unknown-name refs, overload inheritance, singleton attributes, assignment
   cascade suppression, nested expression traversal, alias expansion/cycles,
-  and immutable method/type lookups).
+  and immutable method/type lookups). PR #8 review round 2 findings were fixed
+  with regression tests (lambda return/scope and block-clause shadowing, lexical
+  namespace resolution for types/superclasses, prepend/include/extends lookup
+  order, class/module local scopes, explicit constant method receivers,
+  method/class/module/lambda rescue/else/ensure traversal, malformed Ruby
+  declaration/error-subtree exclusion, `use` duplicate/conflict/unresolved/
+  ambiguous-wildcard diagnostics, generic variance/arity validation,
+  cancellation propagation in environment/checker, static `alias_method`
+  projection, and `docs/cli.md` provider/RBS updates).
 
 ## Sign-off
 

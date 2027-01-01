@@ -16,6 +16,15 @@ func (f *fakeAncestry) Superclass(name string) (string, bool) {
 	return s, ok
 }
 func (f *fakeAncestry) Includes(name string) []string { return f.includes[name] }
+func (f *fakeAncestry) GenericParams(name string) ([]TypeParamInfo, bool) {
+	switch name {
+	case "Array":
+		return []TypeParamInfo{{Name: "T", Variance: ""}}, true
+	case "Sink":
+		return []TypeParamInfo{{Name: "T", Variance: "in"}}, true
+	}
+	return nil, true
+}
 func (f *fakeAncestry) Declared(name string) bool {
 	_, ok := f.supers[name]
 	return ok
@@ -141,6 +150,8 @@ func TestTypeModelCompatibilityTable(t *testing.T) {
 		{"alias cycle unknown", aliasType("loop1"), Named("String"), true, false},
 		{"generic alias expands arg", aliasTypeArgs("list", Named("Integer")), NamedArgs("Array", Named("String")), false, true},
 		{"generic alias accepts arg", aliasTypeArgs("list", Named("Integer")), NamedArgs("Array", Named("Integer")), true, true},
+		{"contravariant accepts super arg", NamedArgs("Sink", Named("Integer")), NamedArgs("Sink", Named("Numeric")), true, true},
+		{"contravariant rejects sub arg", NamedArgs("Sink", Named("Numeric")), NamedArgs("Sink", Named("Integer")), false, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
