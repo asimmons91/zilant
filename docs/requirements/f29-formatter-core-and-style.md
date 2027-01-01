@@ -248,7 +248,7 @@
 - **F13/F15:** RBS tree/comments/annotations/`FullyParsed` and passthrough/refusal boundary; inline RBS text opaque to formatting.
 - **F30/F31/F36:** language adapters/builders/equivalence/preservation and shipped `defaultFormatter` wiring; F29 provides shared
   engine/spec/hooks/scaffolding.
-- **F34/F35:** HLSL facts/profile finalize HLSL style section before F36 formatter implementation.
+- **F34:** HLSL parser/profile/safety facts finalize HLSL style section before F36 formatter implementation; F35 semantic analyzer/diagnostics are not required for style specification or formatting.
 - **F20–F26:** future M4 LSP consumes formatter data/edit/validation results; no protocol in M3.
 
 ## 7. Acceptance criteria

@@ -25,8 +25,9 @@ F27–F36, reuses F01/F08/F13–F15 research, and records remaining unknowns as 
 - **Scope and timebox (M3-D2/M3-D3):** research only for unresolved facts that change M3 behavior: static `require`/`require_relative` load/search/extension rules; metadata contract inventory gaps for
   locked M3 rules/providers; HLSL/config/asset known unknowns affecting F32/F34–F36; and formatter edge-case facts. Do not reopen settled F01/F08/F13–F15 facts or expand into a general
   DragonRuby/mRuby/HLSL research program.
-- **No shipped runtime logic:** F16 adds only research artifacts, source manifest/provenance, optional synthetic research examples, and docs links. No new CLI command/flag/service, parser, metadata
-  schema/pack change, diagnostics, rule/provider, formatter, or LSP behavior is delivered by F16.
+- **No shipped runtime logic:** F16 adds only research artifacts, source manifest/provenance, optional synthetic research examples, docs links, and allowed offline repository-tooling checks/tests
+  validating manifest/citations/gap IDs/fixture/license boundaries (R1/R8). No new CLI command/flag/service, parser, metadata schema/pack change, diagnostics, rule/provider, formatter, or LSP behavior
+  is delivered by F16.
 - **Read-only inspection and no execution:** inspect files only. Do not execute project code, DragonRuby, engine binaries, compilers, DXC, shadercross, Ruby/mRuby, tests, or external tools without
   explicit maintainer approval recorded in the source manifest. Required CI, tests, and shipped tooling never execute any of these or access the network/SDK.
 - **Licensing/content boundary:** never copy, commit, cache, or embed SDK files, docs prose, samples, assets, binaries, EULA text, or license keys. Record only derived facts, original Zilant-authored
@@ -57,6 +58,7 @@ Required artifacts live under `docs/research/m3/` (created by F16):
 | `source-manifest.yaml` | Deterministic schema-versioned source manifest (e.g., schema version 1): capture date/scope/branch/commit, source kind/SDK release/build/git SHA/tier where inspected, SDK file/directory SHA-256 provenance for cited files, public external source URLs/revisions/licenses/access dates, optional approved probe records with approval/date/command/result/cleanup/notes, and fixture provenance; no SDK content |
 
 F16 may include a short `docs/research/m3/README.md` index, but the six artifacts above are the required contract; any optional examples are synthetic MIT or verified-permissive with manifest entries.
+F16 may also add offline repository-tooling checks/tests validating manifest structure/citations/gap IDs/fixture/license boundaries as required by R1/R8; it ships no runtime logic.
 
 ## 4. Functional requirements
 

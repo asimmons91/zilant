@@ -98,12 +98,12 @@ protocol/capabilities (M4/F20–F26).
   collection/element schemas (`args.outputs.sprites`/`static_*`/`debug`/`sounds`, `args.audio[...]`), attr-macro properties (`attr_sprite`/`attr_line`/`attr_label`/`attr_dr`), and
   source resolvers (`require`/`require_relative` Ruby vs shader; `outputs.shader` uses shader-loader). Annotation fields include `assetKind`
   (`sprite`/`audio`/`font`/`shader`/`data-file`/`any-file`/`directory`, profile-extensible), `direction` (`input`/`output`/`input-directory`/`output-directory`), `resolver`
-  (`loader`/`file-read`/`file-write`/`shader-loader`/`shader-source`/`ruby-source`), `valuePolicy` (static literal, `symbolsAllowed`, dynamic skipped), profile/version, owning IDs,
-  status/confidence, provenance/reviewer, notes.
+  (`loader`/`file-read`/`file-write`/`shader-loader`/`shader-source`/`ruby-source`), `valuePolicy` (static-literal expected, dynamic skipped), separate boolean `symbolsAllowed` (legacy explicit
+  `true` migrated/preserved by F17, default `false`), profile/version, owning IDs, status/confidence, provenance/reviewer, notes.
 - Status gating: only authoritative `confirmed`/`curated` annotations activate completion filtering, go-to-definition/document link, hover, and missing-asset diagnostics;
   `partial`/`unverified` annotations yield informational hints/status only and never missing diagnostics. F33 consumes only F17-normalized/deduplicated canonical annotations/statuses
   (migrated from all committed F05 baseline legacy forms—top-level `authoritative`, statusless entity-level annotations, and embedded statusless contract parameter/field role maps; never raw legacy
-  entries). Select annotations by resolved profile/version via F07/F19; never use
+  entries; F17 migration preserves field-level `symbolsAllowed: true` such as `GTK::Outputs#sprites` and legacy `valuePolicy`/profile/version defaults). Select annotations by resolved profile/version via F07/F19; never use
   stale/conflicting docs/annotations or invent annotations for unannotated contracts; unknown arity/shape is never guessed. Validate/consume metadata schema coverage (legal
   kinds/directions/resolvers, unique non-conflicting roles after F17 dedup, owner IDs, provenance) and F16-pinned facts; F33 adds no facts to metadata. Tests cover every attachment shape,
   status/profile gating, migrated/deduped baseline consumption, unannotated contexts, stale-doc rejection, and coverage consumption.
