@@ -1908,3 +1908,166 @@ end
 		t.Fatalf("canceled environment build succeeded")
 	}
 }
+
+func TestReviewRound7ElsifElseFlowAndDeflection(t *testing.T) {
+	rbs := `class ElsifFlow
+  def takes_string: (String) -> void
+  def run: (bool flag, bool other) -> void
+  def all_return: (bool flag, bool other) -> Integer
+end
+`
+	ruby := `class ElsifFlow
+  def run(flag, other)
+    x = if flag
+      "a"
+    elsif other
+      "b"
+    else
+      "c"
+    end
+    takes_string(x)
+  end
+  def all_return(flag, other)
+    if flag
+      return 1
+    elsif other
+      return 2
+    else
+      return 3
+    end
+    "dead"
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	if ds := checkReviewRuby(t, env, ruby, ""); len(ds) != 0 {
+		t.Fatalf("elsif/else flow false diagnostics: %+v", ds)
+	}
+}
+
+func TestReviewRound7ConditionalReturnReachabilityAndNoDuplicateCheck(t *testing.T) {
+	rbs := `class CondReturnFlow
+  def takes_int: (Integer) -> void
+  def run: (bool flag) -> void
+  def value: (bool flag) -> Integer
+  def bad: (bool flag) -> Integer
+end
+`
+	ruby := `class CondReturnFlow
+  def run(flag)
+    return 1 if flag
+    takes_int("bad")
+  end
+  def value(flag)
+    return 1 if flag
+  end
+  def bad(flag)
+    return "bad" if flag
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	ds := checkReviewRuby(t, env, ruby, "")
+	codes := diagCodes(ds)
+	if codes["types/argument-type-mismatch"] != 1 || codes["types/return-type-mismatch"] != 1 || len(ds) != 2 {
+		t.Fatalf("conditional return behavior wrong: %+v", ds)
+	}
+}
+
+func TestReviewRound7GenericParamsDeepImmutable(t *testing.T) {
+	env := buildReviewEnv(t, `class GenBox[T < Integer]
+end
+`, "", nil)
+	params, ok := env.GenericParams("GenBox")
+	if !ok || len(params) != 1 || params[0].Upper == nil || params[0].Upper.Name != "Integer" {
+		t.Fatalf("generic bounds missing: %+v ok=%v", params, ok)
+	}
+	params[0].Upper.Name = "Mutated"
+	params[0].Variance = "out"
+	again, ok := env.GenericParams("GenBox")
+	if !ok || again[0].Upper == nil || again[0].Upper.Name != "Integer" || again[0].Variance != "" {
+		t.Fatalf("GenericParams leaked mutable metadata: %+v", again)
+	}
+}
+
+func TestReviewRound7AliasCyclesThroughSelfBindingsAndTypeParamBounds(t *testing.T) {
+	rbs := `type self_cycle = ^() [self: self_cycle] -> void
+type block_cycle = ^() { () [self: block_cycle] -> void } -> void
+`
+	env := buildReviewEnv(t, rbs, "", func(o *Options) { o.SkipEmbeddedPacks = true })
+	ds := env.Diagnostics()
+	if !hasDiag(ds, "rbs/conflicting-declaration", "recursive type alias self_cycle") ||
+		!hasDiag(ds, "rbs/conflicting-declaration", "recursive type alias block_cycle") {
+		t.Fatalf("self-binding alias cycles not detected: %+v", ds)
+	}
+
+	// Direct graph check for proc type-parameter bounds/defaults edges.
+	target := rbstypes.Named("t")
+	procType := rbstypes.Type{
+		Kind: rbstypes.Proc,
+		Proc: &rbstypes.Method{
+			TypeParams: []rbstypes.TypeParamInfo{{Name: "U", Upper: &target, Default: &target}},
+			Return:     rbstypes.UnknownType(),
+		},
+	}
+	b := &builder{
+		ctx: context.Background(),
+		env: &Environment{typeAliases: map[string]rbstypes.Type{"t": rbstypes.UnknownType()}},
+	}
+	edges := map[string]bool{}
+	b.aliasTypeEdges(procType, aliasMeta{typeAliasNS: "t"}, edges)
+	if !edges["t"] {
+		t.Fatalf("proc type-param bounds edge missing: %+v", edges)
+	}
+}
+
+func TestReviewRound7AliasGenericParamConflictsAndCrossLayerCoverage(t *testing.T) {
+	env := buildReviewEnv(t, "", "", func(o *Options) {
+		o.SkipEmbeddedPacks = true
+		o.RBSFiles = []File{
+			{Path: "sig/a.rbs", Content: []byte("type box[T] = T\ntype bounded[T] = T\n")},
+			{Path: "sig/b.rbs", Content: []byte("type box[out T] = T\ntype bounded[T < Integer] = T\n")},
+		}
+	})
+	ds := env.Diagnostics()
+	if !hasDiag(ds, "rbs/conflicting-declaration", "conflicting type alias box") ||
+		!hasDiag(ds, "rbs/conflicting-declaration", "conflicting type alias bounded") {
+		t.Fatalf("alias type-parameter conflicts misclassified: %+v", ds)
+	}
+	for _, name := range []string{"box", "bounded"} {
+		if got, ok := env.ResolveAlias(name, nil); ok && got.Kind != rbstypes.Unknown {
+			t.Fatalf("conflicting alias %s retained definition: %+v", name, got)
+		}
+	}
+	cov := env.Coverage()
+	if cov.TypeAliases != cov.ByKind["typeAlias"] {
+		t.Fatalf("alias conflict coverage mismatch: %+v", cov)
+	}
+
+	cross := buildReviewEnv(t, `type t = String
+FOO: Integer
+class CrossCoverage
+  def m: () -> Integer
+end
+`, `# @rbs!
+# type t = Integer
+# class CrossCoverage
+#   def m: () -> String
+# end
+FOO = "x" #: String
+`, nil)
+	tdef, ok := cross.ResolveAlias("t", nil)
+	if !ok || tdef.Kind != rbstypes.Class || tdef.Name != "Integer" {
+		t.Fatalf("cross-layer alias override missing: %+v ok=%v", tdef, ok)
+	}
+	if m := cross.LookupMethod("CrossCoverage", "m", "instance-method"); m == nil || m.Sig.Return.Name != "String" {
+		t.Fatalf("cross-layer method override missing: %+v", m)
+	}
+	if c, ok := cross.LookupConstant("", "FOO"); !ok || c.Name != "String" {
+		t.Fatalf("cross-layer constant override missing: %+v ok=%v", c, ok)
+	}
+	cc := cross.Coverage()
+	if cc.TypeAliases != cc.ByKind["typeAlias"] || cc.Constants != cc.ByKind["constant"] || cc.Classes != cc.ByKind["class"] || cc.Methods != cc.ByKind["method"] {
+		t.Fatalf("cross-layer coverage ByKind overcount: %+v", cc)
+	}
+}

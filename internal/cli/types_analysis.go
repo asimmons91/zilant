@@ -161,8 +161,31 @@ func (st *typesAnalysisState) scopeDiagnostics(ctx *rootContext, env *typecheck.
 	}
 	// Scope environment diagnostics are returned on every analysis pass. Normal
 	// lint and fix-apply normalize/dedupe identical diagnostics, ensuring scope
-	// diagnostics survive the final --fix re-analysis pass.
-	return env.Diagnostics()
+	// diagnostics survive the final --fix re-analysis pass. Assign any
+	// pathless scope diagnostic a stable scope path so multiple targets in the
+	// same scope dedupe it once instead of attributing it to each target.
+	scopePath := ""
+	for _, candidate := range []string{ctx.Effective.ScopeRoot, ctx.GameRoot, ctx.WorkspaceRoot} {
+		if candidate == "" {
+			continue
+		}
+		if rel := displayRel(st.rt.cwd, candidate); rel != "" {
+			scopePath = rel
+			break
+		}
+	}
+	if scopePath == "" {
+		scopePath = "."
+	}
+	raw := env.Diagnostics()
+	out := make([]diag.Diagnostic, 0, len(raw))
+	for _, d := range raw {
+		if d.Path == "" {
+			d.Path = scopePath
+		}
+		out = append(out, d)
+	}
+	return out
 }
 
 func (st *typesAnalysisState) environment(ctx context.Context, ctxRoot *rootContext, targetPath string, targetContent []byte, profile syntax.Profile, targetRBS bool) (*typecheck.Environment, error) {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -283,5 +284,47 @@ func TestF15LintStdinCancellation(t *testing.T) {
 	})
 	if code != 143 || out.Len() != 0 || !strings.Contains(errBuf.String(), "canceled") {
 		t.Fatalf("lint stdin cancellation = code=%d stdout=%q stderr=%q", code, out.String(), errBuf.String())
+	}
+}
+
+func TestF15LintScopeLimitDiagnosticOncePerScope(t *testing.T) {
+	setup := func(f *workspace.MapFS) {
+		f.AddFile("/ws/zilant.toml", "schema-version = 1\n[rbs]\ntype-diagnostics = \"error\"\n")
+		f.AddFile("/ws/app/main.rb", "puts 1\n")
+		f.AddFile("/ws/app/other.rb", "puts 2\n")
+		var sb strings.Builder
+		for i := 0; i < 66; i++ {
+			fmt.Fprintf(&sb, "%sclass C%d\n", strings.Repeat("  ", i), i)
+		}
+		for i := 65; i >= 0; i-- {
+			fmt.Fprintf(&sb, "%send\n", strings.Repeat("  ", i))
+		}
+		f.AddFile("/ws/sig/deep.rbs", sb.String())
+	}
+	r := runMap(t, []string{"lint", "--format", "json", "app/main.rb", "app/other.rb"}, setup, nil)
+	if r.code != 1 {
+		t.Fatalf("limited scope lint code=%d stdout=%s stderr=%s", r.code, r.stdout, r.stderr)
+	}
+	var doc struct {
+		Diagnostics []struct {
+			Path     string `json:"path"`
+			Code     string `json:"code"`
+			Provider string `json:"provider"`
+		} `json:"diagnostics"`
+	}
+	if err := json.Unmarshal([]byte(r.stdout), &doc); err != nil {
+		t.Fatalf("decode json %q: %v", r.stdout, err)
+	}
+	count := 0
+	for _, d := range doc.Diagnostics {
+		if d.Code == "rbs/limit-exceeded" {
+			count++
+			if d.Provider != "rbs" || d.Path == "" {
+				t.Fatalf("unexpected limit diagnostic: %+v", d)
+			}
+		}
+	}
+	if count != 1 {
+		t.Fatalf("scope limit diagnostic count=%d diagnostics=%+v", count, doc.Diagnostics)
 	}
 }

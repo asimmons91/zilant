@@ -250,7 +250,7 @@ func (e *Environment) GenericParams(name string) ([]rbstypes.TypeParamInfo, bool
 		return nil, false
 	}
 	if c, ok := e.classes[n]; ok && len(c.typeParams) > 0 && !c.conflicted {
-		return append([]rbstypes.TypeParamInfo(nil), c.typeParams...), true
+		return cloneTypeParamInfos(c.typeParams), true
 	}
 	if key := e.findAliasKey(n); key != "" {
 		if meta, ok := e.aliasMeta[key]; ok && len(meta.params) > 0 {
@@ -285,7 +285,7 @@ func (e *Environment) GenericParams(name string) ([]rbstypes.TypeParamInfo, bool
 	}
 	if count == 1 {
 		c := e.classes[found]
-		return append([]rbstypes.TypeParamInfo(nil), c.typeParams...), true
+		return cloneTypeParamInfos(c.typeParams), true
 	}
 	return nil, false
 }
@@ -934,12 +934,13 @@ func Build(ctx context.Context, opts Options) (*Environment, error) {
 			return nil, err
 		}
 	}
+	limitPath := b.opts.ScopeRoot
 	if b.env.limitHit && !diagnosticsHaveCode(b.diags, "rbs/limit-exceeded") {
 		// A cap was hit during loading/resolution: cross-file resolution would
 		// diagnose references to intentionally truncated declarations. Emit
 		// only the deterministic limit diagnostic plus already-recorded parse
 		// diagnostics from processed files.
-		b.addDiag("", "rbs/limit-exceeded", "rbs", "type environment limit exceeded", diag.Range{Start: diag.Pos{Line: 1, Column: 1}, End: diag.Pos{Line: 1, Column: 1}})
+		b.addDiag(limitPath, "rbs/limit-exceeded", "rbs", "type environment limit exceeded", diag.Range{Start: diag.Pos{Line: 1, Column: 1}, End: diag.Pos{Line: 1, Column: 1}})
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -972,7 +973,7 @@ func Build(ctx context.Context, opts Options) (*Environment, error) {
 			}
 			if limitDiag == nil {
 				cp := diag.Diagnostic{
-					Severity: diag.SeverityError, Code: "rbs/limit-exceeded",
+					Path: limitPath, Severity: diag.SeverityError, Code: "rbs/limit-exceeded",
 					Message: "type environment limit exceeded", Provider: "rbs",
 					Range: diag.Range{Start: diag.Pos{Line: 1, Column: 1}, End: diag.Pos{Line: 1, Column: 1}},
 				}
@@ -1705,7 +1706,7 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 			t = bindTypeVariables(t, aliasTVars)
 		}
 		aliasTypeParams := b.typeParamInfos(d.TypeParams, parent, uses, aliasTVars)
-		if b.mergeTypeAlias(fullName, t, layer, order, diagPath, span, src, params, variances) {
+		if b.mergeTypeAlias(fullName, t, layer, order, diagPath, span, src, params, variances, aliasTypeParams) {
 			meta := b.env.aliasMeta[fullName]
 			meta.typeAliasNS = fullName
 			meta.typeAliasUses = uses
@@ -1745,7 +1746,7 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 			b.collectTypeRefs(&rbssyntax.Type{Kind: rbssyntax.TypeClass, Name: targetName, Absolute: targetAbs, Span: aliasSpan}, diagPath, layer, fullName, map[string]bool{}, uses)
 		}
 		canonTarget := b.canonicalClassStoreName(b.canonicalTypeReferenceName(d.AliasTarget, fullName, uses))
-		if b.mergeTypeAlias(fullName, rbstypes.Type{Kind: rbstypes.Class, Name: canonTarget}, layer, order, diagPath, span, src, nil, nil) {
+		if b.mergeTypeAlias(fullName, rbstypes.Type{Kind: rbstypes.Class, Name: canonTarget}, layer, order, diagPath, span, src, nil, nil, nil) {
 			meta := b.env.aliasMeta[fullName]
 			meta.classAliasTarget = d.AliasTarget
 			meta.classAliasNS = fullName
@@ -2625,10 +2626,7 @@ func (b *builder) mergeClass(name, kind, super, layer string, order int, sourceP
 			c.superCandidates = []superCandidate{newCand}
 		}
 		b.env.classes[name] = c
-		b.env.coverage.ByKind["class"]++
-		if kind == "module" {
-			b.env.coverage.ByKind["module"]++
-		}
+
 		return c
 	}
 	diagRange := b.spanRange(diagPath, span)
@@ -2725,10 +2723,7 @@ func (b *builder) ensureClass(name, kind, layer string, order int, sourcePath st
 		SourcePath: sourcePath, Layer: layer, Order: order, Declared: true,
 	}
 	b.env.classes[name] = c
-	b.env.coverage.ByKind["class"]++
-	if kind == "module" {
-		b.env.coverage.ByKind["module"]++
-	}
+
 	return c
 }
 
@@ -2793,20 +2788,76 @@ func (b *builder) mergeMethodFull(owner, name, kind string, sig rbstypes.Method,
 		m.Unityped = true
 	}
 	c.Methods[key] = m
-	b.env.coverage.ByKind["method"]++
 }
 
-func (b *builder) mergeTypeAlias(name string, t rbstypes.Type, layer string, order int, diagPath string, span rbssyntax.Span, src []byte, params []string, variances []string) bool {
+func aliasMetaTypeParamInfos(meta aliasMeta) []rbstypes.TypeParamInfo {
+	if len(meta.typeParamInfos) > 0 {
+		return meta.typeParamInfos
+	}
+	if len(meta.params) == 0 {
+		return nil
+	}
+	out := make([]rbstypes.TypeParamInfo, 0, len(meta.params))
+	for i, p := range meta.params {
+		v := ""
+		if i < len(meta.variances) {
+			v = meta.variances[i]
+		}
+		out = append(out, rbstypes.TypeParamInfo{Name: p, Variance: v})
+	}
+	return out
+}
+
+func (b *builder) canonicalTypeParamInfosKey(infos []rbstypes.TypeParamInfo) string {
+	if len(infos) == 0 {
+		return ""
+	}
+	var sb strings.Builder
+	vars := map[string]int{}
+	aliasStack := map[string]bool{}
+	for i, tp := range infos {
+		if i > 0 {
+			sb.WriteByte(',')
+		}
+		sb.WriteString(tp.Variance)
+		sb.WriteByte(':')
+		b.writeCanonicalType(&sb, rbstypes.VariableType(tp.Name), vars, aliasStack, 0)
+		if tp.Upper != nil {
+			sb.WriteByte('<')
+			b.writeCanonicalType(&sb, *tp.Upper, vars, aliasStack, 0)
+		}
+		if tp.Lower != nil {
+			sb.WriteByte('>')
+			b.writeCanonicalType(&sb, *tp.Lower, vars, aliasStack, 0)
+		}
+		if tp.Default != nil {
+			sb.WriteByte('=')
+			b.writeCanonicalType(&sb, *tp.Default, vars, aliasStack, 0)
+		}
+	}
+	return sb.String()
+}
+
+func (b *builder) mergeTypeAlias(name string, t rbstypes.Type, layer string, order int, diagPath string, span rbssyntax.Span, src []byte, params []string, variances []string, typeParams []rbstypes.TypeParamInfo) bool {
 	if name == "" {
 		return false
 	}
 	if old, ok := b.env.typeAliases[name]; ok {
 		if oldLayer := b.aliasLayer[name]; oldLayer == layer {
-			if b.canonicalTypeKeyStandalone(old) == b.canonicalTypeKeyStandalone(t) {
+			oldMeta := b.env.aliasMeta[name]
+			oldKey := b.canonicalTypeKeyStandalone(old)
+			newKey := b.canonicalTypeKeyStandalone(t)
+			oldTPKey := b.canonicalTypeParamInfosKey(aliasMetaTypeParamInfos(oldMeta))
+			newTPKey := b.canonicalTypeParamInfosKey(typeParams)
+			if oldKey == newKey && oldTPKey == newTPKey {
 				b.addDiag(diagPath, "rbs/duplicate-declaration", "rbs", fmt.Sprintf("duplicate type alias %s", name), b.spanRange(diagPath, span))
 			} else {
 				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting type alias %s", name), b.spanRange(diagPath, span))
 				b.env.typeAliases[name] = rbstypes.UnknownType()
+				oldMeta.params = nil
+				oldMeta.variances = nil
+				oldMeta.typeParamInfos = nil
+				b.env.aliasMeta[name] = oldMeta
 			}
 			return false
 		}
@@ -2819,8 +2870,11 @@ func (b *builder) mergeTypeAlias(name string, t rbstypes.Type, layer string, ord
 	}
 	b.env.typeAliases[name] = t
 	b.aliasLayer[name] = layer
-	b.env.aliasMeta[name] = aliasMeta{path: diagPath, span: span, layer: layer, params: append([]string(nil), params...), variances: append([]string(nil), variances...)}
-	b.env.coverage.ByKind["typeAlias"]++
+	b.env.aliasMeta[name] = aliasMeta{
+		path: diagPath, span: span, layer: layer,
+		params: append([]string(nil), params...), variances: append([]string(nil), variances...),
+		typeParamInfos: cloneTypeParamInfos(typeParams),
+	}
 	return true
 }
 
@@ -2867,7 +2921,6 @@ func (b *builder) mergeConstant(id string, t rbstypes.Type, layer string, order 
 	}
 	b.env.constants[id] = t
 	b.constLayer[id] = layer
-	b.env.coverage.ByKind["constant"]++
 	return true
 }
 
@@ -3408,11 +3461,28 @@ func (b *builder) aliasTypeEdges(t rbstypes.Type, meta aliasMeta, out map[string
 			walk(f.Type, depth+1)
 		}
 		if t.Proc != nil {
+			for _, tp := range t.Proc.TypeParams {
+				if tp.Upper != nil {
+					walk(*tp.Upper, depth+1)
+				}
+				if tp.Lower != nil {
+					walk(*tp.Lower, depth+1)
+				}
+				if tp.Default != nil {
+					walk(*tp.Default, depth+1)
+				}
+			}
+			if t.Proc.SelfBinding != nil {
+				walk(*t.Proc.SelfBinding, depth+1)
+			}
 			for _, p := range t.Proc.Params {
 				walk(p.Type, depth+1)
 			}
 			walk(t.Proc.Return, depth+1)
 			if t.Proc.Block != nil {
+				if t.Proc.Block.SelfBinding != nil {
+					walk(*t.Proc.Block.SelfBinding, depth+1)
+				}
 				for _, p := range t.Proc.Block.Params {
 					walk(p.Type, depth+1)
 				}
@@ -3552,13 +3622,34 @@ func (b *builder) resolveUnknownNames() error {
 func (b *builder) finishCoverage() {
 	b.env.coverage.Classes = 0
 	methodCount := 0
+	moduleCount := 0
 	for _, c := range b.env.classes {
 		b.env.coverage.Classes++
+		if c.Kind == "module" {
+			moduleCount++
+		}
 		methodCount += len(c.Methods)
 	}
 	b.env.coverage.Methods = methodCount
 	b.env.coverage.TypeAliases = len(b.env.typeAliases)
 	b.env.coverage.Constants = len(b.env.constants)
+	byKind := map[string]int{}
+	if b.env.coverage.Classes > 0 {
+		byKind["class"] = b.env.coverage.Classes
+	}
+	if moduleCount > 0 {
+		byKind["module"] = moduleCount
+	}
+	if methodCount > 0 {
+		byKind["method"] = methodCount
+	}
+	if b.env.coverage.TypeAliases > 0 {
+		byKind["typeAlias"] = b.env.coverage.TypeAliases
+	}
+	if b.env.coverage.Constants > 0 {
+		byKind["constant"] = b.env.coverage.Constants
+	}
+	b.env.coverage.ByKind = byKind
 	for layer := range b.env.coverage.ByLayer {
 		sc := b.env.coverage.ByLayer[layer]
 		sort.Strings(sc.Paths)

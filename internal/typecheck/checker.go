@@ -394,7 +394,7 @@ func (c *checker) visitMethod(n *syntax.Node) {
 	}
 	body := n.Child("body")
 	finalFlow := c.visitBodyFlow(body)
-	if c.returnExp != nil && !finalFlow.deflected && finalFlow.typ.Kind != rbstypes.Unknown && finalFlow.node != nil {
+	if c.returnExp != nil && !finalFlow.deflected && finalFlow.typ.Kind != rbstypes.Unknown && finalFlow.node != nil && finalFlow.node.Kind != syntax.NodeReturnStatement {
 		c.checkType(*c.returnExp, finalFlow.typ, finalFlow.node.Span, "types/return-type-mismatch", "return type mismatch")
 	}
 	afterBodyLocals := copyTypeMap(c.locals)
@@ -409,7 +409,7 @@ func (c *checker) visitMethod(n *syntax.Node) {
 			clauseBody = ch
 		}
 		clauseFlow := c.visitBodyFlow(clauseBody)
-		if ch.Kind != syntax.NodeEnsureClause && c.returnExp != nil && !clauseFlow.deflected && clauseFlow.typ.Kind != rbstypes.Unknown && clauseFlow.node != nil {
+		if ch.Kind != syntax.NodeEnsureClause && c.returnExp != nil && !clauseFlow.deflected && clauseFlow.typ.Kind != rbstypes.Unknown && clauseFlow.node != nil && clauseFlow.node.Kind != syntax.NodeReturnStatement {
 			c.checkType(*c.returnExp, clauseFlow.typ, clauseFlow.node.Span, "types/return-type-mismatch", "return type mismatch")
 		}
 		c.locals = copyTypeMap(afterBodyLocals)
@@ -626,7 +626,7 @@ func (c *checker) visitStatementFlow(n *syntax.Node) stmtFlow {
 		return stmtFlow{typ: rbstypes.UnknownType(), node: n}
 	case syntax.NodeReturnStatement:
 		t := c.visitReturn(n)
-		return stmtFlow{typ: t, node: n, deflected: true}
+		return stmtFlow{typ: t, node: n, deflected: !returnStatementConditional(n)}
 	case syntax.NodeIfExpression, syntax.NodeUnlessExpression, syntax.NodeTernaryExpression:
 		t, deflected := c.visitConditionalResult(n)
 		return stmtFlow{typ: t, node: n, deflected: deflected}
@@ -731,77 +731,52 @@ func (c *checker) visitConditional(n *syntax.Node) rbstypes.Type {
 	return t
 }
 
-func (c *checker) visitConditionalResult(n *syntax.Node) (rbstypes.Type, bool) {
-	var branches []*syntax.Node
-	hasElse := n.Kind == syntax.NodeTernaryExpression
-	condType := rbstypes.UnknownType()
-	if cond := n.Child("condition"); cond != nil {
-		condType = c.visitExpr(cond)
-	}
-	if n.Kind == syntax.NodeTernaryExpression {
-		if t := n.Child("consequent"); t != nil {
-			branches = append(branches, t)
+type conditionalArm struct {
+	cond   *syntax.Node
+	body   *syntax.Node
+	unless bool
+}
+
+// collectConditionalArms flattens an if/elsif/else chain. The parser nests
+// subsequent elsif and terminal else clauses inside the previous elsif node.
+func collectConditionalArms(n *syntax.Node) ([]conditionalArm, *syntax.Node) {
+	var arms []conditionalArm
+	var elseNode *syntax.Node
+	cur := n
+	for depth := 0; cur != nil && depth < 256; depth++ {
+		if cur.Kind != syntax.NodeIfExpression && cur.Kind != syntax.NodeUnlessExpression {
+			break
 		}
-		if f := n.Child("alternate"); f != nil {
-			branches = append(branches, f)
-		}
-	} else {
-		if b := n.Child("consequent"); b != nil {
-			branches = append(branches, b)
-		}
-		for _, ch := range n.Children {
-			if ch.Field == "elsif" {
-				branches = append(branches, ch)
+		arms = append(arms, conditionalArm{
+			cond:   cur.Child("condition"),
+			body:   cur.Child("consequent"),
+			unless: cur.Kind == syntax.NodeUnlessExpression,
+		})
+		var next *syntax.Node
+		for _, ch := range cur.Children {
+			if ch == nil {
+				continue
+			}
+			if ch.Field == "elsif" && next == nil {
+				next = ch
+				continue
+			}
+			if ch.Kind == syntax.NodeElseClause && elseNode == nil {
+				elseNode = ch
 			}
 		}
-		for _, ch := range n.Children {
-			if ch.Kind == syntax.NodeElseClause {
-				branches = append(branches, ch)
-				hasElse = true
-				break
-			}
+		if next == nil {
+			break
 		}
+		cur = next
 	}
-	if len(branches) == 0 && hasElse {
-		return rbstypes.UnknownType(), false
-	}
-	before := copyTypeMap(c.locals)
-	var types []rbstypes.Type
-	branchLocals := make([]map[string]rbstypes.Type, 0, len(branches)+1)
-	deflectedCount := 0
-	for _, b := range branches {
-		c.locals = copyTypeMap(before)
-		t, deflected := c.branchResult(b)
-		if deflected {
-			deflectedCount++
-		} else {
-			types = append(types, t)
-		}
-		branchLocals = append(branchLocals, copyTypeMap(c.locals))
-	}
-	skipImplicitNil := false
-	if !hasElse {
-		if n.Kind == syntax.NodeIfExpression || n.Kind == syntax.NodeUnlessExpression {
-			info := c.truthParts(condType, 0)
-			if info.known {
-				if n.Kind == syntax.NodeIfExpression && info.hasTruthy && !info.hasFalsy {
-					skipImplicitNil = true
-				}
-				if n.Kind == syntax.NodeUnlessExpression && info.hasFalsy && !info.hasTruthy {
-					skipImplicitNil = true
-				}
-			}
-		}
-		if !skipImplicitNil {
-			// Missing else returns implicit nil on the non-matching path.
-			types = append(types, rbstypes.BaseType("nil"))
-		}
-	}
-	allDeflected := len(branches) > 0 && deflectedCount == len(branches) && (hasElse || skipImplicitNil)
-	// Merge locals conservatively across branches.
+	return arms, elseNode
+}
+
+func (c *checker) mergeConditionalLocals(before map[string]rbstypes.Type, branchLocals []map[string]rbstypes.Type) {
 	merged := copyTypeMap(before)
-	for i := range branchLocals {
-		for name, t := range branchLocals[i] {
+	for _, bl := range branchLocals {
+		for name, t := range bl {
 			if old, ok := merged[name]; ok {
 				if rbstypes.FormatMethod(rbstypes.Method{Return: old}) != rbstypes.FormatMethod(rbstypes.Method{Return: t}) {
 					merged[name] = rbstypes.UnknownType()
@@ -812,14 +787,165 @@ func (c *checker) visitConditionalResult(n *syntax.Node) (rbstypes.Type, bool) {
 		}
 	}
 	c.locals = merged
+}
+
+func joinBranchTypes(types []rbstypes.Type) rbstypes.Type {
 	if len(types) == 0 {
-		return rbstypes.UnknownType(), allDeflected
+		return rbstypes.UnknownType()
 	}
 	res := types[0]
 	for _, t := range types[1:] {
 		res = joinTypes(res, t)
 	}
-	return res, false
+	return res
+}
+
+func (c *checker) visitTernaryResult(n *syntax.Node) (rbstypes.Type, bool) {
+	condType := rbstypes.UnknownType()
+	if cond := n.Child("condition"); cond != nil {
+		condType = c.visitExpr(cond)
+	}
+	before := copyTypeMap(c.locals)
+	info := c.truthParts(condType, 0)
+	canTrue, canFalse := true, true
+	if info.known {
+		canTrue, canFalse = info.hasTruthy, info.hasFalsy
+		if !canTrue && !canFalse {
+			canTrue, canFalse = true, true
+		}
+	}
+	var types []rbstypes.Type
+	var branchLocals []map[string]rbstypes.Type
+	totalPaths, deflectedCount := 0, 0
+	eval := func(branch *syntax.Node, reachable bool) {
+		if branch == nil {
+			return
+		}
+		c.locals = copyTypeMap(before)
+		t, def := c.branchResult(branch)
+		if !reachable {
+			// Traverse unreachable branch for nested diagnostics only.
+			return
+		}
+		branchLocals = append(branchLocals, copyTypeMap(c.locals))
+		totalPaths++
+		if def {
+			deflectedCount++
+		} else {
+			types = append(types, t)
+		}
+	}
+	eval(n.Child("consequent"), canTrue)
+	eval(n.Child("alternate"), canFalse)
+	c.mergeConditionalLocals(before, branchLocals)
+	if len(types) == 0 {
+		return rbstypes.UnknownType(), totalPaths > 0 && deflectedCount == totalPaths
+	}
+	return joinBranchTypes(types), false
+}
+
+func (c *checker) visitConditionalResult(n *syntax.Node) (rbstypes.Type, bool) {
+	if n == nil {
+		return rbstypes.UnknownType(), false
+	}
+	if n.Kind == syntax.NodeTernaryExpression {
+		return c.visitTernaryResult(n)
+	}
+	arms, elseNode := collectConditionalArms(n)
+	if len(arms) == 0 {
+		if elseNode != nil {
+			return c.branchResult(elseNode)
+		}
+		return rbstypes.UnknownType(), false
+	}
+	condType := rbstypes.UnknownType()
+	if arms[0].cond != nil {
+		condType = c.visitExpr(arms[0].cond)
+	}
+	before := copyTypeMap(c.locals)
+	var types []rbstypes.Type
+	var branchLocals []map[string]rbstypes.Type
+	totalPaths, deflectedCount := 0, 0
+	reachFallthrough := true
+	for i, arm := range arms {
+		armReachable := reachFallthrough
+		var armBase map[string]rbstypes.Type
+		var ct rbstypes.Type
+		if i == 0 {
+			ct = condType
+			armBase = copyTypeMap(before)
+		} else {
+			c.locals = copyTypeMap(before)
+			if arm.cond != nil {
+				ct = c.visitExpr(arm.cond)
+			} else {
+				ct = rbstypes.UnknownType()
+			}
+			armBase = copyTypeMap(c.locals)
+			if armReachable {
+				// Assignments in a condition executed on the false path persist
+				// for subsequent elsif/else evaluation and merging.
+				before = copyTypeMap(armBase)
+			}
+		}
+		info := c.truthParts(ct, 0)
+		canBody, canSkip := true, true
+		if info.known {
+			if arm.unless {
+				canBody, canSkip = info.hasFalsy, info.hasTruthy
+			} else {
+				canBody, canSkip = info.hasTruthy, info.hasFalsy
+			}
+			if !canBody && !canSkip {
+				canBody, canSkip = true, true
+			}
+		}
+		// Always traverse the body for nested conservative diagnostics, but
+		// only include statically reachable branches in the result/locals.
+		c.locals = copyTypeMap(armBase)
+		var flow stmtFlow
+		if arm.body != nil {
+			flow = c.visitBodyFlow(arm.body)
+		}
+		bodyLocals := copyTypeMap(c.locals)
+		if armReachable && canBody {
+			branchLocals = append(branchLocals, bodyLocals)
+			totalPaths++
+			if flow.deflected {
+				deflectedCount++
+			} else {
+				types = append(types, flow.typ)
+			}
+		}
+		if armReachable && !canSkip {
+			reachFallthrough = false
+		}
+	}
+	if elseNode != nil {
+		c.locals = copyTypeMap(before)
+		t, def := c.branchResult(elseNode)
+		if reachFallthrough {
+			branchLocals = append(branchLocals, copyTypeMap(c.locals))
+			totalPaths++
+			if def {
+				deflectedCount++
+			} else {
+				types = append(types, t)
+			}
+		}
+	} else if reachFallthrough {
+		// Missing else returns implicit nil on the non-matching path.
+		totalPaths++
+		types = append(types, rbstypes.BaseType("nil"))
+	}
+	c.mergeConditionalLocals(before, branchLocals)
+	if totalPaths == 0 {
+		return rbstypes.UnknownType(), false
+	}
+	if len(types) == 0 {
+		return rbstypes.UnknownType(), deflectedCount == totalPaths
+	}
+	return joinBranchTypes(types), false
 }
 
 func (c *checker) visitCase(n *syntax.Node) rbstypes.Type {
@@ -1113,6 +1239,27 @@ func copyTypeMap(m map[string]rbstypes.Type) map[string]rbstypes.Type {
 		out[k] = v
 	}
 	return out
+}
+
+func returnStatementConditional(n *syntax.Node) bool {
+	if n == nil {
+		return false
+	}
+	args := n.Child("args")
+	if args == nil {
+		return false
+	}
+	if args.Kind == syntax.NodeStatementModifier {
+		return true
+	}
+	if args.Kind == syntax.NodeArgumentList {
+		for _, ch := range args.Children {
+			if ch != nil && ch.Kind == syntax.NodeStatementModifier {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (c *checker) visitReturn(n *syntax.Node) rbstypes.Type {
@@ -2161,7 +2308,7 @@ func (c *checker) visitClosure(paramsNode, body *syntax.Node, expected *rbstypes
 		}
 	}
 	finalFlow := c.visitBodyFlow(body)
-	if c.blockReturn != nil && !finalFlow.deflected && finalFlow.typ.Kind != rbstypes.Unknown && finalFlow.node != nil {
+	if c.blockReturn != nil && !finalFlow.deflected && finalFlow.typ.Kind != rbstypes.Unknown && finalFlow.node != nil && finalFlow.node.Kind != syntax.NodeReturnStatement {
 		c.checkType(*c.blockReturn, finalFlow.typ, finalFlow.node.Span, "types/block-type-mismatch", "block return type mismatch")
 	}
 	afterBodyLocals := copyTypeMap(c.locals)
@@ -2174,7 +2321,7 @@ func (c *checker) visitClosure(paramsNode, body *syntax.Node, expected *rbstypes
 			clauseBody = ch
 		}
 		clauseFlow := c.visitBodyFlow(clauseBody)
-		if ch.Kind != syntax.NodeEnsureClause && c.blockReturn != nil && !clauseFlow.deflected && clauseFlow.typ.Kind != rbstypes.Unknown && clauseFlow.node != nil {
+		if ch.Kind != syntax.NodeEnsureClause && c.blockReturn != nil && !clauseFlow.deflected && clauseFlow.typ.Kind != rbstypes.Unknown && clauseFlow.node != nil && clauseFlow.node.Kind != syntax.NodeReturnStatement {
 			c.checkType(*c.blockReturn, clauseFlow.typ, clauseFlow.node.Span, "types/block-type-mismatch", "block return type mismatch")
 		}
 		observedLocals = append(observedLocals, copyTypeMap(c.locals))
