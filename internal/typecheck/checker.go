@@ -393,8 +393,15 @@ func (c *checker) visitMethod(n *syntax.Node) {
 		}
 	}
 	body := n.Child("body")
+	hasSiblingElse := false
+	for _, ch := range n.Children {
+		if ch.Kind == syntax.NodeElseClause {
+			hasSiblingElse = true
+			break
+		}
+	}
 	finalFlow := c.visitBodyFlow(body)
-	if c.returnExp != nil && !finalFlow.deflected && finalFlow.typ.Kind != rbstypes.Unknown && finalFlow.node != nil && finalFlow.node.Kind != syntax.NodeReturnStatement {
+	if c.returnExp != nil && !hasSiblingElse && !finalFlow.deflected && finalFlow.typ.Kind != rbstypes.Unknown && finalFlow.node != nil && finalFlow.node.Kind != syntax.NodeReturnStatement {
 		c.checkType(*c.returnExp, finalFlow.typ, finalFlow.node.Span, "types/return-type-mismatch", "return type mismatch")
 	}
 	afterBodyLocals := copyTypeMap(c.locals)
@@ -641,13 +648,15 @@ func (c *checker) visitStatementFlow(n *syntax.Node) stmtFlow {
 		})
 		return stmtFlow{typ: rbstypes.UnknownType(), node: n}
 	case syntax.NodeForLoop:
-		if it := n.Child("iterator"); it != nil {
-			_ = c.visitExpr(it)
+		target := n.Child("target")
+		if target == nil {
+			target = n.Child("iterator")
 		}
 		if iter := n.Child("iterable"); iter != nil {
 			_ = c.visitExpr(iter)
 		}
 		c.withBranch(func() {
+			c.markLoopTargetUnknown(target)
 			if b := n.Child("body"); b != nil {
 				_ = c.visitBodyFlow(b)
 			}
@@ -663,6 +672,22 @@ func (c *checker) visitStatementFlow(n *syntax.Node) stmtFlow {
 		return stmtFlow{typ: rbstypes.UnknownType(), node: n}
 	default:
 		return stmtFlow{typ: c.visitExpr(n), node: n}
+	}
+}
+
+func (c *checker) markLoopTargetUnknown(n *syntax.Node) {
+	if n == nil {
+		return
+	}
+	if n.Kind == syntax.NodeVariableReference {
+		name := strings.TrimSpace(nodeText(c.src, n))
+		if name != "" && name != "self" && !strings.HasPrefix(name, "@") && !strings.HasPrefix(name, "$") {
+			c.locals[name] = rbstypes.UnknownType()
+		}
+		return
+	}
+	for _, ch := range n.Children {
+		c.markLoopTargetUnknown(ch)
 	}
 }
 
@@ -1024,50 +1049,100 @@ func (c *checker) visitBeginRescue(n *syntax.Node) rbstypes.Type {
 }
 
 func (c *checker) visitBeginRescueResult(n *syntax.Node) (rbstypes.Type, bool) {
+	hasElse := false
+	for _, ch := range n.Children {
+		if ch.Kind == syntax.NodeElseClause {
+			hasElse = true
+			break
+		}
+	}
 	before := copyTypeMap(c.locals)
 	var types []rbstypes.Type
 	branchLocals := []map[string]rbstypes.Type{}
-	branches := 0
+	totalPaths := 0
 	deflectedCount := 0
+	mainDeflected := false
 	for _, ch := range n.Children {
-		if ch.Kind == syntax.NodeBody || ch.Kind == syntax.NodeRescueClause || ch.Kind == syntax.NodeElseClause || ch.Kind == syntax.NodeEnsureClause {
+		switch ch.Kind {
+		case syntax.NodeBody:
 			c.locals = copyTypeMap(before)
-			var flow stmtFlow
-			if b := ch.Child("body"); b != nil {
-				flow = c.visitBodyFlow(b)
+			flow := c.visitBodyFlow(ch)
+			branchLocals = append(branchLocals, copyTypeMap(c.locals))
+			if hasElse {
+				mainDeflected = flow.deflected
+				if flow.deflected {
+					totalPaths++
+					deflectedCount++
+				}
 			} else {
-				flow = c.visitBodyFlow(ch)
-			}
-			if ch.Kind != syntax.NodeEnsureClause {
-				branches++
+				totalPaths++
 				if flow.deflected {
 					deflectedCount++
 				} else {
 					types = append(types, flow.typ)
 				}
 			}
+		case syntax.NodeRescueClause:
+			c.locals = copyTypeMap(before)
+			c.visitRescueClauseParts(ch)
+			body := ch.Child("body")
+			if body == nil {
+				body = ch
+			}
+			flow := c.visitBodyFlow(body)
+			branchLocals = append(branchLocals, copyTypeMap(c.locals))
+			totalPaths++
+			if flow.deflected {
+				deflectedCount++
+			} else {
+				types = append(types, flow.typ)
+			}
+		case syntax.NodeElseClause:
+			c.locals = copyTypeMap(before)
+			body := ch.Child("body")
+			if body == nil {
+				body = ch
+			}
+			flow := c.visitBodyFlow(body)
+			branchLocals = append(branchLocals, copyTypeMap(c.locals))
+			if hasElse && mainDeflected {
+				// Traversed above for diagnostics, but unreachable when the
+				// main body always deflects.
+				continue
+			}
+			totalPaths++
+			if flow.deflected {
+				deflectedCount++
+			} else {
+				types = append(types, flow.typ)
+			}
+		case syntax.NodeEnsureClause:
+			c.locals = copyTypeMap(before)
+			body := ch.Child("body")
+			if body == nil {
+				body = ch
+			}
+			_ = c.visitBodyFlow(body)
 			branchLocals = append(branchLocals, copyTypeMap(c.locals))
 		}
 	}
 	merged := copyTypeMap(before)
 	for _, bl := range branchLocals {
 		for name, t := range bl {
-			if old, ok := merged[name]; ok && rbstypes.FormatMethod(rbstypes.Method{Return: old}) != rbstypes.FormatMethod(rbstypes.Method{Return: t}) {
-				merged[name] = rbstypes.UnknownType()
-			} else if !ok {
+			if old, ok := merged[name]; ok {
+				if rbstypes.FormatMethod(rbstypes.Method{Return: old}) != rbstypes.FormatMethod(rbstypes.Method{Return: t}) {
+					merged[name] = rbstypes.UnknownType()
+				}
+			} else {
 				merged[name] = rbstypes.UnknownType()
 			}
 		}
 	}
 	c.locals = merged
 	if len(types) == 0 {
-		return rbstypes.UnknownType(), branches > 0 && deflectedCount == branches
+		return rbstypes.UnknownType(), totalPaths > 0 && deflectedCount == totalPaths
 	}
-	out := types[0]
-	for _, t := range types[1:] {
-		out = joinTypes(out, t)
-	}
-	return out, false
+	return joinBranchTypes(types), false
 }
 
 type truthInfo struct {
@@ -2307,8 +2382,15 @@ func (c *checker) visitClosure(paramsNode, body *syntax.Node, expected *rbstypes
 			c.blockCode = "types/block-type-mismatch"
 		}
 	}
+	hasSiblingElse := false
+	for _, ch := range clauses {
+		if ch != nil && ch.Kind == syntax.NodeElseClause {
+			hasSiblingElse = true
+			break
+		}
+	}
 	finalFlow := c.visitBodyFlow(body)
-	if c.blockReturn != nil && !finalFlow.deflected && finalFlow.typ.Kind != rbstypes.Unknown && finalFlow.node != nil && finalFlow.node.Kind != syntax.NodeReturnStatement {
+	if c.blockReturn != nil && !hasSiblingElse && !finalFlow.deflected && finalFlow.typ.Kind != rbstypes.Unknown && finalFlow.node != nil && finalFlow.node.Kind != syntax.NodeReturnStatement {
 		c.checkType(*c.blockReturn, finalFlow.typ, finalFlow.node.Span, "types/block-type-mismatch", "block return type mismatch")
 	}
 	afterBodyLocals := copyTypeMap(c.locals)

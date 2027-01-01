@@ -2071,3 +2071,166 @@ FOO = "x" #: String
 		t.Fatalf("cross-layer coverage ByKind overcount: %+v", cc)
 	}
 }
+
+func TestReviewRound8AliasParamBodyBindingAndClassAliasCollision(t *testing.T) {
+	env := buildReviewEnv(t, "", "", func(o *Options) {
+		o.SkipEmbeddedPacks = true
+		o.RBSFiles = []File{
+			{Path: "sig/a.rbs", Content: []byte("type pair[T, U] = T\n")},
+			{Path: "sig/b.rbs", Content: []byte("type pair[T, U] = U\n")},
+		}
+	})
+	ds := env.Diagnostics()
+	if !hasDiag(ds, "rbs/conflicting-declaration", "conflicting type alias pair") {
+		t.Fatalf("parameter-bound alias body conflict missed: %+v", ds)
+	}
+	if got, ok := env.ResolveAlias("pair", nil); ok && got.Kind != rbstypes.Unknown {
+		t.Fatalf("conflicting parameter-bound alias retained definition: %+v", got)
+	}
+
+	collide := buildReviewEnv(t, `class Collide
+end
+class Collide = Other
+class Other
+end
+`, "", func(o *Options) { o.SkipEmbeddedPacks = true })
+	cds := collide.Diagnostics()
+	if !hasDiag(cds, "rbs/conflicting-declaration", "Collide") {
+		t.Fatalf("same-layer class/class-alias collision not diagnosed: %+v", cds)
+	}
+	if collide.HasClass("Collide") || collide.Declared("Collide") {
+		t.Fatalf("colliding class retained as declared: %v", collide.ClassNames())
+	}
+	if _, ok := collide.ResolveClassReference("", "Collide"); ok {
+		t.Fatalf("colliding class/alias resolved conservatively")
+	}
+	if got, ok := collide.ResolveAlias("Collide", nil); ok && got.Kind != rbstypes.Unknown {
+		t.Fatalf("colliding alias retained definition: %+v", got)
+	}
+}
+
+func TestReviewRound8RescueElseDiscardsMainBodyResult(t *testing.T) {
+	rbs := `class RescueElseFlow
+  def g: () -> Integer
+  def h: () -> Integer
+  def block_taker: () { () -> Integer } -> void
+  def use_block: () -> void
+end
+`
+	ruby := `class RescueElseFlow
+  def g
+    "ignored"
+  rescue
+    1
+  else
+    2
+  end
+  def h
+    begin
+      "ignored"
+    rescue
+      1
+    else
+      2
+    end
+  end
+  def use_block
+    block_taker do
+      "ignored"
+    rescue
+      1
+    else
+      2
+    end
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	if ds := checkReviewRuby(t, env, ruby, ""); len(ds) != 0 {
+		t.Fatalf("rescue/else main body result falsely checked: %+v", ds)
+	}
+}
+
+func TestReviewRound8RescueTargetBindingAndExceptionTraversal(t *testing.T) {
+	rbs := `class RescueTargetFlow
+  def takes_string: (String) -> void
+  def takes_int: (Integer) -> void
+  def run: () -> void
+  def run_method: () -> void
+  def rescue_expr: () -> void
+end
+`
+	ruby := `class RescueTargetFlow
+  def run
+    e = 1
+    begin
+      1
+    rescue => e
+      takes_string(e)
+    end
+  end
+  def run_method
+    e = 1
+    1
+  rescue => e
+    takes_string(e)
+  end
+  def rescue_expr
+    begin
+      1
+    rescue takes_int("bad")
+      2
+    end
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	ds := checkReviewRuby(t, env, ruby, "")
+	if len(ds) != 1 || ds[0].Code != "types/argument-type-mismatch" || !strings.Contains(ds[0].Message, "expected Integer, got String") {
+		t.Fatalf("rescue target/exception traversal wrong: %+v", ds)
+	}
+}
+
+func TestReviewRound8ForLoopVariableUnknownInsideAndAfter(t *testing.T) {
+	rbs := `class ForLoopFlow
+  def takes_string: (String) -> void
+  def run: () -> void
+end
+`
+	ruby := `class ForLoopFlow
+  def run
+    x = 1
+    for x in ["a"]
+      takes_string(x)
+    end
+    takes_string(x)
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	if ds := checkReviewRuby(t, env, ruby, ""); len(ds) != 0 {
+		t.Fatalf("for loop target kept stale pre-loop type: %+v", ds)
+	}
+}
+
+func TestReviewRound8ModuleSelfConflictAfterOmittedConstraint(t *testing.T) {
+	rbs := `class BaseA
+end
+class BaseB
+end
+module ModSelf
+end
+module ModSelf : BaseA
+end
+module ModSelf : BaseB
+end
+`
+	env := buildReviewEnv(t, rbs, "", nil)
+	ds := env.Diagnostics()
+	if !hasDiag(ds, "rbs/conflicting-declaration", "conflicting module self type for ModSelf") {
+		t.Fatalf("module-self conflict after omitted constraint missed: %+v", ds)
+	}
+	if env.Declared("ModSelf") {
+		t.Fatalf("conflicted module retained declared status")
+	}
+}

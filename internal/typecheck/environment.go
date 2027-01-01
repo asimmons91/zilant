@@ -191,8 +191,8 @@ func (e *Environment) HasClass(name string) bool {
 	if e == nil {
 		return false
 	}
-	_, ok := e.classes[name]
-	return ok
+	c, ok := e.classes[name]
+	return ok && !c.conflicted
 }
 
 func (e *Environment) HasType(name string) bool {
@@ -564,7 +564,7 @@ func (e *Environment) ResolveClassReference(currentOwner, raw string) (string, b
 		return "", false
 	}
 	try := func(key string) (string, bool) {
-		if _, ok := e.classes[key]; ok {
+		if c, ok := e.classes[key]; ok && !c.conflicted {
 			return key, true
 		}
 		if _, ok := e.typeAliases[key]; ok {
@@ -593,7 +593,7 @@ func (e *Environment) derefClassAlias(key string) (string, bool) {
 	cur := strings.TrimPrefix(key, "::")
 	seen := map[string]bool{}
 	for depth := 0; depth < 32 && cur != ""; depth++ {
-		if _, ok := e.classes[cur]; ok {
+		if c, ok := e.classes[cur]; ok && !c.conflicted {
 			return cur, true
 		}
 		if seen[cur] {
@@ -2607,9 +2607,70 @@ func typeClassName(t *rbssyntax.Type) string {
 	return ""
 }
 
+func classDeclarationOrder(c *ClassInfo) int {
+	if c == nil {
+		return 0
+	}
+	layer := c.declLayer
+	if layer == "" {
+		layer = c.Layer
+	}
+	return aliasOrder(layer)
+}
+
+func (b *builder) invalidateAlias(name string) {
+	if b == nil || b.env == nil {
+		return
+	}
+	if _, ok := b.env.typeAliases[name]; ok {
+		b.env.typeAliases[name] = rbstypes.UnknownType()
+	}
+	if meta, ok := b.env.aliasMeta[name]; ok {
+		meta.params = nil
+		meta.variances = nil
+		meta.typeParamInfos = nil
+		meta.classAliasTarget = ""
+		meta.classAliasNS = ""
+		meta.classAliasUses = useSet{}
+		b.env.aliasMeta[name] = meta
+	}
+}
+
+func (b *builder) removeAlias(name string) {
+	if b == nil || b.env == nil {
+		return
+	}
+	delete(b.env.typeAliases, name)
+	delete(b.env.aliasMeta, name)
+	if b.aliasLayer != nil {
+		delete(b.aliasLayer, name)
+	}
+}
+
 func (b *builder) mergeClass(name, kind, super, layer string, order int, sourcePath string, span rbssyntax.Span, diagPath string, src []byte, tpSig, msSig string, tparams []rbstypes.TypeParamInfo, superNS string, superUses useSet) *ClassInfo {
 	if name == "" {
 		return nil
+	}
+	aliasConflict := false
+	if _, hasAlias := b.env.typeAliases[name]; hasAlias {
+		aliasLayer := b.aliasLayer[name]
+		if aliasLayer == "" {
+			aliasLayer = b.env.aliasMeta[name].layer
+		}
+		classOrd := aliasOrder(layer)
+		aliasOrd := aliasOrder(aliasLayer)
+		switch {
+		case classOrd > aliasOrd:
+			b.removeAlias(name)
+		case classOrd < aliasOrd:
+			aliasConflict = true
+		default:
+			if layer != "ruby-fallback" {
+				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting declaration for %s: class/module declaration vs alias", name), b.spanRange(diagPath, span))
+				b.invalidateAlias(name)
+			}
+			aliasConflict = true
+		}
 	}
 	newCand := superCandidate{raw: super, ns: superNS, uses: superUses, layer: layer, span: span, diagPath: diagPath}
 	c, exists := b.env.classes[name]
@@ -2619,8 +2680,8 @@ func (b *builder) mergeClass(name, kind, super, layer string, order int, sourceP
 			Methods: map[string]*Method{}, InstVars: map[string]rbstypes.Type{}, SingletonVars: map[string]rbstypes.Type{}, Constants: map[string]rbstypes.Type{},
 			SourcePath: sourcePath, Layer: layer, Order: order, Declared: true,
 			declSeen: true, declLayer: layer, typeParamsSig: tpSig, moduleSelfSig: msSig,
-			typeParams:     append([]rbstypes.TypeParamInfo(nil), tparams...),
-			superNamespace: superNS, superUses: superUses,
+			typeParams:     cloneTypeParamInfos(tparams),
+			superNamespace: superNS, superUses: superUses, conflicted: aliasConflict,
 		}
 		if super != "" {
 			c.superCandidates = []superCandidate{newCand}
@@ -2628,6 +2689,9 @@ func (b *builder) mergeClass(name, kind, super, layer string, order int, sourceP
 		b.env.classes[name] = c
 
 		return c
+	}
+	if aliasConflict {
+		c.conflicted = true
 	}
 	diagRange := b.spanRange(diagPath, span)
 	if !c.declSeen {
@@ -2649,7 +2713,7 @@ func (b *builder) mergeClass(name, kind, super, layer string, order int, sourceP
 			c.superAmbiguous = false
 			c.typeParamsSig = tpSig
 			c.moduleSelfSig = msSig
-			c.typeParams = append([]rbstypes.TypeParamInfo(nil), tparams...)
+			c.typeParams = cloneTypeParamInfos(tparams)
 		}
 		return c
 	}
@@ -2665,9 +2729,13 @@ func (b *builder) mergeClass(name, kind, super, layer string, order int, sourceP
 				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting type parameters for %s: [%s] vs [%s]", name, c.typeParamsSig, tpSig), diagRange)
 				c.conflicted = true
 			}
-			if c.moduleSelfSig != "" && msSig != "" && c.moduleSelfSig != msSig {
-				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting module self type for %s: %s vs %s", name, c.moduleSelfSig, msSig), diagRange)
-				c.conflicted = true
+			if msSig != "" {
+				if c.moduleSelfSig == "" {
+					c.moduleSelfSig = msSig
+				} else if c.moduleSelfSig != msSig {
+					b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting module self type for %s: %s vs %s", name, c.moduleSelfSig, msSig), diagRange)
+					c.conflicted = true
+				}
 			}
 		}
 		if super != "" {
@@ -2701,7 +2769,7 @@ func (b *builder) mergeClass(name, kind, super, layer string, order int, sourceP
 		}
 		if tpSig != "" {
 			c.typeParamsSig = tpSig
-			c.typeParams = append([]rbstypes.TypeParamInfo(nil), tparams...)
+			c.typeParams = cloneTypeParamInfos(tparams)
 		}
 		if msSig != "" {
 			c.moduleSelfSig = msSig
@@ -2808,13 +2876,15 @@ func aliasMetaTypeParamInfos(meta aliasMeta) []rbstypes.TypeParamInfo {
 	return out
 }
 
-func (b *builder) canonicalTypeParamInfosKey(infos []rbstypes.TypeParamInfo) string {
-	if len(infos) == 0 {
-		return ""
-	}
-	var sb strings.Builder
+func (b *builder) canonicalTypeAliasKey(body rbstypes.Type, infos []rbstypes.TypeParamInfo) string {
 	vars := map[string]int{}
 	aliasStack := map[string]bool{}
+	for _, tp := range infos {
+		if _, ok := vars[tp.Name]; !ok && tp.Name != "" {
+			vars[tp.Name] = len(vars)
+		}
+	}
+	var sb strings.Builder
 	for i, tp := range infos {
 		if i > 0 {
 			sb.WriteByte(',')
@@ -2835,6 +2905,8 @@ func (b *builder) canonicalTypeParamInfosKey(infos []rbstypes.TypeParamInfo) str
 			b.writeCanonicalType(&sb, *tp.Default, vars, aliasStack, 0)
 		}
 	}
+	sb.WriteByte('|')
+	b.writeCanonicalType(&sb, body, vars, aliasStack, 0)
 	return sb.String()
 }
 
@@ -2842,14 +2914,29 @@ func (b *builder) mergeTypeAlias(name string, t rbstypes.Type, layer string, ord
 	if name == "" {
 		return false
 	}
+	if c, hasClass := b.env.classes[name]; hasClass {
+		classOrd := classDeclarationOrder(c)
+		aliasOrd := aliasOrder(layer)
+		switch {
+		case aliasOrd > classOrd:
+			c.conflicted = true
+		case aliasOrd < classOrd:
+			return false
+		default:
+			if layer != "ruby-fallback" {
+				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting declaration for %s: class/module declaration vs alias", name), b.spanRange(diagPath, span))
+			}
+			c.conflicted = true
+			b.invalidateAlias(name)
+			return false
+		}
+	}
 	if old, ok := b.env.typeAliases[name]; ok {
 		if oldLayer := b.aliasLayer[name]; oldLayer == layer {
 			oldMeta := b.env.aliasMeta[name]
-			oldKey := b.canonicalTypeKeyStandalone(old)
-			newKey := b.canonicalTypeKeyStandalone(t)
-			oldTPKey := b.canonicalTypeParamInfosKey(aliasMetaTypeParamInfos(oldMeta))
-			newTPKey := b.canonicalTypeParamInfosKey(typeParams)
-			if oldKey == newKey && oldTPKey == newTPKey {
+			oldKey := b.canonicalTypeAliasKey(old, aliasMetaTypeParamInfos(oldMeta))
+			newKey := b.canonicalTypeAliasKey(t, typeParams)
+			if oldKey == newKey {
 				b.addDiag(diagPath, "rbs/duplicate-declaration", "rbs", fmt.Sprintf("duplicate type alias %s", name), b.spanRange(diagPath, span))
 			} else {
 				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting type alias %s", name), b.spanRange(diagPath, span))
@@ -3281,7 +3368,7 @@ func (b *builder) derefClassKey(key string) string {
 	cur := strings.TrimPrefix(strings.TrimSpace(key), "::")
 	seen := map[string]bool{}
 	for depth := 0; depth < 32 && cur != ""; depth++ {
-		if _, ok := b.env.classes[cur]; ok {
+		if c, ok := b.env.classes[cur]; ok && !c.conflicted {
 			return cur
 		}
 		if seen[cur] {
