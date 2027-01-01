@@ -48,7 +48,7 @@ repo_file_hashes:
   docs/rbs.md: d493cf7005709d782172b07950c250a44767fbcf47cd3ccce6e8f53cc5d8bec0
   docs/requirements/f04-config-subsystem.md: 36b7a09fb8457e0171bb2b09f402ef151cdff6a82eacb77966f416061ab52472
   docs/requirements/f06-project-workspace-discovery.md: 56cacbdfbe984965fa89b8d87ba27e898ecad6d81abd65a2628f39dbac1ab26e
-  docs/requirements/f16-m3-fact-pin-research.md: a456e6adc741ac1f5e6f0985be8c84db6cfcc0b7579a63aef9d1a118816d6fa7
+  docs/requirements/f16-m3-fact-pin-research.md: 62d25a2e98eb3582b4e52e3946afa623055e9f7d1f4d877c2a9adba2aa9b3273
   docs/requirements/f17-metadata-contract-curation.md: 717e9d93c87e0a515d876461d6f6e5710deea6659a9e06addb84834c60aebaa6
   docs/requirements/f18-file-roles-load-graph.md: 91eb52bb01ac94656178d535cc8140b22c8936f929ceaf0fc64a014dcc75014b
   docs/requirements/f19-workspace-semantic-index.md: 2641f5c13b501b307baa01261ac44a04502887bae38dae34a011ad864bcd116d

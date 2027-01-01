@@ -1,8 +1,9 @@
 # Milestone 3 Implementation Traceability and Sign-Off Support
 
 - **Status:** In progress — F16 fact-pin implementation captured 2027-01-01;
-  PR review and user implementation sign-off are pending. F17–F19 and
-  F27–F36 implementation has not started. Milestone 3 is not complete.
+  PR #11 code review clean (round 2); user implementation sign-off and merge
+  are pending. F17–F19 and F27–F36 implementation has not started. Milestone 3
+  is not complete.
 - **Decision log:** `docs/requirements/milestone-3-decisions.md` (M3-D1–M3-D22).
 - **Requirement contracts:** F16 (`f16-m3-fact-pin-research.md`), F17
   (`f17-metadata-contract-curation.md`), F18
