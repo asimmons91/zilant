@@ -20,12 +20,12 @@ type rubyCtx struct {
 func (b *builder) loadRubySyntaxAndInline() error {
 	files := append([]File(nil), b.opts.RubyFiles...)
 	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
-	if !b.checkLimits(files, 0) {
-		return nil
-	}
 	for _, f := range files {
 		if err := b.ctx.Err(); err != nil {
 			return err
+		}
+		if !b.consumeFile(f.Content) {
+			break
 		}
 		b.env.sources[f.Path] = append([]byte(nil), f.Content...)
 		res, err := parser.Parse(b.ctx, f.Content, parser.Options{Profile: b.opts.SyntaxProfile})
@@ -71,23 +71,29 @@ func (b *builder) loadRubySyntaxAndInline() error {
 			if d.Feature != "" && !b.featureAvailable(d.Feature) {
 				continue
 			}
-			b.addDeclaration(d.Decl, f.Path, f.Path, "inline", 4, true, uses, f.Content, d.Parent, false, d.Decl.Span, d)
+			b.addDeclaration(d.Decl, f.Path, f.Path, "inline", 4, true, uses, f.Content, d.Parent, false, d.Decl.Span, d, 0)
 		}
-		// Embedded @rbs! fragments are top-level inline declarations.
-		for _, emb := range inlineRes.Embedded {
-			for _, d := range emb.Declarations {
-				if d == nil {
-					continue
-				}
-				synthetic := &inlinerbs.Declaration{Decl: d, RubySpan: syntax.Span{Start: emb.Span.Start, End: emb.Span.End}}
-				b.addDeclaration(d, f.Path, f.Path, "inline", 4, true, uses, f.Content, "", false, d.Span, synthetic)
+		// Embedded @rbs! declarations are already included in inlineRes.Declarations
+		// with their proper parent/feature wrappers; do not re-add inlineRes.Embedded.
+		// Top-level constant annotations extracted as members.
+		for _, m := range inlineRes.TopLevelMembers {
+			if m == nil || m.Type == nil {
+				continue
 			}
+			if !b.consumeDeclaration() {
+				break
+			}
+			b.collectTypeRefs(m.Type, f.Path, "inline", "", map[string]bool{}, uses)
+			b.mergeConstant(m.Name, rbstypes.FromRBS(m.Type), "inline", 4, f.Path, m.Span, f.Content)
 		}
-		// Syntactic Ruby fallback declarations (order 3, lower than inline).
+		// Syntactic Ruby fallback declarations (lowest precedence).
 		if res.Program != nil && res.Program.Root != nil && !hasInvalidUTF8(res) {
 			b.addRubySyntax(res, f.Path, f.Content)
 		}
 		b.addCoverage("inline", f.Path, len(f.Content))
+		if b.env.limitHit {
+			break
+		}
 	}
 	return nil
 }
@@ -121,7 +127,7 @@ func (b *builder) featureAvailable(feature string) bool {
 func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 	var walk func(n *syntax.Node, ctx rubyCtx)
 	walk = func(n *syntax.Node, c rubyCtx) {
-		if n == nil || n.Kind == syntax.NodeErrorNode || n.HasErrors() {
+		if b.env.limitHit || n == nil || n.Kind == syntax.NodeErrorNode || n.HasErrors() {
 			// Still traverse children of recoverable nodes? Skip error subtrees to
 			// avoid inventing declarations from malformed syntax.
 			if n == nil {
@@ -166,10 +172,10 @@ func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 			if sn := n.Child("superclass"); sn != nil {
 				super = strings.TrimSpace(strings.TrimPrefix(nodeText(src, sn), "::"))
 			}
-			b.ensureClass(full, "class", "ruby-fallback", -1, path, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src)
-			if c := b.env.classes[full]; c != nil && super != "" && c.Super == "" {
-				c.Super = super
+			if !b.consumeDeclaration() {
+				return
 			}
+			b.mergeClass(full, "class", super, "ruby-fallback", -1, path, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src, "", "")
 			if body := n.Child("body"); body != nil {
 				walk(body, rubyCtx{owner: full})
 			}
@@ -183,7 +189,10 @@ func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 			if c.owner != "" && !strings.Contains(name, "::") {
 				full = c.owner + "::" + name
 			}
-			b.ensureClass(full, "module", "ruby-fallback", -1, path, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src)
+			if !b.consumeDeclaration() {
+				return
+			}
+			b.mergeClass(full, "module", "", "ruby-fallback", -1, path, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src, "", "")
 			if body := n.Child("body"); body != nil {
 				walk(body, rubyCtx{owner: full})
 			}
@@ -204,6 +213,9 @@ func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 			if n.Child("receiver") != nil && kind != "singleton-method" {
 				kind = "singleton-method"
 			}
+			if !b.consumeDeclaration() {
+				return
+			}
 			b.mergeMethod(owner, name, kind, rbstypes.Method{UntypedArgs: true, Return: rbstypes.UnknownType()}, path, "ruby-fallback", -1, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src)
 			// Do not walk method bodies for declarations (nested attr/class in
 			// methods are dynamic/conditional relative to class scope).
@@ -219,8 +231,15 @@ func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 				if c.singleton {
 					kind = "singleton-method"
 				}
-				if target := b.env.LookupMethod(owner, m[2], kind); target != nil {
-					b.mergeMethod(owner, m[1], kind, target.Sig, path, "ruby-fallback", -1, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src)
+				newName := strings.Trim(strings.TrimSpace(m[1]), ":\"'")
+				targetName := strings.Trim(strings.TrimSpace(m[2]), ":\"'")
+				if newName != "" && targetName != "" {
+					b.aliasDecls = append(b.aliasDecls, memberAliasDecl{
+						owner: owner, name: newName, target: targetName, kind: kind,
+						layer: "ruby-fallback", order: -1,
+						span:     rbssyntax.Span{Start: n.Span.Start, End: n.Span.End},
+						diagPath: path, sourcePath: path,
+					})
 				}
 			}
 			return
@@ -229,14 +248,14 @@ func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 			if left := n.Child("left"); left != nil && left.Kind == syntax.NodeConstantReference {
 				name := strings.TrimSpace(nodeText(src, left))
 				if name != "" {
+					if !b.consumeDeclaration() {
+						return
+					}
 					id := name
 					if c.owner != "" && !strings.Contains(name, "::") {
 						id = c.owner + "::" + name
-						if cls := b.env.classes[c.owner]; cls != nil && cls.Constants != nil {
-							cls.Constants[name] = rbstypes.UnknownType()
-						}
 					}
-					b.mergeConstant(id, rbstypes.UnknownType(), "ruby-fallback", -1, path, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, src)
+					b.mergeOwnerConstant(c.owner, strings.TrimPrefix(id, c.owner+"::"), id, rbstypes.UnknownType(), "ruby-fallback", -1, path, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, src)
 				}
 			}
 			for _, ch := range n.Children {

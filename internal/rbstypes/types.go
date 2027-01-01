@@ -298,14 +298,50 @@ type Ancestry interface {
 	Declared(name string) bool
 }
 
-// Compatible reports whether actual is conservatively assignable to expected.
-// known=false means compatibility could not be proven; callers must not emit a
-// type diagnostic when known is false.
-func Compatible(expected, actual Type, anc Ancestry) (compatible, known bool) {
-	return compatibleDepth(expected, actual, anc, 0)
+// AliasLookup resolves named RBS type aliases, substituting type arguments
+// when supplied. ok=false means the alias could not be expanded and must be
+// treated as unknown-compatible.
+type AliasLookup interface {
+	ResolveAlias(name string, args []Type) (Type, bool)
 }
 
-func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool) {
+type compatState struct {
+	anc         Ancestry
+	aliases     AliasLookup
+	aliasStack  map[string]bool
+	aliasBudget int
+}
+
+func Compatible(expected, actual Type, anc Ancestry) (compatible, known bool) {
+	cs := &compatState{anc: anc, aliasStack: map[string]bool{}}
+	if al, ok := anc.(AliasLookup); ok {
+		cs.aliases = al
+	}
+	return cs.compatible(expected, actual, 0)
+}
+
+func (cs *compatState) beginAlias(t Type, depth int) (Type, func(), bool) {
+	if cs.aliases == nil || depth > 48 || cs.aliasBudget > 64 {
+		return Type{}, nil, false
+	}
+	name := strings.TrimPrefix(t.Name, "::")
+	if name == "" || cs.aliasStack[name] {
+		return Type{}, nil, false
+	}
+	def, ok := cs.aliases.ResolveAlias(t.Name, t.Args)
+	if !ok {
+		return Type{}, nil, false
+	}
+	cs.aliasBudget++
+	cs.aliasStack[name] = true
+	pop := func() {
+		delete(cs.aliasStack, name)
+		cs.aliasBudget--
+	}
+	return def, pop, true
+}
+
+func (cs *compatState) compatible(expected, actual Type, depth int) (bool, bool) {
 	if depth > 48 {
 		return true, false
 	}
@@ -314,6 +350,27 @@ func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool
 	}
 	if expected.Kind == Variable || actual.Kind == Variable {
 		return true, false
+	}
+	// Expand aliases deterministically with cycle guards before other
+	// compatibility decisions when the environment can resolve them. Class
+	// aliases are resolved as well when the environment knows them.
+	if (expected.Kind == Alias || expected.Kind == Class) && cs.aliases != nil {
+		if def, pop, ok := cs.beginAlias(expected, depth); ok {
+			defer pop()
+			return cs.compatible(def, actual, depth+1)
+		}
+		if expected.Kind == Alias {
+			return true, false
+		}
+	}
+	if (actual.Kind == Alias || actual.Kind == Class) && cs.aliases != nil {
+		if def, pop, ok := cs.beginAlias(actual, depth); ok {
+			defer pop()
+			return cs.compatible(expected, def, depth+1)
+		}
+		if actual.Kind == Alias {
+			return true, false
+		}
 	}
 	if expected.Kind == Base {
 		switch expected.Base {
@@ -324,9 +381,9 @@ func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool
 		case "bot":
 			return true, true
 		case "bool", "boolish":
-			return compatibleBool(expected.Base, actual, anc, depth)
+			return cs.compatibleBool(expected.Base, actual, depth)
 		case "nil":
-			return compatibleNil(expected, actual, anc, depth)
+			return cs.compatibleNil(expected, actual, depth)
 		case "self", "instance", "class":
 			return true, false
 		default:
@@ -342,7 +399,7 @@ func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool
 		case "bool":
 			return compatibleExpectedBool(expected)
 		case "nil":
-			return compatibleExpectedNil(expected, anc, depth)
+			return cs.compatibleExpectedNil(expected, depth)
 		default:
 			return true, false
 		}
@@ -350,7 +407,6 @@ func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool
 	// Normalize aliases/singletons/interfaces only when concretely named.
 	switch expected.Kind {
 	case Alias, Interface:
-		// Without expansion, compare by nominal name.
 		if expected.Name == "" {
 			return true, false
 		}
@@ -375,12 +431,23 @@ func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool
 			return true, true
 		}
 		if actual.Kind == Optional && actual.Inner != nil {
-			return compatibleDepth(expected, *actual.Inner, anc, depth+1)
+			return cs.compatible(expected, *actual.Inner, depth+1)
+		}
+		if actual.Kind == Union {
+			if actual.Left == nil || actual.Right == nil {
+				return true, false
+			}
+			ok1, k1 := cs.compatible(expected, *actual.Left, depth+1)
+			ok2, k2 := cs.compatible(expected, *actual.Right, depth+1)
+			if k1 && k2 {
+				return ok1 && ok2, true
+			}
+			return true, false
 		}
 		if expected.Inner == nil {
 			return true, false
 		}
-		if ok, known := compatibleDepth(*expected.Inner, actual, anc, depth+1); known {
+		if ok, known := cs.compatible(*expected.Inner, actual, depth+1); known {
 			return ok, true
 		}
 		return true, false
@@ -390,8 +457,8 @@ func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool
 			return true, false
 		}
 		// nil member must also be compatible with expected.
-		if okN, knownN := compatibleDepth(expected, BaseType("nil"), anc, depth+1); knownN {
-			if okI, knownI := compatibleDepth(expected, *actual.Inner, anc, depth+1); knownI {
+		if okN, knownN := cs.compatible(expected, BaseType("nil"), depth+1); knownN {
+			if okI, knownI := cs.compatible(expected, *actual.Inner, depth+1); knownI {
 				return okN && okI, true
 			}
 			return true, false
@@ -403,18 +470,18 @@ func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool
 			return true, false
 		}
 		if actual.Kind == Union && actual.Left != nil && actual.Right != nil {
-			ok1, k1 := compatibleDepth(expected, *actual.Left, anc, depth+1)
-			ok2, k2 := compatibleDepth(expected, *actual.Right, anc, depth+1)
+			ok1, k1 := cs.compatible(expected, *actual.Left, depth+1)
+			ok2, k2 := cs.compatible(expected, *actual.Right, depth+1)
 			if k1 && k2 {
 				return ok1 && ok2, true
 			}
 			return true, false
 		}
-		ok1, k1 := compatibleDepth(*expected.Left, actual, anc, depth+1)
+		ok1, k1 := cs.compatible(*expected.Left, actual, depth+1)
 		if k1 && ok1 {
 			return true, true
 		}
-		ok2, k2 := compatibleDepth(*expected.Right, actual, anc, depth+1)
+		ok2, k2 := cs.compatible(*expected.Right, actual, depth+1)
 		if k2 && ok2 {
 			return true, true
 		}
@@ -427,8 +494,8 @@ func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool
 		if actual.Left == nil || actual.Right == nil {
 			return true, false
 		}
-		ok1, k1 := compatibleDepth(expected, *actual.Left, anc, depth+1)
-		ok2, k2 := compatibleDepth(expected, *actual.Right, anc, depth+1)
+		ok1, k1 := cs.compatible(expected, *actual.Left, depth+1)
+		ok2, k2 := cs.compatible(expected, *actual.Right, depth+1)
 		if k1 && k2 {
 			return ok1 && ok2, true
 		}
@@ -438,8 +505,8 @@ func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool
 		if expected.Left == nil || expected.Right == nil {
 			return true, false
 		}
-		ok1, k1 := compatibleDepth(*expected.Left, actual, anc, depth+1)
-		ok2, k2 := compatibleDepth(*expected.Right, actual, anc, depth+1)
+		ok1, k1 := cs.compatible(*expected.Left, actual, depth+1)
+		ok2, k2 := cs.compatible(*expected.Right, actual, depth+1)
 		if k1 && k2 {
 			return ok1 && ok2, true
 		}
@@ -449,11 +516,11 @@ func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool
 		if actual.Left == nil || actual.Right == nil {
 			return true, false
 		}
-		ok1, k1 := compatibleDepth(expected, *actual.Left, anc, depth+1)
+		ok1, k1 := cs.compatible(expected, *actual.Left, depth+1)
 		if k1 && ok1 {
 			return true, true
 		}
-		ok2, k2 := compatibleDepth(expected, *actual.Right, anc, depth+1)
+		ok2, k2 := cs.compatible(expected, *actual.Right, depth+1)
 		if k2 && ok2 {
 			return true, true
 		}
@@ -463,7 +530,7 @@ func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool
 		return true, false
 	}
 	if expected.Kind == Literal || actual.Kind == Literal {
-		return compatibleLiteral(expected, actual, anc, depth)
+		return cs.compatibleLiteral(expected, actual, depth)
 	}
 	if expected.Kind == Tuple || actual.Kind == Tuple {
 		if expected.Kind != actual.Kind {
@@ -473,7 +540,7 @@ func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool
 			return false, true
 		}
 		for i := range expected.Elements {
-			ok, known := compatibleDepth(expected.Elements[i], actual.Elements[i], anc, depth+1)
+			ok, known := cs.compatible(expected.Elements[i], actual.Elements[i], depth+1)
 			if !known {
 				return true, false
 			}
@@ -495,7 +562,7 @@ func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool
 			if expected.Fields[i].Name != actual.Fields[i].Name {
 				return true, false
 			}
-			ok, known := compatibleDepth(expected.Fields[i].Type, actual.Fields[i].Type, anc, depth+1)
+			ok, known := cs.compatible(expected.Fields[i].Type, actual.Fields[i].Type, depth+1)
 			if !known {
 				return true, false
 			}
@@ -513,7 +580,7 @@ func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool
 		if expected.Proc == nil || actual.Proc == nil {
 			return true, false
 		}
-		if ok, known := compatibleDepth(expected.Proc.Return, actual.Proc.Return, anc, depth+1); known && !ok {
+		if ok, known := cs.compatible(expected.Proc.Return, actual.Proc.Return, depth+1); known && !ok {
 			return false, true
 		}
 		return true, false
@@ -537,7 +604,7 @@ func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool
 					return true, false
 				}
 				for i := range expected.Args {
-					ok, known := compatibleDepth(expected.Args[i], actual.Args[i], anc, depth+1)
+					ok, known := cs.compatible(expected.Args[i], actual.Args[i], depth+1)
 					if !known {
 						return true, false
 					}
@@ -547,7 +614,7 @@ func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool
 				}
 				return true, true
 			}
-			return nominalCompatible(expected.Name, actual.Name, anc)
+			return nominalCompatible(expected.Name, actual.Name, cs.anc)
 		}
 	}
 	return true, false
@@ -632,7 +699,7 @@ func nominalCompatible(expected, actual string, anc Ancestry) (bool, bool) {
 	return true, false
 }
 
-func compatibleBool(expected string, actual Type, anc Ancestry, depth int) (bool, bool) {
+func (cs *compatState) compatibleBool(expected string, actual Type, depth int) (bool, bool) {
 	if expected == "boolish" {
 		if actual.Kind == Base && (actual.Base == "bool" || actual.Base == "nil") {
 			return true, true
@@ -641,8 +708,13 @@ func compatibleBool(expected string, actual Type, anc Ancestry, depth int) (bool
 			return true, true
 		}
 	}
-	if actual.Kind == Base && actual.Base == "bool" {
-		return true, true
+	if actual.Kind == Base {
+		if actual.Base == "bool" {
+			return true, true
+		}
+		if actual.Base == "nil" {
+			return false, true
+		}
 	}
 	if actual.Kind == Literal && actual.LiteralKind == "boolean" {
 		return true, true
@@ -666,7 +738,7 @@ func compatibleBool(expected string, actual Type, anc Ancestry, depth int) (bool
 	return true, false
 }
 
-func compatibleNil(expected Type, actual Type, anc Ancestry, depth int) (bool, bool) {
+func (cs *compatState) compatibleNil(expected Type, actual Type, depth int) (bool, bool) {
 	if actual.Kind == Base && actual.Base == "nil" {
 		return true, true
 	}
@@ -702,7 +774,7 @@ func compatibleExpectedBool(expected Type) (bool, bool) {
 	return true, false
 }
 
-func compatibleExpectedNil(expected Type, anc Ancestry, depth int) (bool, bool) {
+func (cs *compatState) compatibleExpectedNil(expected Type, depth int) (bool, bool) {
 	switch expected.Kind {
 	case Optional:
 		return true, true
@@ -714,7 +786,7 @@ func compatibleExpectedNil(expected Type, anc Ancestry, depth int) (bool, bool) 
 			return true, true
 		}
 	case Union:
-		if ok, known := compatibleDepth(expected, BaseType("nil"), anc, depth+1); known {
+		if ok, known := cs.compatible(expected, BaseType("nil"), depth+1); known {
 			return ok, true
 		}
 		return true, false
@@ -725,7 +797,7 @@ func compatibleExpectedNil(expected Type, anc Ancestry, depth int) (bool, bool) 
 		if builtinKnown(expected.Name) {
 			return false, true
 		}
-		if anc != nil && anc.Declared(expected.Name) {
+		if cs.anc != nil && cs.anc.Declared(expected.Name) {
 			// project classes are not nil unless explicitly NilClass
 			return false, true
 		}
@@ -750,7 +822,7 @@ func literalBase(t Type) string {
 	}
 }
 
-func compatibleLiteral(expected, actual Type, anc Ancestry, depth int) (bool, bool) {
+func (cs *compatState) compatibleLiteral(expected, actual Type, depth int) (bool, bool) {
 	if actual.Kind == Literal {
 		if expected.Kind == Literal {
 			if expected.LiteralKind != actual.LiteralKind {
@@ -776,8 +848,7 @@ func compatibleLiteral(expected, actual Type, anc Ancestry, depth int) (bool, bo
 				}
 				return expected.Name == name, true
 			}
-			exp := expected
-			if expected.Kind == Class && expected.Name == "Object" || expected.Kind == Class && expected.Name == "BasicObject" {
+			if expected.Kind == Class && (expected.Name == "Object" || expected.Name == "BasicObject") {
 				return true, true
 			}
 			if expected.Kind == Base && (expected.Base == "bool" || expected.Base == "boolish" || expected.Base == "top") {
@@ -786,7 +857,6 @@ func compatibleLiteral(expected, actual Type, anc Ancestry, depth int) (bool, bo
 			if expected.Kind == Class && builtinKnown(expected.Name) {
 				return false, true
 			}
-			_ = exp
 			return true, false
 		}
 		if base != "" {
@@ -800,7 +870,7 @@ func compatibleLiteral(expected, actual Type, anc Ancestry, depth int) (bool, bo
 				if ok, known := builtinAssignable(expectedName, base); known {
 					return ok, true
 				}
-				if ok, known := nominalCompatible(expectedName, base, anc); known {
+				if ok, known := nominalCompatible(expectedName, base, cs.anc); known {
 					return ok, true
 				}
 			}

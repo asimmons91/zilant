@@ -445,12 +445,17 @@ singleton/literal/union/intersection/optional/tuple/record/proc types, base
 method/block parameter kinds, and deterministic bounded rendering. Compatibility
 is conservative: `untyped`/unknown inputs never produce a diagnostic; `top`
 accepts all values; `bot` is assignable to all; `void` skips value checks;
-optional/nil/union/intersection rules follow F15-R2; aliases/generics/tuples/
-records/procs are checked only when fully resolved (otherwise unknown-
-compatible); known primitive classes use a small built-in relation (Integer/
-Float to Numeric, all classes to Object, distinct primitives disjoint) and
-declared project class superclass/mixin ancestry resolves nominal compatibility.
-Unresolved ancestry returns unknown-compatible rather than a type error.
+optional/nil/union/intersection rules follow F15-R2 (including normalization of
+`T | nil` against `T?`); named/generic type aliases are expanded through the
+environment with cycle guards and argument substitution, and recursive aliases
+are diagnosed as `rbs/conflicting-declaration` and fall back to conservative
+unknown; generic/tuple/record/proc types are checked only when fully resolved
+(otherwise unknown-compatible). Known primitive classes use a small built-in
+relation (Integer/Float to Numeric, all classes to Object, distinct primitives
+disjoint) and declared project class superclass/mixin ancestry resolves nominal
+compatibility. Unresolved ancestry or alias expansion returns unknown-compatible
+rather than a type error. `internal/rbstypes` has exhaustive type-kind/
+compatibility table, alias-cycle, deep-render-bound, and determinism tests.
 
 ### Immutable per-scope environment (`internal/typecheck`)
 
@@ -462,16 +467,21 @@ fallback declarations from M1 ASTs. Precedence is core < DragonRuby < project
 `.rbs` < inline annotations; syntactic Ruby fallback is lowest-precedence and
 never overrides project/inline signatures. Reopened classes/modules aggregate;
 same-layer duplicate type aliases/constants emit `rbs/duplicate-declaration`;
-conflicting same-layer signatures/superclasses/aliases emit
-`rbs/conflicting-declaration` and make the affected signature conservative
-unknown; cross-layer user overrides are silent. Unknown user type references
-emit `rbs/unknown-name` after `use` alias/wildcard resolution; conditional
-Data/Struct inline declarations are included only when the resolved F14 profile
-marks the feature available (otherwise preserved but not semantically added).
-Limits default to 4,096 files / 64 MiB / 200,000 declarations and emit
-`rbs/limit-exceeded` on cap exceedance; cancellation returns context errors.
-`Environment` exposes immutable lookup/ancestry/coverage/diagnostic APIs and is
-safe for concurrent readers.
+conflicting same-layer signatures/superclasses/kind/type-parameter/module-self/
+alias definitions emit `rbs/conflicting-declaration` and make the affected
+signature conservative unknown; cross-layer user overrides are silent. Method
+aliases resolve in a deterministic second pass after all declarations/members
+merge; `overload inherit` (`| ...`) combines with inherited overloads
+conservatively as unknown when not identical; singleton attributes register
+singleton methods. Unknown user type references (including superclasses and
+class/module alias targets) emit `rbs/unknown-name` after `use` alias/wildcard
+resolution; conditional Data/Struct inline declarations are included only when
+the resolved F14 profile marks the feature available (otherwise preserved but
+not semantically added). Limits default to 4,096 files / 64 MiB / 200,000
+declarations / nesting depth 64 and emit `rbs/limit-exceeded` on cap exceedance
+with a deterministic partial environment; cancellation returns context errors.
+`Environment` exposes immutable copy-on-read lookup/ancestry/coverage/diagnostic
+APIs and is safe for concurrent readers.
 
 ### Conservative local inference/checking matrix
 
@@ -480,23 +490,34 @@ provable incompatibilities when both expected and actual types are fully known:
 
 - literals infer `Integer`/`Float`/`Symbol`/`String`/`bool`/`nil` when classes
   are available; strings/heredocs/percent/regexp remain opaque (no inner
-  interpolation checking); `%w`/`%W` infer `Array[String]` when available;
-  arrays/hashes/ranges infer untyped element containers; character is String.
+  interpolation checking); `%w`/`%W` infer `Array[String]`, `%i`/`%I` infer
+  `Array[Symbol]`, `%s` infers `Symbol`, and `%r` infers `Regexp` when
+  available; base-prefixed integers (`0x`/`0b`/`0o`/`0d`) are `Integer`, not
+  float; arrays/hashes/ranges infer untyped element containers while still
+  traversing nested expressions; character is String.
 - locals infer assignments and widen branch/loop joins conservatively to unknown
   when types differ; declared parameters/ivars/constants/globals are checked on
   assignment (`types/assignment-type-mismatch`); unannotated methods remain
   untyped/unknown.
-- known receivers/methods resolve through environment ancestry/mixins; `new`
-  maps to instance `initialize`; overloaded/ambiguous/untyped signatures skip
-  argument checks; splat/double-splat/dynamic calls are unknown; argument/arity
-  mismatches emit `types/argument-type-mismatch`; operators lower to method
-  calls when a signature exists.
+- known receivers/methods resolve through environment ancestry/mixins; an
+  explicit singleton `self.new` signature takes precedence over `initialize`
+  fallback; overloaded/ambiguous/untyped signatures skip argument checks;
+  splat/double-splat/dynamic calls are unknown; argument/arity mismatches emit
+  `types/argument-type-mismatch`; operators lower to method calls when a
+  signature exists (including unary `~`, which never assumes boolean).
 - blocks/lambdas use expected block parameter/return signatures when known
-  (`types/block-type-mismatch` on known block/yield mismatch); unknown blocks
-  skip strict arity/type assumptions.
+  (`types/block-type-mismatch` on known block/yield mismatch); block/lambda
+  parameters shadow outer locals and enclosing declared parameters; unknown
+  blocks skip strict arity/type assumptions; standalone blocks/lambdas,
+  `super(...)` arguments, and blocks on unknown receivers are still traversed.
 - returns check explicit `return` and implicit final body values against known
   non-void/untyped declared return types (`types/return-type-mismatch`);
-  control flow joins conservatively; no exhaustiveness/condition-type errors.
+  explicit `return` inside a block checks only the enclosing method return;
+  control flow/`if`-`else`/`case`/loops/`begin`-`rescue` bodies are traversed
+  and join conservatively, while `ensure` bodies are checked but excluded from
+  result-value joins; no exhaustiveness/condition-type errors.
+- nested assignment mismatches return unknown to avoid cascading duplicate
+  call-argument diagnostics for the same root cause.
 - `send`/`public_send`/`method_missing`/`define_method`/`eval`/`class_eval`/
   `instance_eval`/`const_get`/reflection and unresolved constants/ivars/globals
   are unknown and never type-error; malformed/partial files emit no checker
@@ -530,8 +551,10 @@ Ruby formatting and formatter behavior remains independent of config/filters.
 Doctor reports the bundled inline dialect/core profile availability/signature
 pack hash/counts and effective per-scope `[rbs] paths`/`type-diagnostics` values
 and sources. Fixtures/corpus live under `testdata/fixtures/f15/` with synthetic
-MIT accepted/dynamic/Data-Struct zero-false-positive cases and negative fixtures
-for every F15 diagnostic; `FuzzTypeCheck` runs seed/generated parser+inline+
+MIT accepted/dynamic/Data-Struct/control-flow/blocks/generics/alias/use/
+inline-constant zero-false-positive cases and negative fixtures for every F15
+diagnostic; regression tests cover limits, configured paths, stdin, alias
+cycles, embedded declarations, overload inheritance, and shadowing; `FuzzTypeCheck` runs seed/generated parser+inline+
 environment+checker inputs; benchmarks cover 1000-line environment build and
 type check (provisional local-dev entries in `benchmarks/baselines.json`; measured
 ~20 ms build / ~2.5 ms check, well under the DESIGN §1.8 150 ms lint target).

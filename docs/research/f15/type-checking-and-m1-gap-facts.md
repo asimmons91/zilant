@@ -104,41 +104,56 @@
   seeded from M2 fixtures and malformed cases; run in normal tests and existing
   fuzz-smoke discovery.
 
-## 5. Open facts/gaps for F15 requirements
+## 5. Planning gaps (resolved by F15 implementation)
 
-- No M2 implementation or measurements yet: benchmark fixtures/envelopes,
-  representative corpus files, exact type inference/checking matrix, and
-  type-environment limits remain to be authored and measured in F15.
-- Exact additive M1 helper APIs (literal decode/comment association/local scope
-  extraction) and whether any additive syntax schema fields are needed are not
-  yet specified; must preserve M1 schema/golden/parity compatibility.
-- Type diagnostic catalog/provider rule entries, severity mapping under
-  `[rbs] type-diagnostics`, CLI/doctor/version additive fields, and `.rbs`
-  lint/fmt behavior are decisions already agreed in planning but not implemented
-  or represented in metadata/CLI yet.
-- No `rbs`/`types` metadata rules, RBS packs, core-profile generator, or
-  conformance fixture corpus exist in the repository at this commit.
+- The pre-implementation gap list (unmeasured benchmarks/corpus/inference
+  matrix/environment limits) is resolved in section 6: limits are pinned to
+  4,096 files / 64 MiB / 200,000 declarations / nesting depth 64, the corpus
+  and benchmarks are committed, and the explicit matrix/checker tests cover the
+  required constructs.
+- No additive M1 syntax schema fields were required; literal/declaration/scope
+  analysis is implemented over existing M1 AST/CST/source slices, preserving M1
+  schema/golden/parity compatibility.
+- Type diagnostic catalog/provider rule entries (28 total), `[rbs]
+  type-diagnostics` severity mapping, CLI/doctor additive reporting, and `.rbs`
+  lint/fmt behavior are implemented as documented in `docs/rbs.md`.
+- `rbs`/`types` metadata rules, F14 RBS packs/core profile, and the F15
+  conformance fixture corpus exist and pass offline gates.
 
 
 ## 6. F15 implementation facts (derived)
 
 - `internal/rbstypes`: immutable type model, conservative compatibility with
-  unknown dominance, rendering; unit/property/table tests in `internal/typecheck`.
+  unknown dominance, optional/union normalization, alias expansion with cycle
+  guards, deterministic bounded rendering; type-kind/compatibility table,
+  alias-cycle, deep-render, and determinism tests in
+  `internal/rbstypes/types_test.go`.
 - `internal/typecheck`: immutable per-scope environment (`Build`) consuming F14
   embedded signature layers/project `.rbs`/inline/syntactic Ruby fallback with
-  precedence core < DragonRuby < project `.rbs` < inline; `rbs/unknown-name`,
-  `rbs/duplicate-declaration`, `rbs/conflicting-declaration`, environment caps
-  (4,096 files / 64 MiB / 200,000 declarations) and cancellation; conservative
-  local checker (`Check`) implementing the F15-R4 matrix and four `types/*`
-  codes with unknown/dynamic fallthroughs.
+  precedence core < DragonRuby < project `.rbs` < inline; `rbs/unknown-name`
+  (including superclass and class/module alias targets), `rbs/
+  duplicate-declaration`, `rbs/conflicting-declaration` (kind/generic/module-
+  self/superclass/alias/recursive-alias cycles), deterministic second-pass
+  method aliases, inline/class constants, environment caps (4,096 files / 64 MiB
+  / 200,000 declarations / nesting depth 64) with deterministic partial
+  environments, and cancellation; conservative local checker (`Check`)
+  implementing the F15-R4 matrix (control flow/else/ensure, block-parameter
+  shadowing, explicit block returns, constructor `self.new`, assignment cascade
+  suppression, nested expression/lambda/block/`super` traversal) and four
+  `types/*` codes with unknown/dynamic fallthroughs.
 - CLI integration (`internal/cli/types_analysis.go`, `fmt.go`, `doctor.go`):
   provider `rbs`; `.rbs` lint/fmt behavior; default analyzer environment cache
   per context; severity mapping; `types/*`/`rbs/*` rule metadata in the 7.25
   pack (28 rules total); doctor additive RBS summary/config lines.
-- Corpus/fixtures: `testdata/fixtures/f15/` original MIT synthetic accepted,
-  dynamic/unknown, Data/Struct conditional, and negative fixtures for each
-  F15 diagnostic, validated offline by `TestF15CorpusExpectationsAndFalsePositiveGate`
-  with zero types diagnostics on accepted cases. `FuzzTypeCheck` is discovered
+- Corpus/fixtures: `testdata/fixtures/f15/` original MIT synthetic corpus (13
+  fixtures: 2 accepted covering dynamic/unknown, Data/Struct conditional,
+  control flow, optional/union, blocks/yield, generics, type aliases, `use`,
+  mixins, inline constants; 11 negative fixtures covering every F15 diagnostic
+  including alias expansion, else-branch control flow, inline constants, and
+  recursive alias cycles), validated offline by
+  `TestF15CorpusExpectationsAndFalsePositiveGate` with zero types diagnostics on
+  accepted cases plus PR review regression tests in
+  `internal/typecheck/review_fixes_test.go`. `FuzzTypeCheck` is discovered
   by existing fuzz-smoke. Provisional typecheck benchmarks measured on local
   linux/amd64 Go 1.27.5: environment build ~20.3 ms / 57 MB / 250k allocs for
   1,000-line Ruby+RBS+inline; type check ~2.5 ms / 4.7 MB / 26k allocs; combined

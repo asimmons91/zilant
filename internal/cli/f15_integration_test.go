@@ -115,3 +115,31 @@ func TestF15FmtRBSAndMalformedInlineRuby(t *testing.T) {
 		t.Fatalf("fmt bad rbs diff = %+v", r)
 	}
 }
+
+func TestF15LintConfiguredRBSPathsAndStdin(t *testing.T) {
+	setup := func(f *workspace.MapFS) {
+		f.AddFile("/ws/zilant.toml", "schema-version = 1\n[rbs]\ntype-diagnostics = \"error\"\npaths = [\"types/**/*.rbs\"]\n")
+		f.AddFile("/ws/mygame/app/main.rb", `class Calc
+  def run
+    takes_integer("oops")
+  end
+end
+`)
+		f.AddFile("/ws/types/calc.rbs", `class Calc
+  def takes_integer: (Integer) -> Integer
+end
+`)
+	}
+	r := runMap(t, []string{"lint", "mygame/app/main.rb"}, setup, nil)
+	if r.code != 1 || !strings.Contains(r.stdout, "types/argument-type-mismatch") {
+		t.Fatalf("configured rbs paths not loaded: %+v", r)
+	}
+	fsys := workspace.NewMapFS()
+	fsys.AddDir("/ws")
+	setup(fsys)
+	stdin := "class Calc\n  def run\n    takes_integer(\"stdin-bad\")\n  end\nend\n"
+	r = runMapWith(t, fsys, []string{"lint", "--format", "json", "-", "--stdin-filepath", "mygame/app/main.rb"}, nil, stdin)
+	if r.code != 1 || !strings.Contains(r.stdout, `"types/argument-type-mismatch"`) || !strings.Contains(r.stdout, `"mygame/app/main.rb"`) {
+		t.Fatalf("stdin type diagnostics = %+v", r)
+	}
+}
