@@ -1,6 +1,6 @@
 # F29 — Formatter Core, Style Specification, and Doc IR
 
-- **Status:** Draft for user sign-off (Milestone 3 planning decisions M3-D1–M3-D22 accepted 2027-01-01)
+- **Status:** Approved (user sign-off 2027-01-01; Milestone 3 planning decisions M3-D1–M3-D22 recorded in `docs/requirements/milestone-3-decisions.md`)
 - **Milestone:** 3 — Headless analysis and formatting layer
 - **Type:** Engineering foundation plus normative specification (style spec, shared pure-Go Doc IR/printer, option resolution, attachment hooks,
   validation pipeline, atomic-write hooks, quality-gate scaffolding)
@@ -293,6 +293,6 @@
 
 ## 10. Review status
 
-- **Status:** Pending user sign-off.
-- **Review questions:** none raised at drafting; specification-first gate, line-ending/BOM/width semantics, and HLSL finalization sequencing
-  follow accepted decisions M3-D6/M3-D7/M3-D20–M3-D22.
+- **Approved by user:** 2027-01-01
+- **Review decisions resolved:** 2027-01-01 (no additional F29 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
+- **Status:** F29 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.

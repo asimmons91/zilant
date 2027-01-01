@@ -1,6 +1,6 @@
 # F32 — Runtime Config File Provider
 
-- **Status:** Draft for user sign-off (Milestone 3 planning decisions M3-D1–M3-D22 accepted 2027-01-01)
+- **Status:** Approved (user sign-off 2027-01-01; Milestone 3 planning decisions M3-D1–M3-D22 recorded in `docs/requirements/milestone-3-decisions.md`)
 - **Milestone:** 3 — Headless analysis/formatting layer and semantic foundation
 - **Type:** Runtime config file provider (DragonRuby `key=value` metadata parse/model, schema validation, fixed provider-`config` diagnostics, explicit-only quick-fix data, M4-ready
   query APIs)
@@ -215,7 +215,7 @@ rules/CLI UI (F27/F03), or LSP capabilities (M4); it never executes project/engi
   keys/types/enums/ranges/defaults/provenance/status, validation branch/fixture coverage, quick-fix cases, metadata rule entries; checked offline. Fold in F16 `docs/research/m3/` facts
   and update requirement/schema/docs deliberately when changed. Update docs (`docs/config.md`, `docs/diagnostics.md`, `docs/cli.md`, `docs/metadata.md`, M3 provider docs) and
   `docs/requirements/milestone-3-traceability.md` mapping F32-R1..R10/M3 decisions to files/tests/evidence; fixtures/manifests/licenses/goldens/fuzz/benchmarks/coverage run on F02
-  offline CI matrix; required CI deterministic/SDK-free; traceability/evidence recorded pending user sign-off.
+  offline CI matrix; required CI deterministic/SDK-free; traceability/evidence recorded for implementation sign-off.
 
 ## 5. Dependencies and interfaces
 
@@ -274,5 +274,6 @@ rules/CLI UI (F27/F03), or LSP capabilities (M4); it never executes project/engi
 
 ## 9. Review status
 
-- **Status:** Pending user sign-off.
-- **Review questions/decisions:** M3-D1–M3-D22 accepted 2027-01-01; detailed F32 review feedback pending. No unrecorded planning decision changes.
+- **Approved by user:** 2027-01-01
+- **Review decisions resolved:** 2027-01-01 (no additional F32 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
+- **Status:** F32 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.

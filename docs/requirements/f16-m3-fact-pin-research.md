@@ -1,6 +1,6 @@
 # F16 — Milestone 3 Fact-Pin Research and Contract Inventory
 
-- **Status:** Draft for user sign-off (Milestone 3 planning decisions M3-D1–M3-D22 accepted 2027-01-01)
+- **Status:** Approved (user sign-off 2027-01-01; Milestone 3 planning decisions M3-D1–M3-D22 recorded in `docs/requirements/milestone-3-decisions.md`)
 - **Milestone:** 3 — Headless analysis/formatting layer (fact-pin enabler; non-user-facing)
 - **Type:** Enabler research addendum (source-cited fact sheets, metadata/provider contract inventory, gap register, source manifest; no shipped runtime logic)
 - **Design references:** `docs/DESIGN.md` §§1.8, 2.1–2.8, 3.1, 3.6, 4.2–4.3, 5, 6, 7.6–7.7
@@ -205,6 +205,6 @@ F16 may include a short `docs/research/m3/README.md` index, but the six artifact
 
 ## 9. Review status
 
-- **Status:** Pending user sign-off
-- **Review questions:** No open review questions recorded yet.
-- **Notes:** Drafted 2027-01-01 from accepted M3-D1–M3-D22. F16 fact sheets do not exist yet and must not be cited as captured until this requirement is implemented and reviewed.
+- **Approved by user:** 2027-01-01
+- **Review decisions resolved:** 2027-01-01 (no additional F16 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
+- **Status:** F16 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.

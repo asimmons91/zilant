@@ -1,6 +1,6 @@
 # F36 — HLSL Formatter and Integration
 
-- **Status:** Draft for user sign-off (Milestone 3 planning decisions M3-D1–M3-D22 accepted 2027-01-01)
+- **Status:** Approved (user sign-off 2027-01-01; Milestone 3 planning decisions M3-D1–M3-D22 recorded in `docs/requirements/milestone-3-decisions.md`)
 - **Milestone:** 3 — Headless analysis and formatting foundation
 - **Type:** Formatter/integration (HLSL style spec section, AST-driven HLSL Doc IR/formatter on F29 shared core/printer, whole-file safety/validation/refusal, existing CLI `fmt` integration/discovery, M4-ready formatting API)
 - **Design references:** `docs/DESIGN.md` §§1.5–1.9, 4.3, 4.7, 5.6, 6.1–6.6, 7.1–7.7
@@ -192,9 +192,6 @@ F36 owns HLSL formatting, its style-spec section, formatter validation/refusal, 
 
 ## 10. Review status
 
-- **Status:** Pending user sign-off.
-- **Draft basis:** Milestone 3 planning decisions M3-D1–M3-D22 accepted 2027-01-01; detailed requirements drafted for user review.
-- **Review questions:** None recorded at drafting; review findings will be resolved and recorded here before F36 implementation/sign-off.
-- **Drafting notes:** HLSL style-spec section content above is the proposed concrete contract for F29 coordination/user review; any user adjustments will be recorded before F36 implementation, and M3-D16/M3-D18 boundaries remain fixed.
-- **Sign-off placeholder:** User approval and final review-decision outcomes to be recorded here on sign-off.
-- **Coverage:** F36-R1..R10 acceptance evidence is tracked in `docs/requirements/milestone-3-traceability.md` when implementation lands; this draft defines no implementation claim yet.
+- **Approved by user:** 2027-01-01
+- **Review decisions resolved:** 2027-01-01 (no additional F36 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
+- **Status:** F36 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.

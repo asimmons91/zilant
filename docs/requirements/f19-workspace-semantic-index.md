@@ -1,6 +1,6 @@
 # F19 — Workspace Semantic Index, Snapshots, and Query Contracts
 
-- **Status:** Draft for user sign-off (Milestone 3 planning decisions M3-D1–M3-D22 accepted 2027-01-01)
+- **Status:** Approved (user sign-off 2027-01-01; Milestone 3 planning decisions M3-D1–M3-D22 recorded in `docs/requirements/milestone-3-decisions.md`)
 - **Milestone:** 3 — Headless analysis/formatting layer (workspace semantic index foundation)
 - **Type:** Analysis/index foundation (shared immutable per-game-root semantic index/snapshot model, canonical qualified entity IDs, declarations/locations/references, load-graph/role and
   metadata/RBS/type joins, stable query contracts, in-memory incremental update interfaces, quality gates)
@@ -277,7 +277,6 @@ F19 owns the semantic index/snapshot/query/incremental-update interfaces. It doe
 
 ## 9. Review status
 
-- **Status:** Pending user sign-off
-- **Review questions:** No open review questions recorded yet.
-- **Notes:** Drafted 2027-01-01 from accepted M3-D1–M3-D22. F16 fact-pin artifacts and F17/F18 implementation are prerequisites per M3-D3 and are not claimed to exist yet; F19 consumes their
-  read/query interfaces once implemented.
+- **Approved by user:** 2027-01-01
+- **Review decisions resolved:** 2027-01-01 (no additional F19 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
+- **Status:** F19 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.

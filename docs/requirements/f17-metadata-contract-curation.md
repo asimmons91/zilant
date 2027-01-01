@@ -1,6 +1,6 @@
 # F17 — Metadata Contract Curation and Coverage
 
-- **Status:** Draft for user sign-off (Milestone 3 planning decisions M3-D1–M3-D22 accepted 2027-01-01)
+- **Status:** Approved (user sign-off 2027-01-01; Milestone 3 planning decisions M3-D1–M3-D22 recorded in `docs/requirements/milestone-3-decisions.md`)
 - **Milestone:** 3 — Headless analysis/formatting layer (metadata/contract foundation)
 - **Type:** Metadata/schema/curation foundation (additive metadata schema-v1 fields/overlays, canonical embedded JSON pack updates, provenance/validation/coverage/goldens/check tooling;
   maintainer-only generation where needed)
@@ -229,7 +229,6 @@ diagnostics. Consumers emit only from authoritative metadata and remain silent o
 
 ## 9. Review status
 
-- **Status:** Pending user sign-off
-- **Review questions:** No open review questions recorded yet.
-- **Notes:** Drafted 2027-01-01 from accepted M3-D1–M3-D22. Exact additive fields/overlays/gap closures depend on F16 fact-pinning/inventory artifacts, which are not yet captured; F17 does not claim
-  those facts exist.
+- **Approved by user:** 2027-01-01
+- **Review decisions resolved:** 2027-01-01 (no additional F17 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
+- **Status:** F17 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.

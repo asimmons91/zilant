@@ -1,6 +1,6 @@
 # F33 — Asset Path Provider
 
-- **Status:** Draft for user sign-off (Milestone 3 planning decisions M3-D1–M3-D22 accepted 2027-01-01)
+- **Status:** Approved (user sign-off 2027-01-01; Milestone 3 planning decisions M3-D1–M3-D22 recorded in `docs/requirements/milestone-3-decisions.md`)
 - **Milestone:** 3 — Headless analysis/formatting layer and semantic foundation
 - **Type:** Asset path provider (metadata-driven asset index, annotation-based static path extraction, canonicalization/resolution, fixed provider-`asset` diagnostics,
   completion/hover/go-to-definition data APIs)
@@ -236,7 +236,7 @@ protocol/capabilities (M4/F20–F26).
   scaling/allocations and validate DESIGN §1.8 ~150 ms envelope; no wall-clock unit assertions. Update docs (`docs/assets.md` or dedicated provider doc for
   registry/resolution/canonicalization/overlay/gating/completion/APIs/limits, plus `docs/cli.md`, `docs/diagnostics.md`, `docs/metadata.md`, `docs/config.md` `[assets] exclude`,
   `docs/ci.md`, M3 docs) and `docs/requirements/milestone-3-traceability.md` mapping F33-R1..R10/M3 decisions to files/tests/evidence; fold in F16 `docs/research/m3/` facts; required CI
-  offline/deterministic/SDK-free; traceability/evidence pending user sign-off.
+  offline/deterministic/SDK-free; traceability/evidence recorded for implementation sign-off.
 
 ## 5. Dependencies and interfaces
 
@@ -299,5 +299,6 @@ protocol/capabilities (M4/F20–F26).
 
 ## 9. Review status
 
-- **Status:** Pending user sign-off.
-- **Review questions/decisions:** M3-D1–M3-D22 accepted 2027-01-01; detailed F33 review feedback pending. No unrecorded planning decision changes.
+- **Approved by user:** 2027-01-01
+- **Review decisions resolved:** 2027-01-01 (no additional F33 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
+- **Status:** F33 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.

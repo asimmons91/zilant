@@ -1,6 +1,6 @@
 # F27 — Lint Engine, Rule Catalog, Suppression, Fixes, and CLI Integration
 
-- **Status:** Draft for user sign-off (Milestone 3 planning decisions M3-D1–M3-D22 accepted 2027-01-01)
+- **Status:** Approved (user sign-off 2027-01-01; Milestone 3 planning decisions M3-D1–M3-D22 recorded in `docs/requirements/milestone-3-decisions.md`)
 - **Milestone:** 3 — Headless analysis and formatting foundation
 - **Type:** Analysis engine and contracts (catalog/metadata interface, capability-aware engine/scheduling,
   inline suppression, conflict-aware autofix pipeline, config/CLI/diagnostic integration, coverage tooling,
@@ -342,6 +342,6 @@ layout, or LSP transport/actions.
 
 ## 9. Review status
 
-- **Status:** Pending user sign-off.
-- **Review questions:** None open in this draft; review feedback will be resolved and recorded here and in
-  `docs/requirements/milestone-3-traceability.md` before F27 implementation.
+- **Approved by user:** 2027-01-01
+- **Review decisions resolved:** 2027-01-01 (no additional F27 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
+- **Status:** F27 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.

@@ -1,6 +1,6 @@
 # F35 — HLSL Analyzer and Uniform/Texture Contracts
 
-- **Status:** Draft for user sign-off (Milestone 3 planning decisions M3-D1–M3-D22 accepted 2027-01-01)
+- **Status:** Approved (user sign-off 2027-01-01; Milestone 3 planning decisions M3-D1–M3-D22 recorded in `docs/requirements/milestone-3-decisions.md`)
 - **Milestone:** 3 — Headless analysis and formatting foundation
 - **Type:** Analysis/integration (profile-gated conservative HLSL semantic analyzer, stage gating, uniform/texture/render-target contract diagnostics across Ruby shader calls and shader links, provider-`hlsl` diagnostics, M4-ready query data)
 - **Design references:** `docs/DESIGN.md` §§1.8, 2.1, 3.6, 3.7, 4.3, 5.1–5.3, 5.5, 6.1–6.5, 7.1–7.7
@@ -194,7 +194,6 @@ F35 owns HLSL semantics, stage/uniform/texture contract diagnostics, cross-file 
 
 ## 10. Review status
 
-- **Status:** Pending user sign-off.
-- **Draft basis:** Milestone 3 planning decisions M3-D1–M3-D22 accepted 2027-01-01; detailed requirements drafted for user review.
-- **Review questions:** None recorded at drafting; review findings will be resolved and recorded here before F35 implementation/sign-off.
-- **Drafting notes:** provider naming (`hlsl/*`), fixed severities, and M3-D16/M3-D17 mappings above are the proposed concrete contract for review; any user adjustments will be recorded before implementation.
+- **Approved by user:** 2027-01-01
+- **Review decisions resolved:** 2027-01-01 (no additional F35 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
+- **Status:** F35 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.

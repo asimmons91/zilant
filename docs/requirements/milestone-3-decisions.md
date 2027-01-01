@@ -1,7 +1,8 @@
 # Milestone 3 Requirements — Decision Log
 
-- **Status:** Milestone 3 planning decisions M3-D1–M3-D22 accepted by user
-  2027-01-01; detailed requirement documents drafted for user sign-off.
+- **Status:** Milestone 3 planning decisions M3-D1–M3-D22 and detailed
+  F16–F19/F27–F36 requirements approved by user 2027-01-01 (signed off);
+  implementation follows.
 - **Scope:** F16–F19 (fact-pin research, metadata contract curation, file
   roles/load graph, workspace semantic index) and F27–F36 (lint engine and
   starter rules, formatter core/Ruby/RBS, runtime config files, asset paths,
@@ -11,7 +12,7 @@
   extend the Milestone 1 and Milestone 2 decisions
   (`docs/requirements/milestone-1-decisions.md`,
   `docs/requirements/milestone-2-decisions.md`).
-- **Draft requirement documents (pending user sign-off):**
+- **Approved requirement documents:**
   - `docs/requirements/f16-m3-fact-pin-research.md`
   - `docs/requirements/f17-metadata-contract-curation.md`
   - `docs/requirements/f18-file-roles-load-graph.md`
@@ -61,6 +62,8 @@
 ## Open questions
 
 All Milestone 3 planning decisions identified in the planning review were resolved
-as M3-D1–M3-D22 and accepted by the user on 2027-01-01. Detailed requirement
-review questions, if any, are tracked in each requirement document’s review status
-section. No unrecorded planning decisions remain open.
+as M3-D1–M3-D22 and accepted by the user on 2027-01-01. All detailed F16–F19 and
+F27–F36 requirement documents were approved by user sign-off on 2027-01-01 with no
+additional review questions. No unrecorded planning decisions remain open.
+Milestone 3 implementation has not started; F16 fact-pin research is the first
+implementation prerequisite.

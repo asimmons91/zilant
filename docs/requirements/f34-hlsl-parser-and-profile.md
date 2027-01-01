@@ -1,6 +1,6 @@
 # F34 — HLSL Parser, Recovery, and Profile
 
-- **Status:** Draft for user sign-off (Milestone 3 planning decisions M3-D1–M3-D22 accepted 2027-01-01)
+- **Status:** Approved (user sign-off 2027-01-01; Milestone 3 planning decisions M3-D1–M3-D22 recorded in `docs/requirements/milestone-3-decisions.md`)
 - **Milestone:** 3 — Headless analysis and formatting foundation
 - **Type:** Language/parser/profile foundation (pure-Go lossless HLSL lexer/parser/recovery, preprocessor/include model, DragonRuby HLSL language/stage/profile query APIs, provider-`hlsl` syntax/preprocessor/profile diagnostics, fixtures/fuzz/benchmarks)
 - **Design references:** `docs/DESIGN.md` §§1.5, 1.8, 2.1, 3.6, 3.7, 4.3, 5.1–5.3, 6.1–6.5, 7.1–7.7
@@ -195,6 +195,6 @@ F34 owns parsing, recovery, preprocessor/include modeling, profile/query data, a
 
 ## 10. Review status
 
-- **Status:** Pending user sign-off.
-- **Draft basis:** Milestone 3 planning decisions M3-D1–M3-D22 accepted 2027-01-01; detailed requirements drafted for user review.
-- **Review questions:** None recorded at drafting; review findings will be resolved and recorded here before F34 implementation/sign-off.
+- **Approved by user:** 2027-01-01
+- **Review decisions resolved:** 2027-01-01 (no additional F34 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
+- **Status:** F34 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.

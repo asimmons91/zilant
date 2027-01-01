@@ -1,6 +1,6 @@
 # F18 — File Roles, Static Require Resolution, and Load Graph
 
-- **Status:** Draft for user sign-off (Milestone 3 planning decisions M3-D1–M3-D22 accepted 2027-01-01)
+- **Status:** Approved (user sign-off 2027-01-01; Milestone 3 planning decisions M3-D1–M3-D22 recorded in `docs/requirements/milestone-3-decisions.md`)
 - **Milestone:** 3 — Headless analysis/formatting layer (workspace/load-graph foundation)
 - **Type:** Analysis foundation (file-role classification per DESIGN §3.6, static `require`/`require_relative` extraction/resolution, confirmed/conditional-candidate load graph and reachability APIs,
   snapshots/events integration, synthetic fixtures/fuzz/goldens/benchmarks)
@@ -248,7 +248,6 @@ project code, curate metadata (F17), or implement config/asset/HLSL/formatter/LS
 
 ## 9. Review status
 
-- **Status:** Pending user sign-off
-- **Review questions:** No open review questions recorded yet.
-- **Notes:** Drafted 2027-01-01 from accepted M3-D1–M3-D22. Exact search-path/suffix/extension/load-stack/call-shape rules remain intentionally deferred to F16 fact capture/fold-in; this draft does
-  not claim F16 facts already exist.
+- **Approved by user:** 2027-01-01
+- **Review decisions resolved:** 2027-01-01 (no additional F18 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
+- **Status:** F18 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.

@@ -1,6 +1,6 @@
 # F30 — Ruby Formatter
 
-- **Status:** Draft for user sign-off (Milestone 3 planning decisions M3-D1–M3-D22 accepted 2027-01-01)
+- **Status:** Approved (user sign-off 2027-01-01; Milestone 3 planning decisions M3-D1–M3-D22 recorded in `docs/requirements/milestone-3-decisions.md`)
 - **Milestone:** 3 — Headless analysis and formatting layer
 - **Type:** Language formatter implementation, shipped `defaultFormatter` integration, conformance/quality gates
 - **Design references:** `docs/DESIGN.md` §§1.8, 3.3, 3.7, 5.2, 5.7, 6.1–6.6, 7.3–7.7
@@ -303,6 +303,6 @@
 
 ## 10. Review status
 
-- **Status:** Pending user sign-off.
-- **Review questions:** none raised at drafting; Ruby style/safety, spacing-option semantics, inline RBS non-refusal, and CLI/quality-gate
-  requirements follow accepted decisions M3-D6/M3-D7/M3-D11/M3-D19–M3-D22.
+- **Approved by user:** 2027-01-01
+- **Review decisions resolved:** 2027-01-01 (no additional F30 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
+- **Status:** F30 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.

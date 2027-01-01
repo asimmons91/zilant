@@ -1,6 +1,6 @@
 # F28 — Starter Lint Rules
 
-- **Status:** Draft for user sign-off (Milestone 3 planning decisions M3-D1–M3-D22 accepted 2027-01-01)
+- **Status:** Approved (user sign-off 2027-01-01; Milestone 3 planning decisions M3-D1–M3-D22 recorded in `docs/requirements/milestone-3-decisions.md`)
 - **Milestone:** 3 — Headless analysis and formatting foundation
 - **Type:** Rule implementations and metadata (12 curated provider-`lint` starter rules across `correctness`, `mruby`, and
   `dragonruby`; authority-gated triggers, narrow fixes, metadata/overlay/pack/coverage updates, fixtures/goldens/benchmarks/docs)
@@ -345,6 +345,6 @@ no layout/style rules or duplicated syntax/RBS/types/config/asset/HLSL diagnosti
 
 ## 9. Review status
 
-- **Status:** Pending user sign-off.
-- **Review questions:** None open in this draft; detailed review feedback will be resolved and recorded here and in
-  `docs/requirements/milestone-3-traceability.md` before F28 implementation.
+- **Approved by user:** 2027-01-01
+- **Review decisions resolved:** 2027-01-01 (no additional F28 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
+- **Status:** F28 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.
