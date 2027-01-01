@@ -28,8 +28,9 @@ F27–F36, reuses F01/F08/F13–F15 research, and records remaining unknowns as 
 - **No shipped runtime logic:** F16 adds only research artifacts, source manifest/provenance, optional synthetic research examples, docs links, and allowed offline repository-tooling checks/tests
   validating manifest/citations/gap IDs/fixture/license boundaries (R1/R8). No new CLI command/flag/service, parser, metadata schema/pack change, diagnostics, rule/provider, formatter, or LSP behavior
   is delivered by F16.
-- **Read-only inspection and no execution:** inspect files only. Do not execute project code, DragonRuby, engine binaries, compilers, DXC, shadercross, Ruby/mRuby, tests, or external tools without
-  explicit maintainer approval recorded in the source manifest. Required CI, tests, and shipped tooling never execute any of these or access the network/SDK.
+- **Read-only inspection and no execution:** inspect files only. Do not execute project code, DragonRuby, engine binaries, compilers, DXC, shadercross, Ruby/mRuby, project/engine/reference test suites, or
+  external tools without explicit maintainer approval recorded in the source manifest. F16's own offline repository-tooling checks/tests required by R1/R8 (and normal required CI checks) are exempt from
+  this source-inspection restriction; required CI, tests, and shipped tooling never execute project/engine/SDK/DXC/Ruby or access the network/SDK.
 - **Licensing/content boundary:** never copy, commit, cache, or embed SDK files, docs prose, samples, assets, binaries, EULA text, or license keys. Record only derived facts, original Zilant-authored
   summaries, statuses/confidence, and citation metadata (`$SDK/...` path/line or public URL + revision + access date). Fixture examples, if any, are original synthetic MIT content or minimal per-file
   verified-permissive excerpts with manifest attribution; no SDK excerpts.
