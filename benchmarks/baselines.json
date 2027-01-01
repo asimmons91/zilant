@@ -2,6 +2,23 @@
   "schemaVersion": 1,
   "baselines": [
     {
+      "id": "github.com/asimmons91/zilant/internal/cli/BenchmarkLintWithTypeDiagnostics1000Lines",
+      "fixture": "lint-type-diagnostics-1000-line",
+      "goos": "linux",
+      "goarch": "amd64",
+      "goVersion": "go1.27.5",
+      "runnerClass": "local-dev-linux-amd64",
+      "nsPerOp": 26032397.0,
+      "bytesPerOp": 72585180.0,
+      "allocsPerOp": 324738.0,
+      "samples": 5,
+      "tolerancePct": 20,
+      "memoryGated": true,
+      "commit": "pending",
+      "date": "2027-01-01",
+      "provisional": true
+    },
+    {
       "id": "github.com/asimmons91/zilant/internal/inlinerbs/BenchmarkRBSInlineExtract",
       "fixture": "rbs-inline-1000-line",
       "goos": "linux",

@@ -485,16 +485,24 @@ targets) emit `rbs/unknown-name` after resolution. Method lookup follows Ruby
 ordering: prepended modules (last prepended first), class methods, included
 modules (last included first), then superclass; singleton lookup checks class
 singleton methods, extended modules (last extended first), then superclass.
-Malformed Ruby declarations/error subtrees are excluded from syntactic and
-inline environment contributions while valid siblings remain. Conditional
-Data/Struct inline declarations are included only when the resolved F14 profile
-marks the feature available (otherwise preserved but not semantically added).
-Type-parameter variance (`in`/`out`/invariant) is honored by generic
-compatibility and declared/known generic arity mismatches emit provider-`rbs`
+Mixin targets, superclasses, and class-alias targets are canonicalized through
+the same lexical/`use` resolution (class aliases follow to concrete classes),
+and `module_function` declarations resolve for both instance and singleton
+lookups. Instance and singleton/class ivars (`@x` vs `self.@x`) are stored and
+looked up separately based on method/class context. Malformed Ruby
+declarations/error subtrees are excluded from syntactic and inline environment
+contributions while valid siblings remain. Conditional Data/Struct inline
+declarations are included only when the resolved F14 profile marks the feature
+available (otherwise preserved but not semantically added). Type-parameter
+variance (`in`/`out`/invariant) is honored by generic compatibility and
+declared/known generic arity mismatches emit provider-`rbs`
 `rbs/conflicting-declaration` diagnostics. Limits default to 4,096 files /
 64 MiB / 200,000 declarations / nesting depth 64 and emit `rbs/limit-exceeded`
 on cap exceedance with a deterministic partial environment; cancellation is
-checked throughout loading/merging/resolution and returns context errors.
+checked throughout loading/merging/resolution/cycle detection and returns
+context errors. Coverage records per-layer/kind counts, profile availability
+counts, scope/profile/pack metadata, sorted per-source path/layer/role/byte/
+SHA-256 provenance, and a deterministic environment fingerprint.
 `Environment` exposes immutable copy-on-read lookup/ancestry/generic/coverage/
 diagnostic APIs and is safe for concurrent readers.
 
@@ -521,11 +529,14 @@ provable incompatibilities when both expected and actual types are fully known:
   `types/argument-type-mismatch`; operators lower to method calls when a
   signature exists (including unary `~`, which never assumes boolean).
 - blocks/lambdas use expected block parameter/return signatures when known
-  (`types/block-type-mismatch` on known block/yield mismatch); block/lambda
-  parameters shadow outer locals and enclosing declared parameters (including
-  in block rescue/else/ensure clauses); unknown blocks skip strict arity/type
+  (`types/block-type-mismatch` on known block/yield mismatch); nested closures
+  reset the outer block return expectation; block/lambda parameters shadow
+  outer locals and enclosing declared parameters (including in block
+  rescue/else/ensure clauses); unknown blocks skip strict arity/type
   assumptions; standalone blocks/lambdas, `super(...)` arguments, and blocks on
-  unknown receivers are still traversed.
+  unknown receivers are still traversed. Keyword arguments passed to methods
+  without keyword parameters skip arity/type checks (Ruby positional-hash
+  ambiguity).
 - returns check explicit `return` and implicit final body values against known
   non-void/untyped declared return types (`types/return-type-mismatch`);
   explicit `return` inside a block checks the enclosing method return while
@@ -571,11 +582,18 @@ Ruby formatting and formatter behavior remains independent of config/filters.
 
 Doctor reports the bundled inline dialect/core profile availability/signature
 pack hash/counts and effective per-scope `[rbs] paths`/`type-diagnostics` values
-and sources. Fixtures/corpus live under `testdata/fixtures/f15/` with synthetic
-MIT accepted/dynamic/Data-Struct/control-flow/blocks/generics/alias/use/
-inline-constant zero-false-positive cases and negative fixtures for every F15
-diagnostic; regression tests cover limits, configured paths, stdin, alias
-cycles, embedded declarations, overload inheritance, and shadowing; `FuzzTypeCheck` runs seed/generated parser+inline+
-environment+checker inputs; benchmarks cover 1000-line environment build and
-type check (provisional local-dev entries in `benchmarks/baselines.json`; measured
-~20 ms build / ~2.5 ms check, well under the DESIGN §1.8 150 ms lint target).
+and sources. Fixtures/corpus live under `testdata/fixtures/f15/` with 19 synthetic MIT
+fixtures (5 accepted covering dynamic/Data-Struct/control-flow/blocks/generics/
+alias/use/inline-constant/available-uncertain/BOM-CRLF zero-false-positive
+cases; 14 diagnostic fixtures covering every F15 diagnostic plus malformed
+RBS/inline recovery, invalid UTF-8, alias cycles, and exact expected
+counts/ranges); regression tests cover limits, configured and absolute paths,
+stdin, alias cycles, embedded declarations, overload inheritance, shadowing,
+lexical namespaces/constants, mixin ordering/canonicalization, instance vs
+singleton ivars, module functions, cancellation, and `--fix` scope-diagnostic
+retention; `FuzzTypeCheck` runs seed/generated parser+inline+
+environment/RBS/checker inputs with determinism/cancellation/code/range
+invariants; benchmarks cover 1000-line environment build, type check, and full
+CLI lint with type diagnostics (provisional local-dev entries in
+`benchmarks/baselines.json`; measured ~20 ms build / ~2.5 ms check / ~26 ms
+combined CLI lint, well under the DESIGN §1.8 150 ms target).

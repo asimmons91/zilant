@@ -145,20 +145,25 @@
   provider `rbs`; `.rbs` lint/fmt behavior; default analyzer environment cache
   per context; severity mapping; `types/*`/`rbs/*` rule metadata in the 7.25
   pack (28 rules total); doctor additive RBS summary/config lines.
-- Corpus/fixtures: `testdata/fixtures/f15/` original MIT synthetic corpus (13
-  fixtures: 2 accepted covering dynamic/unknown, Data/Struct conditional,
+- Corpus/fixtures: `testdata/fixtures/f15/` original MIT synthetic corpus (19
+  fixtures: 5 accepted covering dynamic/unknown, Data/Struct conditional,
   control flow, optional/union, blocks/yield, generics, type aliases, `use`,
-  mixins, inline constants; 11 negative fixtures covering every F15 diagnostic
-  including alias expansion, else-branch control flow, inline constants, and
-  recursive alias cycles), validated offline by
-  `TestF15CorpusExpectationsAndFalsePositiveGate` with zero types diagnostics on
-  accepted cases plus PR review regression tests in
-  `internal/typecheck/review_fixes_test.go` (including round 2 regressions for
-  lambda/block clauses, lexical namespaces/`use` ambiguity, mixin precedence,
-  explicit receivers, malformed Ruby exclusion, generic variance/arity,
-  cancellation, and `alias_method`). `FuzzTypeCheck` is discovered
-  by existing fuzz-smoke. Provisional typecheck benchmarks measured on local
-  linux/amd64 Go 1.27.5: environment build ~20.3 ms / 57 MB / 250k allocs for
-  1,000-line Ruby+RBS+inline; type check ~2.5 ms / 4.7 MB / 26k allocs; combined
-  pipeline ~23 ms, under the 150 ms DESIGN §1.8 envelope.
+  mixins, inline constants, available/uncertain/absent profile behavior, and
+  BOM/CRLF; 14 diagnostic fixtures covering every F15 diagnostic plus malformed
+  RBS/inline recovery, invalid UTF-8, alias expansion/cycles, else-branch
+  control flow, inline constants, and exact code/count/range expectations),
+  validated offline by `TestF15CorpusExpectationsAndFalsePositiveGate` with
+  zero types diagnostics on accepted cases plus PR review regression tests in
+  `internal/typecheck/review_fixes_test.go` (rounds 1–3: lambda/block clauses,
+  nested closure scopes, lexical namespaces/constants/`use` ambiguity, mixin
+  canonicalization/precedence, explicit receivers, malformed Ruby exclusion,
+  generic variance/arity, instance/singleton ivars, module functions,
+  cancellation, `alias_method`, coverage provenance/fingerprint, and `--fix`
+  scope-diagnostic retention). `FuzzTypeCheck` is discovered by existing
+  fuzz-smoke with fixture/malformed/encoding/deep/dynamic seeds and
+  determinism/cancellation/code/range invariants. Provisional benchmarks
+  measured on local linux/amd64 Go 1.27.5: environment build ~20.3 ms / 57 MB /
+  250k allocs for 1,000-line Ruby+RBS+inline; type check ~2.5 ms / 4.7 MB /
+  26k allocs; combined CLI lint with type diagnostics ~26 ms / 72.6 MB /
+  325k allocs, under the 150 ms DESIGN §1.8 envelope.
 - M2 traceability: `docs/requirements/milestone-2-traceability.md`.

@@ -12,7 +12,7 @@
 |---|---|---|
 | F13 RBS parser/inline v1 | `internal/rbsparser`, `internal/rbssyntax`, `internal/inlinerbs`, `internal/rbsconformance` | F13 corpus/manifest/coverage (`docs/research/f13/coverage.json`), `rbs-coverage --check`, parser goldens/fuzz/benchmarks |
 | F14 core profile/packs/joins | `internal/metadata` typed `rbs` schema/validation, `internal/rbssigs`, `internal/rbsprofile`, `internal/rbssigs/overlays`, embedded packs/manifest | `docs/rbs-coverage.json`, `rbs-packs --check`, F14 fixtures/tests, `rbs-profile --check` with local SDK/reference |
-| F15 type model/checker/env | `internal/rbstypes`, `internal/typecheck` | `internal/rbstypes/types_test.go`, `internal/typecheck/review_fixes_test.go`, F15 corpus/manifest/coverage (`docs/research/f15/coverage.json`), matrix/unit/corpus tests, `FuzzTypeCheck`, `BenchmarkEnvironmentBuildProjectRBSInline`/`BenchmarkTypeCheck1000LineRuby` |
+| F15 type model/checker/env | `internal/rbstypes`, `internal/typecheck` | `internal/rbstypes/types_test.go`, `internal/typecheck/review_fixes_test.go`, F15 corpus/manifest/coverage (`docs/research/f15/coverage.json`), matrix/unit/corpus tests, `FuzzTypeCheck`, `BenchmarkEnvironmentBuildProjectRBSInline`/`BenchmarkTypeCheck1000LineRuby`, plus CLI `BenchmarkLintWithTypeDiagnostics1000Lines` |
 | F15 diagnostics/metadata/config | `internal/metadata/overlays/rules.json` + 7.25 pack, `internal/config` non-configurable rule tests | 28 rules (6 lint/8 syntax/10 rbs/4 types), config rejection tests |
 | F15 CLI/fmt/doctor | `internal/cli/lint.go`, `types_analysis.go`, `fmt.go`, `doctor.go` | CLI integration/golden tests (including configured `paths`, stdin), `.rbs` refusal/passthrough, provider/filter/severity tests |
 | F15 fixtures/licenses/docs | `testdata/fixtures/f15`, `NOTICE`, `docs/rbs.md`, `docs/cli.md`, `docs/config.md`, `docs/diagnostics.md`, `docs/metadata.md`, `docs/research/f15` | fixture manifest/license/policy validation, accepted zero-false-positive gate, negative fixtures each code |
@@ -22,18 +22,25 @@
 - All F13/F14/F15 gates pass offline with no SDK, Ruby, network, or secrets:
   `go test ./...`, `go test -race ./...`, `go run ./cmd/zilant-tool verify`,
   `verify-policy`, `licenses --check`, `rbs-coverage --check`, `rbs-packs --check`.
-- F15 false-positive gate: accepted synthetic corpus (2 accepted fixtures
+- F15 false-positive gate: accepted synthetic corpus (5 accepted fixtures
   covering control flow, optional/union, blocks/yield, generics, aliases/use,
-  inline constants, dynamic/unknown, Data/Struct gating) emits zero provider-
-  `types` diagnostics and zero unintended `rbs` diagnostics when type diagnostics
-  are enabled; 11 negative fixtures prove each `types/*` code and environment
-  `rbs/*` diagnostic/severity mapping (including alias expansion, alias cycles,
-  else-branch traversal, and inline constants); PR review regressions cover
+  inline constants, dynamic/unknown, Data/Struct gating, available/uncertain/
+  absent profile behavior, and BOM/CRLF) emits zero provider-`types` diagnostics
+  and zero unintended `rbs` diagnostics when type diagnostics are enabled; 14
+  diagnostic fixtures prove exact code/severity/count/range/provider expectations
+  for each `types/*` code and environment `rbs/*` diagnostic (including alias
+  expansion, alias cycles, else-branch traversal, inline constants, malformed
+  RBS/inline recovery, and invalid UTF-8); CLI goldens cover `rbs`/`types`
+  text/JSON/SARIF/filters/threshold behavior; PR review regressions cover
   limits/nesting, embedded declarations, overload inheritance, singleton
   attributes, alias two-pass resolution, shadowing, constructor precedence,
-  control-flow/ensure handling, and expression traversal.
+  closure/block/method/class clauses, lexical namespaces/constants, mixin
+  ordering/canonicalization, module functions, instance/singleton ivars,
+  generic variance/arity, cancellation, `--fix` scope diagnostic retention, and
+  expression traversal.
 - Performance: 1,000-line synthetic environment build + type check measured
-  ~20.3 ms + ~2.5 ms on linux/amd64 Go 1.27.5 (provisional baselines committed),
+  ~20.3 ms + ~2.5 ms, and full CLI lint with type diagnostics ~26 ms / 72.6 MB
+  / 325k allocs on linux/amd64 Go 1.27.5 (provisional baselines committed),
   below the 150 ms DESIGN §1.8 lint envelope.
 - Static/SDK boundary: embedded metadata/packs only at runtime; required CI and
   tests run offline without SDK/upstream/reference trees; maintainer extraction
@@ -55,7 +62,17 @@
   declaration/error-subtree exclusion, `use` duplicate/conflict/unresolved/
   ambiguous-wildcard diagnostics, generic variance/arity validation,
   cancellation propagation in environment/checker, static `alias_method`
-  projection, and `docs/cli.md` provider/RBS updates).
+  projection, and `docs/cli.md` provider/RBS updates). PR #8 review round 3
+  findings were fixed with regression tests (nested closure return scopes,
+  mixin/superclass/class-alias canonicalization, CLI `--fix` scope-diagnostic
+  preservation and path attribution, keyword-hash arity ambiguity, instance vs
+  singleton/class ivars, module_function instance lookup, lexical/use-imported
+  alias cycle detection, checker lexical constant/receiver resolution, coverage
+  source hashes/profile/availability/fingerprint metadata, cancellation/linear
+  cycle traversal and Ruby walk cancellation, expanded fuzz seeds/invariants,
+  exact corpus count/range assertions, CLI RBS/type-output goldens, combined
+  CLI lint benchmark/baseline, malformed/encoding/availability fixtures, and
+  absolute `[rbs] paths` resolution).
 
 ## Sign-off
 

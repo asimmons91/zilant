@@ -1,0 +1,7 @@
+sig/bad.rbs:2:11: error [rbs/expected-token] expected RBS type
+sig/bad.rbs:3:1: error [rbs/expected-token] expected `,` or `)` in parameters
+sig/bad.rbs:3:1: error [rbs/expected-token] expected parameter type
+sig/bad.rbs:4:1: error [rbs/expected-token] expected `)`
+sig/bad.rbs:4:1: error [rbs/expected-token] expected `->`
+sig/bad.rbs:4:1: error [rbs/expected-token] expected `end`
+1 file(s) checked: 6 error(s), 0 warning(s), 0 info, 0 hint(s) (0 fixable).

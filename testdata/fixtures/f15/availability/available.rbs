@@ -1,0 +1,4 @@
+class Avail
+  def check: (Integer) -> void
+  def containers: () -> Array[untyped]
+end

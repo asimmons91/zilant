@@ -2,6 +2,7 @@ package typecheck
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -22,10 +23,14 @@ type corpusFile struct {
 	Features     []string `json:"features"`
 	Target       string   `json:"target,omitempty"`
 	Expected     []struct {
-		Path     string `json:"path"`
-		Provider string `json:"provider"`
-		Code     string `json:"code"`
-		Severity string `json:"severity"`
+		Path      string `json:"path"`
+		Provider  string `json:"provider"`
+		Code      string `json:"code"`
+		Severity  string `json:"severity"`
+		Line      int    `json:"line,omitempty"`
+		Column    int    `json:"column,omitempty"`
+		EndLine   int    `json:"endLine,omitempty"`
+		EndColumn int    `json:"endColumn,omitempty"`
 	} `json:"expected"`
 }
 
@@ -110,28 +115,35 @@ func TestF15CorpusExpectationsAndFalsePositiveGate(t *testing.T) {
 				}
 				return
 			}
+			if len(got) != len(fx.Expected) {
+				t.Errorf("diagnostic count mismatch: got %d expected %d: %+v", len(got), len(fx.Expected), summarize(got))
+			}
+			used := make([]bool, len(got))
 			for _, exp := range fx.Expected {
-				found := false
-				for _, d := range got {
-					if d.Path == exp.Path && d.Provider == exp.Provider && d.Code == exp.Code && string(d.Severity) == exp.Severity {
-						found = true
+				if exp.Line <= 0 || exp.Column <= 0 || exp.EndLine <= 0 || exp.EndColumn <= 0 {
+					t.Fatalf("expected diagnostic lacks exact range: %+v", exp)
+				}
+				found := -1
+				for i, d := range got {
+					if used[i] {
+						continue
+					}
+					if d.Path == exp.Path && d.Provider == exp.Provider && d.Code == exp.Code && string(d.Severity) == exp.Severity &&
+						d.Range.Start.Line == exp.Line && d.Range.Start.Column == exp.Column &&
+						d.Range.End.Line == exp.EndLine && d.Range.End.Column == exp.EndColumn {
+						found = i
 						break
 					}
 				}
-				if !found {
-					t.Errorf("missing expected %s/%s on %s (%s); got %+v", exp.Provider, exp.Code, exp.Path, exp.Severity, summarize(got))
+				if found < 0 {
+					t.Errorf("missing expected %s/%s on %s %d:%d-%d:%d (%s); got %+v", exp.Provider, exp.Code, exp.Path, exp.Line, exp.Column, exp.EndLine, exp.EndColumn, exp.Severity, summarizeDetailed(got))
+					continue
 				}
+				used[found] = true
 			}
-			// Ensure every emitted diagnostic is one of the expected codes/paths.
-			for _, d := range got {
-				matched := false
-				for _, exp := range fx.Expected {
-					if d.Provider == exp.Provider && d.Code == exp.Code && d.Path == exp.Path && string(d.Severity) == exp.Severity {
-						matched = true
-					}
-				}
-				if !matched {
-					t.Errorf("unexpected diagnostic: %s:%d %s %s %s", d.Path, d.Range.Start.Line, d.Provider, d.Code, d.Message)
+			for i, d := range got {
+				if !used[i] {
+					t.Errorf("unexpected/unmatched diagnostic: %s:%d:%d-%d:%d %s %s %s %s", d.Path, d.Range.Start.Line, d.Range.Start.Column, d.Range.End.Line, d.Range.End.Column, d.Provider, d.Code, d.Severity, d.Message)
 				}
 			}
 		})
@@ -142,6 +154,16 @@ func summarize(ds []diag.Diagnostic) []string {
 	out := make([]string, 0, len(ds))
 	for _, d := range ds {
 		out = append(out, d.Path+":"+d.Provider+"/"+d.Code+"("+string(d.Severity)+")")
+	}
+	sort.Strings(out)
+	return out
+}
+
+func summarizeDetailed(ds []diag.Diagnostic) []string {
+	out := make([]string, 0, len(ds))
+	for _, d := range ds {
+		out = append(out, d.Path+":"+d.Provider+"/"+d.Code+"("+string(d.Severity)+")@"+
+			fmt.Sprintf("%d:%d-%d:%d", d.Range.Start.Line, d.Range.Start.Column, d.Range.End.Line, d.Range.End.Column))
 	}
 	sort.Strings(out)
 	return out

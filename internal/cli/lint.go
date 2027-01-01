@@ -586,7 +586,9 @@ func (p *lintFixProvider) Analyze(path string, content []byte) ([]diag.Diagnosti
 	}
 	out := make([]diag.Diagnostic, 0, len(ds))
 	for _, d := range ds {
-		d.Path = display
+		if d.Path == "" {
+			d.Path = display
+		}
 		if d.Fix != nil {
 			nf := *d.Fix
 			nf.Edits = append([]diag.FixEdit(nil), d.Fix.Edits...)

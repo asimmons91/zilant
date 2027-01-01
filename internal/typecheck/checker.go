@@ -98,6 +98,10 @@ func (c *checker) addDiag(code, msg string, span syntax.Span) {
 	})
 }
 
+func (c *checker) ivarIsSingleton() bool {
+	return c.singleton || c.selfType.Kind == rbstypes.Singleton
+}
+
 func (c *checker) visitRoot(root *syntax.Node) {
 	// Root children include comments/trivia; find statement-list/program nodes.
 	var visit func(n *syntax.Node)
@@ -154,7 +158,7 @@ func (c *checker) visitClass(n *syntax.Node, _ bool) {
 		if recv := n.Child("receiver"); recv != nil {
 			t := strings.TrimSpace(nodeText(c.src, recv))
 			if t != "" && t != "self" {
-				if p, ok := staticConstantPath(c.src, recv); ok {
+				if p, ok := c.resolveExplicitReceiver(recv); ok {
 					owner = p
 				} else {
 					owner = ""
@@ -290,6 +294,22 @@ func staticConstantPath(src []byte, n *syntax.Node) (string, bool) {
 	return txt, true
 }
 
+func (c *checker) resolveExplicitReceiver(recv *syntax.Node) (string, bool) {
+	raw := strings.TrimSpace(nodeText(c.src, recv))
+	if raw == "" || raw == "self" {
+		return "", false
+	}
+	if _, ok := staticConstantPath(c.src, recv); !ok {
+		return "", false
+	}
+	if c.env != nil {
+		if resolved, ok := c.env.ResolveClassReference(c.owner, raw); ok {
+			return resolved, true
+		}
+	}
+	return strings.TrimPrefix(raw, "::"), true
+}
+
 func (c *checker) visitMethod(n *syntax.Node) {
 	owner := c.owner
 	if owner == "" {
@@ -308,7 +328,7 @@ func (c *checker) visitMethod(n *syntax.Node) {
 		kind = "singleton-method"
 		rt := strings.TrimSpace(nodeText(c.src, recv))
 		if rt != "self" {
-			if p, ok := staticConstantPath(c.src, recv); ok {
+			if p, ok := c.resolveExplicitReceiver(recv); ok {
 				owner = p
 			} else {
 				// Dynamic receiver: ownership/self unknown, never fall back to
@@ -1049,7 +1069,7 @@ func (c *checker) visitExpr(n *syntax.Node) rbstypes.Type {
 			return c.selfType
 		}
 		if strings.HasPrefix(name, "@") && !strings.HasPrefix(name, "@@") {
-			if t, ok := c.env.LookupIvar(c.owner, name); ok {
+			if t, ok := c.env.LookupIvar(c.owner, name, c.ivarIsSingleton()); ok {
 				return t
 			}
 			return rbstypes.UnknownType()
@@ -1065,19 +1085,11 @@ func (c *checker) visitExpr(n *syntax.Node) rbstypes.Type {
 		}
 		return rbstypes.UnknownType()
 	case syntax.NodeConstantReference:
-		name := strings.TrimSpace(strings.TrimPrefix(nodeText(c.src, n), "::"))
-		if name == "" {
-			// Qualified constant access receiver::Name has receiver child; use
-			// full source text minus leading ::.
-			name = strings.TrimSpace(strings.TrimPrefix(nodeText(c.src, n), "::"))
+		raw := strings.TrimSpace(nodeText(c.src, n))
+		if cls, ok := c.env.ResolveClassReference(c.owner, raw); ok {
+			return rbstypes.Type{Kind: rbstypes.Singleton, Name: cls}
 		}
-		if c.env.HasClass(name) {
-			return rbstypes.Type{Kind: rbstypes.Singleton, Name: name}
-		}
-		if t, ok := c.env.LookupConstant(c.owner, name); ok {
-			return t
-		}
-		if t, ok := c.env.LookupConstant("", name); ok {
+		if t, ok := c.env.ResolveConstantReference(c.owner, raw); ok {
 			return t
 		}
 		return rbstypes.UnknownType()
@@ -1167,7 +1179,7 @@ func (c *checker) visitAssignment(n *syntax.Node) rbstypes.Type {
 	case syntax.NodeVariableReference:
 		name := strings.TrimSpace(nodeText(c.src, left))
 		if strings.HasPrefix(name, "@") && !strings.HasPrefix(name, "@@") {
-			if exp, ok := c.env.LookupIvar(c.owner, name); ok {
+			if exp, ok := c.env.LookupIvar(c.owner, name, c.ivarIsSingleton()); ok {
 				if c.checkType(exp, rhsType, assignmentSpan(right, n), "types/assignment-type-mismatch", fmt.Sprintf("assignment to %s type mismatch", name)) {
 					return rbstypes.UnknownType()
 				}
@@ -1191,12 +1203,9 @@ func (c *checker) visitAssignment(n *syntax.Node) rbstypes.Type {
 		c.locals[name] = rhsType
 		return rhsType
 	case syntax.NodeConstantReference:
-		name := strings.TrimSpace(strings.TrimPrefix(nodeText(c.src, left), "::"))
-		if exp, ok := c.env.LookupConstant(c.owner, name); ok {
-			if c.checkType(exp, rhsType, assignmentSpan(right, n), "types/assignment-type-mismatch", fmt.Sprintf("assignment to %s type mismatch", name)) {
-				return rbstypes.UnknownType()
-			}
-		} else if exp, ok := c.env.LookupConstant("", name); ok {
+		raw := strings.TrimSpace(nodeText(c.src, left))
+		name := strings.TrimPrefix(raw, "::")
+		if exp, ok := c.env.ResolveConstantReference(c.owner, raw); ok {
 			if c.checkType(exp, rhsType, assignmentSpan(right, n), "types/assignment-type-mismatch", fmt.Sprintf("assignment to %s type mismatch", name)) {
 				return rbstypes.UnknownType()
 			}
@@ -1531,7 +1540,12 @@ func (c *checker) checkArgsAgainst(name string, _ []rbstypes.Param, params []rbs
 			hasKeyParams = true
 		}
 	}
-	// If call has unknown/splat arguments, skip arity checks.
+	// Unknown/splat arguments and keyword arguments passed to methods
+	// without keyword parameters (Ruby hash argument ambiguity) skip arity
+	// and conservative type checks.
+	if hasUnknown || (hasKeyword && !hasKeyParams) {
+		return
+	}
 	if !hasUnknown {
 		if !rest && len(positional) > req+opt {
 			c.addDiag(code, fmt.Sprintf("%s: wrong number of arguments (expected %d..%d, got %d)", name, req, req+opt, len(positional)), span)
@@ -1674,6 +1688,8 @@ func (c *checker) visitLambda(n *syntax.Node) {
 func (c *checker) visitClosure(paramsNode, body *syntax.Node, expected *rbstypes.Block, clauses []*syntax.Node) {
 	savedLocals, savedDeclared := c.locals, c.declared
 	savedBlockRet, savedBlockCode := c.blockReturn, c.blockCode
+	c.blockReturn = nil
+	c.blockCode = ""
 	c.locals = copyTypeMap(c.locals)
 	if c.locals == nil {
 		c.locals = map[string]rbstypes.Type{}

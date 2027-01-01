@@ -106,7 +106,7 @@ func (b *builder) loadRubySyntaxAndInline() error {
 		if err := b.ctx.Err(); err != nil {
 			return err
 		}
-		b.addCoverage("inline", f.Path, len(f.Content))
+		b.addCoverage("inline", f.Path, f.Content)
 		if b.env.limitHit {
 			break
 		}
@@ -229,6 +229,10 @@ func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 		if b.env.limitHit || b.cancelErr != nil || n == nil {
 			return
 		}
+		if err := b.ctx.Err(); err != nil {
+			b.cancelErr = err
+			return
+		}
 		if nodeBroken(n) {
 			return
 		}
@@ -255,6 +259,9 @@ func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 						p, ok := staticConstantPath(src, recv)
 						if !ok {
 							return
+						}
+						if resolved, ok := b.env.ResolveClassReference(c.owner, t); ok {
+							p = resolved
 						}
 						owner = p
 					}
@@ -331,6 +338,9 @@ func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 					p, ok := staticConstantPath(src, recv)
 					if !ok {
 						return
+					}
+					if resolved, ok := b.env.ResolveClassReference(c.owner, rt); ok {
+						p = resolved
 					}
 					owner = p
 				}
@@ -414,7 +424,7 @@ func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 					break
 				}
 				for _, mix := range constArgNames(src, n.Child("args")) {
-					b.addMixin(c.owner, name, mix, "ruby-fallback", -1, path, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src)
+					b.addMixin(c.owner, name, mix, "ruby-fallback", -1, path, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src, c.owner, useSet{})
 				}
 				return
 			case "alias_method":

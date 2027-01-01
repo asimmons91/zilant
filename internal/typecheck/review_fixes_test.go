@@ -838,3 +838,222 @@ end
 		t.Fatalf("class body/clause calls not traversed: %+v", ds)
 	}
 }
+
+func TestReviewRound3NestedClosuresKeywordArgsAndIvars(t *testing.T) {
+	rbs := `class Nest
+  def each_str: () { () -> String } -> void
+  def takes_opts: (Hash[Symbol, Integer]) -> void
+  def run: () -> void
+  def opts: () -> void
+end
+class Foo
+  @x: Integer
+  def self.configure: () -> void
+  def inst: () -> void
+end
+class Bar
+  self.@c: Integer
+  def self.bad: () -> void
+end
+`
+	ruby := `class Nest
+  def run
+    each_str do
+      unknown_with_block do
+        1
+      end
+      "ok"
+    end
+    -> { 1 }
+  end
+
+  def opts
+    takes_opts(x: 1)
+  end
+end
+class Foo
+  def self.configure
+    @x = "name"
+  end
+  def inst
+    @x = 1
+  end
+end
+class Bar
+  def self.bad
+    @c = "no"
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, "", nil)
+	ds := checkReviewRuby(t, env, ruby, "")
+	codes := diagCodes(ds)
+	if codes["types/block-type-mismatch"] != 0 {
+		t.Fatalf("nested closure inherited outer block return: %+v", ds)
+	}
+	if codes["types/argument-type-mismatch"] != 0 {
+		t.Fatalf("keyword hash to positional parameter false arity error: %+v", ds)
+	}
+	if codes["types/assignment-type-mismatch"] != 1 {
+		t.Fatalf("instance/singleton ivar separation wrong: %+v", ds)
+	}
+}
+
+func TestReviewRound3MixinCanonicalizationAliasSuperModuleFunctionAndCycles(t *testing.T) {
+	rbs := `module A
+  module Mix
+    def mixed: (Integer) -> void
+  end
+  class C
+    include Mix
+    def run: () -> void
+  end
+end
+module Mix
+  def mixed: (String) -> void
+end
+class Base
+  def f: (Integer) -> void
+end
+class Alias = Base
+class Child < Alias
+  def run: () -> void
+end
+module Util
+  def self?.helper: (Integer) -> Integer
+end
+class UseUtil
+  include Util
+  def run: () -> void
+end
+use X::*
+module X
+  type loop_a = Y::loop_b
+end
+module Y
+  type loop_b = loop_a
+end
+`
+	ruby := `class A
+  class C
+    def run
+      mixed(1)
+    end
+  end
+end
+class Child
+  def run
+    f("bad")
+  end
+end
+class UseUtil
+  def run
+    helper("bad2")
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, "", nil)
+	if !hasDiag(env.Diagnostics(), "rbs/conflicting-declaration", "recursive type alias") {
+		t.Fatalf("namespaced/use-imported recursive alias missed: %+v", env.Diagnostics())
+	}
+	if m := env.LookupMethod("A::C", "mixed", "instance-method"); m == nil || m.Owner != "A::Mix" {
+		t.Fatalf("mixin target not canonicalized: %+v", m)
+	}
+	if sup, ok := env.Superclass("Child"); !ok || sup != "Base" {
+		t.Fatalf("class-alias superclass not expanded: %q/%v", sup, ok)
+	}
+	if m := env.LookupMethod("UseUtil", "helper", "instance-method"); m == nil || m.Sig.Return.Render() != "Integer" {
+		t.Fatalf("module_function instance lookup missing: %+v", m)
+	}
+	if m := env.LookupMethod("Util", "helper", "singleton-method"); m == nil || m.Sig.Return.Render() != "Integer" {
+		t.Fatalf("module_function singleton lookup missing: %+v", m)
+	}
+	ds := checkReviewRuby(t, env, ruby, "")
+	codes := diagCodes(ds)
+	if codes["types/argument-type-mismatch"] != 2 {
+		t.Fatalf("mixin/alias-super/module-function diagnostics = %+v", ds)
+	}
+	// Util.helper("bad") must also resolve the module_function singleton key.
+	utilCall := checkReviewRuby(t, env, "class UseUtil\n def run\n  Util.helper(\"bad\")\n end\nend\n", "")
+	if len(utilCall) != 1 || utilCall[0].Code != "types/argument-type-mismatch" {
+		t.Fatalf("Util.helper singleton call = %+v", utilCall)
+	}
+}
+
+func TestReviewRound3CheckerConstantLexicalResolutionAndCoverage(t *testing.T) {
+	rbs := `class Foo
+  def initialize: () -> void
+  def val: () -> String
+end
+module A
+  class Foo
+    def initialize: () -> void
+    def val: () -> Integer
+  end
+  class Other
+    def self.takes: (String) -> void
+  end
+  class C
+    def run: () -> Integer
+  end
+  class Wrap
+    def self.takes: (Integer) -> void
+  end
+end
+`
+	ruby := `module A
+  class C
+    def run
+      Foo.new.val
+    end
+  end
+  class Wrap
+    def Other.takes
+      takes("ok")
+    end
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, func(o *Options) { o.ScopeRoot = "game" })
+	ds := checkReviewRuby(t, env, ruby, "")
+	if len(ds) != 0 {
+		t.Fatalf("lexical constant/receiver resolution false positives: %+v", ds)
+	}
+	cov := env.Coverage()
+	if cov.ProfileID != "dragonruby-7.25" || cov.CoreProfileID == "" || cov.PackHash == "" || cov.ScopeRoot != "game" {
+		t.Fatalf("coverage profile/scope metadata incomplete: %+v", cov)
+	}
+	if cov.Available == 0 || cov.Uncertain == 0 || cov.Fingerprint == "" {
+		t.Fatalf("coverage availability/fingerprint incomplete: %+v", cov)
+	}
+	if len(cov.Sources) < 4 {
+		t.Fatalf("coverage source provenance incomplete: %+v", cov.Sources)
+	}
+	seenRoles := map[string]bool{}
+	for _, src := range cov.Sources {
+		seenRoles[src.Role] = true
+		if len(src.SHA256) != 64 || src.Bytes <= 0 {
+			t.Fatalf("bad source provenance entry: %+v", src)
+		}
+	}
+	for _, role := range []string{"profile-signature", "project-rbs", "ruby"} {
+		if !seenRoles[role] {
+			t.Fatalf("missing source role %s: %+v", role, cov.Sources)
+		}
+	}
+	// Fingerprint is deterministic independent of file input ordering and
+	// changes when source content changes.
+	env2 := buildReviewEnv(t, rbs, ruby, func(o *Options) { o.ScopeRoot = "game" })
+	if env2.Coverage().Fingerprint != cov.Fingerprint {
+		t.Fatalf("coverage fingerprint not deterministic: %s vs %s", env2.Coverage().Fingerprint, cov.Fingerprint)
+	}
+	env3 := buildReviewEnv(t, rbs+"\n# changed\n", ruby, func(o *Options) { o.ScopeRoot = "game" })
+	if env3.Coverage().Fingerprint == cov.Fingerprint {
+		t.Fatalf("coverage fingerprint did not change with source content")
+	}
+	cov.Sources[0].SHA256 = "mutated"
+	cov2 := env.Coverage()
+	if cov2.Sources[0].SHA256 == "mutated" {
+		t.Fatalf("Coverage exposed mutable source slice")
+	}
+}

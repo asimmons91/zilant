@@ -46,7 +46,7 @@ func TestCommittedParserBenchmarkBaselinesAndEnvelope(t *testing.T) {
 		}
 		isM1Parser := strings.Contains(bl.ID, "/BenchmarkParse")
 		isM2RBS := strings.Contains(bl.ID, "/BenchmarkRBS")
-		isM2Types := strings.Contains(bl.ID, "/internal/typecheck/Benchmark")
+		isM2Types := strings.Contains(bl.ID, "/internal/typecheck/Benchmark") || strings.Contains(bl.ID, "/internal/cli/Benchmark")
 		if !isM1Parser && !isM2RBS && !isM2Types {
 			t.Errorf("baseline id should be canonical benchmark name: %s", bl.ID)
 		}
@@ -91,6 +91,9 @@ func TestCommittedParserBenchmarkBaselinesAndEnvelope(t *testing.T) {
 		if !seen[id] {
 			t.Errorf("missing F15 typecheck baseline %s", id)
 		}
+	}
+	if id := "github.com/asimmons91/zilant/internal/cli/BenchmarkLintWithTypeDiagnostics1000Lines"; !seen[id] {
+		t.Errorf("missing F15 combined lint baseline %s", id)
 	}
 	for _, name := range []string{"BenchmarkParse1000Line", "BenchmarkParseLargeFlat", "BenchmarkParseMalformedRecovery"} {
 		id := "github.com/asimmons91/zilant/internal/parser/" + name

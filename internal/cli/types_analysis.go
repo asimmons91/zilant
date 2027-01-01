@@ -21,7 +21,6 @@ type typesAnalysisState struct {
 	opts      *RunOptions
 	resolved  *resolvedTargets
 	envByCtx  map[string]*typecheck.Environment
-	reported  map[string]bool
 	contents  map[string][]byte
 	ctxByDisp map[string]*rootContext
 }
@@ -29,7 +28,7 @@ type typesAnalysisState struct {
 func newTypesAnalysisState(rt *cmdRuntime, opts *RunOptions, resolved *resolvedTargets) *typesAnalysisState {
 	st := &typesAnalysisState{
 		rt: rt, opts: opts, resolved: resolved,
-		envByCtx: map[string]*typecheck.Environment{}, reported: map[string]bool{},
+		envByCtx: map[string]*typecheck.Environment{},
 		contents: map[string][]byte{}, ctxByDisp: map[string]*rootContext{},
 	}
 	for _, t := range resolved.targets {
@@ -151,11 +150,9 @@ func (st *typesAnalysisState) scopeDiagnostics(ctx *rootContext, env *typecheck.
 	if env == nil || ctx == nil {
 		return nil
 	}
-	key := ctx.Key
-	if st.reported[key] {
-		return nil
-	}
-	st.reported[key] = true
+	// Scope environment diagnostics are returned on every analysis pass. Normal
+	// lint and fix-apply normalize/dedupe identical diagnostics, ensuring scope
+	// diagnostics survive the final --fix re-analysis pass.
 	return env.Diagnostics()
 }
 
@@ -238,6 +235,9 @@ func (st *typesAnalysisState) buildEnvOptions(ctxRoot *rootContext, profile synt
 	if derr != nil {
 		return opts, derr
 	}
+	opts.ScopeRoot = displayRel(rt.cwd, scopeRoot)
+	configuredPatterns := normalizeRBSConfigPatterns(ctxRoot.Effective.RBS.Paths.Value, scopeRoot, rt.opts.Platform)
+	opts.ConfigRBSPaths = append([]string(nil), configuredPatterns...)
 	seenRBS := map[string]bool{}
 	for _, r := range recs {
 		if r.Excluded {
@@ -263,8 +263,7 @@ func (st *typesAnalysisState) buildEnvOptions(ctxRoot *rootContext, profile synt
 			rel = workspace.CanonicalizeRelative(rel)
 			matches := strings.HasPrefix(rel, "sig/")
 			if !matches {
-				for _, pat := range ctxRoot.Effective.RBS.Paths.Value {
-					pat = workspace.CanonicalizeRelative(pat)
+				for _, pat := range configuredPatterns {
 					if workspace.MatchGlob(pat, rel) || workspace.MatchRelative(pat, rel, false) {
 						matches = true
 						break
@@ -286,6 +285,42 @@ func (st *typesAnalysisState) buildEnvOptions(ctxRoot *rootContext, profile synt
 	sort.Slice(opts.RubyFiles, func(i, j int) bool { return opts.RubyFiles[i].Path < opts.RubyFiles[j].Path })
 	sort.Slice(opts.RBSFiles, func(i, j int) bool { return opts.RBSFiles[i].Path < opts.RBSFiles[j].Path })
 	return opts, nil
+}
+
+func normalizeRBSConfigPatterns(patterns []string, scopeRoot, platform string) []string {
+	out := make([]string, 0, len(patterns))
+	for _, raw := range patterns {
+		p := strings.ReplaceAll(strings.TrimSpace(raw), "\\", "/")
+		if p == "" {
+			continue
+		}
+		if isSlashAbsolutePattern(p) {
+			abs := workspace.CanonicalAbsolute(p)
+			if rel, ok := workspace.RelUnder(scopeRoot, abs); ok && rel != "" {
+				out = append(out, workspace.CanonicalizeRelative(rel))
+				continue
+			}
+			if strings.HasPrefix(p, "/") && !(len(p) >= 2 && p[1] == '/') {
+				// Treat a root-anchored pattern like /sig/*.rbs as relative to
+				// the scope root, matching F04 gitignore/glob semantics.
+				out = append(out, workspace.CanonicalizeRelative(strings.TrimLeft(p, "/")))
+				continue
+			}
+			continue
+		}
+		out = append(out, workspace.CanonicalizeRelative(p))
+	}
+	return out
+}
+
+func isSlashAbsolutePattern(p string) bool {
+	if strings.HasPrefix(p, "/") {
+		return true
+	}
+	if len(p) >= 3 && ((p[0] >= 'A' && p[0] <= 'Z') || (p[0] >= 'a' && p[0] <= 'z')) && p[1] == ':' && p[2] == '/' {
+		return true
+	}
+	return false
 }
 
 var _ = fmt.Sprintf

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -142,4 +143,70 @@ end
 	if r.code != 1 || !strings.Contains(r.stdout, `"types/argument-type-mismatch"`) || !strings.Contains(r.stdout, `"mygame/app/main.rb"`) {
 		t.Fatalf("stdin type diagnostics = %+v", r)
 	}
+}
+
+func TestF15LintFixPreservesScopeDiagnosticsAndAbsolutePaths(t *testing.T) {
+	setup := func(f *workspace.MapFS) {
+		f.AddFile("/ws/zilant.toml", "schema-version = 1\n[rbs]\ntype-diagnostics = \"error\"\npaths = [\"/ws/types/**/*.rbs\"]\n")
+		f.AddFile("/ws/mygame/app/main.rb", `class Calc
+  def run
+    takes_integer("oops")
+  end
+end
+`)
+		f.AddFile("/ws/types/calc.rbs", `class Calc
+  def takes_integer: (Integer) -> Integer
+end
+`)
+		f.AddFile("/ws/sig/other.rbs", "class Other\n  def x: (:\nend\n")
+	}
+	type jsonDiag struct {
+		Path     string `json:"path"`
+		Code     string `json:"code"`
+		Provider string `json:"provider"`
+	}
+	decode := func(t *testing.T, raw string) ([]jsonDiag, int) {
+		t.Helper()
+		var doc struct {
+			Diagnostics []jsonDiag `json:"diagnostics"`
+			Summary     struct {
+				Files int `json:"files"`
+			} `json:"summary"`
+		}
+		if err := json.Unmarshal([]byte(raw), &doc); err != nil {
+			t.Fatalf("decode json %q: %v", raw, err)
+		}
+		return doc.Diagnostics, doc.Summary.Files
+	}
+	check := func(t *testing.T, args []string) {
+		t.Helper()
+		r := runMap(t, args, setup, nil)
+		if r.code != 1 {
+			t.Fatalf("args %v code=%d stdout=%s stderr=%s", args, r.code, r.stdout, r.stderr)
+		}
+		diags, files := decode(t, r.stdout)
+		if files != 1 {
+			t.Fatalf("args %v summary files=%d", args, files)
+		}
+		hasType, hasRBS := false, false
+		for _, d := range diags {
+			if d.Code == "types/argument-type-mismatch" && d.Path == "mygame/app/main.rb" && d.Provider == "types" {
+				hasType = true
+			}
+			if d.Provider == "rbs" && d.Path == "sig/other.rbs" {
+				hasRBS = true
+			}
+			if d.Provider == "rbs" && d.Path == "mygame/app/main.rb" {
+				t.Fatalf("args %v misattributed scope rbs diagnostic: %+v", args, d)
+			}
+		}
+		if !hasType {
+			t.Fatalf("args %v missing type diagnostic via absolute rbs path config: %+v", args, diags)
+		}
+		if !hasRBS {
+			t.Fatalf("args %v dropped malformed-rbs scope diagnostics: %+v", args, diags)
+		}
+	}
+	check(t, []string{"lint", "--format", "json", "mygame/app/main.rb"})
+	check(t, []string{"lint", "--fix", "--format", "json", "mygame/app/main.rb"})
 }

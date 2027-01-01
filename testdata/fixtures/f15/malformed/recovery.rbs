@@ -1,0 +1,6 @@
+class Good
+  def ok: () -> Integer
+end
+class Bad
+  def broken: (:
+end

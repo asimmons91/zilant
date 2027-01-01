@@ -1,0 +1,2 @@
+mygame/app/main.rb:4:19: warning [types/argument-type-mismatch] Calc#takes_integer: argument type mismatch (argument 1): expected Integer, got String
+1 file(s) checked: 0 error(s), 1 warning(s), 0 info, 0 hint(s) (0 fixable).

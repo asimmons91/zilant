@@ -4,6 +4,8 @@ package typecheck
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"sort"
 	"strings"
@@ -43,6 +45,7 @@ type Options struct {
 	RubyFiles         []File
 	ProjectRBSRoot    string
 	ConfigRBSPaths    []string
+	ScopeRoot         string
 	SkipEmbeddedPacks bool
 }
 
@@ -52,9 +55,22 @@ type SourceCount struct {
 	Paths []string `json:"paths"`
 }
 
+type SourceInfo struct {
+	Path   string `json:"path"`
+	Layer  string `json:"layer"`
+	Role   string `json:"role"`
+	Bytes  int    `json:"bytes"`
+	SHA256 string `json:"sha256"`
+}
+
 type Coverage struct {
 	ProfileID       string                 `json:"profileId"`
+	CoreProfileID   string                 `json:"coreProfileId,omitempty"`
 	PackHash        string                 `json:"packHash,omitempty"`
+	ScopeRoot       string                 `json:"scopeRoot,omitempty"`
+	Available       int                    `json:"available,omitempty"`
+	Absent          int                    `json:"absent,omitempty"`
+	Uncertain       int                    `json:"uncertain,omitempty"`
 	Classes         int                    `json:"classes"`
 	Methods         int                    `json:"methods"`
 	TypeAliases     int                    `json:"typeAliases"`
@@ -62,8 +78,10 @@ type Coverage struct {
 	UnresolvedNames int                    `json:"unresolvedNames"`
 	ByLayer         map[string]SourceCount `json:"byLayer"`
 	ByKind          map[string]int         `json:"byKind"`
+	Sources         []SourceInfo           `json:"sources,omitempty"`
 	Diagnostics     int                    `json:"diagnostics"`
 	LimitExceeded   bool                   `json:"limitExceeded,omitempty"`
+	Fingerprint     string                 `json:"fingerprint,omitempty"`
 }
 
 type Method struct {
@@ -80,19 +98,20 @@ type Method struct {
 }
 
 type ClassInfo struct {
-	Name       string
-	Kind       string // class | module | interface
-	Super      string
-	Prepends   []string
-	Mixins     []string // includes, declaration order
-	Extends    []string
-	Methods    map[string]*Method // key: kind+"|"+name
-	InstVars   map[string]rbstypes.Type
-	Constants  map[string]rbstypes.Type
-	SourcePath string
-	Layer      string
-	Order      int
-	Declared   bool
+	Name          string
+	Kind          string // class | module | interface
+	Super         string
+	Prepends      []string
+	Mixins        []string // includes, declaration order
+	Extends       []string
+	Methods       map[string]*Method // key: kind+"|"+name
+	InstVars      map[string]rbstypes.Type
+	SingletonVars map[string]rbstypes.Type
+	Constants     map[string]rbstypes.Type
+	SourcePath    string
+	Layer         string
+	Order         int
+	Declared      bool
 
 	// Declaration metadata used for same-layer conflict diagnostics.
 	declSeen       bool
@@ -114,6 +133,8 @@ type aliasMeta struct {
 	classAliasTarget string
 	classAliasNS     string
 	classAliasUses   useSet
+	typeAliasNS      string
+	typeAliasUses    useSet
 }
 
 type Environment struct {
@@ -147,6 +168,7 @@ func (e *Environment) Coverage() Coverage {
 	for k, v := range e.coverage.ByKind {
 		cp.ByKind[k] = v
 	}
+	cp.Sources = append([]SourceInfo(nil), e.coverage.Sources...)
 	return cp
 }
 func (e *Environment) LimitExceeded() bool { return e.limitHit }
@@ -298,7 +320,10 @@ func (e *Environment) lookupMethodRaw(owner, name, kind string, seen map[string]
 		if m := lookupClassMethod(c, name, kind); m != nil {
 			return m
 		}
-		// module_function methods are available on both sides.
+		// module_function methods are available as both instance and singleton.
+		if m := lookupClassMethod(c, name, "module-function"); m != nil {
+			return m
+		}
 		if m := lookupClassMethod(c, name, "instance-method"); m != nil && m.Kind == "module-function" {
 			return m
 		}
@@ -436,16 +461,115 @@ func (e *Environment) LookupConstant(owner, name string) (rbstypes.Type, bool) {
 	return cloneTypeValue(t), true
 }
 
-func (e *Environment) LookupIvar(owner, ivar string) (rbstypes.Type, bool) {
+func (e *Environment) LookupIvar(owner, ivar string, singleton ...bool) (rbstypes.Type, bool) {
 	if e == nil {
 		return rbstypes.Type{}, false
 	}
 	if c, ok := e.classes[owner]; ok {
-		if t, ok := c.InstVars[ivar]; ok {
+		isSingleton := len(singleton) > 0 && singleton[0]
+		if isSingleton {
+			if t, ok := c.SingletonVars[ivar]; ok {
+				return cloneTypeValue(t), true
+			}
+		} else if t, ok := c.InstVars[ivar]; ok {
 			return cloneTypeValue(t), true
 		}
 	}
 	return rbstypes.Type{}, false
+}
+
+// ResolveClassReference resolves a class/alias constant reference lexically
+// from currentOwner outward (or absolutely when raw starts with ::) and
+// follows class aliases to a concrete class when possible.
+func (e *Environment) ResolveClassReference(currentOwner, raw string) (string, bool) {
+	if e == nil {
+		return "", false
+	}
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", false
+	}
+	absolute := strings.HasPrefix(raw, "::")
+	n := strings.TrimPrefix(raw, "::")
+	if n == "" {
+		return "", false
+	}
+	try := func(key string) (string, bool) {
+		if _, ok := e.classes[key]; ok {
+			return key, true
+		}
+		if _, ok := e.typeAliases[key]; ok {
+			return e.derefClassAlias(key)
+		}
+		return "", false
+	}
+	if absolute {
+		return try(n)
+	}
+	ns := strings.TrimPrefix(strings.TrimSpace(currentOwner), "::")
+	for ns != "" {
+		if key, ok := try(ns + "::" + n); ok {
+			return key, true
+		}
+		if idx := strings.LastIndex(ns, "::"); idx >= 0 {
+			ns = ns[:idx]
+		} else {
+			ns = ""
+		}
+	}
+	return try(n)
+}
+
+func (e *Environment) derefClassAlias(key string) (string, bool) {
+	cur := strings.TrimPrefix(key, "::")
+	seen := map[string]bool{}
+	for depth := 0; depth < 32 && cur != ""; depth++ {
+		if _, ok := e.classes[cur]; ok {
+			return cur, true
+		}
+		if seen[cur] {
+			return "", false
+		}
+		seen[cur] = true
+		t, ok := e.typeAliases[cur]
+		if !ok || (t.Kind != rbstypes.Class && t.Kind != rbstypes.Alias) || t.Name == "" {
+			return "", false
+		}
+		cur = strings.TrimPrefix(t.Name, "::")
+	}
+	return "", false
+}
+
+// ResolveConstantReference resolves a constant reference lexically from
+// currentOwner outward (or absolutely when raw starts with ::).
+func (e *Environment) ResolveConstantReference(currentOwner, raw string) (rbstypes.Type, bool) {
+	if e == nil {
+		return rbstypes.Type{}, false
+	}
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return rbstypes.Type{}, false
+	}
+	absolute := strings.HasPrefix(raw, "::")
+	n := strings.TrimPrefix(raw, "::")
+	if n == "" {
+		return rbstypes.Type{}, false
+	}
+	if absolute {
+		return e.LookupConstant("", n)
+	}
+	ns := strings.TrimPrefix(strings.TrimSpace(currentOwner), "::")
+	for ns != "" {
+		if t, ok := e.LookupConstant(ns, n); ok {
+			return t, true
+		}
+		if idx := strings.LastIndex(ns, "::"); idx >= 0 {
+			ns = ns[:idx]
+		} else {
+			ns = ""
+		}
+	}
+	return e.LookupConstant("", n)
 }
 
 // ResolveAlias resolves an RBS type alias (with optional generic arguments)
@@ -614,7 +738,7 @@ func Build(ctx context.Context, opts Options) (*Environment, error) {
 		aliasMeta:   map[string]aliasMeta{},
 		constants:   map[string]rbstypes.Type{},
 		sources:     map[string][]byte{},
-		coverage:    Coverage{ProfileID: opts.ProfileID, ByLayer: map[string]SourceCount{}, ByKind: map[string]int{}},
+		coverage:    Coverage{ProfileID: opts.ProfileID, ScopeRoot: opts.ScopeRoot, ByLayer: map[string]SourceCount{}, ByKind: map[string]int{}},
 	}
 	b := &builder{ctx: ctx, opts: opts, env: env, refs: []typeRef{}, seenDiag: map[string]bool{}}
 	// Bundled F14 layers first (core < dragonruby).
@@ -651,10 +775,10 @@ func Build(ctx context.Context, opts Options) (*Environment, error) {
 	if b.cancelErr != nil {
 		return nil, b.cancelErr
 	}
-	if err := b.resolveMemberAliases(); err != nil {
+	if err := b.resolveClassSupers(); err != nil {
 		return nil, err
 	}
-	if err := b.resolveClassSupers(); err != nil {
+	if err := b.resolveMemberAliases(); err != nil {
 		return nil, err
 	}
 	if err := b.checkAliasCycles(); err != nil {
@@ -683,6 +807,7 @@ func Build(ctx context.Context, opts Options) (*Environment, error) {
 	}
 	env.coverage.Diagnostics = len(env.diagnostics)
 	env.coverage.UnresolvedNames = b.unresolved
+	env.coverage.Fingerprint = env.computeFingerprint()
 	return env, nil
 }
 
@@ -730,7 +855,21 @@ type builder struct {
 	sigProfile  *rbssigs.ProfileView
 	aliasDecls  []memberAliasDecl
 	useRefs     []useRef
+	mixinRefs   []mixinRef
 	cancelErr   error
+}
+
+type mixinRef struct {
+	owner      string
+	kind       string
+	target     string
+	namespace  string
+	uses       useSet
+	layer      string
+	order      int
+	span       rbssyntax.Span
+	diagPath   string
+	sourcePath string
 }
 
 type memberAliasDecl struct {
@@ -805,6 +944,12 @@ func (b *builder) loadEmbedded() error {
 	b.sigProfile = view
 	sp := view.SignaturePack()
 	b.env.packHash = sp.CombinedContentSHA256
+	b.env.coverage.PackHash = sp.CombinedContentSHA256
+	cp := view.CoreProfile()
+	b.env.coverage.CoreProfileID = cp.ID
+	b.env.coverage.Available = cp.Coverage.Available
+	b.env.coverage.Absent = cp.Coverage.Absent
+	b.env.coverage.Uncertain = cp.Coverage.Uncertain
 	for _, layerID := range []string{"core", "dragonruby"} {
 		lv, ok := view.Layer(layerID)
 		if !ok {
@@ -826,7 +971,7 @@ func (b *builder) loadEmbedded() error {
 			if b.cancelErr != nil {
 				return b.cancelErr
 			}
-			b.addCoverage(layerID, path, len(res.Source))
+			b.addCoverage(layerID, path, res.Source)
 		}
 		if b.env.limitHit {
 			break
@@ -867,7 +1012,7 @@ func (b *builder) loadProjectRBS() error {
 		if b.cancelErr != nil {
 			return b.cancelErr
 		}
-		b.addCoverage("project", f.Path, len(f.Content))
+		b.addCoverage("project", f.Path, f.Content)
 		if b.env.limitHit {
 			break
 		}
@@ -925,12 +1070,25 @@ func (b *builder) appendDiag(d diag.Diagnostic) {
 	b.diags = append(b.diags, d)
 }
 
-func (b *builder) addCoverage(layer, path string, bytes int) {
+func (b *builder) addCoverage(layer, path string, content []byte) {
 	sc := b.env.coverage.ByLayer[layer]
 	sc.Files++
-	sc.Bytes += bytes
+	sc.Bytes += len(content)
 	sc.Paths = append(sc.Paths, path)
 	b.env.coverage.ByLayer[layer] = sc
+	sum := sha256.Sum256(content)
+	role := "source"
+	switch layer {
+	case "core", "dragonruby":
+		role = "profile-signature"
+	case "project":
+		role = "project-rbs"
+	case "inline":
+		role = "ruby"
+	}
+	b.env.coverage.Sources = append(b.env.coverage.Sources, SourceInfo{
+		Path: path, Layer: layer, Role: role, Bytes: len(content), SHA256: hex.EncodeToString(sum[:]),
+	})
 }
 
 func (b *builder) addRBSResult(res *rbsparser.Result, diagPath, sourcePath, layer string, order int, collectRefs bool, uses useSet) {
@@ -1152,14 +1310,21 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 						b.collectTypeRefs(m.Type, diagPath, layer, ns, tvars, uses)
 					}
 					if c := b.ensureClass(fullName, "class", layer, order, sourcePath, typeSpan, diagPath, src); c != nil {
-						if c.InstVars == nil {
-							c.InstVars = map[string]rbstypes.Type{}
-						}
 						name := m.Name
 						if m.IvarName != "" {
 							name = m.IvarName
 						}
-						c.InstVars[name] = rbstypes.FromRBS(m.Type)
+						if m.SingletonAttr {
+							if c.SingletonVars == nil {
+								c.SingletonVars = map[string]rbstypes.Type{}
+							}
+							c.SingletonVars[name] = rbstypes.FromRBS(m.Type)
+						} else {
+							if c.InstVars == nil {
+								c.InstVars = map[string]rbstypes.Type{}
+							}
+							c.InstVars[name] = rbstypes.FromRBS(m.Type)
+						}
 					}
 				}
 			case rbssyntax.MemberMixin:
@@ -1172,7 +1337,7 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 						target = typeClassName(m.Type)
 					}
 					if target != "" {
-						b.addMixin(fullName, m.MixinKind, target, layer, order, sourcePath, typeSpan, diagPath, src)
+						b.addMixin(fullName, m.MixinKind, target, layer, order, sourcePath, typeSpan, diagPath, src, ns, uses)
 					}
 				}
 			case rbssyntax.MemberAlias:
@@ -1222,7 +1387,12 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 			b.collectTypeRefs(d.Type, diagPath, layer, parent, tvars, uses)
 		}
 		t := rbstypes.FromRBS(d.Type)
-		b.mergeTypeAlias(fullName, t, layer, order, diagPath, span, src, params, variances)
+		if b.mergeTypeAlias(fullName, t, layer, order, diagPath, span, src, params, variances) {
+			meta := b.env.aliasMeta[fullName]
+			meta.typeAliasNS = fullName
+			meta.typeAliasUses = uses
+			b.env.aliasMeta[fullName] = meta
+		}
 	case rbssyntax.DeclConstant:
 		if collectRefs {
 			b.collectTypeRefs(d.Type, diagPath, layer, parent, map[string]bool{}, uses)
@@ -1401,7 +1571,7 @@ func (b *builder) mergeClass(name, kind, super, layer string, order int, sourceP
 	if !exists {
 		c = &ClassInfo{
 			Name: name, Kind: kind, Super: super,
-			Methods: map[string]*Method{}, InstVars: map[string]rbstypes.Type{}, Constants: map[string]rbstypes.Type{},
+			Methods: map[string]*Method{}, InstVars: map[string]rbstypes.Type{}, SingletonVars: map[string]rbstypes.Type{}, Constants: map[string]rbstypes.Type{},
 			SourcePath: sourcePath, Layer: layer, Order: order, Declared: true,
 			declSeen: true, declLayer: layer, typeParamsSig: tpSig, moduleSelfSig: msSig,
 			typeParams:     append([]rbstypes.TypeParamInfo(nil), tparams...),
@@ -1505,7 +1675,7 @@ func (b *builder) ensureClass(name, kind, layer string, order int, sourcePath st
 	}
 	c := &ClassInfo{
 		Name: name, Kind: kind,
-		Methods: map[string]*Method{}, InstVars: map[string]rbstypes.Type{}, Constants: map[string]rbstypes.Type{},
+		Methods: map[string]*Method{}, InstVars: map[string]rbstypes.Type{}, SingletonVars: map[string]rbstypes.Type{}, Constants: map[string]rbstypes.Type{},
 		SourcePath: sourcePath, Layer: layer, Order: order, Declared: true,
 	}
 	b.env.classes[name] = c
@@ -1516,25 +1686,14 @@ func (b *builder) ensureClass(name, kind, layer string, order int, sourcePath st
 	return c
 }
 
-func (b *builder) addMixin(owner, kind, target, layer string, order int, sourcePath string, span rbssyntax.Span, diagPath string, src []byte) {
-	c := b.ensureClass(owner, "class", layer, order, sourcePath, span, diagPath, src)
-	if c == nil {
+func (b *builder) addMixin(owner, kind, target, layer string, order int, sourcePath string, span rbssyntax.Span, diagPath string, src []byte, namespace string, uses useSet) {
+	if owner == "" || target == "" {
 		return
 	}
-	switch kind {
-	case "extend":
-		if !containsString(c.Extends, target) {
-			c.Extends = append(c.Extends, target)
-		}
-	case "prepend":
-		if !containsString(c.Prepends, target) {
-			c.Prepends = append(c.Prepends, target)
-		}
-	default:
-		if !containsString(c.Mixins, target) {
-			c.Mixins = append(c.Mixins, target)
-		}
-	}
+	b.mixinRefs = append(b.mixinRefs, mixinRef{
+		owner: owner, kind: kind, target: target, namespace: namespace, uses: uses,
+		layer: layer, order: order, span: span, diagPath: diagPath, sourcePath: sourcePath,
+	})
 }
 
 func (b *builder) mergeMethod(owner, name, kind string, sig rbstypes.Method, sourcePath, layer string, order int, span rbssyntax.Span, diagPath string, src []byte) {
@@ -1720,111 +1879,6 @@ func (b *builder) resolveMemberAliases() error {
 	return nil
 }
 
-func (b *builder) checkAliasCycles() error {
-	if len(b.env.typeAliases) == 0 {
-		return nil
-	}
-	names := make([]string, 0, len(b.env.typeAliases))
-	for name := range b.env.typeAliases {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	graph := make(map[string][]string, len(names))
-	for _, name := range names {
-		if err := b.ctx.Err(); err != nil {
-			return err
-		}
-		refs := map[string]bool{}
-		collectAliasTypeNames(b.env.typeAliases[name], refs)
-		edges := make([]string, 0, len(refs))
-		for ref := range refs {
-			edges = append(edges, ref)
-		}
-		sort.Strings(edges)
-		graph[name] = edges
-	}
-	inCycle := func(start string) bool {
-		seen := map[string]bool{}
-		var reaches func(cur string) bool
-		reaches = func(cur string) bool {
-			for _, next := range graph[cur] {
-				if next == start {
-					return true
-				}
-				if !seen[next] {
-					seen[next] = true
-					if reaches(next) {
-						return true
-					}
-				}
-			}
-			return false
-		}
-		return reaches(start)
-	}
-	for _, name := range names {
-		if err := b.ctx.Err(); err != nil {
-			return err
-		}
-		if !inCycle(name) {
-			continue
-		}
-		meta := b.env.aliasMeta[name]
-		path := meta.path
-		span := meta.span
-		b.addDiag(path, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("recursive type alias %s", name), b.spanRange(path, span))
-		// Recursive definitions are conservative unknown for later checking.
-		b.env.typeAliases[name] = rbstypes.UnknownType()
-	}
-	return nil
-}
-
-func collectAliasTypeNames(t rbstypes.Type, out map[string]bool) {
-	var walk func(rbstypes.Type, int)
-	walk = func(t rbstypes.Type, depth int) {
-		if depth > 64 {
-			return
-		}
-		switch t.Kind {
-		case rbstypes.Class, rbstypes.Interface, rbstypes.Alias, rbstypes.Singleton:
-			if t.Name != "" {
-				out[strings.TrimPrefix(t.Name, "::")] = true
-			}
-		}
-		for _, a := range t.Args {
-			walk(a, depth+1)
-		}
-		if t.Left != nil {
-			walk(*t.Left, depth+1)
-		}
-		if t.Right != nil {
-			walk(*t.Right, depth+1)
-		}
-		if t.Inner != nil {
-			walk(*t.Inner, depth+1)
-		}
-		for _, e := range t.Elements {
-			walk(e, depth+1)
-		}
-		for _, f := range t.Fields {
-			walk(f.Type, depth+1)
-		}
-		if t.Proc != nil {
-			for _, p := range t.Proc.Params {
-				walk(p.Type, depth+1)
-			}
-			walk(t.Proc.Return, depth+1)
-			if t.Proc.Block != nil {
-				for _, p := range t.Proc.Block.Params {
-					walk(p.Type, depth+1)
-				}
-				walk(t.Proc.Block.Return, depth+1)
-			}
-		}
-	}
-	walk(t, 0)
-}
-
 func (b *builder) spanRange(path string, span rbssyntax.Span) diag.Range {
 	return b.rangeFor(path, nil, span)
 }
@@ -1971,24 +2025,29 @@ func (b *builder) resolveUseTargets() error {
 	return nil
 }
 
+func (b *builder) derefClassKey(key string) string {
+	cur := strings.TrimPrefix(strings.TrimSpace(key), "::")
+	seen := map[string]bool{}
+	for depth := 0; depth < 32 && cur != ""; depth++ {
+		if _, ok := b.env.classes[cur]; ok {
+			return cur
+		}
+		if seen[cur] {
+			return ""
+		}
+		seen[cur] = true
+		t, ok := b.env.typeAliases[cur]
+		if !ok || (t.Kind != rbstypes.Class && t.Kind != rbstypes.Alias) || t.Name == "" {
+			return ""
+		}
+		cur = strings.TrimPrefix(t.Name, "::")
+	}
+	return ""
+}
+
 func (b *builder) resolveClassSupers() error {
-	names := make([]string, 0, len(b.env.classes))
-	for name := range b.env.classes {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	for _, name := range names {
-		if err := b.ctx.Err(); err != nil {
-			return err
-		}
-		c := b.env.classes[name]
-		if c == nil || c.Super == "" {
-			continue
-		}
-		if key, ambiguous, _ := b.resolveRefName(c.Super, c.superNamespace, c.superUses); key != "" && !ambiguous {
-			c.Super = key
-		}
-	}
+	// Resolve class-alias targets first so superclass/mixin references to class
+	// aliases can follow them to concrete classes.
 	aliases := make([]string, 0, len(b.env.aliasMeta))
 	for name := range b.env.aliasMeta {
 		aliases = append(aliases, name)
@@ -2005,6 +2064,196 @@ func (b *builder) resolveClassSupers() error {
 		if key, ambiguous, _ := b.resolveRefName(meta.classAliasTarget, meta.classAliasNS, meta.classAliasUses); key != "" && !ambiguous {
 			b.env.typeAliases[name] = rbstypes.Type{Kind: rbstypes.Class, Name: key}
 		}
+	}
+	names := make([]string, 0, len(b.env.classes))
+	for name := range b.env.classes {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		if err := b.ctx.Err(); err != nil {
+			return err
+		}
+		c := b.env.classes[name]
+		if c == nil || c.Super == "" {
+			continue
+		}
+		if key, ambiguous, _ := b.resolveRefName(c.Super, c.superNamespace, c.superUses); key != "" && !ambiguous {
+			if concrete := b.derefClassKey(key); concrete != "" {
+				c.Super = concrete
+			} else {
+				c.Super = key
+			}
+		}
+	}
+	// Canonicalize and attach mixin references in deterministic declaration order.
+	for _, ref := range b.mixinRefs {
+		if err := b.ctx.Err(); err != nil {
+			return err
+		}
+		c := b.env.classes[ref.owner]
+		if c == nil {
+			continue
+		}
+		key, ambiguous, _ := b.resolveRefName(ref.target, ref.namespace, ref.uses)
+		if key == "" || ambiguous {
+			continue
+		}
+		concrete := b.derefClassKey(key)
+		if concrete == "" {
+			concrete = key
+		}
+		switch ref.kind {
+		case "extend":
+			if !containsString(c.Extends, concrete) {
+				c.Extends = append(c.Extends, concrete)
+			}
+		case "prepend":
+			if !containsString(c.Prepends, concrete) {
+				c.Prepends = append(c.Prepends, concrete)
+			}
+		default:
+			if !containsString(c.Mixins, concrete) {
+				c.Mixins = append(c.Mixins, concrete)
+			}
+		}
+	}
+	return nil
+}
+
+func (b *builder) aliasTypeEdges(t rbstypes.Type, meta aliasMeta, out map[string]bool) {
+	var walk func(rbstypes.Type, int)
+	walk = func(t rbstypes.Type, depth int) {
+		if depth > 64 {
+			return
+		}
+		switch t.Kind {
+		case rbstypes.Class, rbstypes.Interface, rbstypes.Alias, rbstypes.Singleton:
+			if t.Name != "" {
+				if key, ambiguous, _ := b.resolveRefName(t.Name, meta.typeAliasNS, meta.typeAliasUses); key != "" && !ambiguous {
+					if _, ok := b.env.typeAliases[key]; ok {
+						out[key] = true
+					}
+				} else {
+					raw := strings.TrimPrefix(t.Name, "::")
+					if _, ok := b.env.typeAliases[raw]; ok {
+						out[raw] = true
+					}
+				}
+			}
+		}
+		for _, a := range t.Args {
+			walk(a, depth+1)
+		}
+		if t.Left != nil {
+			walk(*t.Left, depth+1)
+		}
+		if t.Right != nil {
+			walk(*t.Right, depth+1)
+		}
+		if t.Inner != nil {
+			walk(*t.Inner, depth+1)
+		}
+		for _, e := range t.Elements {
+			walk(e, depth+1)
+		}
+		for _, f := range t.Fields {
+			walk(f.Type, depth+1)
+		}
+		if t.Proc != nil {
+			for _, p := range t.Proc.Params {
+				walk(p.Type, depth+1)
+			}
+			walk(t.Proc.Return, depth+1)
+			if t.Proc.Block != nil {
+				for _, p := range t.Proc.Block.Params {
+					walk(p.Type, depth+1)
+				}
+				walk(t.Proc.Block.Return, depth+1)
+			}
+		}
+	}
+	walk(t, 0)
+}
+
+func (b *builder) checkAliasCycles() error {
+	if len(b.env.typeAliases) == 0 {
+		return nil
+	}
+	names := make([]string, 0, len(b.env.typeAliases))
+	for name := range b.env.typeAliases {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	graph := make(map[string][]string, len(names))
+	for _, name := range names {
+		if err := b.ctx.Err(); err != nil {
+			return err
+		}
+		refs := map[string]bool{}
+		b.aliasTypeEdges(b.env.typeAliases[name], b.env.aliasMeta[name], refs)
+		edges := make([]string, 0, len(refs))
+		for ref := range refs {
+			if _, ok := b.env.typeAliases[ref]; ok {
+				edges = append(edges, ref)
+			}
+		}
+		sort.Strings(edges)
+		graph[name] = edges
+	}
+	state := map[string]int{} // 0 unvisited, 1 visiting, 2 done
+	pos := map[string]int{}
+	var stack []string
+	inCycle := map[string]bool{}
+	var visitErr error
+	var visit func(name string)
+	visit = func(name string) {
+		if visitErr != nil {
+			return
+		}
+		if err := b.ctx.Err(); err != nil {
+			visitErr = err
+			return
+		}
+		if state[name] == 1 {
+			for i := pos[name]; i < len(stack); i++ {
+				inCycle[stack[i]] = true
+			}
+			return
+		}
+		if state[name] == 2 {
+			return
+		}
+		state[name] = 1
+		pos[name] = len(stack)
+		stack = append(stack, name)
+		for _, next := range graph[name] {
+			if visitErr != nil {
+				return
+			}
+			visit(next)
+		}
+		stack = stack[:len(stack)-1]
+		delete(pos, name)
+		state[name] = 2
+	}
+	for _, name := range names {
+		if state[name] == 0 {
+			visit(name)
+		}
+		if visitErr != nil {
+			return visitErr
+		}
+	}
+	for _, name := range names {
+		if !inCycle[name] {
+			continue
+		}
+		meta := b.env.aliasMeta[name]
+		path := meta.path
+		span := meta.span
+		b.addDiag(path, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("recursive type alias %s", name), b.spanRange(path, span))
+		b.env.typeAliases[name] = rbstypes.UnknownType()
 	}
 	return nil
 }
@@ -2068,6 +2317,41 @@ func (b *builder) finishCoverage() {
 		sort.Strings(sc.Paths)
 		b.env.coverage.ByLayer[layer] = sc
 	}
+	sort.SliceStable(b.env.coverage.Sources, func(i, j int) bool {
+		if b.env.coverage.Sources[i].Path != b.env.coverage.Sources[j].Path {
+			return b.env.coverage.Sources[i].Path < b.env.coverage.Sources[j].Path
+		}
+		return b.env.coverage.Sources[i].Layer < b.env.coverage.Sources[j].Layer
+	})
+}
+
+func (e *Environment) computeFingerprint() string {
+	h := sha256.New()
+	fmt.Fprintf(h, "profile=%s\ncoreProfile=%s\npack=%s\nscope=%s\n", e.coverage.ProfileID, e.coverage.CoreProfileID, e.coverage.PackHash, e.coverage.ScopeRoot)
+	fmt.Fprintf(h, "available=%d\nabsent=%d\nuncertain=%d\n", e.coverage.Available, e.coverage.Absent, e.coverage.Uncertain)
+	fmt.Fprintf(h, "classes=%d\nmethods=%d\naliases=%d\nconstants=%d\nunresolved=%d\ndiagnostics=%d\nlimit=%v\n",
+		e.coverage.Classes, e.coverage.Methods, e.coverage.TypeAliases, e.coverage.Constants, e.coverage.UnresolvedNames, e.coverage.Diagnostics, e.coverage.LimitExceeded)
+	kinds := make([]string, 0, len(e.coverage.ByKind))
+	for k := range e.coverage.ByKind {
+		kinds = append(kinds, k)
+	}
+	sort.Strings(kinds)
+	for _, k := range kinds {
+		fmt.Fprintf(h, "kind:%s=%d\n", k, e.coverage.ByKind[k])
+	}
+	layers := make([]string, 0, len(e.coverage.ByLayer))
+	for k := range e.coverage.ByLayer {
+		layers = append(layers, k)
+	}
+	sort.Strings(layers)
+	for _, l := range layers {
+		sc := e.coverage.ByLayer[l]
+		fmt.Fprintf(h, "layer:%s=%d/%d/%s\n", l, sc.Files, sc.Bytes, strings.Join(sc.Paths, ","))
+	}
+	for _, src := range e.coverage.Sources {
+		fmt.Fprintf(h, "source:%s|%s|%s|%d|%s\n", src.Path, src.Layer, src.Role, src.Bytes, src.SHA256)
+	}
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 func copyBoolMap(m map[string]bool) map[string]bool {
