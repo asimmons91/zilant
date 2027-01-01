@@ -469,8 +469,9 @@
      ordered render-target symbol array (not asset paths); index i → t(i+1)/s(i+1)
      in space2; t0/s0 reserved primary scene/draw texture, never overridden;
      sampler filtering/storage controls not claimed. Max 15 additional entries;
-     static literal array >15 → `texture-binding-limit` diagnostic (configurable),
-     dynamic lengths skipped. Render targets indexed from outputs[:name]/
+     static literal array >15 → `texture-binding-limit` diagnostic (fixed warning in
+     v1 per M3-D16; severity configurability deferred until a deliberate
+     config-schema extension), dynamic lengths skipped. Render targets indexed from outputs[:name]/
      args.outputs[:name]; completion known symbols, go-to-def/hover resolved target/
      slot; unresolved static symbol advisory `render-target-unresolved` (dynamic/
      external/dependency creation possible); dynamic expressions/interpolations/

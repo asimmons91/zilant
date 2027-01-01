@@ -23,6 +23,15 @@ request CI stays Linux-only (amd64 + arm64) because the codebase rarely depends
 on OS-specific APIs; the full macOS/Windows native matrix is verified on pushes
 to `main` and required by release preflight before any tag publication.
 
+**Future LSP conformance (Milestone 4, M3-D8):** once the LSP server exists,
+required public CI runs deterministic offline protocol-level conformance tests
+using real stdio JSON-RPC framing and synthetic fixtures—no editor installs,
+network, SDK, or external runtime required. Neovim and VS Code reference-client
+smoke harnesses are optional maintainer-run checks outside required public CI,
+PR, and release gates; they never require downloading editors or extensions in
+required CI. This is the approved clarification/amendment to DESIGN §§4.9 and
+7.7.
+
 Linux arm64 uses the GitHub-hosted `ubuntu-24.04-arm` image label (explicitly
 pinned; review image updates rather than switching to `ubuntu-latest`). Cost is
 bounded by concurrency cancellation and job timeouts. If the runner becomes
