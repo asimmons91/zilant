@@ -163,7 +163,7 @@
 
 ### F17 review/sign-off status
 
-- Implementation captured 2027-01-01; PR #12 open; review/fix loop in progress.
+- Implementation captured 2027-01-01; PR #12 open; review/fix loop complete (round 5 clean); user implementation sign-off and merge pending.
 - Round 1: 16 findings (injective generated IDs/effective contract-ID registration;
   embedded contract annotation status/confidence; overload/variant/rest/block
   embedded role collection; overload-safe query shape helpers and authoritative
@@ -190,8 +190,12 @@
   and legacy lifecycle strings could bypass ValidateContent) — fixed with a
   recursive whole-pack string/default/map-key content scan plus negative tests,
   and pushed to PR #12.
-- Round 5: pending.
-- Offline gates above to be recorded green after PR CI.
+- Round 5: CLEAN — no findings (recursive whole-pack content scan verified;
+  prior round-4 finding fixed).
+- Offline gates above are green locally on the final code commit (`49a898d`):
+  `go test ./...`, `go test -race ./...`, `zilant-tool verify`/`verify-policy`/
+  coverage/license/generator `--check`, and `goreleaser check`; public PR CI
+  checks passed on the reviewed commits.
 - No M3-D1–M3-D22 decision changed; F18+ implementation not started.
 
 ## F16 sign-off
@@ -203,6 +207,8 @@
 ## Sign-off
 
 - F16 implementation: complete and user-signed-off 2027-01-01 (PR #11).
+- F17 implementation: code review clean after round 5 (PR #12); user
+  implementation sign-off/merge pending.
 - F17 implementation: captured 2027-01-01; awaiting PR review and user
   implementation sign-off.
 - F18–F19 and F27–F36: not started.
