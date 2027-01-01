@@ -1073,6 +1073,57 @@ func ValidateContent(p *Pack) error {
 			return err
 		}
 	}
+	if err := checkProvenance("hlsl profile provenance", p.HLSL.Provenance, 400); err != nil {
+		return err
+	}
+	for _, group := range [][]FeatureStatus{p.HLSL.Stages, p.HLSL.Features, p.HLSL.Builtins, p.HLSL.Parity} {
+		for _, status := range group {
+			if err := check("hlsl feature provenance", status.Provenance, 400); err != nil {
+				return err
+			}
+		}
+	}
+	if err := checkProvenance("hlsl entryPoint provenance", p.HLSL.EntryPointProvenance, 400); err != nil {
+		return err
+	}
+	if err := checkProvenance("hlsl wrapper provenance", p.HLSL.WrapperProvenance, 400); err != nil {
+		return err
+	}
+	if err := checkProvenance("hlsl textures provenance", p.HLSL.Textures.Provenance, 400); err != nil {
+		return err
+	}
+	if err := checkProvenance("hlsl renderTargets provenance", p.HLSL.RenderTargets.Provenance, 400); err != nil {
+		return err
+	}
+	if err := checkProvenance("hlsl preprocessor provenance", p.HLSL.Preprocessor.Provenance, 400); err != nil {
+		return err
+	}
+	if p.HLSL.Uniforms.Contract != nil {
+		if err := checkProvenance("hlsl uniform contract provenance", p.HLSL.Uniforms.Contract.Provenance, 400); err != nil {
+			return err
+		}
+	}
+	if err := check("hlsl toolchain provenance", p.HLSL.Toolchain.Provenance, 400); err != nil {
+		return err
+	}
+	for _, field := range p.HLSL.Toolchain.UnknownFields {
+		if err := check("hlsl toolchain unknown field", field, 120); err != nil {
+			return err
+		}
+	}
+	for _, mapping := range p.HLSL.RuleIDMappings {
+		if err := checkProvenance("hlsl rule id mapping provenance", mapping.Provenance, 400); err != nil {
+			return err
+		}
+	}
+	if err := checkProvenance("curation provenance", p.Curation.Provenance, 400); err != nil {
+		return err
+	}
+	for _, note := range p.Curation.Notes {
+		if err := check("curation note", note, 400); err != nil {
+			return err
+		}
+	}
 	// Ensure deterministic sorted iteration for map-ish checks.
 	var labels []string
 	for area := range p.API.Coverage {

@@ -91,6 +91,9 @@ func verifyDocsPathsOffline(repoRoot string, p Pack) error {
 	cache := map[string]string{}
 	for _, rule := range p.Rules {
 		if rule.DocsPath == "" {
+			if ruleRequiresDocsPath(rule) {
+				return fmt.Errorf("rule %q missing docsPath", rule.ID)
+			}
 			continue
 		}
 		file, anchor, ok := strings.Cut(rule.DocsPath, "#")

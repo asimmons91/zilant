@@ -20,7 +20,7 @@
       "Confidence": "confirmed",
       "ContractID": "contract.DR.read_file",
       "Direction": "input",
-      "FieldID": "field.DR_2e_read_5f_file.param_2e_path",
+      "FieldID": "field.DR.read_file.param.path",
       "ID": "annotation.DR_2e_read_5f_file.param_2e_path",
       "LegacySources": [
         "contract-parameters",
@@ -38,7 +38,7 @@
       "Reviewers": [
         "zilant-f01-curation"
       ],
-      "RoleKey": "DR.read_file|contract.DR.read_file|field.DR_2e_read_5f_file.param_2e_path|param.path|any-file|input|file-read|static-literal",
+      "RoleKey": "DR.read_file|contract.DR.read_file|field.DR.read_file.param.path|param.path|any-file|input|file-read|static-literal",
       "Status": "confirmed",
       "SymbolsAllowed": false,
       "Target": "param.path",
@@ -110,7 +110,7 @@
       "Confidence": "confirmed",
       "ContractID": "",
       "Direction": "input",
-      "FieldID": "field.GTK_3a__3a_Outputs_23_shader.hash_2e_path",
+      "FieldID": "field.GTK.Outputs.shader.hash.path",
       "ID": "annotation.GTK_3a__3a_Outputs_23_shader.hash_2e_path",
       "LegacySources": [
         "entity",
@@ -127,7 +127,7 @@
       "Reviewers": [
         "zilant-f01-curation"
       ],
-      "RoleKey": "GTK::Outputs#shader||field.GTK_3a__3a_Outputs_23_shader.hash_2e_path|hash.path|shader|input|shader-loader|static-literal",
+      "RoleKey": "GTK::Outputs#shader||field.GTK.Outputs.shader.hash.path|hash.path|shader|input|shader-loader|static-literal",
       "Status": "confirmed",
       "SymbolsAllowed": false,
       "Target": "hash.path",
@@ -169,7 +169,7 @@
       "Confidence": "confirmed",
       "ContractID": "",
       "Direction": "input",
-      "FieldID": "field.GTK_3a__3a_Outputs_23_sprites.element_2e_path",
+      "FieldID": "field.GTK.Outputs.sprites.element.path",
       "ID": "annotation.GTK_3a__3a_Outputs_23_sprites.element_2e_path",
       "LegacySources": [
         "entity",
@@ -186,7 +186,7 @@
       "Reviewers": [
         "zilant-f01-curation"
       ],
-      "RoleKey": "GTK::Outputs#sprites||field.GTK_3a__3a_Outputs_23_sprites.element_2e_path|element.path|sprite|input|loader|static-literal",
+      "RoleKey": "GTK::Outputs#sprites||field.GTK.Outputs.sprites.element.path|element.path|sprite|input|loader|static-literal",
       "Status": "confirmed",
       "SymbolsAllowed": true,
       "Target": "element.path",

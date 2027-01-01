@@ -1184,6 +1184,10 @@ func validateAssetsF17(a *AssetRegistry) error {
 	return nil
 }
 
+func ruleRequiresDocsPath(r RuleMetadata) bool {
+	return r.Kind != "" || r.Provider == "lint" || r.Provider == "config" || r.Provider == "asset" || r.Provider == "hlsl"
+}
+
 func validateRulesF17(rules []RuleMetadata) error {
 	for _, r := range rules {
 		if !optionRuleProviders[r.Provider] {
@@ -1210,6 +1214,8 @@ func validateRulesF17(rules []RuleMetadata) error {
 			if strings.ContainsAny(r.DocsPath, " \t\r\n") || !strings.Contains(r.DocsPath, "#") {
 				return fmt.Errorf("rule %q invalid docsPath %q", r.ID, r.DocsPath)
 			}
+		} else if ruleRequiresDocsPath(r) {
+			return fmt.Errorf("rule %q missing docsPath", r.ID)
 		}
 		if r.Kind == "infrastructure" {
 			if r.Preset != "" || len(r.OptionSchemas) > 0 || (r.FixSafety != "" && r.FixSafety != "none") {

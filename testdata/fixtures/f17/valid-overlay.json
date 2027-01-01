@@ -59,12 +59,19 @@
               "name": "font",
               "type": "string",
               "required": true,
-              "status": "curated",
-              "confidence": "curated",
+              "status": "confirmed",
+              "confidence": "confirmed",
               "provenance": [
                 "synthetic F17 fixture"
               ],
-              "reviewer": "zilant-f17-fixture"
+              "reviewer": "zilant-f17-fixture",
+              "assetKind": "font",
+              "direction": "input",
+              "resolver": "loader",
+              "valuePolicy": "static-literal",
+              "profileId": "dragonruby-7.25",
+              "version": "7.25",
+              "notes": "Synthetic embedded canonical keyword asset role fixture only."
             }
           ],
           "overloads": [

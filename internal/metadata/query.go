@@ -73,6 +73,16 @@ func (q ContractQuery) ClosedArity() (min int, max *int, ok bool) {
 	if !q.Authoritative || len(q.Overloads) > 0 || len(q.Variants) > 0 {
 		return 0, nil, false
 	}
+	for _, list := range [][]CallableParameter{q.Parameters, q.PositionalRequired, q.PositionalOptional} {
+		for _, param := range list {
+			if !contractParamAuthoritative(param) {
+				return 0, nil, false
+			}
+		}
+	}
+	if q.RestPositional != nil && !contractParamAuthoritative(*q.RestPositional) {
+		return 0, nil, false
+	}
 	if q.Arity != nil {
 		m := 0
 		if q.Arity.Min != nil {
@@ -100,11 +110,20 @@ func (q ContractQuery) ClosedArity() (min int, max *int, ok bool) {
 	return 0, nil, false
 }
 
+func paramHasAssetRole(p CallableParameter) bool {
+	return p.AssetKind != "" || p.Direction != "" || p.Resolver != "" ||
+		p.ValuePolicy != "" || p.SymbolsAllowed != nil || p.ProfileID != "" || p.Version != ""
+}
+
 func contractParamAuthoritative(p CallableParameter) bool {
-	if p.Status != "" && !IsAuthoritativeContractStatus(p.Status) {
+	auth := IsAuthoritativeContractStatus
+	if paramHasAssetRole(p) {
+		auth = IsAuthoritativeAssetStatus
+	}
+	if p.Status != "" && !auth(p.Status) {
 		return false
 	}
-	if p.Confidence != "" && !IsAuthoritativeContractStatus(p.Confidence) {
+	if p.Confidence != "" && !auth(p.Confidence) {
 		return false
 	}
 	return true

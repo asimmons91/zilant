@@ -193,8 +193,10 @@ concurrent readers.
   return `ContractQuery` with `Status`/`Confidence` fields, `Provenance`,
   `Reviewer`, and `Authoritative` only for `exact`/`curated`. `ClosedArity`,
   `RequiredKeywords`, `OptionalKeywords`, and `RequiredBlock` return
-  authoritative shape information; `partial`/`unknown` contracts and overload
-  ambiguity remain non-authoritative. Three baseline contracts are explicitly
+  authoritative shape information; `partial`/`unknown` contracts, overload/variant
+  ambiguity, and non-authoritative per-parameter status/confidence stay
+  non-authoritative (embedded asset-role parameters use `confirmed`/`curated`
+  annotation gating). Three baseline contracts are explicitly
   curated closed contracts (`DR.read_file` 1..1 positional, `Kernel#tick_count`
   0..0, `Kernel#version_pro?` 0..0); the remaining 1,849 partial contracts and 4
   entities without contracts stay silent until curated. Contracts with

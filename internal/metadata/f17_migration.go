@@ -120,12 +120,8 @@ func candidateFromAnnotation(ownerID string, ann AssetAnnotation, p *Pack, sourc
 	if version == "" {
 		version = p.ReleaseVersion
 	}
-	fieldID := ann.FieldID
-	if fieldID == "" {
-		fieldID = canonicalFieldID(ownerID, ann.Target)
-	}
 	return annotationCandidate{
-		ownerID: ownerID, contractID: ann.ContractID, fieldID: fieldID, id: ann.ID,
+		ownerID: ownerID, contractID: ann.ContractID, fieldID: ann.FieldID, id: ann.ID,
 		target: ann.Target, assetKind: ann.AssetKind, direction: ann.Direction,
 		resolver: ann.Resolver, valuePolicy: valuePolicy, profileID: profile,
 		version: version, status: status, confidence: confidence,
@@ -151,9 +147,6 @@ func embeddedCandidate(ownerID, contractID, target, fieldID string, p *Pack, sou
 	if confidence == "" {
 		confidence = normStatus
 	}
-	if fieldID == "" {
-		fieldID = canonicalFieldID(ownerID, target)
-	}
 	return annotationCandidate{
 		ownerID: ownerID, contractID: contractID, fieldID: fieldID, id: "",
 		target: target, assetKind: assetKind, direction: direction, resolver: resolver,
@@ -170,6 +163,129 @@ type callableParamCollection struct {
 	slot   string // target prefix, e.g. "overload[0]."
 }
 
+func callableParamTarget(slotPrefix, slot string, idx int, param CallableParameter) string {
+	target := slotPrefix + slot
+	switch {
+	case param.Name != "":
+		target += "." + param.Name
+	case param.ID != "":
+		target += "." + param.ID
+	default:
+		target += fmt.Sprintf("[%d]", idx)
+	}
+	return target
+}
+
+func schemaFieldTarget(sc ContractSchema, field SchemaField, idx int) string {
+	switch sc.Kind {
+	case "hash":
+		prefix := sc.Slot
+		if prefix == "" {
+			prefix = "hash"
+		}
+		if field.Name != "" {
+			return prefix + "." + field.Name
+		}
+		return prefix + "." + field.ID
+	case "tuple":
+		return fmt.Sprintf("tuple[%d]", idx)
+	case "array":
+		prefix := sc.Slot
+		if prefix == "" {
+			prefix = "element"
+		}
+		if field.Name != "" && field.Name != "element" && field.Name != prefix {
+			return prefix + "." + field.Name
+		}
+		last := field.ID
+		if i := strings.LastIndex(last, "."); i >= 0 {
+			last = last[i+1:]
+		}
+		if last != "" && last != "element" && last != prefix {
+			return prefix + "." + last
+		}
+		return prefix
+	default:
+		return field.ID
+	}
+}
+
+func knownFieldTargets(a *APICatalog) map[string]string {
+	out := map[string]string{}
+	put := func(owner, target, fieldID string) {
+		if owner == "" || target == "" || fieldID == "" {
+			return
+		}
+		key := owner + "|" + target
+		if _, exists := out[key]; !exists {
+			out[key] = fieldID
+		}
+	}
+	for _, sc := range a.Schemas {
+		switch sc.Kind {
+		case "hash":
+			for _, f := range sc.Fields {
+				put(sc.OwnerID, schemaFieldTarget(sc, f, 0), f.ID)
+			}
+		case "tuple":
+			for _, f := range sc.Tuple {
+				idx := 0
+				if f.Index != nil {
+					idx = *f.Index
+				}
+				put(sc.OwnerID, schemaFieldTarget(sc, f, idx), f.ID)
+			}
+		case "array":
+			if sc.Items != nil {
+				put(sc.OwnerID, schemaFieldTarget(sc, *sc.Items, 0), sc.Items.ID)
+			}
+		}
+	}
+	for i := range a.Entities {
+		e := &a.Entities[i]
+		if e.Contract == nil {
+			continue
+		}
+		collections := []callableParamCollection{{sig: &e.Contract.CallableSignature}}
+		for j := range e.Contract.Overloads {
+			collections = append(collections, callableParamCollection{sig: &e.Contract.Overloads[j], slot: fmt.Sprintf("overload[%d].", j)})
+		}
+		for j := range e.Contract.Variants {
+			collections = append(collections, callableParamCollection{sig: &e.Contract.Variants[j], slot: fmt.Sprintf("variant[%d].", j)})
+		}
+		for _, col := range collections {
+			sig := col.sig
+			if sig == nil {
+				continue
+			}
+			add := func(slot string, idx int, p *CallableParameter) {
+				if p != nil && p.ID != "" {
+					put(e.ID, callableParamTarget(col.slot, slot, idx, *p), p.ID)
+				}
+			}
+			for j := range sig.Parameters {
+				add("param", j, &sig.Parameters[j])
+			}
+			for j := range sig.PositionalRequired {
+				add("param", j, &sig.PositionalRequired[j])
+			}
+			for j := range sig.PositionalOptional {
+				add("param", j, &sig.PositionalOptional[j])
+			}
+			add("rest-positional", 0, sig.RestPositional)
+			for j := range sig.KeywordRequired {
+				add("keyword", j, &sig.KeywordRequired[j])
+			}
+			for j := range sig.KeywordOptional {
+				add("keyword", j, &sig.KeywordOptional[j])
+			}
+			add("keyword-rest", 0, sig.RestKeyword)
+			add("block", 0, sig.Block)
+		}
+	}
+	return out
+}
+
 func appendSignatureEmbeddedCandidates(out []annotationCandidate, ownerID, contractID string, p *Pack,
 	collection callableParamCollection) []annotationCandidate {
 	sig := collection.sig
@@ -184,15 +300,7 @@ func appendSignatureEmbeddedCandidates(out []annotationCandidate, ownerID, contr
 			param.ValuePolicy == "" && param.SymbolsAllowed == nil && param.ProfileID == "" && param.Version == "" {
 			return
 		}
-		target := collection.slot + slot
-		switch {
-		case param.Name != "":
-			target += "." + param.Name
-		case param.ID != "":
-			target += "." + param.ID
-		default:
-			target += fmt.Sprintf("[%d]", idx)
-		}
+		target := callableParamTarget(collection.slot, slot, idx, *param)
 		out = append(out, embeddedCandidate(
 			ownerID, contractID, target, param.ID, p, collection.prefix+"contract-"+label,
 			param.AssetKind, param.Direction, param.Resolver, param.ValuePolicy,
@@ -211,10 +319,10 @@ func appendSignatureEmbeddedCandidates(out []annotationCandidate, ownerID, contr
 	}
 	addParam("restPositional", "rest-positional", 0, sig.RestPositional)
 	for i := range sig.KeywordRequired {
-		addParam("keywordRequired", "param", i, &sig.KeywordRequired[i])
+		addParam("keywordRequired", "keyword", i, &sig.KeywordRequired[i])
 	}
 	for i := range sig.KeywordOptional {
-		addParam("keywordOptional", "param", i, &sig.KeywordOptional[i])
+		addParam("keywordOptional", "keyword", i, &sig.KeywordOptional[i])
 	}
 	addParam("restKeyword", "keyword-rest", 0, sig.RestKeyword)
 	addParam("block", "block", 0, sig.Block)
@@ -269,11 +377,7 @@ func appendSchemaEmbeddedCandidates(out []annotationCandidate, a *APICatalog, p 
 		switch sc.Kind {
 		case "hash":
 			for _, f := range sc.Fields {
-				target := "hash." + f.Name
-				if f.Name == "" {
-					target = "hash." + f.ID
-				}
-				addField(f, target)
+				addField(f, schemaFieldTarget(sc, f, 0))
 			}
 		case "tuple":
 			for _, f := range sc.Tuple {
@@ -281,11 +385,11 @@ func appendSchemaEmbeddedCandidates(out []annotationCandidate, a *APICatalog, p 
 				if f.Index != nil {
 					idx = *f.Index
 				}
-				addField(f, fmt.Sprintf("tuple[%d]", idx))
+				addField(f, schemaFieldTarget(sc, f, idx))
 			}
 		case "array":
 			if sc.Items != nil {
-				addField(*sc.Items, "element")
+				addField(*sc.Items, schemaFieldTarget(sc, *sc.Items, 0))
 			}
 		}
 	}
@@ -293,6 +397,7 @@ func appendSchemaEmbeddedCandidates(out []annotationCandidate, a *APICatalog, p 
 }
 
 func collectAnnotationCandidates(p *Pack) []annotationCandidate {
+	known := knownFieldTargets(&p.API)
 	var candidates []annotationCandidate
 	for _, ann := range p.API.AssetAnnotations {
 		candidates = append(candidates, candidateFromAnnotation(ann.EntityID, ann, p, "top-level", 3))
@@ -305,6 +410,16 @@ func collectAnnotationCandidates(p *Pack) []annotationCandidate {
 		candidates = appendContractEmbeddedCandidates(candidates, e, p)
 	}
 	candidates = appendSchemaEmbeddedCandidates(candidates, &p.API, p)
+	for i := range candidates {
+		if candidates[i].fieldID != "" {
+			continue
+		}
+		if id, ok := known[candidates[i].ownerID+"|"+candidates[i].target]; ok {
+			candidates[i].fieldID = id
+		} else {
+			candidates[i].fieldID = canonicalFieldID(candidates[i].ownerID, candidates[i].target)
+		}
+	}
 	return candidates
 }
 
@@ -330,6 +445,7 @@ func normalizeAssetAnnotationsDetailed(p *Pack) ([]NormalizedAssetAnnotation, an
 	groups := map[groupKey][]annotationCandidate{}
 	ownerFieldSig := map[string]string{}
 	targetFieldID := map[string]string{}
+	fieldTarget := map[string]string{}
 	for _, c := range candidates {
 		if !validAssetKind(c.assetKind, p.AssetRegistry) {
 			return nil, stats, fmt.Errorf("asset annotation %q references unknown assetKind %q", c.ownerID, c.assetKind)
@@ -364,6 +480,11 @@ func normalizeAssetAnnotationsDetailed(p *Pack) ([]NormalizedAssetAnnotation, an
 			return nil, stats, fmt.Errorf("conflicting asset role definitions for %s field %s", c.ownerID, c.fieldID)
 		}
 		ownerFieldSig[ofKey] = sig
+		ofTargetKey := c.ownerID + "|" + c.fieldID
+		if prev, exists := fieldTarget[ofTargetKey]; exists && prev != c.target {
+			return nil, stats, fmt.Errorf("conflicting target for %s field %s (%s vs %s)", c.ownerID, c.fieldID, prev, c.target)
+		}
+		fieldTarget[ofTargetKey] = c.target
 		roleTarget := strings.Join([]string{c.ownerID, c.target, c.assetKind, c.direction, c.resolver}, "|")
 		if prev, exists := targetFieldID[roleTarget]; exists && prev != c.fieldID {
 			return nil, stats, fmt.Errorf("conflicting fieldId for %s target %s", c.ownerID, c.target)
@@ -396,14 +517,25 @@ func normalizeAssetAnnotationsDetailed(p *Pack) ([]NormalizedAssetAnnotation, an
 			}
 			return group[i].id < group[j].id
 		})
-		// Precedence is intentional across top-level > entity > embedded, but
-		// duplicate representations within one precedence rank are conflicts.
-		seenRank := map[int]bool{}
+		// Precedence is intentional across top-level > entity > embedded.
+		// Compatible duplicates at the same rank/source are resolved through
+		// provenance merging, while duplicate representations from the same
+		// rank+source or conflicting statuses at the highest rank are errors.
+		seenRankSource := map[string]bool{}
+		maxRank := group[0].rank
+		topStatuses := map[string]bool{}
 		for _, c := range group {
-			if seenRank[c.rank] {
+			rs := fmt.Sprintf("%d|%s", c.rank, c.source)
+			if seenRankSource[rs] {
 				return nil, stats, fmt.Errorf("duplicate annotation representations for %s target %s at rank %d", key.owner, key.target, c.rank)
 			}
-			seenRank[c.rank] = true
+			seenRankSource[rs] = true
+			if c.rank == maxRank {
+				topStatuses[c.status] = true
+			}
+		}
+		if len(topStatuses) > 1 {
+			return nil, stats, fmt.Errorf("conflicting status for %s target %s", key.owner, key.target)
 		}
 		var symbolsAllowed bool
 		symbolsSet := false

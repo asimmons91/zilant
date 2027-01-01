@@ -174,7 +174,13 @@
   rejection; ValidateContent contract/curation scans; docsPath file/anchor
   validation + lint-rules placeholder; config infrastructure message; docs
   counts; parallel/fast validation tests) — all fixed and pushed to PR #12.
-- Round 2: pending.
+- Round 2: 6 findings (baseline annotation field-ID resolution to explicit
+  contract/schema fields; array-schema `element.*` targets and same-field target
+  conflict rejection; per-parameter asset-role/partial status query gating;
+  compatible same-rank legacy+canonical embedded merging; remaining HLSL/curation
+  provenance content scans; empty docsPath rejection for new rules) — all fixed
+  and pushed to PR #12.
+- Round 3: pending.
 - Offline gates above to be recorded green after PR CI.
 - No M3-D1–M3-D22 decision changed; F18+ implementation not started.
 

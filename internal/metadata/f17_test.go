@@ -384,7 +384,8 @@ func TestF17ValidOverlayFixturePackAndQueries(t *testing.T) {
 			t.Fatalf("fixture annotation invalid: %+v", ann)
 		}
 	}
-	if got := fixtureReg.AssetAnnotationsForField("field.GTK.calcstringbox.keyword.font"); len(got) != 1 || got[0].Target != "keyword.font" {
+	if got := fixtureReg.AssetAnnotationsForField("field.GTK.calcstringbox.keyword.font"); len(got) != 1 || got[0].Target != "keyword.font" ||
+		!strings.Contains(strings.Join(got[0].LegacySources, ","), "contract-keywordRequired") {
 		t.Fatalf("keyword annotation lookup = %+v", got)
 	}
 	if got := fixtureReg.AssetAnnotationsForField("field.GTK.calcstringbox.tuple.font"); len(got) != 1 || got[0].Target != "tuple[0]" {
@@ -499,6 +500,21 @@ func TestF17LegacyAnnotationMigrationFixtures(t *testing.T) {
 		got, ok := byOwnerTarget[want.OwnerID+"|"+want.Target]
 		if !ok || got.Status != want.Status || got.Authoritative != want.Authoritative {
 			t.Fatalf("new canonical annotation %s/%s = %+v %v", want.OwnerID, want.Target, got, ok)
+		}
+	}
+
+	// Legacy/embedded baseline annotations must resolve to the existing
+	// explicit contract/schema field IDs, not escaped generated fallbacks.
+	baselineFields := map[string]string{
+		"field.DR.read_file.param.path":          "DR.read_file",
+		"field.GTK.Outputs.shader.hash.path":     "GTK::Outputs#shader",
+		"field.GTK.Outputs.sounds.element.path":  "GTK::Outputs#sounds",
+		"field.GTK.Outputs.sprites.element.path": "GTK::Outputs#sprites",
+	}
+	for fieldID, owner := range baselineFields {
+		got := reg.AssetAnnotationsForField(fieldID)
+		if len(got) != 1 || got[0].OwnerID != owner || got[0].FieldID != fieldID {
+			t.Fatalf("AssetAnnotationsForField(%s) = %+v, want one %s annotation", fieldID, got, owner)
 		}
 	}
 
@@ -839,6 +855,32 @@ func TestF17ValidationRejectsMalformedNewFields(t *testing.T) {
 					p.API.Entities[i].Contract.PositionalRequired[0].Notes = "```ruby\nputs 1\n```"
 				}
 			}
+		}},
+		{"hlsl rule mapping provenance content", "concise content limit", func(t *testing.T, p *Pack) {
+			p.HLSL.RuleIDMappings[0].Provenance = []string{strings.Repeat("x", 500)}
+		}},
+		{"curation provenance content", "fenced code", func(t *testing.T, p *Pack) {
+			p.Curation.Provenance = []string{"```text\nforbidden\n```"}
+		}},
+		{"new rule missing docsPath", "missing docsPath", func(t *testing.T, p *Pack) {
+			for i := range p.Rules {
+				if p.Rules[i].Kind != "" {
+					p.Rules[i].DocsPath = ""
+					return
+				}
+			}
+			t.Fatal("no new-kind rule found")
+		}},
+		{"annotation conflicting target for field", "conflicting target", func(t *testing.T, p *Pack) {
+			p.API.AssetAnnotations = append(p.API.AssetAnnotations, AssetAnnotation{
+				ID: "annotation.conflict.target", EntityID: "GTK::Outputs#sounds",
+				FieldID: "field.GTK.Outputs.sounds.element.path", Target: "element",
+				AssetKind: "audio", Direction: "input", Resolver: "loader",
+				ValuePolicy: "static-literal", ProfileID: p.ProfileID, Version: p.ReleaseVersion,
+				Status: "confirmed", Confidence: "confirmed",
+				Provenance: []string{"synthetic target conflict fixture"}, Reviewer: "zilant-f17-fixture",
+				Notes: "synthetic target conflict fixture",
+			})
 		}},
 		{"annotation dangling field", "dangling field", func(t *testing.T, p *Pack) {
 			for i := range p.API.AssetAnnotations {
@@ -1570,5 +1612,183 @@ func TestF17UnnamedContractEffectiveIDReference(t *testing.T) {
 	anns := reg2.AssetAnnotationsForEntity("GTK::Outputs#sounds")
 	if len(anns) != 1 || anns[0].ContractID != soundsID {
 		t.Fatalf("normalized unnamed contract ID = %+v, want %q", anns, soundsID)
+	}
+}
+
+func TestF17EmbeddedFieldResolutionAndSameRankMerge(t *testing.T) {
+	_, p := mustF17Profile(t)
+	base := cloneF17Pack(t, p)
+	found := false
+	for i := range base.API.Entities {
+		e := &base.API.Entities[i]
+		if e.ID != "DR.read_file" || e.Contract == nil || len(e.Contract.PositionalRequired) == 0 {
+			continue
+		}
+		param := &e.Contract.PositionalRequired[0]
+		param.AssetKind = "any-file"
+		param.Direction = "input"
+		param.Resolver = "file-read"
+		param.ValuePolicy = "static-literal"
+		param.ProfileID = base.ProfileID
+		param.Version = base.ReleaseVersion
+		param.Status = "confirmed"
+		param.Confidence = "confirmed"
+		param.Provenance = []string{"synthetic F17 canonical embedded role fixture"}
+		param.Reviewer = "zilant-f17-fixture"
+		param.Notes = "Synthetic canonical embedded path role fixture only."
+		found = true
+	}
+	if !found {
+		t.Fatal("DR.read_file positional parameter missing")
+	}
+	if err := SealPack(&base); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidatePack(&base); err != nil {
+		t.Fatalf("compatible legacy+canonical embedded merge rejected: %v", err)
+	}
+	raw, err := base.MarshalCanonical()
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg, err := LoadPacks([][]byte{raw})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := reg.AssetAnnotationsForField("field.DR.read_file.param.path")
+	if len(got) != 1 || got[0].Target != "param.path" || got[0].FieldID != "field.DR.read_file.param.path" {
+		t.Fatalf("merged baseline field annotations = %+v", got)
+	}
+	sources := strings.Join(got[0].LegacySources, ",")
+	for _, want := range []string{"contract-parameters", "contract-positionalRequired", "top-level", "entity"} {
+		if !strings.Contains(sources, want) {
+			t.Fatalf("merged annotation sources %q missing %q", sources, want)
+		}
+	}
+}
+
+func TestF17ArraySchemaEmbeddedRoleTargetAndConflicts(t *testing.T) {
+	_, p := mustF17Profile(t)
+	base := cloneF17Pack(t, p)
+	found := false
+	for i := range base.API.Schemas {
+		sc := &base.API.Schemas[i]
+		if sc.ID != "schema.outputs.sounds.element" || sc.Items == nil {
+			continue
+		}
+		item := sc.Items
+		item.AssetKind = "audio"
+		item.Direction = "input"
+		item.Resolver = "loader"
+		item.ValuePolicy = "static-literal"
+		item.ProfileID = base.ProfileID
+		item.Version = base.ReleaseVersion
+		item.Status = "curated"
+		item.Confidence = "curated"
+		item.Provenance = []string{"synthetic F17 array schema embedded role fixture"}
+		item.Reviewer = "zilant-f17-fixture"
+		item.Notes = "Synthetic array item asset role fixture only."
+		found = true
+	}
+	if !found {
+		t.Fatal("schema.outputs.sounds.element items missing")
+	}
+	if err := SealPack(&base); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidatePack(&base); err != nil {
+		t.Fatalf("array schema embedded role rejected: %v", err)
+	}
+	raw, err := base.MarshalCanonical()
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg, err := LoadPacks([][]byte{raw})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := reg.AssetAnnotationsForField("field.GTK.Outputs.sounds.element.path")
+	if len(got) != 1 || got[0].Target != "element.path" {
+		t.Fatalf("array schema embedded role normalized to %+v, want one element.path annotation", got)
+	}
+	sources := strings.Join(got[0].LegacySources, ",")
+	if !strings.Contains(sources, "schema-schema.outputs.sounds.element") || !strings.Contains(sources, "top-level") {
+		t.Fatalf("array schema embedded merge sources = %q", sources)
+	}
+	// A second representation for the same field with a different target must
+	// be rejected rather than producing duplicate annotations for one field.
+	conflict := cloneF17Pack(t, p)
+	conflict.API.AssetAnnotations = append(conflict.API.AssetAnnotations, AssetAnnotation{
+		ID: "annotation.conflict.target.embed", EntityID: "GTK::Outputs#sounds",
+		FieldID: "field.GTK.Outputs.sounds.element.path", Target: "element",
+		AssetKind: "audio", Direction: "input", Resolver: "loader",
+		ValuePolicy: "static-literal", ProfileID: conflict.ProfileID, Version: conflict.ReleaseVersion,
+		Status: "confirmed", Confidence: "confirmed",
+		Provenance: []string{"synthetic target conflict fixture"}, Reviewer: "zilant-f17-fixture",
+		Notes: "synthetic target conflict fixture",
+	})
+	if err := SealPack(&conflict); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidatePack(&conflict); err == nil || !strings.Contains(err.Error(), "conflicting target") {
+		t.Fatalf("conflicting target error = %v", err)
+	}
+}
+
+func TestF17QueryShapeHelpersPerParameterStatus(t *testing.T) {
+	req := true
+	assetRole := func(name string) CallableParameter {
+		return CallableParameter{
+			Name: name, Status: "confirmed", Confidence: "confirmed",
+			AssetKind: "any-file", Direction: "input", Resolver: "file-read",
+			ValuePolicy: "static-literal", ProfileID: ProfileID725, Version: "7.25",
+		}
+	}
+	block := assetRole("callback")
+	block.Required = &req
+	one := 1
+	q := ContractQuery{
+		Authoritative: true,
+		Arity:         &AritySpec{Min: &one, Max: &one},
+		PositionalRequired: []CallableParameter{{
+			Name: "path", Status: "curated", Confidence: "curated",
+		}},
+		KeywordRequired: []CallableParameter{assetRole("font")},
+		Block:           &block,
+	}
+	if got := q.RequiredKeywords(); len(got) != 1 || got[0] != "font" {
+		t.Fatalf("confirmed embedded asset-role required keyword = %v", got)
+	}
+	if !q.RequiredBlock() {
+		t.Fatal("confirmed embedded asset-role required block was not authoritative")
+	}
+	if min, max, ok := q.ClosedArity(); !ok || min != 1 || max == nil || *max != 1 {
+		t.Fatalf("closed arity = %d/%v/%v", min, max, ok)
+	}
+	// Per-parameter partial/unknown statuses must silence closed arity.
+	for _, status := range []string{"partial", "unknown"} {
+		partial := q
+		partial.PositionalRequired = []CallableParameter{{
+			Name: "path", Status: status, Confidence: status,
+		}}
+		if _, _, ok := partial.ClosedArity(); ok {
+			t.Fatalf("closed arity with %s positional parameter = authoritative", status)
+		}
+		partialKeyword := q
+		partialKeyword.KeywordRequired = []CallableParameter{assetRole("font")}
+		partialKeyword.KeywordRequired[0].Status = "partial"
+		partialKeyword.KeywordRequired[0].Confidence = "partial"
+		if got := partialKeyword.RequiredKeywords(); len(got) != 0 {
+			t.Fatalf("partial asset-role keyword returned %v", got)
+		}
+		partialBlock := q
+		partialBlock.Block = &block
+		pb := block
+		pb.Status = "partial"
+		pb.Confidence = "partial"
+		partialBlock.Block = &pb
+		if partialBlock.RequiredBlock() {
+			t.Fatal("partial asset-role block reported required")
+		}
 	}
 }
