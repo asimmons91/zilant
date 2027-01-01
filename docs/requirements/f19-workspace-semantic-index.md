@@ -5,7 +5,8 @@
 - **Type:** Analysis/index foundation (shared immutable per-game-root semantic index/snapshot model, canonical qualified entity IDs, declarations/locations/references, static render-target symbol
   declarations/occurrences, load-graph/role and metadata/RBS/type joins, stable query contracts, in-memory incremental update interfaces, quality gates)
 - **Design references:** `docs/DESIGN.md` §§1.8, 3.4–3.6, 4.1–4.2, 4.4–4.5, 4.8, 5.5, 7.2, 7.5–7.7
-- **Inputs:** M3 planning decisions M3-D1–M3-D22; F16 fact-pin artifacts/fold-in as applicable (not claimed to exist before F16); F01 facts/decisions; F04 effective config/scope inputs through
+- **Inputs:** M3 planning decisions M3-D1–M3-D22; F16 fact-pin artifacts captured under `docs/research/m3/` (`metadata-contract-inventory.md`, `provider-facts.md`, `load-graph-facts.md`, `gap-register.md`,
+  `source-manifest.yaml`; fold-in 2027-01-01, gaps M3-GAP-007..019 and formatter/load as applicable); F01 facts/decisions; F04 effective config/scope inputs through
   F06/F07; F05/F17 metadata schema/pack/overlay/query/gating APIs; F06 workspace discovery/FileRecords/canonical `ScopeID`/`FileID`/immutable snapshots/change events/isolation; F07 resolved engine
   profile/tier/version context; F08–F12 M1 parser AST/CST/comments/declarations/spans/encoding/diagnostics/limits; F13 RBS parser/declaration/inline extraction models; F14 `mruby-core-profile`
   availability/signature packs/joins; F15 immutable type environment/type model/checker joins; F18 file roles/static load graph/reachability snapshots.
@@ -296,5 +297,6 @@ checking (M1/F13–F15), metadata curation (F17), file roles/require resolution/
 
 - **Approved by user:** 2027-01-01
 - **Review decisions resolved:** 2027-01-01 (no additional F19 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
-- **Status:** F19 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.
+- **Status:** F19 detailed requirements approved; all review questions resolved and recorded. F16 fact-pin implementation is captured and folded in; this requirement's implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.
 - **Baseline/fold-in:** Approved requirements remain the implementation baseline; F16 fact-pin implementation records any fact-driven amendments before dependent implementation (M3-D2/M3-D3).
+- **F16 fold-in (2027-01-01):** F16 metadata inventory/load-graph/provider facts and gap register captured 2027-01-01; F19 query/join projections depend on F17 gaps M3-GAP-007..019 (no hand-coded facts); render-target/load-graph scope unchanged.

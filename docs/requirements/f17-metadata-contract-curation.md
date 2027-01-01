@@ -5,8 +5,8 @@
 - **Type:** Metadata/schema/curation foundation (additive metadata schema-v1 fields/overlays, canonical embedded JSON pack updates, provenance/validation/coverage/goldens/check tooling;
   maintainer-only generation where needed)
 - **Design references:** `docs/DESIGN.md` §§1.8, 2.1–2.7, 3.4, 4.3, 5.3–5.4, 7.5–7.7
-- **Inputs:** M3 planning decisions M3-D1–M3-D22; F16 research artifacts under `docs/research/m3/` when captured/folded (`metadata-contract-inventory.md`, `provider-facts.md`, `gap-register.md`,
-  `source-manifest.yaml`) — not claimed to exist before F16 implementation; F01 research decisions (`docs/research/f01/00`–`09`, `source-manifest.yaml`); F05 metadata
+- **Inputs:** M3 planning decisions M3-D1–M3-D22; F16 fact-pin artifacts captured under `docs/research/m3/` (`metadata-contract-inventory.md`, `provider-facts.md`, `gap-register.md`,
+  `source-manifest.yaml`; fold-in 2027-01-01, gaps M3-GAP-007..019); F01 research decisions (`docs/research/f01/00`–`09`, `source-manifest.yaml`); F05 metadata
   schema/generator/loader/overlay/canonical JSON/coverage contracts; F14 typed `rbs` section, `mruby-core-profile` availability/evidence, joins, and signature packs; F13/F15 provider rule metadata
   patterns; committed `internal/metadata/packs/dragonruby-7.25.json`, `internal/metadata/overlays/`, `docs/metadata.md`, `docs/metadata-coverage.json`; F03/F04 metadata rule registry/config/filter
   contracts; F06/F07 profile/scope selection; F27–F36 consumer needs.
@@ -242,5 +242,6 @@ diagnostics. Consumers emit only from authoritative metadata and remain silent o
 
 - **Approved by user:** 2027-01-01
 - **Review decisions resolved:** 2027-01-01 (no additional F17 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
-- **Status:** F17 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.
+- **Status:** F17 detailed requirements approved; all review questions resolved and recorded. F16 fact-pin implementation is captured and folded in; this requirement's implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.
 - **Baseline/fold-in:** Approved requirements remain the implementation baseline; F16 fact-pin implementation records any fact-driven amendments before dependent implementation (M3-D2/M3-D3).
+- **F16 fold-in (2027-01-01):** F16 metadata-contract inventory/provider facts and gap register captured 2027-01-01; additive curation scope remains F17-R2..R7 and gaps M3-GAP-007..019 stay owned by F17; legacy annotation migration/canonical HLSL ID normalization unchanged.
