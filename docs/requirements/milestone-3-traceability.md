@@ -1,9 +1,9 @@
 # Milestone 3 Implementation Traceability and Sign-Off Support
 
-- **Status:** In progress — F16 fact-pin implementation captured 2027-01-01;
-  PR #11 code review clean (round 2); user implementation sign-off and merge
-  are pending. F17–F19 and F27–F36 implementation has not started. Milestone 3
-  is not complete.
+- **Status:** In progress — F16 fact-pin implementation captured 2027-01-01,
+  PR #11 code review clean (round 4), and user implementation sign-off recorded
+  2027-01-01; ready to merge. F17–F19 and F27–F36 implementation has not
+  started. Milestone 3 is not complete.
 - **Decision log:** `docs/requirements/milestone-3-decisions.md` (M3-D1–M3-D22).
 - **Requirement contracts:** F16 (`f16-m3-fact-pin-research.md`), F17
   (`f17-metadata-contract-curation.md`), F18
@@ -82,7 +82,12 @@
   hashes, HLSL reserved-slot typo, `decided-reused` status corrections, stale
   status wording, README evidence sync) — all fixed in commit `4a1a41f`.
 - Round 2: CLEAN — no findings.
-- Automated repo code-review skill rounds (max 5): clean after round 2.
+- Round 3: 1 minor finding (stale review-status wording in F16 requirement and
+  traceability header) — fixed in commit `028006f`.
+- Round 4: CLEAN — no findings.
+- Automated repo code-review skill rounds (max 5): clean after round 4.
+- User implementation sign-off: recorded 2027-01-01; PR #11 ready to merge
+  after green CI.
 
 ### Sign-off checklist
 
@@ -91,14 +96,14 @@
 - [x] Fold-in recorded in decision log and F18/F16/F17/F19/F27–F36 requirement docs with no approved decision change.
 - [x] Offline manifest/citation/gap/fact-index validation wired into `internal/policy` and `zilant-tool verify`.
 - [x] Docs/CI/AGENTS/traceability references synchronized.
-- [x] F16 implementation PR code-review loop clean (round 2).
-- [ ] User F16 implementation sign-off recorded.
+- [x] F16 implementation PR code-review loop clean (round 4).
+- [x] User F16 implementation sign-off recorded 2027-01-01.
 - [ ] Milestone 3 complete (pending F17–F19/F27–F36 implementation and sign-off).
 
 ## Sign-off
 
 - F16 implementation: artifacts and offline validation captured 2027-01-01;
-  PR #11 code review clean after round 2; awaiting user implementation sign-off
-  and merge.
+  PR #11 code review clean after round 4; user implementation sign-off recorded
+  2027-01-01; ready to merge after green CI.
 - F17–F19 and F27–F36: not started.
 - Milestone 3: not complete.

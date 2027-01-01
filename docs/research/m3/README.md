@@ -2,7 +2,8 @@
 
 - **Status:** F16 research artifacts captured 2027-01-01 on branch
   `docs/f16-m3-fact-pin` (base `250e8bd539e9f01652021445e876353c1684f549`),
-  PR #11 review clean (round 2); pending user implementation sign-off and merge.
+  PR #11 review clean (round 4); user implementation sign-off recorded
+  2027-01-01; ready to merge after green CI.
 - **Purpose:** Resolve the focused M3 behavioral/contract/evidence questions
   required by M3-D2/F16-R1–R8 before F17–F19 and F27–F36 implementation. This
   directory contains derived facts, citations, gap inventory, and provenance
@@ -97,7 +98,7 @@ go run ./cmd/zilant-tool verify
 | F16-R5 provider facts | `provider-facts.md` settled/open split, 12-item config backlog, HLSL/config/asset gaps M3-GAP-020..029. |
 | F16-R6 formatter edge cases | `formatter-edge-cases.md` mapped to F29–F31/F36, preservation facts vs open style choices, original synthetic MIT examples, M3-GAP-030..039. |
 | F16-R7 gap register/fold-in | `gap-register.md` unique populated M3-GAP-001 through M3-GAP-039 rows + cross-refs + fold-in checklist; F18/F17/F19/F27–F36 fold-in notes + decision-log summary; no approved decision changed. |
-| F16-R8 reproducibility/checks/sign-off | Read-only reproduction commands in metadata inventory; offline policy check/tests; this README; PR #11 review clean (round 2); pending user implementation sign-off. |
+| F16-R8 reproducibility/checks/sign-off | Read-only reproduction commands in metadata inventory; offline policy check/tests; this README; PR #11 review clean (round 4); user implementation sign-off recorded 2027-01-01. |
 
 No normative style choices are made in these artifacts; F29 owns
 `docs/formatter-style-spec.md` and F34/F36 own HLSL style finalization evidence.
