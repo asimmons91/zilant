@@ -147,9 +147,10 @@ no layout/style rules or duplicated syntax/RBS/types/config/asset/HLSL diagnosti
   blocks/lambdas capturing the local count, non-capturing nested `def`/class scopes are independent. Handle multiple assignment,
   rescue/ensure bindings, block-local vs outer locals, and top-level/method scopes conservatively.
 - Options: `ignore-underscore-prefix` (bool default `true`) ignores `_`-prefixed names; `allow-names` (string-list default `[]`)
-  exact-matches allowed names. Skip `_`-prefixed/allow-listed/anonymous bindings, parser-error/unknown nodes, and any scope/file
-  containing `binding`, `eval`, or `local_variables` (hidden reads). Report at binding identifier range naming local; one diagnostic
-  per unused binding; no fix.
+  exact-matches allowed names. Skip anonymous and allow-listed bindings always; skip `_`-prefixed names only when
+  `ignore-underscore-prefix = true` (when false, `_`-prefixed unused locals are reported). Also skip parser-error/unknown nodes and any
+  scope/file containing `binding`, `eval`, or `local_variables` (hidden reads). Report at binding identifier range naming local; one
+  diagnostic per unused binding; no fix.
 - **Acceptance:** scope/block/capture/multiple-assignment/rescue/top-level, options true/false/allow-list, dynamic-introspection
   silence tests.
 
@@ -157,8 +158,9 @@ no layout/style rules or duplicated syntax/RBS/types/config/asset/HLSL diagnosti
 
 - Analyze method/lambda/block parameters (required/optional positional, rest, keyword, keyword-rest, block). Flag named parameters
   never read in the body; assignments alone are not reads. Options match unused-local: `ignore-underscore-prefix` bool default
-  `true`; `allow-names` string-list default `[]`. Skip anonymous/`_`-prefixed/allow-listed parameters, parser-error/unknown nodes,
-  and bodies containing `binding`, `eval`, `local_variables`, `super` (implicit argument forwarding), or `...`/argument forwarding
+  `true`; `allow-names` string-list default `[]`. Skip anonymous and allow-listed parameters always; skip `_`-prefixed parameters
+  only when `ignore-underscore-prefix = true` (when false, `_`-prefixed unused parameters are reported). Also skip parser-error/unknown
+  nodes and bodies containing `binding`, `eval`, `local_variables`, `super` (implicit argument forwarding), or `...`/argument forwarding
   that may observe parameters. Report at parameter identifier range naming parameter/kind; no fix. Preset `none` means no diagnostic
   under default/recommended or `preset = "none"` without explicit `[lint.rules]` enablement; explicit non-`off` entry runs it at
   default warning or configured severity.

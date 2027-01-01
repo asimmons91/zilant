@@ -62,12 +62,12 @@ F16 may include a short `docs/research/m3/README.md` index, but the six artifact
 
 ### F16-R1 Scope, non-shipped boundary, and sequencing gate
 
-- F16 implements only the research/enabler artifacts above and fold-in support. It does not add shipped code, metadata schema/pack content, CLI/LSP behavior, diagnostics, rules/providers, formatters,
-  or tests that depend on uncaptured facts.
+- F16 implements only the research/enabler artifacts above and fold-in support, plus offline repository-tooling checks/tests validating research manifest/citations/gap IDs/fixture/license boundaries
+  as required by R2/R8. It does not add shipped runtime code, metadata schema/pack content, CLI/LSP behavior, diagnostics, rules/providers, formatters, or tests that depend on uncaptured facts.
 - Embed a sequencing gate: F17–F19 and F27–F36 implementation PRs begin only after the relevant F16 fact sheets/gap rows are captured, reviewed, and folded into the decision log/requirement docs; a
   dependent PR must cite the folded decision/requirement/R-ID or explicitly record a deferred conservative behavior from `gap-register.md`.
-- **Acceptance:** diff contains only allowed research/manifest/docs/traceability artifacts (and optional synthetic fixture manifest); no runtime/CLI/metadata pack changes; docs state the
-  implementation ordering and fold-in prerequisite; review confirms no fact is claimed before capture.
+- **Acceptance:** diff contains only allowed research/manifest/docs/traceability artifacts and offline repository-tooling checks/tests validating manifest/citations/gap IDs/fixture/license boundaries (and
+  optional synthetic fixture manifest); no runtime/CLI/metadata pack changes; docs state the implementation ordering and fold-in prerequisite; review confirms no fact is claimed before capture.
 
 ### F16-R2 Source access, citations, manifest, licensing, and probe rules
 

@@ -101,11 +101,12 @@ protocol/capabilities (M4/F20–F26).
   (`loader`/`file-read`/`file-write`/`shader-loader`/`shader-source`/`ruby-source`), `valuePolicy` (static literal, `symbolsAllowed`, dynamic skipped), profile/version, owning IDs,
   status/confidence, provenance/reviewer, notes.
 - Status gating: only authoritative `confirmed`/`curated` annotations activate completion filtering, go-to-definition/document link, hover, and missing-asset diagnostics;
-  `partial`/`unverified` annotations yield informational hints/status only and never missing diagnostics. F33 consumes only F17-normalized canonical annotations/statuses (including migrated
-  committed F05 baseline annotations; never raw legacy `authoritative`/statusless entries). Select annotations by resolved profile/version via F07/F19; never use
+  `partial`/`unverified` annotations yield informational hints/status only and never missing diagnostics. F33 consumes only F17-normalized/deduplicated canonical annotations/statuses
+  (migrated from all committed F05 baseline legacy forms—top-level `authoritative`, statusless entity-level annotations, and embedded statusless contract parameter/field role maps; never raw legacy
+  entries). Select annotations by resolved profile/version via F07/F19; never use
   stale/conflicting docs/annotations or invent annotations for unannotated contracts; unknown arity/shape is never guessed. Validate/consume metadata schema coverage (legal
-  kinds/directions/resolvers, unique non-conflicting roles, owner IDs, provenance) and F16-pinned facts; F33 adds no facts to metadata. Tests cover every attachment shape,
-  status/profile gating, baseline migration consumption, unannotated contexts, stale-doc rejection, and coverage consumption.
+  kinds/directions/resolvers, unique non-conflicting roles after F17 dedup, owner IDs, provenance) and F16-pinned facts; F33 adds no facts to metadata. Tests cover every attachment shape,
+  status/profile gating, migrated/deduped baseline consumption, unannotated contexts, stale-doc rejection, and coverage consumption.
 
 ### F33-R3 Asset index, exclusions, extension registry, and snapshot lifecycle
 
@@ -160,9 +161,9 @@ protocol/capabilities (M4/F20–F26).
   (`loader`/`file-read`/`shader-loader`/`shader-source`/input-directory) with resolver outcome `missing` emits `asset/missing` (only confirmed/curated annotations; `ruby-source`
   excluded per R4). File-API overlay applies to canonical keys; shader require follows loader rule; Ruby source require stays game-root based.
 - Resolution result carries `rawPath`, `canonicalKey`, `candidatePaths`, `resolutionStatus` (`resolved-exact`, `resolved-normalized`, `case-mismatch`, `literal-backslash-unverified`,
-  `overlay-unverified`, `out-of-root`, `absolute`, `missing`, `dynamic`, `symbol`, `ambiguous`, `excluded`), `matchedPath` (or none), `warnings` (codes/status/candidates),
+  `overlay-unverified`, `out-of-root`, `absolute`, `path-syntax`, `missing`, `dynamic`, `symbol`, `ambiguous`, `excluded`), `matchedPath` (or none), `warnings` (codes/status/candidates),
   `overlayStatus`/`primarySource`/game-root/data-existence flags, and matched index entries. Results are immutable/deterministic/queryable. Tests cover leading `./`, repeated `/`,
-  interior `.`/`..`, in-root vs escaping `..`, absolute/drive/UNC/`~`, NUL/control, escaped-backslash/literal-backslash-only/both, Windows separators, exact vs case-mismatch vs multiple
+  interior `.`/`..`, in-root vs escaping `..`, absolute/drive/UNC/`~`, NUL/control (`path-syntax`), escaped-backslash/literal-backslash-only/both, Windows separators, exact vs case-mismatch vs multiple
   variants, uppercase/whitespace naming, optional Unicode normalization, excluded paths, all overlay combinations (game-only/data-only/both/neither), file-API vs loader precedence,
   outputs/writes excluded, and host-FS-case independence.
 
