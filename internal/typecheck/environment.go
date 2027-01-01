@@ -3361,39 +3361,63 @@ var builtinGenericArity = map[string]int{
 	"Array": 1, "Hash": 2, "Range": 1, "Enumerable": 1, "Enumerator": 1,
 }
 
-func (b *builder) genericArity(key string) (int, bool) {
+func typeParamArityRange(infos []rbstypes.TypeParamInfo) (int, int) {
+	if len(infos) == 0 {
+		return 0, 0
+	}
+	min := len(infos)
+	for i, tp := range infos {
+		if tp.Default != nil {
+			min = i
+			break
+		}
+	}
+	return min, len(infos)
+}
+
+func (b *builder) genericArityRange(key string) (int, int, bool) {
 	if c, ok := b.env.classes[key]; ok {
 		if len(c.typeParams) > 0 {
-			return len(c.typeParams), true
+			min, max := typeParamArityRange(c.typeParams)
+			return min, max, true
 		}
 		short := key
 		if idx := strings.LastIndex(short, "::"); idx >= 0 {
 			short = short[idx+2:]
 		}
 		if n, ok := builtinGenericArity[short]; ok {
-			return n, true
+			return n, n, true
 		}
-		return 0, true
+		return 0, 0, true
 	}
 	if meta, ok := b.env.aliasMeta[key]; ok {
-		return len(meta.params), true
+		if len(meta.typeParamInfos) > 0 {
+			min, max := typeParamArityRange(meta.typeParamInfos)
+			return min, max, true
+		}
+		n := len(meta.params)
+		return n, n, true
 	}
-	return 0, false
+	return 0, 0, false
 }
 
 func (b *builder) checkTypeArity(ref typeRef, key string) {
 	if ref.ArgCount <= 0 || key == "" {
 		return
 	}
-	expected, ok := b.genericArity(key)
+	minArgs, maxArgs, ok := b.genericArityRange(key)
 	if !ok {
 		return
 	}
-	if ref.ArgCount == expected {
+	if ref.ArgCount >= minArgs && ref.ArgCount <= maxArgs {
 		return
 	}
+	expected := fmt.Sprintf("%d", minArgs)
+	if minArgs != maxArgs {
+		expected = fmt.Sprintf("%d..%d", minArgs, maxArgs)
+	}
 	b.addDiag(ref.Path, "rbs/conflicting-declaration", "rbs",
-		fmt.Sprintf("wrong number of type arguments for %s: expected %d, got %d", ref.Name, expected, ref.ArgCount),
+		fmt.Sprintf("wrong number of type arguments for %s: expected %s, got %d", ref.Name, expected, ref.ArgCount),
 		b.spanRange(ref.Path, ref.Span))
 }
 

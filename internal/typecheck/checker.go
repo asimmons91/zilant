@@ -1943,13 +1943,15 @@ func (c *checker) visitExpr(n *syntax.Node) rbstypes.Type {
 	case syntax.NodeCallExpression, syntax.NodeCommandCall, syntax.NodeRequireCall:
 		return c.visitCall(n)
 	case syntax.NodeIndexExpression:
+		recvType := rbstypes.UnknownType()
 		if recv := n.Child("receiver"); recv != nil {
-			_ = c.visitExpr(recv)
+			recvType = c.visitExpr(recv)
 		}
+		var idxArgs []actualArg
 		if args := n.Child("args"); args != nil {
-			c.visitArgList(args)
+			idxArgs = c.evalArgValues(args, false)
 		}
-		return rbstypes.UnknownType()
+		return c.checkReceiverCall(recvType, "[]", idxArgs, nil, n.Span)
 	case syntax.NodeYieldStatement:
 		return c.visitYield(n)
 	case syntax.NodeLambda:
@@ -2014,13 +2016,7 @@ func (c *checker) visitAssignment(n *syntax.Node) rbstypes.Type {
 	case syntax.NodeMethodCall, syntax.NodeSafeNavigationCall:
 		return c.checkSetterAssignment(left, rhsType, right, n)
 	case syntax.NodeIndexExpression:
-		if recv := left.Child("receiver"); recv != nil {
-			_ = c.visitExpr(recv)
-		}
-		if args := left.Child("args"); args != nil {
-			c.visitArgList(args)
-		}
-		return rhsType
+		return c.checkIndexedWriteAssignment(left, rhsType, right, n)
 	case syntax.NodeVariableReference:
 		name := strings.TrimSpace(nodeText(c.src, left))
 		if strings.HasPrefix(name, "@") && !strings.HasPrefix(name, "@@") {
@@ -2073,6 +2069,44 @@ func (c *checker) visitAssignment(n *syntax.Node) rbstypes.Type {
 			}
 		}
 		return rhsType
+	}
+	return rhsType
+}
+
+func (c *checker) checkIndexedWriteAssignment(left *syntax.Node, rhsType rbstypes.Type, right, assign *syntax.Node) rbstypes.Type {
+	if left == nil {
+		return rhsType
+	}
+	recvType := rbstypes.UnknownType()
+	if recv := left.Child("receiver"); recv != nil {
+		recvType = c.visitExpr(recv)
+	}
+	var args []actualArg
+	if a := left.Child("args"); a != nil {
+		args = c.evalArgValues(a, false)
+	}
+	args = append(args, actualArg{typ: rhsType, span: assignmentSpan(right, assign)})
+	recvType = c.resolveReceiverAlias(recvType)
+	if recvType.Kind == rbstypes.Unknown || recvType.Kind == rbstypes.Optional || recvType.Kind == rbstypes.Union {
+		return rhsType
+	}
+	owner, kind := receiverOwnerKind(recvType)
+	if owner == "" {
+		return rhsType
+	}
+	sig := c.env.LookupMethod(owner, "[]=", kind)
+	if sig == nil {
+		return rhsType
+	}
+	sig = c.substituteReceiverMethod(sig, recvType)
+	if sig.Sig.UntypedArgs {
+		return rhsType
+	}
+	before := len(c.diags)
+	c.checkArgsAgainst(owner+sepFor(kind)+"[]=", sig.Sig.Params, sig.Sig.Params, args, assign.Span,
+		"types/argument-type-mismatch", "argument type mismatch")
+	if len(c.diags) > before {
+		return rbstypes.UnknownType()
 	}
 	return rhsType
 }
@@ -2482,17 +2516,28 @@ func (c *checker) substituteReceiverMethod(sig *Method, recvType rbstypes.Type) 
 		owner = recvType.Inner.Name
 		args = recvType.Inner.Args
 	}
-	if owner == "" || len(args) == 0 {
+	if owner == "" {
 		return sig
 	}
 	params, ok := c.env.GenericParams(owner)
-	if !ok || len(params) == 0 || len(params) != len(args) {
+	if !ok || len(params) == 0 || len(args) > len(params) {
 		return sig
+	}
+	for i := len(args); i < len(params); i++ {
+		if params[i].Default == nil {
+			return sig
+		}
 	}
 	subst := make(map[string]rbstypes.Type, len(params))
 	for i, p := range params {
+		typ := rbstypes.UnknownType()
+		if i < len(args) {
+			typ = args[i]
+		} else {
+			typ = substituteAliasType(*p.Default, subst, map[string]bool{}, 0)
+		}
 		if p.Name != "" {
-			subst[p.Name] = args[i]
+			subst[p.Name] = typ
 		}
 	}
 	if len(subst) == 0 {

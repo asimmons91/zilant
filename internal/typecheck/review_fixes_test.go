@@ -2958,3 +2958,78 @@ end
 		}
 	}
 }
+
+func TestReviewFixGenericDefaultsAndIndexedMethodChecks(t *testing.T) {
+	genericRBS := `class PairBox[T, U = Integer]
+  def make: () -> PairBox[String]
+  def take: (PairBox[String]) -> void
+  def run: () -> void
+end
+type PairAlias[T, U = String] = Array[T]
+class AliasUser
+  def get: () -> PairAlias[Integer]
+end
+class DefaultBox[T, U = Integer]
+  def get_u: () -> U
+  def takes_string: (String) -> void
+  def run: () -> void
+end
+class DefaultUser
+  def make: () -> DefaultBox[String]
+  def run: () -> void
+end
+`
+	genericRuby := `class DefaultUser
+  def run
+    make().takes_string(make().get_u)
+  end
+end
+`
+	genEnv := buildReviewEnv(t, genericRBS, genericRuby, nil)
+	for _, d := range genEnv.Diagnostics() {
+		if d.Code == "rbs/conflicting-declaration" && (strings.Contains(d.Message, "PairBox") || strings.Contains(d.Message, "PairAlias")) {
+			t.Fatalf("defaulted generic arity rejected: %+v", d)
+		}
+	}
+	gds := checkReviewRuby(t, genEnv, genericRuby, "")
+	if len(gds) != 1 || gds[0].Code != "types/argument-type-mismatch" || !strings.Contains(gds[0].Message, "expected String, got Integer") {
+		t.Fatalf("generic default substitution diagnostic = %+v", gds)
+	}
+
+	idxRBS := `class IndexedOps
+  def []: (Integer) -> String
+  def []=: (Integer, String) -> void
+  def takes_int: (Integer) -> void
+  def run: () -> void
+end
+`
+	idxRuby := `class IndexedOps
+  def run
+    x = self[0]
+    takes_int(x)
+    self[0] = 1
+    self[0] = "ok"
+    self["bad"]
+  end
+end
+`
+	idxEnv := buildReviewEnv(t, idxRBS, idxRuby, nil)
+	ids := checkReviewRuby(t, idxEnv, idxRuby, "")
+	if len(ids) != 3 || diagCodes(ids)["types/argument-type-mismatch"] != 3 {
+		t.Fatalf("indexed method checks = %+v", ids)
+	}
+	hasTakes, hasWrite, hasRead := false, false, false
+	for _, d := range ids {
+		switch {
+		case strings.Contains(d.Message, "takes_int") && strings.Contains(d.Message, "expected Integer, got String"):
+			hasTakes = true
+		case strings.Contains(d.Message, "[]=") && strings.Contains(d.Message, "argument 2") && strings.Contains(d.Message, "expected String, got Integer"):
+			hasWrite = true
+		case strings.Contains(d.Message, "[]") && !strings.Contains(d.Message, "[]=") && strings.Contains(d.Message, "expected Integer, got String"):
+			hasRead = true
+		}
+	}
+	if !hasTakes || !hasWrite || !hasRead {
+		t.Fatalf("indexed read/write diagnostics missing: %+v", ids)
+	}
+}
