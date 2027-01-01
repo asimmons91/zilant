@@ -2,8 +2,10 @@
 
 - **Status:** In progress — F16 fact-pin implementation is complete (PR #11,
   user sign-off recorded 2027-01-01). F17 metadata contract curation
-  implementation is captured and pending PR review/user sign-off. F18–F19 and
-  F27–F36 implementation has not started. Milestone 3 is not complete.
+  implementation is complete (PR #12 code review clean after round 5; user
+  implementation sign-off recorded 2027-01-01; ready to merge after green CI).
+  F18–F19 and F27–F36 implementation has not started. Milestone 3 is not
+  complete.
 - **Decision log:** `docs/requirements/milestone-3-decisions.md` (M3-D1–M3-D22).
 - **Requirement contracts:** F16 (`f16-m3-fact-pin-research.md`), F17
   (`f17-metadata-contract-curation.md`), F18
@@ -133,7 +135,7 @@
 | M3-D9 | Load-graph facts provide source-resolver metadata only; no F18 load graph implementation |
 | M3-D15 | Legacy annotation migration/dedup/symbolsAllowed/defaults/conflicts implemented; only confirmed/curated annotations authoritative |
 | M3-D19/D21 | Stdlib-only/pure Go; additive schema-v1 compatibility; existing IDs/contracts/config/asset/HLSL/layout/RBS preserved (offline ID snapshot); no new deps/commands |
-| M3-D20/D22 | Deterministic canonical pack/coverage/goldens/fixtures/offline gates; docs/AGENTS/traceability synchronized; review/sign-off pending |
+| M3-D20/D22 | Deterministic canonical pack/coverage/goldens/fixtures/offline gates; docs/AGENTS/traceability synchronized; review/sign-off recorded 2027-01-01 |
 
 ### F16 gap resolution mapping (M3-GAP-007–M3-GAP-019)
 
@@ -163,7 +165,9 @@
 
 ### F17 review/sign-off status
 
-- Implementation captured 2027-01-01; PR #12 open; review/fix loop complete (round 5 clean); user implementation sign-off and merge pending.
+- Implementation captured 2027-01-01; PR #12 code review clean after round 5;
+  user implementation sign-off recorded 2027-01-01; ready to merge after green
+  CI.
 - Round 1: 16 findings (injective generated IDs/effective contract-ID registration;
   embedded contract annotation status/confidence; overload/variant/rest/block
   embedded role collection; overload-safe query shape helpers and authoritative
@@ -196,7 +200,17 @@
   `go test ./...`, `go test -race ./...`, `zilant-tool verify`/`verify-policy`/
   coverage/license/generator `--check`, and `goreleaser check`; public PR CI
   checks passed on the reviewed commits.
+- Automated repo code-review skill rounds (max 5): clean after round 5.
+- User implementation sign-off: recorded 2027-01-01; PR #12 ready to merge
+  after green CI.
 - No M3-D1–M3-D22 decision changed; F18+ implementation not started.
+
+### F17 sign-off checklist
+
+- [x] F17 schema/query/validation/migration/coverage, curated overlays, canonical pack/coverage, fixtures/goldens, and docs captured.
+- [x] Offline acceptance gates (tests/race, `verify`/`verify-policy`, coverage/license/generator checks) pass.
+- [x] F17 implementation PR code-review loop clean (round 5).
+- [x] User F17 implementation sign-off recorded 2027-01-01.
 
 ## F16 sign-off
 
@@ -204,12 +218,17 @@
   PR #11 code review clean after round 4; user implementation sign-off recorded
   2027-01-01; merged as PR #11 (`f257406`).
 
+## F17 sign-off
+
+- F17 implementation: schemas/validators/query/coverage, curated overlays,
+  canonical pack/coverage, fixtures/goldens/docs captured 2027-01-01; PR #12
+  code review clean after round 5; user implementation sign-off recorded
+  2027-01-01; ready to merge after green CI.
+
 ## Sign-off
 
 - F16 implementation: complete and user-signed-off 2027-01-01 (PR #11).
 - F17 implementation: code review clean after round 5 (PR #12); user
-  implementation sign-off/merge pending.
-- F17 implementation: captured 2027-01-01; awaiting PR review and user
-  implementation sign-off.
+  implementation sign-off recorded 2027-01-01; ready to merge after green CI.
 - F18–F19 and F27–F36: not started.
 - Milestone 3: not complete.
