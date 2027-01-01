@@ -68,7 +68,7 @@ Sections in every pack:
   reviewer/provenance. Validation rejects missing/mismatched profile identity,
   unknown classifications/patch refs, duplicate IDs, invalid divergent contracts,
   and malformed hashes; parser consumers receive an immutable read-only profile.
-- `rules`: 21 rule entries with IDs/title/provider/defaultSeverity/preset/
+- `rules`: 28 rule entries with IDs/title/provider/defaultSeverity/preset/
   optionSchemas/summary/provenance/reviewer. Six provider-`lint` rules are
   configurable via F04 (`correctness/duplicate-hash-key`,
   `correctness/duplicate-method-definition`, `correctness/unused-local`,
@@ -83,8 +83,13 @@ Sections in every pack:
   F13 provider-`rbs` entries (`rbs/unexpected-token`, `rbs/expected-token`,
   `rbs/unterminated-construct`, `rbs/invalid-literal`, `rbs/limit-exceeded`,
   `rbs/invalid-inline-annotation`, `rbs/invalid-inline-directive`) align with
-  `internal/rbssyntax/schema/diagnostics.json` and are likewise fixed/
-  non-configurable.
+  `internal/rbssyntax/schema/diagnostics.json`; F15 adds three fixed provider-
+  `rbs` environment rules (`rbs/unknown-name`, `rbs/duplicate-declaration`,
+  `rbs/conflicting-declaration`) and four provider-`types` rules
+  (`types/argument-type-mismatch`, `types/return-type-mismatch`,
+  `types/assignment-type-mismatch`, `types/block-type-mismatch`). All non-lint
+  rules are non-configurable via `[lint.rules]` while remaining available for
+  CLI filters/SARIF/docs.
 - `tierSignals`: future verified static SDK signal descriptors (empty in initial
   profile; never used to infer tier from a Pro SDK).
 - `coverage`: deterministic machine-readable coverage reports; committed summary
@@ -186,10 +191,10 @@ content limits, and fuzz seeds.
 
 ### Size and performance baseline (recorded 2026-12-31, Linux amd64, Go 1.27.5)
 
-- Committed `dragonruby-7.25` pack: ~3.40 MiB / 3,561,426 bytes (1,856 API
+- Committed `dragonruby-7.25` pack: ~3.40 MiB / 3,564,149 bytes (1,856 API
   entities including generated OSS structural methods, 9 docs mappings, 4 config
-  schemas/46 keys, 10 asset rules, 7 tiers, 21 rules including all eight
-  provider-`syntax` and seven provider-`rbs` diagnostics, 10 language patch
+  schemas/46 keys, 10 asset rules, 7 tiers, 28 rules including eight syntax, ten rbs, and four
+  types diagnostics, 10 language patch
   hashes, 12 grammar deltas, 2 divergent-syntax inventory entries, 1351 core
   profile entities with 395 available/955 uncertain/1 absent, and 2,251 join
   rows/111 owner joins; embedded signature packs are separate committed assets

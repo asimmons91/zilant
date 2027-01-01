@@ -152,6 +152,24 @@ func runDoctor(opts *RunOptions, parsed *parsedCLI, p *printer, state *runState)
 		writeLine(1, "supported dragonruby: none")
 	}
 
+	writeSection("rbs")
+	if rt.reg != nil {
+		if pack := rt.reg.Newest(); pack != nil && pack.RBS.CoreProfile.ID != "" {
+			cp := pack.RBS.CoreProfile
+			writeLine(1, fmt.Sprintf("inline RBS: %s (%s)", pack.RBS.InlineRBS.Identity, pack.RBS.InlineRBS.Version))
+			writeLine(1, fmt.Sprintf("core profile: %s (engine: %s, mruby: %s, available: %d, uncertain: %d, absent: %d)",
+				cp.ID, cp.EngineProfileID, cp.MRubyVersion, cp.Coverage.Available, cp.Coverage.Uncertain, cp.Coverage.Absent))
+			for _, sp := range pack.RBS.SignaturePacks {
+				writeLine(1, fmt.Sprintf("signature pack: %s (version: %s, hash: %s, declarations: %d, methods: %d, signed: %d, untyped: %d)",
+					sp.ID, sp.Version, sp.CombinedContentSHA256, sp.Counts.Declarations, sp.Counts.Methods, sp.Counts.Signed, sp.Counts.Untyped))
+			}
+		} else {
+			writeLine(1, "profile: unavailable")
+		}
+	} else {
+		writeLine(1, "profile: unavailable")
+	}
+
 	writeSection("game roots")
 	if len(roots) == 0 {
 		writeLine(1, "none")
@@ -296,6 +314,8 @@ func writeConfigLines(rt *cmdRuntime, cwd string, ctx *rootContext, emit func(st
 		mis = strings.Join(parts, ", ")
 	}
 	emit("misplaced: " + mis)
+	emit(fmt.Sprintf("rbs paths: %s (source: %s)", strings.Join(ctx.Effective.RBS.Paths.Value, ", "), ctx.Effective.RBS.Paths.Source))
+	emit(fmt.Sprintf("rbs type-diagnostics: %s (source: %s)", ctx.Effective.RBS.TypeDiagnostics.Value, ctx.Effective.RBS.TypeDiagnostics.Source))
 	_ = rt
 }
 

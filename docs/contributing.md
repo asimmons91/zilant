@@ -56,6 +56,8 @@ go run ./cmd/zilant-rbs-syntax-gen --check
 go run ./cmd/zilant-tool f08-coverage --check
 go run ./cmd/zilant-tool rbs-coverage --check
 go run ./cmd/zilant-tool rbs-packs --check
+go run ./cmd/zilant-tool f15-coverage --check
+go test ./internal/typecheck ./internal/rbstypes
 ```
 
 - Fuzz smoke discovers `Fuzz*` targets across packages and runs each for 5s by
@@ -143,6 +145,7 @@ go run ./cmd/zilant-tool rbs-profile --sdk "$ZILANT_DRAGONRUBY_PATH" \
 go run ./cmd/zilant-tool rbs-profile cleanup \
   --sdk "$ZILANT_DRAGONRUBY_PATH" --workdir /tmp/zilant-f14-reference
 go run ./cmd/zilant-tool rbs-packs --check
+go test ./internal/typecheck ./internal/rbstypes
 ```
 
 - `rbs-profile` verifies SDK patch hashes/order, fetches/verifies the pinned

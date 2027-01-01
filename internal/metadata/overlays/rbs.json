@@ -26047,12 +26047,15 @@
     "inlineRbs": {
       "baseLanguage": "rbs-4.4.1",
       "diagnosticCodes": [
+        "rbs/conflicting-declaration",
+        "rbs/duplicate-declaration",
         "rbs/expected-token",
         "rbs/invalid-inline-annotation",
         "rbs/invalid-inline-directive",
         "rbs/invalid-literal",
         "rbs/limit-exceeded",
         "rbs/unexpected-token",
+        "rbs/unknown-name",
         "rbs/unterminated-construct"
       ],
       "diagnosticProvider": "rbs",

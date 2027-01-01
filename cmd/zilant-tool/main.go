@@ -78,6 +78,8 @@ func run(args []string) error {
 		return cmdF08Coverage(args[1:])
 	case "rbs-coverage":
 		return cmdRBSCoverage(args[1:])
+	case "f15-coverage":
+		return cmdF15Coverage(args[1:])
 	case "rbs-profile":
 		return cmdRBSProfile(args[1:])
 	case "rbs-packs":
@@ -114,6 +116,7 @@ Commands:
   syntax-gen      maintainer-only strict JSON syntax schema codegen/--check
   f08-coverage    generate/check deterministic F08 delta/fixture coverage report
   rbs-coverage    generate/check deterministic F13 RBS/inline feature coverage report
+  f15-coverage    generate/check deterministic F15 corpus/feature coverage report
   rbs-profile     maintainer-only F14 core-profile/signature-pack workflow (check/write/cleanup/reconcile)
   rbs-packs       offline validate embedded F14 signature packs/overlay/coverage report
   reference       maintainer-only pinned mRuby reference reconstruction workflow
@@ -442,6 +445,35 @@ func cmdRBSCoverage(args []string) error {
 		return err
 	}
 	if err := os.WriteFile(*out, b, 0o644); err != nil {
+		return err
+	}
+	fmt.Printf("wrote %s\n", *out)
+	return nil
+}
+
+func cmdF15Coverage(args []string) error {
+	fs := flag.NewFlagSet("f15-coverage", flag.ContinueOnError)
+	check := fs.Bool("check", false, "verify committed coverage report is up to date without writing")
+	out := fs.String("out", "docs/research/f15/coverage.json", "deterministic F15 corpus/feature coverage report path")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	root, err := repoRoot()
+	if err != nil {
+		return err
+	}
+	if *check {
+		if err := policy.VerifyF15Coverage(root); err != nil {
+			return err
+		}
+		fmt.Printf("f15 coverage: OK (%s)\n", *out)
+		return nil
+	}
+	outPath := *out
+	if !filepath.IsAbs(outPath) {
+		outPath = filepath.Join(root, outPath)
+	}
+	if err := policy.WriteF15Coverage(root, outPath); err != nil {
 		return err
 	}
 	fmt.Printf("wrote %s\n", *out)

@@ -88,6 +88,7 @@ go run ./cmd/zilant-rbs-syntax-gen --check
 go run ./cmd/zilant-tool f08-coverage --check
 go run ./cmd/zilant-tool rbs-coverage --check
 go run ./cmd/zilant-tool rbs-packs --check
+go run ./cmd/zilant-tool f15-coverage --check
 go run ./cmd/zilant-tool fuzz-smoke --time 5s
 go run ./cmd/zilant-tool bench-smoke --out bench-report.json
 go run ./cmd/zilant-tool release snapshot --version 0.0.0-dev --out dist --verify-repro

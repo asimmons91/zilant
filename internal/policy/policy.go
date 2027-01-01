@@ -49,6 +49,9 @@ func VerifyRepository(repoRoot string) error {
 	if err := rbssigs.VerifyCommitted(repoRoot); err != nil {
 		return fmt.Errorf("F14 RBS core-profile/signature-pack policy: %w", err)
 	}
+	if err := VerifyF15Coverage(repoRoot); err != nil {
+		return err
+	}
 	if err := verifyTrackedSDKFree(repoRoot); err != nil {
 		return err
 	}

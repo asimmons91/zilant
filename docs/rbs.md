@@ -1,4 +1,4 @@
-# RBS Parser, Inline RBS v1, Core Profile, and Signature Packs (F13/F14)
+# RBS Parser, Inline RBS v1, Core Profile, Signature Packs, and Type Checking (F13–F15)
 
 F13 provides Zilant's pure-Go RBS 4.4.1 parser and Zilant Inline RBS v1
 extraction. F14 adds the versioned `mruby-core-profile` inventory, typed
@@ -433,3 +433,181 @@ from source, inspects the SDK, or invents missing signatures. Type inference,
 compatibility checking, cross-file environment merging, `types/*` diagnostics,
 CLI `.rbs`/inline wiring, and formatter behavior remain F15 scope; F14 emits no
 lint rules, type diagnostics, fixes, LSP features, or formatter transformations.
+
+
+## Type environment, conservative checker, and CLI integration (F15)
+
+### Type model and compatibility (`internal/rbstypes`)
+
+The pure-Go immutable type model covers RBS class/interface/alias/variable/
+singleton/literal/union/intersection/optional/tuple/record/proc types, base
+`self`/`instance`/`class`/`void`/`untyped`/`top`/`bot`/`bool`/`boolish`/`nil`,
+method/block parameter kinds, and deterministic bounded rendering. Compatibility
+is conservative: `untyped`/unknown inputs never produce a diagnostic; `top`
+accepts all values; `bot` is assignable to all; `void` skips value checks;
+optional/nil/union/intersection rules follow F15-R2 (including normalization of
+`T | nil` against `T?`); named/generic type aliases are expanded through the
+environment with cycle guards and argument substitution, and recursive aliases
+are diagnosed as `rbs/conflicting-declaration` and fall back to conservative
+unknown; generic/tuple/record/proc types are checked only when fully resolved
+(otherwise unknown-compatible). Known primitive classes use a small built-in
+relation (Integer/Float to Numeric, all classes to Object, distinct primitives
+disjoint) and declared project class superclass/mixin ancestry resolves nominal
+compatibility. Unresolved ancestry or alias expansion returns unknown-compatible
+rather than a type error. `internal/rbstypes` has exhaustive type-kind/
+compatibility table, alias-cycle, deep-render-bound, and determinism tests.
+
+### Immutable per-scope environment (`internal/typecheck`)
+
+`typecheck.Build(ctx, Options)` builds one immutable environment per invocation
+from F14 `internal/rbssigs` core/DragonRuby layers (available declarations
+only), project `.rbs` files parsed by F13, inline annotations extracted by F13
+from all in-scope Ruby files, and syntactic Ruby class/module/def/attr/mixin
+fallback declarations from M1 ASTs. Precedence is core < DragonRuby < project
+`.rbs` < inline annotations; syntactic Ruby fallback is lowest-precedence and
+never overrides project/inline signatures. Reopened classes/modules aggregate;
+same-layer duplicate type aliases/constants emit `rbs/duplicate-declaration`;
+conflicting same-layer signatures/superclasses/kind/type-parameter/module-self/
+alias definitions emit `rbs/conflicting-declaration` and make the affected
+signature conservative unknown; cross-layer user overrides are silent. Method
+aliases (RBS aliases and static Ruby `alias`/`alias_method` calls) resolve in a
+deterministic second pass after all declarations/members merge; `overload
+inherit` (`| ...`) combines with inherited overloads conservatively as unknown
+when not identical; singleton attributes register singleton methods.
+`use` directives detect duplicate/conflicting aliases and unresolved targets
+(`rbs/duplicate-declaration`/`rbs/conflicting-declaration`/`rbs/unknown-name`);
+wildcard imports that ambiguously match multiple namespaces emit
+`rbs/conflicting-declaration` rather than silently picking one. Type references
+resolve lexically through enclosing namespaces before global scope/`use`
+imports, and superclass references canonicalize through the same resolution;
+unknown user type references (including superclasses and class/module alias
+targets) emit `rbs/unknown-name` after resolution. Method lookup follows Ruby
+ordering: prepended modules (last prepended first), class methods, included
+modules (last included first), then superclass; singleton lookup checks class
+singleton methods, extended modules (last extended first), then superclass.
+Mixin targets, superclasses, and class-alias targets are canonicalized through
+the same lexical/`use` resolution (class aliases follow to concrete classes),
+and `module_function` declarations resolve for both instance and singleton
+lookups. Type references are canonicalized through lexical/`use`/alias
+resolution before storage and same-layer conflict comparison (with generic
+parameter alpha-normalization); plain Ruby runtime superclass/mixin constants
+remain unknown without `rbs/unknown-name`, while annotated/embedded RBS type
+references are checked. Instance and singleton/class ivars (`@x` vs `self.@x`)
+are stored and looked up separately based on method/class context. Malformed
+Ruby declarations/error subtrees are excluded from syntactic and inline
+environment contributions while valid siblings remain. Conditional Data/Struct
+inline declarations are included only when the resolved F14 profile marks the
+feature available (otherwise preserved but not semantically added).
+Type-parameter variance (`in`/`out`/invariant) is honored by generic
+compatibility, receiver class type arguments substitute into method signatures,
+and declared/known generic arity mismatches emit provider-`rbs`
+`rbs/conflicting-declaration` diagnostics. Limits default to 4,096 files /
+64 MiB / 200,000 declarations / nesting depth 64 and emit `rbs/limit-exceeded`
+on cap exceedance with a deterministic partial environment; capped
+environments skip cross-file resolution diagnostics and emit no checker type
+false positives. Cancellation is checked throughout loading/merging/resolution/
+cycle detection/Ruby projection and returns context errors; method aliases
+resolve through a linear worklist. Coverage records per-layer/kind counts,
+profile availability counts, scope/profile/pack metadata, sorted per-source
+path/layer/role/byte/SHA-256 provenance, and a deterministic environment
+fingerprint validated from the corpus by `verify-policy`.
+`Environment` exposes immutable copy-on-read lookup/ancestry/generic/coverage/
+diagnostic APIs and is safe for concurrent readers.
+
+### Conservative local inference/checking matrix
+
+The checker operates per declaration/block over M1 parser results and checks only
+provable incompatibilities when both expected and actual types are fully known:
+
+- literals infer `Integer`/`Float`/`Symbol`/`String`/`bool`/`nil` when classes
+  are available; strings/heredocs/percent/regexp remain opaque (no inner
+  interpolation checking); `%w`/`%W` infer `Array[String]`, `%i`/`%I` infer
+  `Array[Symbol]`, `%s` infers `Symbol`, and `%r` infers `Regexp` when
+  available; base-prefixed integers (`0x`/`0b`/`0o`/`0d`) are `Integer`, not
+  float; arrays/hashes/ranges infer untyped element containers while still
+  traversing nested expressions; character is String.
+- locals infer assignments and widen branch/loop joins conservatively to unknown
+  when types differ; declared parameters/ivars/constants/globals are checked on
+  assignment (`types/assignment-type-mismatch`); unannotated methods remain
+  untyped/unknown.
+- known receivers/methods resolve through environment ancestry/mixins; an
+  explicit singleton `self.new` signature takes precedence over `initialize`
+  fallback; overloaded/ambiguous/untyped signatures skip argument/arity checks
+  while preserving known return types; splat/double-splat/dynamic calls are
+  unknown; argument/arity mismatches emit `types/argument-type-mismatch`;
+  operators lower to method calls when a signature exists (including unary `~`,
+  which never assumes boolean); `||`/`&&` use truthiness-aware simplification
+  so known falsy/truthy operands do not create spurious unions.
+- blocks/lambdas use expected block parameter/return signatures when known
+  (`types/block-type-mismatch` on known block/yield mismatch); nested closures
+  reset the outer block return expectation; block/lambda parameters shadow
+  outer locals and enclosing declared parameters (including in block
+  rescue/else/ensure clauses); unknown blocks skip strict arity/type
+  assumptions; standalone blocks/lambdas, `super(...)` arguments, and blocks on
+  unknown receivers are still traversed. Keyword arguments passed to methods
+  without keyword parameters skip arity/type checks (Ruby positional-hash
+  ambiguity).
+- returns check explicit `return` and implicit final body values against known
+  non-void/untyped declared return types (`types/return-type-mismatch`);
+  explicit `return` inside a block checks the enclosing method return while
+  `return` inside a lambda exits only the lambda and is not checked against the
+  enclosing method; method/class/module/lambda rescue/else/ensure clauses are
+  traversed and rescue/else result values join implicit return checks while
+  `ensure` bodies are checked but excluded from result-value joins; class/module
+  bodies use fresh local scopes; explicit `def Receiver.method` constant
+  receivers determine ownership/self type (dynamic receivers remain unknown);
+  control flow/`if`-`else`/`case`/loops/`begin`-`rescue` bodies are traversed
+  and join conservatively; no exhaustiveness/condition-type errors.
+- nested assignment mismatches return unknown to avoid cascading duplicate
+  call-argument diagnostics for the same root cause.
+- `send`/`public_send`/`method_missing`/`define_method`/`eval`/`class_eval`/
+  `instance_eval`/`const_get`/reflection and unresolved constants/ivars/globals
+  are unknown and never type-error; malformed/partial files emit no checker
+  diagnostics.
+
+### Diagnostics, config, CLI, and formatter
+
+F15 adds fixed provider-`rbs` environment diagnostics (`rbs/unknown-name`,
+`rbs/duplicate-declaration`, `rbs/conflicting-declaration`) and provider-`types`
+diagnostics (`types/argument-type-mismatch`, `types/return-type-mismatch`,
+`types/assignment-type-mismatch`, `types/block-type-mismatch`). `[rbs]
+type-diagnostics` (`off|error|warning|info|hint`, default `off`) enables and maps
+all `types/*` severities; provider-`rbs` diagnostics stay fixed errors
+independent of config/presets/directives. Non-lint rules (`rbs/*`, `types/*`,
+`syntax/*`) are rejected from `[lint.rules]` with provider-specific messages.
+
+CLI lint default analyzer parses `.rbs` files with F13 always and reports
+provider-`rbs` parser diagnostics; Ruby targets always parse M1 and extract
+inline RBS diagnostics (unless `# rbs_inline: disabled`). When type diagnostics
+are enabled, it builds one environment per scope/config context, reports scope
+environment diagnostics once with canonical display paths, and runs the
+checker on target Ruby files through existing providers/rules/excludes/fail-on/
+text/JSON/SARIF/exit flows. No new commands/flags/JSON schema versions; `.rbs`
+targets are not checked as Ruby bodies; stdin uses its virtual path/scope/config.
+Formatter `.rbs` handling validates shared UTF-8 and F13 parse; valid `.rbs` is
+byte-preserving passthrough (BOM/CRLF preserved, no mtime churn when unchanged),
+malformed/error `.rbs` refuses with diagnostics on stderr, no writes, exit `1`
+for in-place/stdin/check/diff; malformed inline annotations in Ruby never refuse
+Ruby formatting and formatter behavior remains independent of config/filters.
+
+Doctor reports the bundled inline dialect/core profile availability/signature
+pack hash/counts and effective per-scope `[rbs] paths`/`type-diagnostics` values
+and sources. Fixtures/corpus live under `testdata/fixtures/f15/` with 20 synthetic MIT
+fixtures (6 accepted covering dynamic/Data-Struct/control-flow/blocks/generics/
+alias/use/inline-constant/available-uncertain/BOM-CRLF/unknown-runtime-superclass
+and mixin/operator fallback zero-false-positive cases; 14 diagnostic fixtures
+covering every F15 diagnostic plus malformed RBS/inline recovery, invalid
+UTF-8, alias cycles, and exact expected counts/ranges); regression tests cover
+limits, configured and absolute paths, stdin, multi-target explicit `.rbs`
+scopes, alias cycles, embedded declarations, overload inheritance, shadowing,
+lexical namespaces/constants, mixin ordering/canonicalization, instance vs
+singleton ivars, module functions, generic receiver substitution, explicit
+return deflection, untyped parameters, cancellation (`fmt` included), and
+`--fix` scope-diagnostic retention; `docs/research/f15/coverage.json` is
+validated against the corpus by `verify-policy` and can be regenerated/checked
+with `zilant-tool f15-coverage [--check]`; `FuzzTypeCheck` runs seed/generated parser+inline+
+environment/RBS/checker inputs with determinism/cancellation/code/range
+invariants; benchmarks cover 1000-line environment build, type check, and full
+CLI lint with type diagnostics (provisional local-dev entries in
+`benchmarks/baselines.json`; measured ~21 ms build / ~1.9 ms check / ~27 ms
+combined CLI lint, well under the DESIGN §1.8 150 ms target).

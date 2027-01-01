@@ -1,0 +1,33 @@
+use Foo::Bar::*
+
+type count = Integer
+module Foo
+  module Bar
+    type item = Integer
+  end
+end
+module Mixin
+  def mixed: (String) -> String
+end
+class FlowBase
+  def takes_integer: (Integer) -> Integer
+  def takes_optional: (Integer?) -> void
+  def each: () { (Integer) -> String } -> void
+  def with_yield: () { (Integer) -> String } -> String
+end
+class Flow < FlowBase
+  include Mixin
+  @total: Integer
+  LIMIT: Integer
+  def takes_count: (count) -> void
+  def takes_item: (item) -> void
+  def flow: (Integer?) -> Integer?
+  def block_ok: () -> void
+  def call_yield: () -> String
+  def yield_wrapper: () { (Integer) -> String } -> String
+  def generic_ok: () -> Integer?
+end
+class GenericBox[T]
+  def initialize: (T) -> void
+  def value: () -> T
+end

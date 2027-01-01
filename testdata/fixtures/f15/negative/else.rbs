@@ -1,0 +1,3 @@
+class ElseCalc
+  def takes_integer: (Integer) -> void
+end

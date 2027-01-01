@@ -1,232 +1,309 @@
 {
   "layer": "rules",
   "reviewer": "zilant-f01-curation",
-  "source": "docs/research/f01/* + docs/requirements/f05-metadata-pack-core-metadata.md (maintainer-curated baseline)",
   "rules": [
     {
+      "defaultSeverity": "error",
       "id": "correctness/duplicate-hash-key",
-      "title": "Duplicate hash key",
-      "provider": "lint",
-      "defaultSeverity": "error",
       "preset": "recommended",
       "provenance": [
         "F05-R1 initial rule catalog baseline; F01/F27 curation"
-      ]
+      ],
+      "provider": "lint",
+      "title": "Duplicate hash key"
     },
     {
+      "defaultSeverity": "error",
       "id": "correctness/duplicate-method-definition",
-      "title": "Duplicate method definition",
-      "provider": "lint",
-      "defaultSeverity": "error",
       "preset": "recommended",
       "provenance": [
         "F05-R1 initial rule catalog baseline; F01/F27 curation"
-      ]
+      ],
+      "provider": "lint",
+      "title": "Duplicate method definition"
     },
     {
+      "defaultSeverity": "warning",
       "id": "correctness/unused-local",
-      "title": "Unused local variable",
-      "provider": "lint",
-      "defaultSeverity": "warning",
       "preset": "recommended",
       "provenance": [
         "F05-R1 initial rule catalog baseline; F01/F27 curation"
-      ]
+      ],
+      "provider": "lint",
+      "title": "Unused local variable"
     },
     {
+      "defaultSeverity": "warning",
       "id": "dragonruby/deprecated-api",
-      "title": "Deprecated or removed API",
-      "provider": "lint",
-      "defaultSeverity": "warning",
       "preset": "recommended",
       "provenance": [
         "F05-R1 initial rule catalog baseline; F01/F27 curation"
-      ]
+      ],
+      "provider": "lint",
+      "title": "Deprecated or removed API"
     },
     {
+      "defaultSeverity": "warning",
       "id": "dragonruby/tier-restricted-api",
-      "title": "Tier-restricted API",
-      "provider": "lint",
-      "defaultSeverity": "warning",
       "preset": "recommended",
       "provenance": [
         "F05-R1 initial rule catalog baseline; F01/F27 curation"
-      ]
+      ],
+      "provider": "lint",
+      "title": "Tier-restricted API"
     },
     {
+      "defaultSeverity": "error",
       "id": "mruby/missing-stdlib-api",
-      "title": "CRuby stdlib API absent from mRuby",
-      "provider": "lint",
-      "defaultSeverity": "error",
       "preset": "recommended",
       "provenance": [
         "F05-R1 initial rule catalog baseline; F01/F27 curation"
-      ]
+      ],
+      "provider": "lint",
+      "title": "CRuby stdlib API absent from mRuby"
     },
     {
-      "id": "mruby/unsupported-syntax",
-      "title": "Unsupported mRuby syntax",
-      "provider": "syntax",
       "defaultSeverity": "error",
+      "id": "mruby/unsupported-syntax",
       "preset": "recommended",
       "provenance": [
         "F05-R1 rule baseline; F08/F11 parser-profile diagnostic ownership (provider syntax)"
       ],
-      "summary": "Syntax construct is not supported by the target DragonRuby/mRuby language profile."
+      "provider": "syntax",
+      "summary": "Syntax construct is not supported by the target DragonRuby/mRuby language profile.",
+      "title": "Unsupported mRuby syntax"
     },
     {
+      "defaultSeverity": "error",
+      "id": "rbs/conflicting-declaration",
+      "preset": "recommended",
+      "provenance": [
+        "F15 RBS environment conflicting-declaration diagnostics"
+      ],
+      "provider": "rbs",
+      "summary": "F15 conflicting rbs declaration diagnostic.",
+      "title": "Conflicting RBS declaration"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "rbs/duplicate-declaration",
+      "preset": "recommended",
+      "provenance": [
+        "F15 RBS environment duplicate-declaration diagnostics"
+      ],
+      "provider": "rbs",
+      "summary": "F15 duplicate rbs declaration diagnostic.",
+      "title": "Duplicate RBS declaration"
+    },
+    {
+      "defaultSeverity": "error",
       "id": "rbs/expected-token",
-      "title": "Expected RBS token",
-      "provider": "rbs",
-      "defaultSeverity": "error",
       "preset": "recommended",
       "provenance": [
         "F13 RBS 4.4.1 parser/inline diagnostic catalog"
       ],
-      "summary": "A required RBS token, terminator, delimiter, or operand is missing."
+      "provider": "rbs",
+      "summary": "A required RBS token, terminator, delimiter, or operand is missing.",
+      "title": "Expected RBS token"
     },
     {
+      "defaultSeverity": "error",
       "id": "rbs/invalid-inline-annotation",
-      "title": "Invalid inline RBS annotation",
-      "provider": "rbs",
-      "defaultSeverity": "error",
       "preset": "recommended",
       "provenance": [
         "F13 RBS 4.4.1 parser/inline diagnostic catalog"
       ],
-      "summary": "An inline RBS annotation is malformed, misplaced, unknown, or conflicting."
+      "provider": "rbs",
+      "summary": "An inline RBS annotation is malformed, misplaced, unknown, or conflicting.",
+      "title": "Invalid inline RBS annotation"
     },
     {
+      "defaultSeverity": "error",
       "id": "rbs/invalid-inline-directive",
-      "title": "Invalid inline RBS directive",
-      "provider": "rbs",
-      "defaultSeverity": "error",
       "preset": "recommended",
       "provenance": [
         "F13 RBS 4.4.1 parser/inline diagnostic catalog"
       ],
-      "summary": "A # rbs_inline file directive is malformed, misplaced, duplicate, or conflicting."
+      "provider": "rbs",
+      "summary": "A # rbs_inline file directive is malformed, misplaced, duplicate, or conflicting.",
+      "title": "Invalid inline RBS directive"
     },
     {
+      "defaultSeverity": "error",
       "id": "rbs/invalid-literal",
-      "title": "Invalid RBS literal",
-      "provider": "rbs",
-      "defaultSeverity": "error",
       "preset": "recommended",
       "provenance": [
         "F13 RBS 4.4.1 parser/inline diagnostic catalog"
       ],
-      "summary": "An RBS numeric, string, or other literal is malformed."
+      "provider": "rbs",
+      "summary": "An RBS numeric, string, or other literal is malformed.",
+      "title": "Invalid RBS literal"
     },
     {
+      "defaultSeverity": "error",
       "id": "rbs/limit-exceeded",
-      "title": "RBS parser limit exceeded",
-      "provider": "rbs",
-      "defaultSeverity": "error",
       "preset": "recommended",
       "provenance": [
         "F13 RBS 4.4.1 parser/inline diagnostic catalog"
       ],
-      "summary": "RBS input, token, nesting, or diagnostic limit was exceeded."
+      "provider": "rbs",
+      "summary": "RBS input, token, nesting, or diagnostic limit was exceeded.",
+      "title": "RBS parser limit exceeded"
     },
     {
+      "defaultSeverity": "error",
       "id": "rbs/unexpected-token",
-      "title": "Unexpected RBS token",
-      "provider": "rbs",
-      "defaultSeverity": "error",
       "preset": "recommended",
       "provenance": [
         "F13 RBS 4.4.1 parser/inline diagnostic catalog"
       ],
-      "summary": "RBS source contains an unexpected or invalid token or construct."
+      "provider": "rbs",
+      "summary": "RBS source contains an unexpected or invalid token or construct.",
+      "title": "Unexpected RBS token"
     },
     {
+      "defaultSeverity": "error",
+      "id": "rbs/unknown-name",
+      "preset": "recommended",
+      "provenance": [
+        "F15 RBS environment name-resolution diagnostics"
+      ],
+      "provider": "rbs",
+      "summary": "F15 unknown rbs type name diagnostic.",
+      "title": "Unknown RBS type name"
+    },
+    {
+      "defaultSeverity": "error",
       "id": "rbs/unterminated-construct",
-      "title": "Unterminated RBS construct",
-      "provider": "rbs",
-      "defaultSeverity": "error",
       "preset": "recommended",
       "provenance": [
         "F13 RBS 4.4.1 parser/inline diagnostic catalog"
       ],
-      "summary": "An RBS string, annotation, or other construct is not terminated."
+      "provider": "rbs",
+      "summary": "An RBS string, annotation, or other construct is not terminated.",
+      "title": "Unterminated RBS construct"
     },
     {
+      "defaultSeverity": "error",
       "id": "syntax/expected-token",
-      "title": "Expected syntax token",
-      "provider": "syntax",
-      "defaultSeverity": "error",
       "preset": "recommended",
       "provenance": [
         "F08/F11 Milestone 1 syntax diagnostic catalog"
       ],
-      "summary": "A required token, terminator, delimiter, or operand is missing."
+      "provider": "syntax",
+      "summary": "A required token, terminator, delimiter, or operand is missing.",
+      "title": "Expected syntax token"
     },
     {
+      "defaultSeverity": "error",
       "id": "syntax/invalid-literal",
-      "title": "Invalid literal",
-      "provider": "syntax",
-      "defaultSeverity": "error",
       "preset": "recommended",
       "provenance": [
         "F08/F11 Milestone 1 syntax diagnostic catalog"
       ],
-      "summary": "A numeric, escape, character, or other literal is malformed."
+      "provider": "syntax",
+      "summary": "A numeric, escape, character, or other literal is malformed.",
+      "title": "Invalid literal"
     },
     {
-      "id": "syntax/invalid-utf8",
-      "title": "Invalid UTF-8 source encoding",
-      "provider": "syntax",
       "defaultSeverity": "error",
+      "id": "syntax/invalid-utf8",
       "preset": "recommended",
       "provenance": [
         "F03-R6; shared encoding rules"
       ],
-      "summary": "Source file is not valid UTF-8 text."
+      "provider": "syntax",
+      "summary": "Source file is not valid UTF-8 text.",
+      "title": "Invalid UTF-8 source encoding"
     },
     {
+      "defaultSeverity": "error",
       "id": "syntax/limit-exceeded",
-      "title": "Parser limit exceeded",
-      "provider": "syntax",
-      "defaultSeverity": "error",
       "preset": "recommended",
       "provenance": [
         "F08/F11 Milestone 1 syntax diagnostic catalog"
       ],
-      "summary": "Parser input, token, nesting, or diagnostic limit was exceeded."
+      "provider": "syntax",
+      "summary": "Parser input, token, nesting, or diagnostic limit was exceeded.",
+      "title": "Parser limit exceeded"
     },
     {
-      "id": "syntax/non-utf8-encoding-declaration",
-      "title": "Non-UTF-8 encoding declaration",
-      "provider": "syntax",
       "defaultSeverity": "warning",
+      "id": "syntax/non-utf8-encoding-declaration",
       "preset": "recommended",
       "provenance": [
         "F08/F11 Milestone 1 syntax diagnostic catalog"
       ],
-      "summary": "A first-two-line magic encoding comment declares a non-UTF-8 encoding; decoding remains UTF-8."
+      "provider": "syntax",
+      "summary": "A first-two-line magic encoding comment declares a non-UTF-8 encoding; decoding remains UTF-8.",
+      "title": "Non-UTF-8 encoding declaration"
     },
     {
+      "defaultSeverity": "error",
       "id": "syntax/unexpected-token",
-      "title": "Unexpected syntax token",
-      "provider": "syntax",
-      "defaultSeverity": "error",
       "preset": "recommended",
       "provenance": [
         "F08/F11 Milestone 1 syntax diagnostic catalog"
       ],
-      "summary": "Source contains an unexpected or invalid token or construct."
+      "provider": "syntax",
+      "summary": "Source contains an unexpected or invalid token or construct.",
+      "title": "Unexpected syntax token"
     },
     {
-      "id": "syntax/unterminated-construct",
-      "title": "Unterminated syntax construct",
-      "provider": "syntax",
       "defaultSeverity": "error",
+      "id": "syntax/unterminated-construct",
       "preset": "recommended",
       "provenance": [
         "F08/F11 Milestone 1 syntax diagnostic catalog"
       ],
-      "summary": "A string, heredoc, regex, percent literal, or block comment is not terminated."
+      "provider": "syntax",
+      "summary": "A string, heredoc, regex, percent literal, or block comment is not terminated.",
+      "title": "Unterminated syntax construct"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "types/argument-type-mismatch",
+      "preset": "recommended",
+      "provenance": [
+        "F15 conservative type checker diagnostics"
+      ],
+      "provider": "types",
+      "summary": "F15 type argument mismatch diagnostic.",
+      "title": "Type argument mismatch"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "types/assignment-type-mismatch",
+      "preset": "recommended",
+      "provenance": [
+        "F15 conservative type checker diagnostics"
+      ],
+      "provider": "types",
+      "summary": "F15 type assignment mismatch diagnostic.",
+      "title": "Type assignment mismatch"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "types/block-type-mismatch",
+      "preset": "recommended",
+      "provenance": [
+        "F15 conservative type checker diagnostics"
+      ],
+      "provider": "types",
+      "summary": "F15 type block mismatch diagnostic.",
+      "title": "Type block mismatch"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "types/return-type-mismatch",
+      "preset": "recommended",
+      "provenance": [
+        "F15 conservative type checker diagnostics"
+      ],
+      "provider": "types",
+      "summary": "F15 type return mismatch diagnostic.",
+      "title": "Type return mismatch"
     }
-  ]
+  ],
+  "source": "docs/research/f01/* + docs/requirements/f05-metadata-pack-core-metadata.md (maintainer-curated baseline)"
 }

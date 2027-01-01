@@ -65,12 +65,17 @@ invalid UTF-8 remains provider `syntax` (`syntax/invalid-utf8`).
 | `rbs/invalid-inline-annotation` | error | Malformed/misplaced/unknown/conflicting inline RBS annotation |
 | `rbs/invalid-inline-directive` | error | Malformed/misplaced/duplicate/conflicting `# rbs_inline:` directive |
 
-See [docs/rbs.md](rbs.md) and [docs/inline-rbs-v1.md](inline-rbs-v1.md). F15
-will add provider `types` incompatibility diagnostics (`types/argument-type-mismatch`,
+See [docs/rbs.md](rbs.md) and [docs/inline-rbs-v1.md](inline-rbs-v1.md).
+
+F15 adds fixed provider-`rbs` environment diagnostics (`rbs/unknown-name`,
+`rbs/duplicate-declaration`, `rbs/conflicting-declaration`, default error) and
+provider-`types` incompatibility diagnostics (`types/argument-type-mismatch`,
 `types/return-type-mismatch`, `types/assignment-type-mismatch`,
-`types/block-type-mismatch`) gated by `[rbs] type-diagnostics`, plus environment
-`rbs` diagnostics (`rbs/unknown-name`, `rbs/duplicate-declaration`,
-`rbs/conflicting-declaration`). No RBS/type fixes are emitted in M2.
+`types/block-type-mismatch`). Provider-`types` diagnostics are emitted only when
+`[rbs] type-diagnostics` is `error|warning|info|hint` (default `off`), mapped
+to the configured severity; `rbs/*` diagnostics are always fixed errors. No
+RBS/type fixes or suppressions are emitted in M2; `[lint.rules]`, presets, and
+inline directives cannot configure/suppress `rbs`/`types` diagnostics.
 
 ## Provider, rule config, filters, and suppression boundary
 
@@ -116,11 +121,12 @@ will add provider `types` incompatibility diagnostics (`types/argument-type-mism
 
 ## Metadata and CLI integration
 
-The 7.25 metadata pack includes all eight syntax diagnostic rules (provider
-`syntax`, presets `recommended`, provenance/reviewer), seven F13 provider-`rbs`
-rules, and the six provider-`lint` rules (21 total). F14 adds no diagnostic
-rules/providers or fixes; its typed `rbs` metadata section/embedded signature
-packs/joins are validated offline by `zilant-tool rbs-packs --check` and
-referenced by the inline-RBS metadata's provider-`rbs` code list. See
+The 7.25 metadata pack includes all eight syntax diagnostic rules, ten provider-
+`rbs` rules (seven F13 parser/inline plus three F15 environment rules), four
+provider-`types` rules, and six provider-`lint` rules (28 total). F14's typed
+`rbs` metadata section/embedded signature packs/joins are validated offline by
+`zilant-tool rbs-packs --check`; `[rbs] type-diagnostics` gates the `types`
+provider and `--provider rbs|types`/`--rule`/`--exclude-rule` work through the
+same metadata registry. See
 [docs/metadata.md](metadata.md), [docs/rbs.md](rbs.md), [docs/cli.md](cli.md),
 and [docs/config.md](config.md).

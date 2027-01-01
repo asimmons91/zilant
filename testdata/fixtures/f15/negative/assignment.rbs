@@ -1,0 +1,4 @@
+class Holder
+  @count: Integer
+  def set: () -> void
+end

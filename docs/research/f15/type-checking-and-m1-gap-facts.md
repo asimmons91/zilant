@@ -1,7 +1,10 @@
 # F15 — Type Checking and M1 Parser Gap Research Facts
 
 - **Captured:** 2026-12-31
-- **Status:** Milestone 2 fact-pinning research spike; facts only.
+- **Status:** Milestone 2 F15 fact-pinning research spike plus implemented F15
+  type environment/checker/CLI/fixtures. Planning facts in sections 1–5 are
+  retained as the pre-implementation baseline; implementation defaults and
+  measurements are documented in `docs/rbs.md` and `docs/research/f15/coverage.json`.
 - **Machine-readable source pins:** [`source-manifest.yaml`](source-manifest.yaml)
 - **Related:** `docs/parser.md`, `docs/diagnostics.md`,
   `docs/requirements/f10-syntax-schema-parser-trees.md`,
@@ -101,17 +104,72 @@
   seeded from M2 fixtures and malformed cases; run in normal tests and existing
   fuzz-smoke discovery.
 
-## 5. Open facts/gaps for F15 requirements
+## 5. Planning gaps (resolved by F15 implementation)
 
-- No M2 implementation or measurements yet: benchmark fixtures/envelopes,
-  representative corpus files, exact type inference/checking matrix, and
-  type-environment limits remain to be authored and measured in F15.
-- Exact additive M1 helper APIs (literal decode/comment association/local scope
-  extraction) and whether any additive syntax schema fields are needed are not
-  yet specified; must preserve M1 schema/golden/parity compatibility.
-- Type diagnostic catalog/provider rule entries, severity mapping under
-  `[rbs] type-diagnostics`, CLI/doctor/version additive fields, and `.rbs`
-  lint/fmt behavior are decisions already agreed in planning but not implemented
-  or represented in metadata/CLI yet.
-- No `rbs`/`types` metadata rules, RBS packs, core-profile generator, or
-  conformance fixture corpus exist in the repository at this commit.
+- The pre-implementation gap list (unmeasured benchmarks/corpus/inference
+  matrix/environment limits) is resolved in section 6: limits are pinned to
+  4,096 files / 64 MiB / 200,000 declarations / nesting depth 64, the corpus
+  and benchmarks are committed, and the explicit matrix/checker tests cover the
+  required constructs.
+- No additive M1 syntax schema fields were required; literal/declaration/scope
+  analysis is implemented over existing M1 AST/CST/source slices, preserving M1
+  schema/golden/parity compatibility.
+- Type diagnostic catalog/provider rule entries (28 total), `[rbs]
+  type-diagnostics` severity mapping, CLI/doctor additive reporting, and `.rbs`
+  lint/fmt behavior are implemented as documented in `docs/rbs.md`.
+- `rbs`/`types` metadata rules, F14 RBS packs/core profile, and the F15
+  conformance fixture corpus exist and pass offline gates.
+
+
+## 6. F15 implementation facts (derived)
+
+- `internal/rbstypes`: immutable type model, conservative compatibility with
+  unknown dominance, optional/union normalization, alias expansion with cycle
+  guards, deterministic bounded rendering; type-kind/compatibility table,
+  alias-cycle, deep-render, and determinism tests in
+  `internal/rbstypes/types_test.go`.
+- `internal/typecheck`: immutable per-scope environment (`Build`) consuming F14
+  embedded signature layers/project `.rbs`/inline/syntactic Ruby fallback with
+  precedence core < DragonRuby < project `.rbs` < inline; `rbs/unknown-name`
+  (including superclass and class/module alias targets), `rbs/
+  duplicate-declaration`, `rbs/conflicting-declaration` (kind/generic/module-
+  self/superclass/alias/recursive-alias cycles), deterministic second-pass
+  method aliases, inline/class constants, environment caps (4,096 files / 64 MiB
+  / 200,000 declarations / nesting depth 64) with deterministic partial
+  environments, and cancellation; conservative local checker (`Check`)
+  implementing the F15-R4 matrix (control flow/else/ensure, block-parameter
+  shadowing, explicit block returns, constructor `self.new`, assignment cascade
+  suppression, nested expression/lambda/block/`super` traversal) and four
+  `types/*` codes with unknown/dynamic fallthroughs.
+- CLI integration (`internal/cli/types_analysis.go`, `fmt.go`, `doctor.go`):
+  provider `rbs`; `.rbs` lint/fmt behavior; default analyzer environment cache
+  per context; severity mapping; `types/*`/`rbs/*` rule metadata in the 7.25
+  pack (28 rules total); doctor additive RBS summary/config lines.
+- Corpus/fixtures: `testdata/fixtures/f15/` original MIT synthetic corpus (20
+  fixtures: 6 accepted covering dynamic/unknown, Data/Struct conditional,
+  control flow, optional/union, blocks/yield, generics, type aliases, `use`,
+  mixins, inline constants, available/uncertain/absent profile behavior,
+  BOM/CRLF, and runtime-unknown superclass/mixin plus `||`/`&&` fallback; 14
+  diagnostic fixtures covering every F15 diagnostic plus malformed RBS/inline
+  recovery, invalid UTF-8, alias expansion/cycles, else-branch control flow,
+  inline constants, and exact code/count/range expectations), validated offline
+  by `TestF15CorpusExpectationsAndFalsePositiveGate` with zero types
+  diagnostics on accepted cases plus PR review regression tests in
+  `internal/typecheck/review_fixes_test.go` (rounds 1–4: lambda/block clauses,
+  nested closure scopes, lexical namespaces/constants/`use` ambiguity, mixin
+  canonicalization/precedence, explicit receivers, malformed Ruby exclusion,
+  generic variance/arity/receiver substitution, instance/singleton ivars,
+  module functions, cancellation, `alias_method`, coverage provenance/
+  fingerprint, `--fix` scope-diagnostic retention, runtime-unknown superclass/
+  mixin handling, truthiness-aware operators, explicit return deflection,
+  untyped-parameter return preservation, multi-target `.rbs` environments,
+  canonical same-layer conflicts, limit partial-environment suppression, linear
+  alias resolution, and rune-safe literal render sanitization). `FuzzTypeCheck`
+  is discovered by existing fuzz-smoke with fixture/malformed/encoding/deep/
+  dynamic seeds and determinism/cancellation/code/range/limit/malformed-no-types
+  invariants; `verify-policy` checks F15 coverage report sync. Provisional benchmarks
+  measured on local linux/amd64 Go 1.27.5: environment build ~20.8 ms / 58 MB /
+  257k allocs for 1,000-line Ruby+RBS+inline; type check ~1.9 ms / 4.9 MB /
+  27k allocs; combined CLI lint with type diagnostics ~27 ms / 73.3 MB /
+  329k allocs, under the 150 ms DESIGN §1.8 envelope.
+- M2 traceability: `docs/requirements/milestone-2-traceability.md`.
