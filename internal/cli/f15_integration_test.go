@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"strings"
@@ -244,5 +245,43 @@ func TestF15LintMultipleExplicitRBSTargetsShareEnvironment(t *testing.T) {
 	r := runMap(t, []string{"lint", "--format", "json", "a.rbs", "b.rbs"}, setup, nil)
 	if r.code != 0 || strings.Contains(r.stdout, "rbs/unknown-name") || !strings.Contains(r.stdout, `"diagnostics":[]`) {
 		t.Fatalf("multi explicit rbs targets shared environment = %+v", r)
+	}
+}
+
+func TestF15LintPrecollectionIgnoresNonRubyTargets(t *testing.T) {
+	setup := func(f *workspace.MapFS) {
+		f.AddFile("/ws/zilant.toml", "# @rbs (malformed\nschema-version = 1\n[rbs]\ntype-diagnostics = \"error\"\n")
+		f.AddFile("/ws/mygame/app/main.rb", "puts 1\n")
+		f.AddFile("/ws/shader.hlsl", "// @rbs (malformed\nfloat4 main() : SV_Target { return 0; }\n")
+	}
+	r := runMap(t, []string{"lint", "--format", "json", "mygame/app/main.rb", "zilant.toml", "shader.hlsl"}, setup, nil)
+	if r.code != 0 || !strings.Contains(r.stdout, `"diagnostics":[]`) || strings.Contains(r.stdout, "invalid-inline-annotation") {
+		t.Fatalf("non-Ruby explicit targets parsed as Ruby = %+v", r)
+	}
+}
+
+type cancelErrorReader struct {
+	cancel context.CancelFunc
+}
+
+func (r cancelErrorReader) Read([]byte) (int, error) {
+	if r.cancel != nil {
+		r.cancel()
+	}
+	return 0, context.Canceled
+}
+
+func TestF15LintStdinCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	fsys := workspace.NewMapFS()
+	fsys.AddDir("/ws")
+	var out, errBuf bytes.Buffer
+	code := Run(RunOptions{
+		Args: []string{"lint", "-", "--stdin-filepath", "app/main.rb"}, Stdin: cancelErrorReader{cancel: cancel},
+		Stdout: &out, Stderr: &errBuf, FS: fsys, Env: map[string]string{}, CWD: "/ws", Platform: "linux",
+		Capabilities: TerminalCapabilities{}, Context: ctx, CancelExit: 143,
+	})
+	if code != 143 || out.Len() != 0 || !strings.Contains(errBuf.String(), "canceled") {
+		t.Fatalf("lint stdin cancellation = code=%d stdout=%q stderr=%q", code, out.String(), errBuf.String())
 	}
 }

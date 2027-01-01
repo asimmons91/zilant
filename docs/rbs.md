@@ -604,9 +604,10 @@ lexical namespaces/constants, mixin ordering/canonicalization, instance vs
 singleton ivars, module functions, generic receiver substitution, explicit
 return deflection, untyped parameters, cancellation (`fmt` included), and
 `--fix` scope-diagnostic retention; `docs/research/f15/coverage.json` is
-validated against the corpus by `verify-policy`; `FuzzTypeCheck` runs seed/generated parser+inline+
+validated against the corpus by `verify-policy` and can be regenerated/checked
+with `zilant-tool f15-coverage [--check]`; `FuzzTypeCheck` runs seed/generated parser+inline+
 environment/RBS/checker inputs with determinism/cancellation/code/range
 invariants; benchmarks cover 1000-line environment build, type check, and full
 CLI lint with type diagnostics (provisional local-dev entries in
-`benchmarks/baselines.json`; measured ~20 ms build / ~2.5 ms check / ~26 ms
+`benchmarks/baselines.json`; measured ~21 ms build / ~1.9 ms check / ~27 ms
 combined CLI lint, well under the DESIGN §1.8 150 ms target).

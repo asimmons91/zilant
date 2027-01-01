@@ -56,6 +56,7 @@ go run ./cmd/zilant-rbs-syntax-gen --check
 go run ./cmd/zilant-tool f08-coverage --check
 go run ./cmd/zilant-tool rbs-coverage --check
 go run ./cmd/zilant-tool rbs-packs --check
+go run ./cmd/zilant-tool f15-coverage --check
 go test ./internal/typecheck ./internal/rbstypes
 ```
 

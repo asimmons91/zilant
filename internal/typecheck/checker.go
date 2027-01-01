@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/asimmons91/zilant/internal/diag"
@@ -187,12 +188,14 @@ func (c *checker) visitClass(n *syntax.Node, _ bool) {
 		c.locals, c.declared = savedLocals, savedDeclared
 		return
 	}
-	name := strings.TrimSpace(strings.TrimPrefix(nodeText(c.src, n.Child("name")), "::"))
+	rawName := strings.TrimSpace(nodeText(c.src, n.Child("name")))
+	nameAbs := strings.HasPrefix(rawName, "::")
+	name := strings.TrimPrefix(rawName, "::")
 	if name == "" || strings.ContainsAny(name, " \t\r\n") {
 		return
 	}
 	full := name
-	if c.owner != "" && !strings.Contains(name, "::") {
+	if !nameAbs && c.owner != "" && !strings.Contains(name, "::") {
 		full = c.owner + "::" + name
 	}
 	savedOwner, savedSingle, savedSelf := c.owner, c.singleton, c.selfType
@@ -210,12 +213,14 @@ func (c *checker) visitClass(n *syntax.Node, _ bool) {
 }
 
 func (c *checker) visitModule(n *syntax.Node) {
-	name := strings.TrimSpace(strings.TrimPrefix(nodeText(c.src, n.Child("name")), "::"))
+	rawName := strings.TrimSpace(nodeText(c.src, n.Child("name")))
+	nameAbs := strings.HasPrefix(rawName, "::")
+	name := strings.TrimPrefix(rawName, "::")
 	if name == "" || strings.ContainsAny(name, " \t\r\n") {
 		return
 	}
 	full := name
-	if c.owner != "" && !strings.Contains(name, "::") {
+	if !nameAbs && c.owner != "" && !strings.Contains(name, "::") {
 		full = c.owner + "::" + name
 	}
 	savedOwner, savedSingle, savedSelf := c.owner, c.singleton, c.selfType
@@ -375,33 +380,12 @@ func (c *checker) visitMethod(n *syntax.Node) {
 	c.inLambda = false
 	params := paramNames(c.src, n.Child("params"))
 	if sig != nil && !sig.Sig.UntypedArgs {
-		// Map signature params to Ruby parameter names by position/name.
-		idx := 0
-		nameIndex := map[string]int{}
-		for i, p := range params {
-			nameIndex[p.name] = i
-		}
-		for _, p := range sig.Sig.Params {
-			var t rbstypes.Type
-			if p.Kind == "rest" || p.Kind == "keyrest" {
-				t = rbstypes.UnknownType()
-			} else {
-				t = p.Type
-			}
-			var pname string
-			if p.Name != "" {
-				if _, ok := nameIndex[p.Name]; ok {
-					pname = p.Name
-				}
-			}
-			if pname == "" && (p.Kind == "req" || p.Kind == "opt" || p.Kind == "trailing") && idx < len(params) {
-				pname = params[idx].name
-				idx++
-			}
-			if pname != "" {
-				c.locals[pname] = t
-				c.declared[pname] = t
-			}
+		// Positional parameters map strictly by position (RBS labels are
+		// documentation only); keyword parameters map by keyword name.
+		mapped := mapParamTypes(params, sig.Sig.Params)
+		for name, t := range mapped {
+			c.locals[name] = t
+			c.declared[name] = t
 		}
 	}
 	// Parameters not described by signature (or untyped parameter list) remain untyped.
@@ -497,6 +481,69 @@ func paramNames(src []byte, n *syntax.Node) []paramNameInfo {
 		}
 	}
 	walk(n)
+	return out
+}
+
+func mapParamTypes(params []paramNameInfo, rbsParams []rbstypes.Param) map[string]rbstypes.Type {
+	out := map[string]rbstypes.Type{}
+	var positional []paramNameInfo
+	keywords := map[string]paramNameInfo{}
+	var keyrest *paramNameInfo
+	var block *paramNameInfo
+	for i := range params {
+		p := params[i]
+		switch p.kind {
+		case "keyword", "keyword-optional":
+			keywords[p.name] = p
+		case "keyword-rest":
+			cp := p
+			keyrest = &cp
+		case "block":
+			cp := p
+			block = &cp
+		case "block-local", "forward":
+		default:
+			positional = append(positional, p)
+		}
+	}
+	posIdx := 0
+	for _, rp := range rbsParams {
+		typ := rp.Type
+		if rp.Kind == "rest" || rp.Kind == "keyrest" {
+			typ = rbstypes.UnknownType()
+		}
+		switch rp.Kind {
+		case "req", "opt", "trailing", "rest":
+			if posIdx < len(positional) {
+				if positional[posIdx].name != "" {
+					out[positional[posIdx].name] = typ
+				}
+				posIdx++
+			}
+		case "key", "keyopt":
+			key := rp.Keyword
+			if key == "" {
+				key = rp.Name
+			}
+			if p, ok := keywords[key]; ok {
+				out[p.name] = typ
+				continue
+			}
+			if rp.Name != "" {
+				if p, ok := keywords[rp.Name]; ok {
+					out[p.name] = typ
+				}
+			}
+		case "keyrest":
+			if keyrest != nil {
+				out[keyrest.name] = rbstypes.UnknownType()
+			}
+		case "block":
+			if block != nil {
+				out[block.name] = typ
+			}
+		}
+	}
 	return out
 }
 
@@ -674,8 +721,10 @@ func (c *checker) visitConditional(n *syntax.Node) rbstypes.Type {
 
 func (c *checker) visitConditionalResult(n *syntax.Node) (rbstypes.Type, bool) {
 	var branches []*syntax.Node
+	hasElse := n.Kind == syntax.NodeTernaryExpression
+	condType := rbstypes.UnknownType()
 	if cond := n.Child("condition"); cond != nil {
-		_ = c.visitExpr(cond)
+		condType = c.visitExpr(cond)
 	}
 	if n.Kind == syntax.NodeTernaryExpression {
 		if t := n.Child("consequent"); t != nil {
@@ -696,16 +745,17 @@ func (c *checker) visitConditionalResult(n *syntax.Node) (rbstypes.Type, bool) {
 		for _, ch := range n.Children {
 			if ch.Kind == syntax.NodeElseClause {
 				branches = append(branches, ch)
+				hasElse = true
 				break
 			}
 		}
 	}
-	if len(branches) == 0 {
+	if len(branches) == 0 && hasElse {
 		return rbstypes.UnknownType(), false
 	}
 	before := copyTypeMap(c.locals)
 	var types []rbstypes.Type
-	branchLocals := make([]map[string]rbstypes.Type, 0, len(branches))
+	branchLocals := make([]map[string]rbstypes.Type, 0, len(branches)+1)
 	deflectedCount := 0
 	for _, b := range branches {
 		c.locals = copyTypeMap(before)
@@ -716,6 +766,24 @@ func (c *checker) visitConditionalResult(n *syntax.Node) (rbstypes.Type, bool) {
 			types = append(types, t)
 		}
 		branchLocals = append(branchLocals, copyTypeMap(c.locals))
+	}
+	if !hasElse {
+		skipImplicitNil := false
+		if n.Kind == syntax.NodeIfExpression || n.Kind == syntax.NodeUnlessExpression {
+			info := c.truthParts(condType, 0)
+			if info.known {
+				if n.Kind == syntax.NodeIfExpression && info.hasTruthy && !info.hasFalsy {
+					skipImplicitNil = true
+				}
+				if n.Kind == syntax.NodeUnlessExpression && info.hasFalsy && !info.hasTruthy {
+					skipImplicitNil = true
+				}
+			}
+		}
+		if !skipImplicitNil {
+			// Missing else returns implicit nil on the non-matching path.
+			types = append(types, rbstypes.BaseType("nil"))
+		}
 	}
 	// Merge locals conservatively across branches.
 	merged := copyTypeMap(before)
@@ -755,9 +823,13 @@ func (c *checker) visitCaseResult(n *syntax.Node) (rbstypes.Type, bool) {
 	branchLocals := []map[string]rbstypes.Type{}
 	branches := 0
 	deflectedCount := 0
+	elseSeen := false
 	for _, ch := range n.Children {
 		if ch.Kind == syntax.NodeWhenClause || ch.Kind == syntax.NodeElseClause {
 			branches++
+			if ch.Kind == syntax.NodeElseClause {
+				elseSeen = true
+			}
 			c.locals = copyTypeMap(before)
 			if ch.Kind == syntax.NodeWhenClause {
 				for _, v := range ch.Children {
@@ -782,6 +854,10 @@ func (c *checker) visitCaseResult(n *syntax.Node) (rbstypes.Type, bool) {
 			}
 			branchLocals = append(branchLocals, copyTypeMap(c.locals))
 		}
+	}
+	if !elseSeen {
+		// A case without a matching when/else returns implicit nil.
+		types = append(types, rbstypes.BaseType("nil"))
 	}
 	merged := copyTypeMap(before)
 	for _, bl := range branchLocals {
@@ -1051,11 +1127,12 @@ func (c *checker) visitReturn(n *syntax.Node) rbstypes.Type {
 }
 
 type actualArg struct {
-	typ     rbstypes.Type
-	span    syntax.Span
-	keyword string
-	splat   bool
-	unknown bool
+	typ           rbstypes.Type
+	span          syntax.Span
+	keyword       string
+	splat         bool
+	unknown       bool
+	ambiguousHash bool
 }
 
 func (c *checker) evalArgValues(args *syntax.Node, _ bool) []actualArg {
@@ -1066,14 +1143,20 @@ func (c *checker) evalArgValues(args *syntax.Node, _ bool) []actualArg {
 	if args.Kind == syntax.NodeArgumentList {
 		for _, ch := range args.Children {
 			if ch.Kind == syntax.NodeHashPair {
-				key := strings.TrimSpace(nodeText(c.src, ch.Child("key")))
-				key = strings.TrimPrefix(key, ":")
+				keyNode := ch.Child("key")
 				val := ch.Child("value")
+				if keyNode != nil {
+					c.visitNestedExpr(keyNode)
+				}
 				var t rbstypes.Type = rbstypes.UnknownType()
 				if val != nil {
 					t = c.visitExpr(val)
 				}
-				out = append(out, actualArg{typ: t, span: ch.Span, keyword: key})
+				if key, isKeyword := c.keywordArgName(ch); isKeyword {
+					out = append(out, actualArg{typ: t, span: ch.Span, keyword: key})
+				} else {
+					out = append(out, actualArg{typ: rbstypes.UnknownType(), span: ch.Span, ambiguousHash: true})
+				}
 				continue
 			}
 			if ch.Kind == syntax.NodeUnaryExpression && (ch.Extra == "*" || ch.Extra == "**" || ch.Extra == "&") {
@@ -1100,6 +1183,59 @@ func (c *checker) evalArgValues(args *syntax.Node, _ bool) []actualArg {
 	}
 	t := c.visitExpr(args)
 	return []actualArg{{typ: t, span: args.Span}}
+}
+
+func (c *checker) keywordArgName(pair *syntax.Node) (string, bool) {
+	key := pair.Child("key")
+	if key == nil {
+		return "", false
+	}
+	val := pair.Child("value")
+	if val != nil && key.Span.End >= 0 && key.Span.End <= val.Span.Start && val.Span.Start <= len(c.src) {
+		between := string(c.src[key.Span.End:val.Span.Start])
+		if strings.Contains(between, "=>") {
+			return "", false
+		}
+	}
+	switch key.Kind {
+	case syntax.NodeLiteral:
+		if key.Extra == "label" {
+			name := strings.TrimSpace(nodeText(c.src, key))
+			if name != "" {
+				return name, true
+			}
+		}
+		return "", false
+	case syntax.NodeStringLiteral, syntax.NodeSymbolLiteral:
+		raw := strings.TrimSpace(nodeText(c.src, key))
+		if key.Kind == syntax.NodeSymbolLiteral {
+			raw = strings.TrimPrefix(raw, ":")
+		}
+		name := decodeRubyLabel(raw)
+		if name != "" {
+			return name, true
+		}
+		return "", false
+	default:
+		return "", false
+	}
+}
+
+func decodeRubyLabel(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if len(raw) >= 2 && raw[0] == '"' && raw[len(raw)-1] == '"' {
+		if v, err := strconv.Unquote(raw); err == nil {
+			return v
+		}
+		return raw[1 : len(raw)-1]
+	}
+	if len(raw) >= 2 && raw[0] == '\'' && raw[len(raw)-1] == '\'' {
+		inner := raw[1 : len(raw)-1]
+		inner = strings.ReplaceAll(inner, `\\'`, `'`)
+		inner = strings.ReplaceAll(inner, `\\\\`, `\\`)
+		return inner
+	}
+	return raw
 }
 
 func (c *checker) visitArgList(args *syntax.Node) []actualArg {
@@ -1750,7 +1886,7 @@ func (c *checker) checkArgsAgainst(name string, _ []rbstypes.Param, params []rbs
 	hasKeyword := false
 	var positional []actualArg
 	for _, a := range args {
-		if a.splat || a.unknown {
+		if a.splat || a.unknown || a.ambiguousHash {
 			hasUnknown = true
 		}
 		if a.keyword != "" {
@@ -1822,10 +1958,18 @@ func (c *checker) checkArgsAgainst(name string, _ []rbstypes.Param, params []rbs
 	if hasUnknown || hasKeyword && !hasKeyParams {
 		return
 	}
-	// Match positional params in order (req, opt, trailing; rest consumes rest).
+	// Match positional params in order (req, opt, trailing; rest consumes only
+	// the middle arguments, reserving trailing parameters at the end).
+	trailingSuffix := make([]int, len(params)+1)
+	for i := len(params) - 1; i >= 0; i-- {
+		trailingSuffix[i] = trailingSuffix[i+1]
+		if params[i].Kind == "trailing" {
+			trailingSuffix[i]++
+		}
+	}
 	pi := 0
 	ai := 0
-	for _, p := range params {
+	for idx, p := range params {
 		if p.Kind == "key" || p.Kind == "keyopt" || p.Kind == "keyrest" || p.Kind == "block" {
 			continue
 		}
@@ -1843,7 +1987,11 @@ func (c *checker) checkArgsAgainst(name string, _ []rbstypes.Param, params []rbs
 				}
 			}
 		case "rest":
-			for ; ai < len(positional); ai++ {
+			restLimit := len(positional) - trailingSuffix[idx+1]
+			if restLimit < ai {
+				restLimit = ai
+			}
+			for ; ai < restLimit; ai++ {
 				a := positional[ai]
 				if p.Type.Kind != rbstypes.Unknown {
 					if ok, known := rbstypes.Compatible(p.Type, a.typ, c.env); known && !ok {
@@ -1943,31 +2091,22 @@ func (c *checker) visitClosure(paramsNode, body *syntax.Node, expected *rbstypes
 		c.declared = map[string]rbstypes.Type{}
 	}
 	params := paramNames(c.src, paramsNode)
+	shadowed := map[string]bool{}
 	// Block/lambda parameters shadow outer locals and enclosing method
 	// parameter declarations (including when expected block signature is unknown).
 	for _, p := range params {
 		if p.name == "" {
 			continue
 		}
+		shadowed[p.name] = true
 		c.locals[p.name] = rbstypes.UnknownType()
 		delete(c.declared, p.name)
 	}
 	if expected != nil {
 		if !expected.UntypedArgs {
-			idx := 0
-			for _, ep := range expected.Params {
-				if idx >= len(params) {
-					break
-				}
-				p := params[idx]
-				if p.name != "" {
-					if ep.Kind == "rest" || ep.Kind == "keyrest" {
-						c.locals[p.name] = rbstypes.UnknownType()
-					} else {
-						c.locals[p.name] = ep.Type
-					}
-				}
-				idx++
+			mapped := mapParamTypes(params, expected.Params)
+			for name, t := range mapped {
+				c.locals[name] = t
 			}
 		}
 		if expected.Return.Kind != rbstypes.Unknown && !(expected.Return.Kind == rbstypes.Base && (expected.Return.Base == "untyped" || expected.Return.Base == "void")) {
@@ -1981,6 +2120,7 @@ func (c *checker) visitClosure(paramsNode, body *syntax.Node, expected *rbstypes
 		c.checkType(*c.blockReturn, finalType, finalNode.Span, "types/block-type-mismatch", "block return type mismatch")
 	}
 	afterBodyLocals := copyTypeMap(c.locals)
+	observedLocals := []map[string]rbstypes.Type{copyTypeMap(afterBodyLocals)}
 	for _, ch := range clauses {
 		c.locals = copyTypeMap(afterBodyLocals)
 		c.visitRescueClauseParts(ch)
@@ -1992,7 +2132,23 @@ func (c *checker) visitClosure(paramsNode, body *syntax.Node, expected *rbstypes
 		if ch.Kind != syntax.NodeEnsureClause && c.blockReturn != nil && ct.Kind != rbstypes.Unknown && cn != nil && cn.Kind != syntax.NodeReturnStatement {
 			c.checkType(*c.blockReturn, ct, cn.Span, "types/block-type-mismatch", "block return type mismatch")
 		}
+		observedLocals = append(observedLocals, copyTypeMap(c.locals))
 		c.locals = copyTypeMap(afterBodyLocals)
+	}
+	// Propagate conservative widening of pre-existing outer locals modified
+	// inside the closure (shadowed parameters never leak outward).
+	for name, oldT := range savedLocals {
+		if shadowed[name] {
+			continue
+		}
+		oldKey := rbstypes.FormatMethod(rbstypes.Method{Return: oldT})
+		for _, obs := range observedLocals {
+			newT, ok := obs[name]
+			if !ok || rbstypes.FormatMethod(rbstypes.Method{Return: newT}) != oldKey {
+				savedLocals[name] = rbstypes.UnknownType()
+				break
+			}
+		}
 	}
 	c.locals, c.declared = savedLocals, savedDeclared
 	c.blockReturn, c.blockCode = savedBlockRet, savedBlockCode

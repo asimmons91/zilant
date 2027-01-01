@@ -29,7 +29,7 @@ type f15CoverageDoc struct {
 
 const f15FalsePositiveGate = "zero provider-types diagnostics on accepted corpus with type-diagnostics enabled; exact code/path/provider/severity/count/range expectations on error fixtures"
 
-func buildF15Coverage(repoRoot string) ([]byte, error) {
+func BuildF15Coverage(repoRoot string) ([]byte, error) {
 	raw, err := os.ReadFile(filepath.Join(repoRoot, "testdata", "fixtures", "f15", "corpus.json"))
 	if err != nil {
 		return nil, fmt.Errorf("read F15 corpus: %w", err)
@@ -68,14 +68,25 @@ func buildF15Coverage(repoRoot string) ([]byte, error) {
 	return append(out, '\n'), nil
 }
 
-func verifyF15Coverage(repoRoot string) error {
-	want, err := buildF15Coverage(repoRoot)
+func VerifyF15Coverage(repoRoot string) error {
+	want, err := BuildF15Coverage(repoRoot)
 	if err != nil {
 		return err
 	}
 	got, err := os.ReadFile(filepath.Join(repoRoot, "docs", "research", "f15", "coverage.json"))
 	if err != nil || !bytes.Equal(got, want) {
-		return fmt.Errorf("F15 type-checker coverage report is missing or out of date; regenerate docs/research/f15/coverage.json from testdata/fixtures/f15/corpus.json")
+		return fmt.Errorf("F15 type-checker coverage report is missing or out of date; run zilant-tool f15-coverage to regenerate docs/research/f15/coverage.json")
 	}
 	return nil
+}
+
+func WriteF15Coverage(repoRoot, out string) error {
+	b, err := BuildF15Coverage(repoRoot)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(out, b, 0o644)
 }

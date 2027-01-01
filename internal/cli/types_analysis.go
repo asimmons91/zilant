@@ -207,7 +207,7 @@ func (st *typesAnalysisState) environment(ctx context.Context, ctxRoot *rootCont
 		}
 		if isRBS {
 			opts.RBSFiles = upsertTypeFile(opts.RBSFiles, tr.Display, content)
-		} else if isRBPath(tr.Display) || !targetRBS {
+		} else if isRBPath(tr.Display) {
 			opts.RubyFiles = upsertTypeFile(opts.RubyFiles, tr.Display, content)
 		}
 	}

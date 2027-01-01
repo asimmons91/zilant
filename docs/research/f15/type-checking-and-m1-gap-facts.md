@@ -168,8 +168,8 @@
   is discovered by existing fuzz-smoke with fixture/malformed/encoding/deep/
   dynamic seeds and determinism/cancellation/code/range/limit/malformed-no-types
   invariants; `verify-policy` checks F15 coverage report sync. Provisional benchmarks
-  measured on local linux/amd64 Go 1.27.5: environment build ~20.3 ms / 57 MB /
-  250k allocs for 1,000-line Ruby+RBS+inline; type check ~2.5 ms / 4.7 MB /
-  26k allocs; combined CLI lint with type diagnostics ~26 ms / 72.6 MB /
-  325k allocs, under the 150 ms DESIGN §1.8 envelope.
+  measured on local linux/amd64 Go 1.27.5: environment build ~20.8 ms / 58 MB /
+  257k allocs for 1,000-line Ruby+RBS+inline; type check ~1.9 ms / 4.9 MB /
+  27k allocs; combined CLI lint with type diagnostics ~27 ms / 73.3 MB /
+  329k allocs, under the 150 ms DESIGN §1.8 envelope.
 - M2 traceability: `docs/requirements/milestone-2-traceability.md`.

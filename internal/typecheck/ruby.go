@@ -20,6 +20,14 @@ type rubyCtx struct {
 func (b *builder) loadRubySyntaxAndInline() error {
 	files := append([]File(nil), b.opts.RubyFiles...)
 	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
+	type parsedRuby struct {
+		file        File
+		res         *parser.Result
+		inlineRes   *inlinerbs.Result
+		uses        useSet
+		brokenSpans []syntax.Span
+	}
+	var parsed []parsedRuby
 	for _, f := range files {
 		if err := b.ctx.Err(); err != nil {
 			return err
@@ -31,6 +39,9 @@ func (b *builder) loadRubySyntaxAndInline() error {
 		res, err := parser.Parse(b.ctx, f.Content, parser.Options{Profile: b.opts.SyntaxProfile})
 		if err != nil {
 			return err
+		}
+		if res.LimitExceeded() || diagnosticsHaveCode(res.Diagnostics, "syntax/limit-exceeded") {
+			b.env.limitHit = true
 		}
 		for _, d := range res.Diagnostics {
 			if d.Code == "syntax/invalid-utf8" || d.Code == "syntax/limit-exceeded" {
@@ -45,6 +56,9 @@ func (b *builder) loadRubySyntaxAndInline() error {
 		if ierr != nil {
 			return ierr
 		}
+		if inlineRes.LimitExceeded || diagnosticsHaveCode(inlineRes.Diagnostics, "rbs/limit-exceeded") {
+			b.env.limitHit = true
+		}
 		uses := useSet{Aliases: map[string]string{}}
 		b.collectUses(f.Path, inlineRes.Uses, &uses)
 		for _, d := range inlineRes.Diagnostics {
@@ -56,8 +70,36 @@ func (b *builder) loadRubySyntaxAndInline() error {
 			}
 			b.appendDiag(d)
 		}
+		parsed = append(parsed, parsedRuby{
+			file: f, res: res, inlineRes: inlineRes, uses: uses,
+			brokenSpans: collectBrokenDeclarationSpans(res.Program),
+		})
+		if b.env.limitHit {
+			break
+		}
+	}
+	// Pre-index all inline declaration names across Ruby files before
+	// canonicalizing any stored type references.
+	for _, pr := range parsed {
+		for _, d := range pr.inlineRes.Declarations {
+			if d == nil || d.Decl == nil {
+				continue
+			}
+			if spanWithinBroken(d.RubySpan, pr.brokenSpans) || spanWithinBroken(syntax.Span(d.Decl.Span), pr.brokenSpans) {
+				continue
+			}
+			if d.Feature != "" && !b.featureAvailable(d.Feature) {
+				continue
+			}
+			b.preindexDeclaration(d.Decl, d.Parent, nil)
+		}
+	}
+	for _, pr := range parsed {
+		f := pr.file
+		uses := pr.uses
+		inlineRes := pr.inlineRes
+		brokenSpans := pr.brokenSpans
 		// Explicit inline annotations layer (order 4).
-		brokenSpans := collectBrokenDeclarationSpans(res.Program)
 		decls := append([]*inlinerbs.Declaration(nil), inlineRes.Declarations...)
 		sort.SliceStable(decls, func(i, j int) bool {
 			if decls[i].Decl == nil || decls[j].Decl == nil {
@@ -71,6 +113,9 @@ func (b *builder) loadRubySyntaxAndInline() error {
 			}
 			if b.cancelErr != nil {
 				return b.cancelErr
+			}
+			if err := b.ctx.Err(); err != nil {
+				return err
 			}
 			if spanWithinBroken(d.RubySpan, brokenSpans) || spanWithinBroken(syntax.Span(d.Decl.Span), brokenSpans) {
 				continue
@@ -94,11 +139,11 @@ func (b *builder) loadRubySyntaxAndInline() error {
 				break
 			}
 			b.collectTypeRefs(m.Type, f.Path, "inline", "", map[string]bool{}, uses)
-			b.mergeConstant(m.Name, b.typeFromRBS(m.Type, "", uses), "inline", 4, f.Path, m.Span, f.Content)
+			b.mergeConstant(m.Name, b.typeFromRBS(m.Type, "", uses, nil), "inline", 4, f.Path, m.Span, f.Content)
 		}
 		// Syntactic Ruby fallback declarations (lowest precedence).
-		if res.Program != nil && res.Program.Root != nil && !hasInvalidUTF8(res) {
-			b.addRubySyntax(res, f.Path, f.Content)
+		if pr.res.Program != nil && pr.res.Program.Root != nil && !hasInvalidUTF8(pr.res) {
+			b.addRubySyntax(pr.res, f.Path, f.Content)
 		}
 		if b.cancelErr != nil {
 			return b.cancelErr
@@ -107,9 +152,6 @@ func (b *builder) loadRubySyntaxAndInline() error {
 			return err
 		}
 		b.addCoverage("inline", f.Path, f.Content)
-		if b.env.limitHit {
-			break
-		}
 	}
 	return nil
 }
@@ -274,18 +316,19 @@ func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 			if declarationNodeBroken(n) {
 				return
 			}
-			name := nodeText(src, n.Child("name"))
-			name = strings.TrimSpace(strings.TrimPrefix(name, "::"))
+			rawName := strings.TrimSpace(nodeText(src, n.Child("name")))
+			nameAbs := strings.HasPrefix(rawName, "::")
+			name := strings.TrimPrefix(rawName, "::")
 			if name == "" || strings.ContainsAny(name, " \t\r\n") {
 				return
 			}
 			full := name
-			if c.owner != "" && !strings.Contains(name, "::") {
+			if !nameAbs && c.owner != "" && !strings.Contains(name, "::") {
 				full = c.owner + "::" + name
 			}
 			super := ""
 			if sn := n.Child("superclass"); sn != nil {
-				super = strings.TrimSpace(strings.TrimPrefix(nodeText(src, sn), "::"))
+				super = strings.TrimSpace(nodeText(src, sn))
 			}
 			if !b.consumeDeclaration() {
 				return
@@ -299,12 +342,14 @@ func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
 			if declarationNodeBroken(n) {
 				return
 			}
-			name := strings.TrimSpace(strings.TrimPrefix(nodeText(src, n.Child("name")), "::"))
+			rawName := strings.TrimSpace(nodeText(src, n.Child("name")))
+			nameAbs := strings.HasPrefix(rawName, "::")
+			name := strings.TrimPrefix(rawName, "::")
 			if name == "" || strings.ContainsAny(name, " \t\r\n") {
 				return
 			}
 			full := name
-			if c.owner != "" && !strings.Contains(name, "::") {
+			if !nameAbs && c.owner != "" && !strings.Contains(name, "::") {
 				full = c.owner + "::" + name
 			}
 			if !b.consumeDeclaration() {
@@ -518,7 +563,7 @@ func constArgNames(src []byte, args *syntax.Node) []string {
 		if ch.Field != "arg" {
 			continue
 		}
-		t := strings.TrimSpace(strings.TrimPrefix(nodeText(src, ch), "::"))
+		t := strings.TrimSpace(nodeText(src, ch))
 		if t != "" && !strings.ContainsAny(t, " \t\r\n") {
 			out = append(out, t)
 		}

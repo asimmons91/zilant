@@ -1130,19 +1130,25 @@ end
 	ruby := `class Ret
   def with_block
     each do
-      if true
+      if flag
         return 1
+      else
+        return 2
       end
     end
   end
   def with_bad
-    if true
+    if flag
       return "bad"
+    else
+      return 1
     end
   end
   def with_ok
-    if true
+    if flag
       return 7
+    else
+      return 1
     end
   end
 end
@@ -1185,10 +1191,10 @@ end
 	if codes["types/assignment-type-mismatch"] != 1 {
 		t.Fatalf("lexical constant resolution diagnostics: %+v", ds)
 	}
-	// Ensure the return mismatch is only at the explicit return value line.
+	// Ensure the return mismatch is only at the explicit return value.
 	for _, d := range ds {
-		if d.Code == "types/return-type-mismatch" && d.Range.Start.Line != 11 {
-			t.Fatalf("return mismatch at unexpected line: %+v", d)
+		if d.Code == "types/return-type-mismatch" && !strings.Contains(d.Message, "expected Integer, got String") {
+			t.Fatalf("unexpected return mismatch: %+v", d)
 		}
 	}
 }
@@ -1304,5 +1310,293 @@ func TestReviewRound4MemberAliasChainLinear(t *testing.T) {
 	sig := env.LookupMethod("Chain", fmt.Sprintf("m%d", n), "instance-method")
 	if sig == nil || sig.Sig.Return.Render() != "Integer" {
 		t.Fatalf("reverse alias chain resolution failed: %+v", sig)
+	}
+}
+
+func TestReviewRound5TwoPhasePreindexTypeVarsAndMalformedRBS(t *testing.T) {
+	// Lexical type alias declared later must win over an earlier global alias.
+	rbs := `type b = String
+module A
+  class C
+    def takes: (b) -> void
+    def run: () -> void
+  end
+end
+module A
+  type b = Integer
+end
+`
+	env := buildReviewEnv(t, rbs, "class A\n  class C\n    def run\n      takes(1)\n    end\n  end\nend\n", nil)
+	if !hasDiag(env.Diagnostics(), "rbs/unknown-name", "b") {
+		// Resolving to A::b (Integer) is valid; no unknown names expected at all.
+		for _, d := range env.Diagnostics() {
+			if d.Code == "rbs/unknown-name" {
+				t.Fatalf("unexpected unknown-name for later lexical alias: %+v", d)
+			}
+		}
+	}
+	if ds := checkReviewRuby(t, env, "class A\n  class C\n    def run\n      takes(1)\n    end\n  end\nend\n", ""); len(ds) != 0 {
+		t.Fatalf("later lexical alias bound to earlier global alias: %+v", ds)
+	}
+
+	// Generic parameter T must bind before lexical name resolution (A::T exists).
+	genRBS := `module A
+  class T
+    def takes_str: (String) -> void
+  end
+  class Box[T]
+    def get: () -> T
+  end
+  class Gen
+    def make_box: () -> Box[String]
+    def takes_int: (Integer) -> void
+    def bad: () -> void
+  end
+end
+`
+	genRuby := `module A
+  class Gen
+    def bad
+      b = make_box()
+      takes_int(b.get)
+    end
+  end
+end
+`
+	genv := buildReviewEnv(t, genRBS, "", nil)
+	if ds := checkReviewRuby(t, genv, genRuby, ""); len(ds) != 1 || diagCodes(ds)["types/argument-type-mismatch"] != 1 || !strings.Contains(ds[0].Message, "expected Integer, got String") {
+		t.Fatalf("generic T bound to lexical class A::T instead of variable: %+v", ds)
+	}
+
+	// Recovered malformed RBS member must not contribute a real signature.
+	malformed := buildReviewEnv(t, "class Bad\n  def broken: (\n  def other: () -> String\nend\n", "", func(o *Options) { o.SkipEmbeddedPacks = true })
+	if sig := malformed.LookupMethod("Bad", "broken", "instance-method"); sig != nil && !sig.Sig.UntypedArgs {
+		t.Fatalf("malformed RBS member produced a typed signature: %+v", sig)
+	}
+	ruby := "class Bad\n  def broken\n    1\n  end\nend\n"
+	if ds := checkReviewRuby(t, malformed, ruby, ""); len(ds) != 0 {
+		t.Fatalf("malformed RBS member caused false type diagnostic: %+v", ds)
+	}
+}
+
+func TestReviewRound5SameLayerConflictConservativeAndAbsoluteQualification(t *testing.T) {
+	env := buildReviewEnv(t, "", "", func(o *Options) {
+		o.SkipEmbeddedPacks = true
+		o.RBSFiles = []File{
+			{Path: "sig/a.rbs", Content: []byte("type t = String\nFOO: String\nclass C\n  @x: String\n  def takes: (t) -> void\nend\nclass MixinKind\nend\n")},
+			{Path: "sig/b.rbs", Content: []byte("type t = Integer\nFOO: Integer\nclass C\n  @x: Integer\nend\nmodule MixinKind\nend\n")},
+		}
+	})
+	ds := env.Diagnostics()
+	if !hasDiag(ds, "rbs/conflicting-declaration", "conflicting type alias t") || !hasDiag(ds, "rbs/conflicting-declaration", "conflicting constant declaration FOO") {
+		t.Fatalf("same-layer conflict diagnostics missing: %+v", ds)
+	}
+	if typ, ok := env.ResolveAlias("t", nil); ok && typ.Kind != rbstypes.Unknown {
+		t.Fatalf("conflicting alias retained first definition: %+v", typ)
+	}
+	if typ, ok := env.ResolveConstantReference("C", "FOO"); ok && typ.Kind != rbstypes.Unknown {
+		t.Fatalf("conflicting constant retained first definition: %+v", typ)
+	}
+	if typ, ok := env.LookupIvar("C", "@x", false); ok && typ.Kind != rbstypes.Unknown {
+		t.Fatalf("conflicting ivar retained first definition: %+v", typ)
+	}
+	// Conflict kind class must be conservative for lookups/generics.
+	if env.LookupMethod("MixinKind", "anything", "instance-method") != nil {
+		t.Fatalf("conflicted entity exposed methods")
+	}
+
+	absRBS := `class Foo[T]
+end
+module A
+  class Foo
+  end
+  class Loose
+    def bad: (::Loose) -> void
+  end
+  class C
+    def takes: (::Foo[String]) -> void
+  end
+end
+class ::GlobalClass
+end
+class User
+  def make: () -> GlobalClass
+end
+`
+	absEnv := buildReviewEnv(t, absRBS, "", nil)
+	if !hasDiag(absEnv.Diagnostics(), "rbs/unknown-name", "Loose") && !hasDiag(absEnv.Diagnostics(), "rbs/unknown-name", "::Loose") {
+		t.Fatalf("absolute root unknown-name missing: %+v", absEnv.Diagnostics())
+	}
+	for _, d := range absEnv.Diagnostics() {
+		if strings.Contains(d.Message, "wrong number of type arguments for Foo") {
+			t.Fatalf("absolute ::Foo[String] resolved relative A::Foo: %+v", d)
+		}
+		if strings.Contains(d.Message, "unknown type name \"GlobalClass\"") {
+			t.Fatalf("class ::GlobalClass declaration was not normalized globally: %+v", d)
+		}
+	}
+
+	// Ruby absolute superclass/mixin must resolve at root, not enclosing module.
+	rbs := `class Base
+end
+module A
+  class Base
+  end
+  class Mix
+  end
+  class Child
+  end
+end
+class Mix
+  def mixed: (Integer) -> void
+end
+module A
+  class Mix
+    def mixed: (String) -> void
+  end
+end
+`
+	ruby := "module A\n  class Child < ::Base\n    include(::Mix)\n  end\nend\n"
+	rbEnv := buildReviewEnv(t, rbs, ruby, nil)
+	if sup, ok := rbEnv.Superclass("A::Child"); !ok || sup != "Base" {
+		t.Fatalf("absolute Ruby superclass resolved relative: %q/%v", sup, ok)
+	}
+	if m := rbEnv.LookupMethod("A::Child", "mixed", "instance-method"); m == nil || m.Owner != "Mix" {
+		t.Fatalf("absolute Ruby mixin resolved relative: %+v", m)
+	}
+}
+
+func TestReviewRound5ParamsTrailingClosureLocalsLabelsOverloadAndConditionalNil(t *testing.T) {
+	rbs := `class Params
+  def takes_str: (String) -> void
+  def mixed: (String name, Integer age) -> void
+  def named: (String a, Integer b) -> void
+  def kw: (x: Integer) -> void
+  def run: () -> void
+end
+class Trailing
+  def takes: (Integer, *Symbol, Float) -> void
+  def run: () -> void
+end
+class Cl
+  def each: () { (Integer) -> void } -> void
+  def takes_str: (String) -> void
+  def run1: () -> void
+  def run2: () -> void
+end
+class Base
+  def m: () { (String) -> void } -> void
+end
+class Child < Base
+  def m: () { (Integer) -> void } -> void | ...
+  def takes_string: (String) -> void
+  def run: () -> void
+end
+class Cond
+  def basic: () -> String
+  def km: () -> Integer
+end
+`
+	ruby := `class Params
+  def run
+    mixed("ok", 1)
+    named("ok", 1)
+    kw("x": 1)
+    kw('x': 1)
+    kw("x" => 1)
+  end
+  def mixed(name, age)
+    takes_str(name)
+  end
+  def named(b, a)
+    takes_str(b)
+  end
+end
+class Trailing
+  def run
+    takes(1, 2.0)
+    takes(1, :a, :b, 2.0)
+  end
+end
+class Cl
+  def run1
+    x = 1
+    each { |i| x = "ok" }
+    takes_str(x)
+  end
+  def run2
+    x = 1
+    f = -> { x = "ok" }
+    f.call
+    takes_str(x)
+  end
+end
+class Child
+  def run
+    m { |x| takes_string(x) }
+  end
+end
+class Cond
+  def basic
+    if cond
+      return "x"
+    end
+  end
+  def km
+    case value
+    when 1
+      return 1
+    end
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, "", nil)
+	ds := checkReviewRuby(t, env, ruby, "")
+	codes := diagCodes(ds)
+	if codes["types/argument-type-mismatch"] != 0 || codes["types/assignment-type-mismatch"] != 0 {
+		t.Fatalf("param/trailing/closure-label/overload false positives: %+v", ds)
+	}
+	if codes["types/return-type-mismatch"] != 2 {
+		t.Fatalf("non-exhaustive conditional/case implicit nil checks = %+v", ds)
+	}
+	for _, d := range ds {
+		if d.Code == "types/return-type-mismatch" && !strings.Contains(d.Message, "got nil") {
+			t.Fatalf("unexpected return mismatch (expected nil paths): %+v", d)
+		}
+	}
+}
+
+func TestReviewRound5EmbeddedOriginUnknownNamesAndLimits(t *testing.T) {
+	embedded := "# @rbs!\n# class X\n#   include MissingMod\n# end\n"
+	env := buildReviewEnv(t, "", embedded, nil)
+	if !hasDiag(env.Diagnostics(), "rbs/unknown-name", "MissingMod") {
+		t.Fatalf("embedded mixin target unknown-name missing: %+v", env.Diagnostics())
+	}
+	nested := "# @rbs!\n# module A\n#   class B < MissingSuper\n#   end\n# end\n"
+	env2 := buildReviewEnv(t, "", nested, nil)
+	if !hasDiag(env2.Diagnostics(), "rbs/unknown-name", "MissingSuper") {
+		t.Fatalf("nested embedded superclass unknown-name missing: %+v", env2.Diagnostics())
+	}
+
+	// Parser diagnostic cap marks the environment capped and preserves the
+	// single limit diagnostic without resolution/checker false errors.
+	var sb strings.Builder
+	sb.WriteString("class Cap\n")
+	for i := 0; i < 8; i++ {
+		fmt.Fprintf(&sb, "  def bad%d: (:\n", i)
+	}
+	sb.WriteString("end\n")
+	limEnv := buildReviewEnv(t, sb.String(), "", func(o *Options) {
+		o.SkipEmbeddedPacks = true
+		o.MaxDiagnostics = 2
+	})
+	if !limEnv.LimitExceeded() || !limEnv.Coverage().LimitExceeded {
+		t.Fatalf("parser/truncation cap not reflected: exceeded=%v coverage=%+v diags=%+v", limEnv.LimitExceeded(), limEnv.Coverage(), limEnv.Diagnostics())
+	}
+	if len(limEnv.Diagnostics()) > 2 || !hasDiag(limEnv.Diagnostics(), "rbs/limit-exceeded", "limit") {
+		t.Fatalf("capped diagnostics did not preserve limit diagnostic: %+v", limEnv.Diagnostics())
+	}
+	if ds, err := Check(context.Background(), limEnv, []byte("class Cap\n  def bad0; 1; end\nend\n"), CheckOptions{Path: "app.rb"}); err != nil || len(ds) != 0 {
+		t.Fatalf("capped environment emitted checker diagnostics: %+v err=%v", ds, err)
 	}
 }

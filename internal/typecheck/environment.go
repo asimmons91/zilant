@@ -114,14 +114,26 @@ type ClassInfo struct {
 	Declared      bool
 
 	// Declaration metadata used for same-layer conflict diagnostics.
-	declSeen       bool
-	declLayer      string
-	typeParamsSig  string
-	moduleSelfSig  string
-	superAmbiguous bool
-	typeParams     []rbstypes.TypeParamInfo
-	superNamespace string
-	superUses      useSet
+	declSeen        bool
+	declLayer       string
+	typeParamsSig   string
+	moduleSelfSig   string
+	superAmbiguous  bool
+	typeParams      []rbstypes.TypeParamInfo
+	superNamespace  string
+	superUses       useSet
+	superCandidates []superCandidate
+	conflicted      bool
+	ivarLayer       map[string]string
+}
+
+type superCandidate struct {
+	raw      string
+	ns       string
+	uses     useSet
+	layer    string
+	span     rbssyntax.Span
+	diagPath string
 }
 
 type aliasMeta struct {
@@ -204,14 +216,14 @@ func (e *Environment) ClassNames() []string {
 // Ancestry implements rbstypes.Ancestry from environment declarations.
 func (e *Environment) Superclass(name string) (string, bool) {
 	c, ok := e.classes[name]
-	if !ok || c.Super == "" {
+	if !ok || c.conflicted || c.superAmbiguous || c.Super == "" {
 		return "", false
 	}
 	return c.Super, true
 }
 func (e *Environment) Includes(name string) []string {
 	c, ok := e.classes[name]
-	if !ok {
+	if !ok || c.conflicted {
 		return nil
 	}
 	out := make([]string, 0, len(c.Prepends)+len(c.Mixins))
@@ -220,8 +232,8 @@ func (e *Environment) Includes(name string) []string {
 	return out
 }
 func (e *Environment) Declared(name string) bool {
-	_, ok := e.classes[name]
-	return ok
+	c, ok := e.classes[name]
+	return ok && !c.conflicted
 }
 
 // GenericParams exposes declared generic parameter variance metadata for
@@ -235,7 +247,7 @@ func (e *Environment) GenericParams(name string) ([]rbstypes.TypeParamInfo, bool
 	if n == "" {
 		return nil, false
 	}
-	if c, ok := e.classes[n]; ok && len(c.typeParams) > 0 {
+	if c, ok := e.classes[n]; ok && len(c.typeParams) > 0 && !c.conflicted {
 		return append([]rbstypes.TypeParamInfo(nil), c.typeParams...), true
 	}
 	if key := e.findAliasKey(n); key != "" {
@@ -293,7 +305,8 @@ func (e *Environment) LookupMethod(owner, name, kind string) *Method {
 		// not safely representable as identical here, fall back to a
 		// conservative untyped signature rather than reporting false errors.
 		if parent := e.lookupInheritedMethod(raw.Owner, raw.Name, raw.Kind, map[string]bool{raw.Owner: true}); parent != nil {
-			if parent.Sig.UntypedArgs || rbstypes.FormatMethod(parent.Sig) != rbstypes.FormatMethod(raw.Sig) {
+			keyer := &builder{env: e}
+			if parent.Sig.UntypedArgs || keyer.canonicalMethodKey(parent.Sig) != keyer.canonicalMethodKey(raw.Sig) {
 				m := cloneMethod(raw)
 				m.Sig = rbstypes.Method{UntypedArgs: true, Return: rbstypes.UnknownType()}
 				m.Unityped = true
@@ -310,6 +323,9 @@ func (e *Environment) lookupMethodRaw(owner, name, kind string, seen map[string]
 	}
 	seen[owner] = true
 	if c, ok := e.classes[owner]; ok {
+		if c.conflicted {
+			return nil
+		}
 		if kind == "instance-method" {
 			for i := len(c.Prepends) - 1; i >= 0; i-- {
 				if m := e.lookupMethodRaw(c.Prepends[i], name, kind, seen); m != nil {
@@ -755,7 +771,7 @@ func Build(ctx context.Context, opts Options) (*Environment, error) {
 		sources:     map[string][]byte{},
 		coverage:    Coverage{ProfileID: opts.ProfileID, ScopeRoot: opts.ScopeRoot, ByLayer: map[string]SourceCount{}, ByKind: map[string]int{}},
 	}
-	b := &builder{ctx: ctx, opts: opts, env: env, refs: []typeRef{}, seenDiag: map[string]bool{}}
+	b := &builder{ctx: ctx, opts: opts, env: env, refs: []typeRef{}, seenDiag: map[string]bool{}, declaredNames: map[string]bool{}}
 	// Bundled F14 layers first (core < dragonruby).
 	if !opts.SkipEmbeddedPacks {
 		if err := b.loadEmbedded(); err != nil {
@@ -790,6 +806,9 @@ func Build(ctx context.Context, opts Options) (*Environment, error) {
 	if b.cancelErr != nil {
 		return nil, b.cancelErr
 	}
+	if len(b.diags) > opts.MaxDiagnostics {
+		b.env.limitHit = true
+	}
 	if !b.env.limitHit {
 		if err := b.resolveClassSupers(); err != nil {
 			return nil, err
@@ -806,9 +825,10 @@ func Build(ctx context.Context, opts Options) (*Environment, error) {
 		if err := b.resolveUnknownNames(); err != nil {
 			return nil, err
 		}
-	} else {
-		// A cap was hit during loading: cross-file resolution would diagnose
-		// references to declarations that were intentionally truncated. Emit
+	}
+	if b.env.limitHit && !diagnosticsHaveCode(b.diags, "rbs/limit-exceeded") {
+		// A cap was hit during loading/resolution: cross-file resolution would
+		// diagnose references to intentionally truncated declarations. Emit
 		// only the deterministic limit diagnostic plus already-recorded parse
 		// diagnostics from processed files.
 		b.addDiag("", "rbs/limit-exceeded", "rbs", "type environment limit exceeded", diag.Range{Start: diag.Pos{Line: 1, Column: 1}, End: diag.Pos{Line: 1, Column: 1}})
@@ -821,10 +841,52 @@ func Build(ctx context.Context, opts Options) (*Environment, error) {
 	}
 	b.finishCoverage()
 	env.diagnostics = diag.Normalize(b.diags)
-	// Trim diagnostics deterministically if needed.
+	// Trim diagnostics deterministically while preserving the single limit
+	// diagnostic for capped environments.
 	if len(env.diagnostics) > opts.MaxDiagnostics {
-		env.diagnostics = env.diagnostics[:opts.MaxDiagnostics]
+		limitCap := opts.MaxDiagnostics
+		if limitCap < 1 {
+			limitCap = 1
+		}
+		if env.limitHit {
+			var limitDiag *diag.Diagnostic
+			others := make([]diag.Diagnostic, 0, len(env.diagnostics))
+			for i := range env.diagnostics {
+				d := env.diagnostics[i]
+				if d.Code == "rbs/limit-exceeded" {
+					if limitDiag == nil {
+						cp := d
+						limitDiag = &cp
+					}
+					continue
+				}
+				others = append(others, d)
+			}
+			if limitDiag == nil {
+				cp := diag.Diagnostic{
+					Severity: diag.SeverityError, Code: "rbs/limit-exceeded",
+					Message: "type environment limit exceeded", Provider: "rbs",
+					Range: diag.Range{Start: diag.Pos{Line: 1, Column: 1}, End: diag.Pos{Line: 1, Column: 1}},
+				}
+				limitDiag = &cp
+			}
+			kept := make([]diag.Diagnostic, 0, limitCap)
+			for _, d := range others {
+				if len(kept) >= limitCap-1 {
+					break
+				}
+				kept = append(kept, d)
+			}
+			kept = append(kept, *limitDiag)
+			env.diagnostics = diag.Normalize(kept)
+			if len(env.diagnostics) > limitCap {
+				env.diagnostics = env.diagnostics[:limitCap]
+			}
+		} else {
+			env.diagnostics = env.diagnostics[:limitCap]
+		}
 	}
+	env.coverage.LimitExceeded = env.limitHit
 	env.coverage.Diagnostics = len(env.diagnostics)
 	env.coverage.UnresolvedNames = b.unresolved
 	env.coverage.Fingerprint = env.computeFingerprint()
@@ -867,16 +929,18 @@ type builder struct {
 	fileCount    int
 	layerSources map[string]map[string]bool
 	// layer merge state: method origin per class/method key
-	methodLayer map[string]string
-	methodOrder map[string]int
-	classLayer  map[string]string
-	aliasLayer  map[string]string
-	constLayer  map[string]string
-	sigProfile  *rbssigs.ProfileView
-	aliasDecls  []memberAliasDecl
-	useRefs     []useRef
-	mixinRefs   []mixinRef
-	cancelErr   error
+	methodLayer   map[string]string
+	methodOrder   map[string]int
+	classLayer    map[string]string
+	aliasLayer    map[string]string
+	constLayer    map[string]string
+	sigProfile    *rbssigs.ProfileView
+	aliasDecls    []memberAliasDecl
+	useRefs       []useRef
+	mixinRefs     []mixinRef
+	cancelErr     error
+	declaredNames map[string]bool
+	errorSpans    []rbssyntax.Span
 }
 
 type mixinRef struct {
@@ -907,6 +971,7 @@ type memberAliasDecl struct {
 
 func (b *builder) addDiag(path, code, provider, msg string, r diag.Range) {
 	if len(b.diags) >= b.opts.MaxDiagnostics && code != "rbs/limit-exceeded" {
+		b.env.limitHit = true
 		return
 	}
 	key := path + "|" + code + "|" + msg + fmt.Sprintf("|%d:%d:%d:%d", r.Start.Line, r.Start.Column, r.End.Line, r.End.Column)
@@ -987,6 +1052,9 @@ func (b *builder) loadEmbedded() error {
 				break
 			}
 			path := layerID + ".rbs"
+			if res.LimitExceeded() || diagnosticsHaveCode(res.Diagnostics, "rbs/limit-exceeded") {
+				b.env.limitHit = true
+			}
 			b.addRBSResult(res, path, lv.SourceFiles()[0].Path, layerID, order, false, useSet{})
 			if b.cancelErr != nil {
 				return b.cancelErr
@@ -1003,6 +1071,12 @@ func (b *builder) loadEmbedded() error {
 func (b *builder) loadProjectRBS() error {
 	files := append([]File(nil), b.opts.RBSFiles...)
 	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
+	type parsedProject struct {
+		file File
+		res  *rbsparser.Result
+		errs []rbssyntax.Span
+	}
+	var parsed []parsedProject
 	for _, f := range files {
 		if err := b.ctx.Err(); err != nil {
 			return err
@@ -1015,6 +1089,9 @@ func (b *builder) loadProjectRBS() error {
 		if err != nil {
 			return err
 		}
+		if res.LimitExceeded() || diagnosticsHaveCode(res.Diagnostics, "rbs/limit-exceeded") {
+			b.env.limitHit = true
+		}
 		for _, d := range res.Diagnostics {
 			if d.Path == "" {
 				d.Path = f.Path
@@ -1024,11 +1101,36 @@ func (b *builder) loadProjectRBS() error {
 			}
 			b.appendDiag(d)
 		}
-		uses := useSet{Aliases: map[string]string{}}
-		if res.File != nil {
-			b.collectUses(f.Path, res.File.Uses, &uses)
+		parsed = append(parsed, parsedProject{file: f, res: res, errs: rbsErrorSpans(res)})
+		if b.env.limitHit {
+			break
 		}
-		b.addRBSResult(res, f.Path, f.Path, "project", 2, true, uses)
+	}
+	// Pre-index all declaration names before canonicalizing any type references.
+	for _, pf := range parsed {
+		if pf.res == nil {
+			continue
+		}
+		var decls []*rbssyntax.Declaration
+		if pf.res.File != nil {
+			decls = pf.res.File.Declarations
+		} else {
+			decls = pf.res.Declarations
+		}
+		for _, d := range decls {
+			b.preindexDeclaration(d, "", pf.errs)
+		}
+	}
+	for _, pf := range parsed {
+		if err := b.ctx.Err(); err != nil {
+			return err
+		}
+		f := pf.file
+		uses := useSet{Aliases: map[string]string{}}
+		if pf.res != nil && pf.res.File != nil {
+			b.collectUses(f.Path, pf.res.File.Uses, &uses)
+		}
+		b.addRBSResult(pf.res, f.Path, f.Path, "project", 2, true, uses)
 		if b.cancelErr != nil {
 			return b.cancelErr
 		}
@@ -1038,6 +1140,15 @@ func (b *builder) loadProjectRBS() error {
 		}
 	}
 	return nil
+}
+
+func diagnosticsHaveCode(ds []diag.Diagnostic, code string) bool {
+	for _, d := range ds {
+		if d.Code == code {
+			return true
+		}
+	}
+	return false
 }
 
 func (b *builder) collectUses(path string, list []*rbssyntax.UseDirective, uses *useSet) {
@@ -1137,6 +1248,9 @@ func (b *builder) addRBSResult(res *rbsparser.Result, diagPath, sourcePath, laye
 	} else if res.Source != nil {
 		src = res.Source
 	}
+	oldErrSpans := b.errorSpans
+	b.errorSpans = rbsErrorSpans(res)
+	defer func() { b.errorSpans = oldErrSpans }()
 	for _, d := range decls {
 		if d == nil {
 			continue
@@ -1172,9 +1286,19 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 	if spanOverride.End > spanOverride.Start {
 		span = spanOverride
 	}
-	fullName := d.Name
-	if parent != "" && !strings.HasPrefix(fullName, parent+"::") && !strings.Contains(fullName, "::") {
-		fullName = parent + "::" + fullName
+	fullName := declarationFullName(d, parent)
+	if fullName == "" {
+		return
+	}
+	if b.declarationInError(d, span, b.errorSpans) {
+		// Container declarations still recurse into nested declarations that
+		// may lie outside the malformed region.
+		if d.Kind == rbssyntax.DeclClass || d.Kind == rbssyntax.DeclModule || d.Kind == rbssyntax.DeclInterface {
+			for _, nested := range d.Nested {
+				b.addDeclaration(nested, diagPath, sourcePath, layer, order, collectRefs, uses, src, fullName, singleton, nested.Span, inlineDecl, depth+1)
+			}
+		}
+		return
 	}
 	// Span for inline declarations can be absolute Ruby offsets; for project RBS
 	// use declaration span directly.
@@ -1191,20 +1315,19 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 			kind = "interface"
 		}
 		ns := fullName
-		super := ""
-		if d.Super != nil {
-			canon := b.canonicalizeRBSNames(d.Super, ns, uses, 0)
-			super = typeClassName(canon)
-		}
-		tpSig := typeParamsSignature(d.TypeParams)
-		msSig := moduleSelfSignature(d.ModuleSelf)
-		tparams := typeParamInfos(d.TypeParams)
-		b.mergeClass(fullName, kind, super, layer, order, sourcePath, typeSpan, diagPath, src, tpSig, msSig, tparams, ns, uses)
-		// Member types and references.
 		tvars := map[string]bool{}
 		for _, tp := range d.TypeParams {
 			tvars[tp.Name] = true
 		}
+		super := ""
+		if d.Super != nil {
+			super = rawTypeClassName(d.Super)
+		}
+		tpSig := b.canonicalTypeParamsSignature(d.TypeParams, ns, uses, tvars)
+		msSig := b.canonicalModuleSelfSignature(d.ModuleSelf, ns, uses, tvars)
+		tparams := typeParamInfos(d.TypeParams)
+		b.mergeClass(fullName, kind, super, layer, order, sourcePath, typeSpan, diagPath, src, tpSig, msSig, tparams, ns, uses)
+		// Member types and references.
 		if d.Super != nil && collectRefs {
 			collectSuperRef := true
 			if layer == "inline" {
@@ -1248,6 +1371,9 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 				break
 			}
 			mspan := m.Span
+			if rbsSpanOverlapsErrors(mspan, b.errorSpans) {
+				continue
+			}
 			switch m.Kind {
 			case rbssyntax.MemberMethod:
 				if layer == "inline" && m.Unannotated {
@@ -1269,7 +1395,7 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 							names[tp.Name] = true
 						}
 					}
-					return bindMethodTypeVariables(b.methodFromRBS(mt, ns, uses), names)
+					return bindMethodTypeVariables(b.methodFromRBS(mt, ns, uses, names), names)
 				}
 				var sig rbstypes.Method
 				if len(m.MethodTypes) > 0 {
@@ -1314,7 +1440,7 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 				}
 				elemType := rbstypes.UnknownType()
 				if m.Type != nil {
-					elemType = bindTypeVariables(b.typeFromRBS(m.Type, ns, uses), tvars)
+					elemType = bindTypeVariables(b.typeFromRBS(m.Type, ns, uses, tvars), tvars)
 					if collectRefs {
 						b.collectTypeRefs(m.Type, diagPath, layer, ns, tvars, uses)
 					}
@@ -1340,7 +1466,7 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 				}
 				t := rbstypes.UnknownType()
 				if m.Type != nil {
-					t = bindTypeVariables(b.typeFromRBS(m.Type, ns, uses), tvars)
+					t = bindTypeVariables(b.typeFromRBS(m.Type, ns, uses, tvars), tvars)
 				}
 				id := fullName + "::" + m.Name
 				b.mergeOwnerConstant(fullName, m.Name, id, t, layer, order, diagPath, mspan, src)
@@ -1349,33 +1475,26 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 					if collectRefs {
 						b.collectTypeRefs(m.Type, diagPath, layer, ns, tvars, uses)
 					}
-					if c := b.ensureClass(fullName, "class", layer, order, sourcePath, typeSpan, diagPath, src); c != nil {
-						name := m.Name
-						if m.IvarName != "" {
-							name = m.IvarName
-						}
-						if m.SingletonAttr {
-							if c.SingletonVars == nil {
-								c.SingletonVars = map[string]rbstypes.Type{}
-							}
-							c.SingletonVars[name] = bindTypeVariables(b.typeFromRBS(m.Type, ns, uses), tvars)
-						} else {
-							if c.InstVars == nil {
-								c.InstVars = map[string]rbstypes.Type{}
-							}
-							c.InstVars[name] = bindTypeVariables(b.typeFromRBS(m.Type, ns, uses), tvars)
-						}
+					name := m.Name
+					if m.IvarName != "" {
+						name = m.IvarName
 					}
+					typ := bindTypeVariables(b.typeFromRBS(m.Type, ns, uses, tvars), tvars)
+					b.mergeIvar(fullName, name, m.SingletonAttr, typ, layer, order, diagPath, mspan, src)
 				}
 			case rbssyntax.MemberMixin:
 				if m.Type != nil {
 					if collectRefs {
 						if layer == "inline" {
-							// Ruby mixin constants are runtime names; only inline
-							// annotation type arguments should participate in
-							// unknown-name checking.
-							for _, a := range m.Type.Args {
-								b.collectTypeRefs(a, diagPath, layer, ns, tvars, uses)
+							// Annotated/embedded RBS mixin targets are checked for
+							// unknown-name; runtime Ruby mixin constants are unknown.
+							embeddedOrAnnotated := inlineDecl != nil && rbsSpanInAnnotations(m.Type.Span, inlineDecl.AnnotationSpans)
+							if embeddedOrAnnotated {
+								b.collectTypeRefs(m.Type, diagPath, layer, ns, tvars, uses)
+							} else {
+								for _, a := range m.Type.Args {
+									b.collectTypeRefs(a, diagPath, layer, ns, tvars, uses)
+								}
 							}
 						} else {
 							b.collectTypeRefs(m.Type, diagPath, layer, ns, tvars, uses)
@@ -1384,6 +1503,9 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 					target := m.MixinTarget
 					if target == "" && m.Type != nil {
 						target = typeClassName(m.Type)
+					}
+					if target != "" && m.Type != nil && m.Type.Absolute && !strings.HasPrefix(target, "::") {
+						target = "::" + target
 					}
 					if target != "" {
 						b.addMixin(fullName, m.MixinKind, target, layer, order, sourcePath, typeSpan, diagPath, src, ns, uses)
@@ -1408,7 +1530,7 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 			if b.cancelErr != nil {
 				break
 			}
-			b.addDeclaration(nested, diagPath, sourcePath, layer, order, collectRefs, uses, src, fullName, singleton, nested.Span, nil, depth+1)
+			b.addDeclaration(nested, diagPath, sourcePath, layer, order, collectRefs, uses, src, fullName, singleton, nested.Span, inlineDecl, depth+1)
 		}
 	case rbssyntax.DeclTypeAlias:
 		tvars := map[string]bool{}
@@ -1435,13 +1557,13 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 			}
 			b.collectTypeRefs(d.Type, diagPath, layer, parent, tvars, uses)
 		}
-		t := b.typeFromRBS(d.Type, parent, uses)
-		if len(params) > 0 {
-			names := make(map[string]bool, len(params))
-			for _, p := range params {
-				names[p] = true
-			}
-			t = bindTypeVariables(t, names)
+		aliasTVars := make(map[string]bool, len(params))
+		for _, p := range params {
+			aliasTVars[p] = true
+		}
+		t := b.typeFromRBS(d.Type, parent, uses, aliasTVars)
+		if len(aliasTVars) > 0 {
+			t = bindTypeVariables(t, aliasTVars)
 		}
 		if b.mergeTypeAlias(fullName, t, layer, order, diagPath, span, src, params, variances) {
 			meta := b.env.aliasMeta[fullName]
@@ -1457,7 +1579,7 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 		if parent != "" && !strings.Contains(fullName, "::") {
 			id = parent + "::" + fullName
 		}
-		t := b.typeFromRBS(d.Type, parent, uses)
+		t := b.typeFromRBS(d.Type, parent, uses, nil)
 		if parent != "" {
 			b.mergeOwnerConstant(parent, strings.TrimPrefix(id, parent+"::"), id, t, layer, order, diagPath, span, src)
 		} else {
@@ -1468,7 +1590,7 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 			b.collectTypeRefs(d.Type, diagPath, layer, "", map[string]bool{}, uses)
 		}
 		if id := "global:" + d.Name; id != "" {
-			b.mergeConstant(id, b.typeFromRBS(d.Type, "", uses), layer, order, diagPath, span, src)
+			b.mergeConstant(id, b.typeFromRBS(d.Type, "", uses, nil), layer, order, diagPath, span, src)
 		}
 	case rbssyntax.DeclClassAlias, rbssyntax.DeclModuleAlias:
 		if collectRefs && d.AliasTarget != "" {
@@ -1476,7 +1598,10 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 			if aliasSpan.End <= aliasSpan.Start {
 				aliasSpan = span
 			}
-			b.collectTypeRefs(&rbssyntax.Type{Kind: rbssyntax.TypeClass, Name: d.AliasTarget, Span: aliasSpan}, diagPath, layer, fullName, map[string]bool{}, uses)
+			targetName := d.AliasTarget
+			targetAbs := strings.HasPrefix(targetName, "::")
+			targetName = strings.TrimPrefix(targetName, "::")
+			b.collectTypeRefs(&rbssyntax.Type{Kind: rbssyntax.TypeClass, Name: targetName, Absolute: targetAbs, Span: aliasSpan}, diagPath, layer, fullName, map[string]bool{}, uses)
 		}
 		canonTarget := b.canonicalClassStoreName(b.canonicalTypeReferenceName(d.AliasTarget, fullName, uses))
 		if b.mergeTypeAlias(fullName, rbstypes.Type{Kind: rbstypes.Class, Name: canonTarget}, layer, order, diagPath, span, src, nil, nil) {
@@ -1489,34 +1614,36 @@ func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath,
 	}
 }
 
-func typeParamsSignature(params []rbssyntax.TypeParam) string {
+func (b *builder) canonicalTypeParamsSignature(params []rbssyntax.TypeParam, ns string, uses useSet, tvars map[string]bool) string {
 	if len(params) == 0 {
 		return ""
 	}
 	parts := make([]string, 0, len(params))
+	varMap := map[string]int{}
 	for _, tp := range params {
-		var b strings.Builder
+		var sb strings.Builder
 		if tp.Unchecked {
-			b.WriteString("unchecked ")
+			sb.WriteString("unchecked ")
 		}
-		if tp.Variance != "" {
-			b.WriteString(tp.Variance)
-			b.WriteByte(' ')
-		}
-		b.WriteString(tp.Name)
+		sb.WriteString(tp.Variance)
+		sb.WriteByte(' ')
+		sb.WriteString(b.canonicalTypeKey(rbstypes.VariableType(tp.Name), varMap, map[string]bool{}, 0))
 		if tp.Upper != nil {
-			b.WriteString(" < ")
-			b.WriteString(rbstypes.FromRBS(tp.Upper).Render())
+			up := b.typeFromRBS(tp.Upper, ns, uses, tvars)
+			sb.WriteString(" < ")
+			sb.WriteString(b.canonicalTypeKey(up, varMap, map[string]bool{}, 0))
 		}
 		if tp.Lower != nil {
-			b.WriteString(" > ")
-			b.WriteString(rbstypes.FromRBS(tp.Lower).Render())
+			lo := b.typeFromRBS(tp.Lower, ns, uses, tvars)
+			sb.WriteString(" > ")
+			sb.WriteString(b.canonicalTypeKey(lo, varMap, map[string]bool{}, 0))
 		}
 		if tp.Default != nil {
-			b.WriteString(" = ")
-			b.WriteString(rbstypes.FromRBS(tp.Default).Render())
+			def := b.typeFromRBS(tp.Default, ns, uses, tvars)
+			sb.WriteString(" = ")
+			sb.WriteString(b.canonicalTypeKey(def, varMap, map[string]bool{}, 0))
 		}
-		parts = append(parts, b.String())
+		parts = append(parts, sb.String())
 	}
 	return strings.Join(parts, ", ")
 }
@@ -1538,13 +1665,15 @@ func typeParamInfos(params []rbssyntax.TypeParam) []rbstypes.TypeParamInfo {
 	return out
 }
 
-func moduleSelfSignature(ms []*rbssyntax.Type) string {
+func (b *builder) canonicalModuleSelfSignature(ms []*rbssyntax.Type, ns string, uses useSet, tvars map[string]bool) string {
 	if len(ms) == 0 {
 		return ""
 	}
 	parts := make([]string, 0, len(ms))
+	varMap := map[string]int{}
 	for _, t := range ms {
-		parts = append(parts, rbstypes.FromRBS(t).Render())
+		typ := b.typeFromRBS(t, ns, uses, tvars)
+		parts = append(parts, b.canonicalTypeKey(typ, varMap, map[string]bool{}, 0))
 	}
 	return strings.Join(parts, ", ")
 }
@@ -1572,7 +1701,11 @@ func (b *builder) collectTypeRefs(t *rbssyntax.Type, path, layer, ns string, tva
 	switch t.Kind {
 	case rbssyntax.TypeClass, rbssyntax.TypeInterface, rbssyntax.TypeAlias:
 		if t.Name != "" {
-			b.refs = append(b.refs, typeRef{Path: path, Span: t.Span, Name: t.Name, Layer: layer, Namespace: ns, TypeVars: copyBoolMap(tvars), Uses: uses, ArgCount: len(t.Args)})
+			name := t.Name
+			if t.Absolute && !strings.HasPrefix(name, "::") {
+				name = "::" + name
+			}
+			b.refs = append(b.refs, typeRef{Path: path, Span: t.Span, Name: name, Layer: layer, Namespace: ns, TypeVars: copyBoolMap(tvars), Uses: uses, ArgCount: len(t.Args)})
 		}
 		for _, a := range t.Args {
 			b.collectTypeRefs(a, path, layer, ns, tvars, uses)
@@ -1583,7 +1716,11 @@ func (b *builder) collectTypeRefs(t *rbssyntax.Type, path, layer, ns string, tva
 		}
 	case rbssyntax.TypeSingleton:
 		if t.Name != "" {
-			b.refs = append(b.refs, typeRef{Path: path, Span: t.Span, Name: t.Name, Layer: layer, Namespace: ns, TypeVars: copyBoolMap(tvars), Uses: uses, ArgCount: len(t.Args)})
+			name := t.Name
+			if t.Absolute && !strings.HasPrefix(name, "::") {
+				name = "::" + name
+			}
+			b.refs = append(b.refs, typeRef{Path: path, Span: t.Span, Name: name, Layer: layer, Namespace: ns, TypeVars: copyBoolMap(tvars), Uses: uses, ArgCount: len(t.Args)})
 		}
 		for _, a := range t.Args {
 			b.collectTypeRefs(a, path, layer, ns, tvars, uses)
@@ -1605,6 +1742,133 @@ func (b *builder) collectTypeRefs(t *rbssyntax.Type, path, layer, ns string, tva
 		if t.Proc != nil {
 			b.collectMethodRefs(t.Proc, path, layer, ns, tvars, uses)
 		}
+	}
+}
+
+func rbsErrorSpans(res *rbsparser.Result) []rbssyntax.Span {
+	if res == nil {
+		return nil
+	}
+	var spans []rbssyntax.Span
+	if res.Program != nil && res.Program.Root != nil {
+		var walk func(*rbssyntax.Node)
+		walk = func(n *rbssyntax.Node) {
+			if n == nil {
+				return
+			}
+			bad := n.Flags&(rbssyntax.NodeFlagError|rbssyntax.NodeFlagMissing) != 0
+			if n.Token != nil && n.Token.Flags&(rbssyntax.TokenFlagError|rbssyntax.TokenFlagMissing|rbssyntax.TokenFlagSynthetic) != 0 {
+				bad = true
+			}
+			if bad && (n.Span.Start != 0 || n.Span.End != 0) {
+				spans = append(spans, n.Span)
+			}
+			for _, ch := range n.Children {
+				walk(ch)
+			}
+		}
+		walk(res.Program.Root)
+	}
+	for _, d := range res.Diagnostics {
+		if d.Code == "rbs/limit-exceeded" || d.Severity != diag.SeverityError {
+			continue
+		}
+		spans = append(spans, rbssyntax.Span{Start: d.Range.StartOffset, End: d.Range.EndOffset})
+	}
+	return spans
+}
+
+func rbsSpanOverlapsErrors(span rbssyntax.Span, errs []rbssyntax.Span) bool {
+	if len(errs) == 0 {
+		return false
+	}
+	for _, e := range errs {
+		if span.Start == span.End {
+			if e.Start <= span.Start && span.Start <= e.End {
+				return true
+			}
+			continue
+		}
+		if e.Start == e.End {
+			if span.Start <= e.Start && e.Start <= span.End {
+				return true
+			}
+			continue
+		}
+		if span.Start < e.End && e.Start < span.End {
+			return true
+		}
+	}
+	return false
+}
+
+func declarationFullName(d *rbssyntax.Declaration, parent string) string {
+	if d == nil {
+		return ""
+	}
+	raw := strings.TrimSpace(d.Name)
+	if raw == "" {
+		return ""
+	}
+	absolute := strings.HasPrefix(raw, "::")
+	name := strings.TrimPrefix(raw, "::")
+	if name == "" {
+		return ""
+	}
+	if parent != "" && !absolute && !strings.HasPrefix(name, parent+"::") && !strings.Contains(name, "::") {
+		return parent + "::" + name
+	}
+	return name
+}
+
+func (b *builder) declarationInError(d *rbssyntax.Declaration, span rbssyntax.Span, errs []rbssyntax.Span) bool {
+	if len(errs) == 0 || d == nil {
+		return false
+	}
+	switch d.Kind {
+	case rbssyntax.DeclClass, rbssyntax.DeclModule, rbssyntax.DeclInterface:
+		if rbsSpanOverlapsErrors(d.NameSpan, errs) {
+			return true
+		}
+		if d.Super != nil && rbsSpanOverlapsErrors(d.Super.Span, errs) {
+			return true
+		}
+		for _, tp := range d.TypeParams {
+			if rbsSpanOverlapsErrors(tp.Span, errs) {
+				return true
+			}
+		}
+		return false
+	default:
+		return rbsSpanOverlapsErrors(d.NameSpan, errs) || rbsSpanOverlapsErrors(span, errs)
+	}
+}
+
+func (b *builder) preindexDeclaration(d *rbssyntax.Declaration, parent string, errs []rbssyntax.Span) {
+	if d == nil {
+		return
+	}
+	full := declarationFullName(d, parent)
+	span := d.Span
+	if b.declarationInError(d, span, errs) {
+		// Still index valid nested declarations of a container whose members
+		// may be outside error regions.
+		if d.Kind == rbssyntax.DeclClass || d.Kind == rbssyntax.DeclModule || d.Kind == rbssyntax.DeclInterface {
+			for _, nested := range d.Nested {
+				b.preindexDeclaration(nested, full, errs)
+			}
+		}
+		return
+	}
+	switch d.Kind {
+	case rbssyntax.DeclClass, rbssyntax.DeclModule, rbssyntax.DeclInterface,
+		rbssyntax.DeclTypeAlias, rbssyntax.DeclClassAlias, rbssyntax.DeclModuleAlias:
+		if full != "" {
+			b.declaredNames[full] = true
+		}
+	}
+	for _, nested := range d.Nested {
+		b.preindexDeclaration(nested, full, errs)
 	}
 }
 
@@ -1658,13 +1922,19 @@ func (b *builder) canonicalClassStoreName(key string) string {
 	return k
 }
 
-func (b *builder) canonicalizeRBSNames(t *rbssyntax.Type, ns string, uses useSet, depth int) *rbssyntax.Type {
+func (b *builder) canonicalizeRBSNames(t *rbssyntax.Type, ns string, uses useSet, tvars map[string]bool, depth int) *rbssyntax.Type {
 	if t == nil || depth > 32 {
 		return t
 	}
 	out := *t
 	switch t.Kind {
 	case rbssyntax.TypeClass, rbssyntax.TypeInterface, rbssyntax.TypeAlias, rbssyntax.TypeSingleton:
+		if t.Kind != rbssyntax.TypeSingleton && !t.Absolute && len(t.Args) == 0 && tvars[t.Name] {
+			out.Kind = rbssyntax.TypeVariable
+			out.Name = t.Name
+			out.Absolute = false
+			return &out
+		}
 		raw := t.Name
 		if t.Absolute && !strings.HasPrefix(raw, "::") {
 			raw = "::" + raw
@@ -1678,27 +1948,27 @@ func (b *builder) canonicalizeRBSNames(t *rbssyntax.Type, ns string, uses useSet
 		if len(t.Args) > 0 {
 			out.Args = make([]*rbssyntax.Type, len(t.Args))
 			for i, a := range t.Args {
-				out.Args[i] = b.canonicalizeRBSNames(a, ns, uses, depth+1)
+				out.Args[i] = b.canonicalizeRBSNames(a, ns, uses, tvars, depth+1)
 			}
 		}
 		return &out
 	case rbssyntax.TypeUnion, rbssyntax.TypeIntersection:
-		out.Left = b.canonicalizeRBSNames(t.Left, ns, uses, depth+1)
-		out.Right = b.canonicalizeRBSNames(t.Right, ns, uses, depth+1)
+		out.Left = b.canonicalizeRBSNames(t.Left, ns, uses, tvars, depth+1)
+		out.Right = b.canonicalizeRBSNames(t.Right, ns, uses, tvars, depth+1)
 	case rbssyntax.TypeOptional:
-		out.Inner = b.canonicalizeRBSNames(t.Inner, ns, uses, depth+1)
+		out.Inner = b.canonicalizeRBSNames(t.Inner, ns, uses, tvars, depth+1)
 	case rbssyntax.TypeTuple:
 		if len(t.Elements) > 0 {
 			out.Elements = make([]*rbssyntax.Type, len(t.Elements))
 			for i, e := range t.Elements {
-				out.Elements[i] = b.canonicalizeRBSNames(e, ns, uses, depth+1)
+				out.Elements[i] = b.canonicalizeRBSNames(e, ns, uses, tvars, depth+1)
 			}
 		}
 	case rbssyntax.TypeRecord:
 		if len(t.Fields) > 0 {
 			out.Fields = make([]rbssyntax.RecordField, len(t.Fields))
 			for i, f := range t.Fields {
-				f.Type = b.canonicalizeRBSNames(f.Type, ns, uses, depth+1)
+				f.Type = b.canonicalizeRBSNames(f.Type, ns, uses, tvars, depth+1)
 				out.Fields[i] = f
 			}
 		}
@@ -1708,19 +1978,19 @@ func (b *builder) canonicalizeRBSNames(t *rbssyntax.Type, ns string, uses useSet
 			if len(t.Proc.Params) > 0 {
 				p.Params = append([]rbssyntax.Param(nil), t.Proc.Params...)
 				for i := range p.Params {
-					p.Params[i].Type = b.canonicalizeRBSNames(p.Params[i].Type, ns, uses, depth+1)
+					p.Params[i].Type = b.canonicalizeRBSNames(p.Params[i].Type, ns, uses, tvars, depth+1)
 				}
 			}
-			p.Return = b.canonicalizeRBSNames(t.Proc.Return, ns, uses, depth+1)
+			p.Return = b.canonicalizeRBSNames(t.Proc.Return, ns, uses, tvars, depth+1)
 			if t.Proc.Block != nil {
 				blk := *t.Proc.Block
 				if len(t.Proc.Block.Params) > 0 {
 					blk.Params = append([]rbssyntax.Param(nil), t.Proc.Block.Params...)
 					for i := range blk.Params {
-						blk.Params[i].Type = b.canonicalizeRBSNames(blk.Params[i].Type, ns, uses, depth+1)
+						blk.Params[i].Type = b.canonicalizeRBSNames(blk.Params[i].Type, ns, uses, tvars, depth+1)
 					}
 				}
-				blk.Return = b.canonicalizeRBSNames(t.Proc.Block.Return, ns, uses, depth+1)
+				blk.Return = b.canonicalizeRBSNames(t.Proc.Block.Return, ns, uses, tvars, depth+1)
 				p.Block = &blk
 			}
 			out.Proc = &p
@@ -1729,15 +1999,15 @@ func (b *builder) canonicalizeRBSNames(t *rbssyntax.Type, ns string, uses useSet
 	return &out
 }
 
-func (b *builder) typeFromRBS(t *rbssyntax.Type, ns string, uses useSet) rbstypes.Type {
-	return rbstypes.FromRBS(b.canonicalizeRBSNames(t, ns, uses, 0))
+func (b *builder) typeFromRBS(t *rbssyntax.Type, ns string, uses useSet, tvars map[string]bool) rbstypes.Type {
+	return rbstypes.FromRBS(b.canonicalizeRBSNames(t, ns, uses, tvars, 0))
 }
 
-func (b *builder) methodFromRBS(mt *rbssyntax.MethodType, ns string, uses useSet) rbstypes.Method {
+func (b *builder) methodFromRBS(mt *rbssyntax.MethodType, ns string, uses useSet, tvars map[string]bool) rbstypes.Method {
 	if mt == nil {
 		return rbstypes.Method{Return: rbstypes.UnknownType(), UntypedArgs: true}
 	}
-	out := rbstypes.Method{UntypedArgs: mt.UntypedArgs, Return: b.typeFromRBS(mt.Return, ns, uses)}
+	out := rbstypes.Method{UntypedArgs: mt.UntypedArgs, Return: b.typeFromRBS(mt.Return, ns, uses, tvars)}
 	for _, p := range mt.Params {
 		kind := p.Kind
 		if kind == "" {
@@ -1747,12 +2017,12 @@ func (b *builder) methodFromRBS(mt *rbssyntax.MethodType, ns string, uses useSet
 		if p.NoType || p.Type == nil {
 			pt = rbstypes.UnknownType()
 		} else {
-			pt = b.typeFromRBS(p.Type, ns, uses)
+			pt = b.typeFromRBS(p.Type, ns, uses, tvars)
 		}
 		out.Params = append(out.Params, rbstypes.Param{Kind: kind, Name: p.Name, Keyword: p.Keyword, Type: pt})
 	}
 	if mt.Block != nil {
-		blk := &rbstypes.Block{Optional: mt.Block.Optional, UntypedArgs: mt.Block.UntypedArgs, Return: b.typeFromRBS(mt.Block.Return, ns, uses)}
+		blk := &rbstypes.Block{Optional: mt.Block.Optional, UntypedArgs: mt.Block.UntypedArgs, Return: b.typeFromRBS(mt.Block.Return, ns, uses, tvars)}
 		for _, p := range mt.Block.Params {
 			kind := p.Kind
 			if kind == "" {
@@ -1762,7 +2032,7 @@ func (b *builder) methodFromRBS(mt *rbssyntax.MethodType, ns string, uses useSet
 			if p.NoType || p.Type == nil {
 				pt = rbstypes.UnknownType()
 			} else {
-				pt = b.typeFromRBS(p.Type, ns, uses)
+				pt = b.typeFromRBS(p.Type, ns, uses, tvars)
 			}
 			blk.Params = append(blk.Params, rbstypes.Param{Kind: kind, Name: p.Name, Keyword: p.Keyword, Type: pt})
 		}
@@ -2038,6 +2308,20 @@ func (b *builder) canonicalTypeKeyStandalone(t rbstypes.Type) string {
 	return b.canonicalTypeKey(t, map[string]int{}, map[string]bool{}, 0)
 }
 
+func rawTypeClassName(t *rbssyntax.Type) string {
+	if t == nil {
+		return ""
+	}
+	name := strings.TrimSpace(t.Name)
+	if name == "" {
+		return ""
+	}
+	if t.Absolute && !strings.HasPrefix(name, "::") {
+		return "::" + name
+	}
+	return strings.TrimPrefix(name, "::")
+}
+
 func typeClassName(t *rbssyntax.Type) string {
 	if t == nil {
 		return ""
@@ -2055,6 +2339,7 @@ func (b *builder) mergeClass(name, kind, super, layer string, order int, sourceP
 	if name == "" {
 		return nil
 	}
+	newCand := superCandidate{raw: super, ns: superNS, uses: superUses, layer: layer, span: span, diagPath: diagPath}
 	c, exists := b.env.classes[name]
 	if !exists {
 		c = &ClassInfo{
@@ -2064,6 +2349,9 @@ func (b *builder) mergeClass(name, kind, super, layer string, order int, sourceP
 			declSeen: true, declLayer: layer, typeParamsSig: tpSig, moduleSelfSig: msSig,
 			typeParams:     append([]rbstypes.TypeParamInfo(nil), tparams...),
 			superNamespace: superNS, superUses: superUses,
+		}
+		if super != "" {
+			c.superCandidates = []superCandidate{newCand}
 		}
 		b.env.classes[name] = c
 		b.env.coverage.ByKind["class"]++
@@ -2085,39 +2373,37 @@ func (b *builder) mergeClass(name, kind, super, layer string, order int, sourceP
 			}
 			if super != "" {
 				c.Super = super
+				c.superNamespace = superNS
+				c.superUses = superUses
+				c.superCandidates = []superCandidate{newCand}
 			}
 			c.superAmbiguous = false
 			c.typeParamsSig = tpSig
 			c.moduleSelfSig = msSig
 			c.typeParams = append([]rbstypes.TypeParamInfo(nil), tparams...)
-			if super != "" {
-				c.superNamespace = superNS
-				c.superUses = superUses
-			}
 		}
 		return c
 	}
 	if c.declLayer == layer {
-		// Same-layer reopenings aggregate; incompatible declarations diagnose.
+		// Same-layer reopenings aggregate; incompatible declarations diagnose
+		// and invalidate the conflicted entity conservatively.
 		if layer != "ruby-fallback" {
 			if c.Kind != kind {
 				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting declaration kind for %s: %s vs %s", name, c.Kind, kind), diagRange)
+				c.conflicted = true
 			}
 			if c.typeParamsSig != tpSig {
 				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting type parameters for %s: [%s] vs [%s]", name, c.typeParamsSig, tpSig), diagRange)
+				c.conflicted = true
 			}
 			if c.moduleSelfSig != "" && msSig != "" && c.moduleSelfSig != msSig {
 				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting module self type for %s: %s vs %s", name, c.moduleSelfSig, msSig), diagRange)
+				c.conflicted = true
 			}
 		}
 		if super != "" {
-			if c.Super != "" && c.Super != super {
-				if layer != "ruby-fallback" {
-					b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting superclass for %s: %s vs %s", name, c.Super, super), diagRange)
-				}
-				c.superAmbiguous = true
-				c.Super = ""
-			} else if !c.superAmbiguous && c.Super == "" {
+			c.superCandidates = append(c.superCandidates, newCand)
+			if c.Super == "" && !c.superAmbiguous {
 				c.Super = super
 				c.superNamespace = superNS
 				c.superUses = superUses
@@ -2142,6 +2428,7 @@ func (b *builder) mergeClass(name, kind, super, layer string, order int, sourceP
 			c.superAmbiguous = false
 			c.superNamespace = superNS
 			c.superUses = superUses
+			c.superCandidates = []superCandidate{newCand}
 		}
 		if tpSig != "" {
 			c.typeParamsSig = tpSig
@@ -2244,6 +2531,8 @@ func (b *builder) mergeTypeAlias(name string, t rbstypes.Type, layer string, ord
 				b.addDiag(diagPath, "rbs/duplicate-declaration", "rbs", fmt.Sprintf("duplicate type alias %s", name), b.spanRange(diagPath, span))
 			} else {
 				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting type alias %s", name), b.spanRange(diagPath, span))
+				b.env.typeAliases[name] = rbstypes.UnknownType()
+				b.env.coverage.ByKind["typeAlias"]++
 			}
 			return false
 		}
@@ -2285,10 +2574,15 @@ func (b *builder) mergeConstant(id string, t rbstypes.Type, layer string, order 
 		if oldLayer := b.constLayer[id]; oldLayer == layer {
 			if b.canonicalTypeKeyStandalone(old) == b.canonicalTypeKeyStandalone(t) {
 				b.addDiag(diagPath, "rbs/duplicate-declaration", "rbs", fmt.Sprintf("duplicate constant declaration %s", id), b.spanRange(diagPath, span))
-			} else {
-				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting constant declaration %s", id), b.spanRange(diagPath, span))
+				return false
 			}
-			return false
+			b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting constant declaration %s", id), b.spanRange(diagPath, span))
+			b.env.constants[id] = rbstypes.UnknownType()
+			if b.constLayer == nil {
+				b.constLayer = map[string]string{}
+			}
+			b.constLayer[id] = layer
+			return true
 		}
 		if aliasOrder(b.constLayer[id]) > aliasOrder(layer) {
 			return false
@@ -2311,10 +2605,56 @@ func (b *builder) mergeOwnerConstant(owner, name, id string, t rbstypes.Type, la
 			if c.Constants == nil {
 				c.Constants = map[string]rbstypes.Type{}
 			}
-			c.Constants[name] = t
+			if stored, exists := b.env.constants[id]; exists {
+				c.Constants[name] = cloneTypeValue(stored)
+			} else {
+				c.Constants[name] = t
+			}
 		}
 	}
 	return ok
+}
+
+func (b *builder) mergeIvar(owner, name string, singleton bool, t rbstypes.Type, layer string, order int, diagPath string, span rbssyntax.Span, src []byte) {
+	if owner == "" || name == "" {
+		return
+	}
+	c := b.ensureClass(owner, "class", layer, order, "", span, diagPath, src)
+	if c == nil {
+		return
+	}
+	if singleton {
+		if c.SingletonVars == nil {
+			c.SingletonVars = map[string]rbstypes.Type{}
+		}
+	} else if c.InstVars == nil {
+		c.InstVars = map[string]rbstypes.Type{}
+	}
+	vars := c.InstVars
+	key := "i|" + name
+	if singleton {
+		vars = c.SingletonVars
+		key = "s|" + name
+	}
+	if c.ivarLayer == nil {
+		c.ivarLayer = map[string]string{}
+	}
+	if old, exists := vars[name]; exists {
+		oldLayer := c.ivarLayer[key]
+		if oldLayer == layer {
+			if b.canonicalTypeKeyStandalone(old) != b.canonicalTypeKeyStandalone(t) {
+				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting instance variable declaration %s %s", owner, name), b.spanRange(diagPath, span))
+				vars[name] = rbstypes.UnknownType()
+				return
+			}
+			return
+		}
+		if aliasOrder(oldLayer) > aliasOrder(layer) {
+			return
+		}
+	}
+	vars[name] = t
+	c.ivarLayer[key] = layer
 }
 
 func (b *builder) resolveMemberAliases() error {
@@ -2393,6 +2733,9 @@ func (b *builder) hasDeclaredName(name string) bool {
 	n := strings.TrimPrefix(strings.TrimSpace(name), "::")
 	if n == "" {
 		return false
+	}
+	if b.declaredNames != nil && b.declaredNames[n] {
+		return true
 	}
 	if _, ok := b.env.classes[n]; ok {
 		return true
@@ -2576,20 +2919,68 @@ func (b *builder) resolveClassSupers() error {
 		names = append(names, name)
 	}
 	sort.Strings(names)
+	resolveSuper := func(cand superCandidate) string {
+		key, ambiguous, _ := b.resolveRefName(cand.raw, cand.ns, cand.uses)
+		if key != "" && !ambiguous {
+			if concrete := b.derefClassKey(key); concrete != "" {
+				return concrete
+			}
+			return key
+		}
+		return strings.TrimPrefix(cand.raw, "::")
+	}
 	for _, name := range names {
 		if err := b.ctx.Err(); err != nil {
 			return err
 		}
 		c := b.env.classes[name]
-		if c == nil || c.Super == "" {
+		if c == nil {
 			continue
 		}
-		if key, ambiguous, _ := b.resolveRefName(c.Super, c.superNamespace, c.superUses); key != "" && !ambiguous {
-			if concrete := b.derefClassKey(key); concrete != "" {
-				c.Super = concrete
-			} else {
-				c.Super = key
+		var current []superCandidate
+		for _, cand := range c.superCandidates {
+			if cand.layer == c.declLayer && cand.raw != "" {
+				current = append(current, cand)
 			}
+		}
+		if len(current) == 0 {
+			if c.Super == "" {
+				continue
+			}
+			if key, ambiguous, _ := b.resolveRefName(c.Super, c.superNamespace, c.superUses); key != "" && !ambiguous {
+				if concrete := b.derefClassKey(key); concrete != "" {
+					c.Super = concrete
+				} else {
+					c.Super = key
+				}
+			}
+			continue
+		}
+		first := resolveSuper(current[0])
+		conflict := ""
+		conflictCand := superCandidate{}
+		for _, cand := range current[1:] {
+			val := resolveSuper(cand)
+			if val != first {
+				conflict = val
+				conflictCand = cand
+				break
+			}
+		}
+		if conflict != "" {
+			if c.declLayer != "ruby-fallback" {
+				b.addDiag(conflictCand.diagPath, "rbs/conflicting-declaration", "rbs",
+					fmt.Sprintf("conflicting superclass for %s: %s vs %s", name, first, conflict),
+					b.spanRange(conflictCand.diagPath, conflictCand.span))
+			}
+			c.superAmbiguous = true
+			c.conflicted = true
+			c.Super = ""
+		} else {
+			c.Super = first
+			c.superAmbiguous = false
+			c.superNamespace = current[0].ns
+			c.superUses = current[0].uses
 		}
 	}
 	// Canonicalize and attach mixin references in deterministic declaration order.
@@ -2829,6 +3220,7 @@ func (b *builder) finishCoverage() {
 		}
 		return b.env.coverage.Sources[i].Layer < b.env.coverage.Sources[j].Layer
 	})
+	b.env.coverage.LimitExceeded = b.env.limitHit
 }
 
 func (e *Environment) computeFingerprint() string {

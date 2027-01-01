@@ -424,10 +424,22 @@ func runLint(opts *RunOptions, parsed *parsedCLI, p *printer, state *runState) i
 			display := t.Display
 			if t.Stdin {
 				if !stdinRead {
+					if err := opts.Context.Err(); err != nil {
+						writeCanceled(p, *opts, cli)
+						return opts.CancelExit
+					}
 					b, rerr := io.ReadAll(opts.Stdin)
 					if rerr != nil {
+						if isCanceled(opts.Context) {
+							writeCanceled(p, *opts, cli)
+							return opts.CancelExit
+						}
 						fatalLine(p, *opts, cli, "cannot read stdin: "+rerr.Error())
 						return 2
+					}
+					if err := opts.Context.Err(); err != nil {
+						writeCanceled(p, *opts, cli)
+						return opts.CancelExit
 					}
 					stdinBytes = b
 					stdinRead = true

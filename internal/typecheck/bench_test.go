@@ -10,7 +10,7 @@ import (
 func syntheticTypeBenchInputs(lines int) ([]byte, []File) {
 	var rb strings.Builder
 	var rbs strings.Builder
-	rbs.WriteString("class Bench\n")
+	rbs.WriteString("class Integer\nend\nclass Bench\n")
 	rb.WriteString("class Bench\n")
 	for i := 0; i < lines/8; i++ {
 		fmt.Fprintf(&rbs, "  def m%d: (Integer x) -> Integer\n", i)
@@ -61,6 +61,9 @@ func TestSynthetic1000LineEnvelope(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(env.Diagnostics()) != 0 || env.LimitExceeded() {
+		t.Fatalf("benchmark environment diagnostics=%+v limit=%v", env.Diagnostics(), env.LimitExceeded())
 	}
 	if _, err := Check(context.Background(), env, rb, CheckOptions{Path: "bench.rb"}); err != nil {
 		t.Fatal(err)
