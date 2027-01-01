@@ -114,10 +114,20 @@
   tests run offline without SDK/upstream/reference trees; maintainer extraction
   tooling remains outside required CI and no SDK/upstream content is committed.
 - Review evidence: F13/F14 PR review loops and F15 PR #8 implementation review
-  tracked in PR history. PR #8 review rounds 1–5 findings and fixes are recorded
-  in the PR review/comment history (round 5 final findings were posted for
-  manual review before explicit continuation; rounds 6+ continue the same
-  fix/verify loop until clean).
+  tracked in PR history. PR #8 review rounds 1–10 findings and fixes are
+  recorded in the PR review/comment history (round 5 final findings were posted
+  for manual review before explicit continuation). Rounds 6–10 fixed
+  cross-layer pre-indexing; parameter/local assignment and control-flow flow
+  (branches/elsif, modifiers, short-circuit, loops, case, rescue/else/ensure,
+  returns); visibility/module_function wrappers; inline override inheritance;
+  self bindings and generic bounds/defaults; declaration limits/cancellation;
+  alias resolution/cycles/generic conflicts/class-vs-alias collisions and
+  order-independent invalidation; destructured/rest/default/block-declared
+  parameters; compatibility union/nil/bool edges; CLI scope diagnostic
+  attribution and cancellation; concurrent-reader race coverage; and CLI docs
+  synchronization. The authorized review/fix loop cap was reached after round
+  10 with all reported round-10 findings fixed; a final clean manual re-review
+  remains pending before declaring Milestone 2 complete.
 
 ## Sign-off checklist
 

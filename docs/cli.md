@@ -140,8 +140,10 @@ comma), `--rule`, `--exclude-rule`, `--fail-on error|warning|info|hint`, `--fix`
   files report no diagnostics; valid UTF-8 with a non-UTF-8 magic encoding
   comment reports a warning that exits `1` at default `warning` threshold (use
   `--fail-on error` or `--rule`/`--exclude-rule`/`--provider` to narrow report/
-  exit). Supported non-Ruby targets (`.rbs`, HLSL, config) retain the shared
-  UTF-8 validation shell behavior until their feature parsers land. Parser
+  exit). `.rbs` targets are parsed with the F13 RBS parser (provider `rbs`
+  diagnostics plus F15 type-environment integration; see the RBS/type
+  diagnostics section below), while unsupported non-Ruby targets (HLSL,
+  config) retain the shared UTF-8 validation shell behavior. Parser
   diagnostics are fixed provider `syntax` and are not configurable
   in `[lint.rules]`; `preset = "none"` cannot disable them. Inline directives are
   preserved raw and do not suppress them in M1. Injectable `RunOptions.Analyzer`

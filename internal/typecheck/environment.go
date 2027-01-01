@@ -126,6 +126,8 @@ type ClassInfo struct {
 	superCandidates []superCandidate
 	conflicted      bool
 	ivarLayer       map[string]string
+	declDiagPath    string
+	declSpan        rbssyntax.Span
 }
 
 type superCandidate struct {
@@ -2617,6 +2619,43 @@ func (b *builder) invalidateAlias(name string) {
 	}
 }
 
+func (b *builder) invalidateAliasRecord(name, layer, diagPath string, span rbssyntax.Span) {
+	if b == nil || b.env == nil {
+		return
+	}
+	if b.aliasLayer == nil {
+		b.aliasLayer = map[string]string{}
+	}
+	b.aliasLayer[name] = layer
+	b.env.typeAliases[name] = rbstypes.UnknownType()
+	b.env.aliasMeta[name] = aliasMeta{path: diagPath, span: span, layer: layer}
+}
+
+func earlierConflictLocation(p1 string, s1 rbssyntax.Span, p2 string, s2 rbssyntax.Span) (string, rbssyntax.Span) {
+	if p1 == "" {
+		return p2, s2
+	}
+	if p2 == "" {
+		return p1, s1
+	}
+	if p1 < p2 {
+		return p1, s1
+	}
+	if p2 < p1 {
+		return p2, s2
+	}
+	if s1.Start < s2.Start {
+		return p1, s1
+	}
+	if s2.Start < s1.Start {
+		return p2, s2
+	}
+	if s1.End <= s2.End {
+		return p1, s1
+	}
+	return p2, s2
+}
+
 func (b *builder) removeAlias(name string) {
 	if b == nil || b.env == nil {
 		return
@@ -2646,10 +2685,26 @@ func (b *builder) mergeClass(name, kind, super, layer string, order int, sourceP
 		case classOrd < aliasOrd:
 			aliasConflict = true
 		default:
-			if layer != "ruby-fallback" {
-				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting declaration for %s: class/module declaration vs alias", name), b.spanRange(diagPath, span))
-				b.invalidateAlias(name)
+			aliasMeta := b.env.aliasMeta[name]
+			aliasPath := aliasMeta.path
+			if aliasPath == "" {
+				aliasPath = diagPath
 			}
+			aliasSpan := aliasMeta.span
+			if aliasSpan.End <= aliasSpan.Start {
+				aliasSpan = span
+			}
+			classPath := diagPath
+			classSpan := span
+			if existingClass, ok := b.env.classes[name]; ok && existingClass.declDiagPath != "" {
+				classPath = existingClass.declDiagPath
+				classSpan = existingClass.declSpan
+			}
+			conflictPath, conflictSpan := earlierConflictLocation(classPath, classSpan, aliasPath, aliasSpan)
+			if layer != "ruby-fallback" {
+				b.addDiag(conflictPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting declaration for %s: class/module declaration vs alias", name), b.spanRange(conflictPath, conflictSpan))
+			}
+			b.invalidateAliasRecord(name, aliasLayer, aliasPath, aliasSpan)
 			aliasConflict = true
 		}
 	}
@@ -2663,6 +2718,7 @@ func (b *builder) mergeClass(name, kind, super, layer string, order int, sourceP
 			declSeen: true, declLayer: layer, typeParamsSig: tpSig, moduleSelfSig: msSig,
 			typeParams:     cloneTypeParamInfos(tparams),
 			superNamespace: superNS, superUses: superUses, conflicted: aliasConflict,
+			declDiagPath: diagPath, declSpan: span,
 		}
 		if super != "" {
 			c.superCandidates = []superCandidate{newCand}
@@ -2678,6 +2734,8 @@ func (b *builder) mergeClass(name, kind, super, layer string, order int, sourceP
 	if !c.declSeen {
 		c.declSeen = true
 		c.declLayer = layer
+		c.declDiagPath = diagPath
+		c.declSpan = span
 		if c.Layer == "" || aliasOrder(layer) >= aliasOrder(c.Layer) {
 			c.Kind = kind
 			c.Layer = layer
@@ -2904,11 +2962,18 @@ func (b *builder) mergeTypeAlias(name string, t rbstypes.Type, layer string, ord
 		case aliasOrd < classOrd:
 			return false
 		default:
+			classPath := c.declDiagPath
+			classSpan := c.declSpan
+			if classPath == "" {
+				classPath = diagPath
+				classSpan = span
+			}
+			conflictPath, conflictSpan := earlierConflictLocation(classPath, classSpan, diagPath, span)
 			if layer != "ruby-fallback" {
-				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting declaration for %s: class/module declaration vs alias", name), b.spanRange(diagPath, span))
+				b.addDiag(conflictPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting declaration for %s: class/module declaration vs alias", name), b.spanRange(conflictPath, conflictSpan))
 			}
 			c.conflicted = true
-			b.invalidateAlias(name)
+			b.invalidateAliasRecord(name, layer, diagPath, span)
 			return false
 		}
 	}

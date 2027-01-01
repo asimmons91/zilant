@@ -429,7 +429,7 @@ end
 	if codes["types/block-type-mismatch"] != 0 || codes["types/return-type-mismatch"] != 0 {
 		t.Fatalf("block return/shadow false positives: %+v", ds)
 	}
-	if codes["types/argument-type-mismatch"] != 6 || codes["types/assignment-type-mismatch"] != 1 {
+	if codes["types/argument-type-mismatch"] != 6 || codes["types/assignment-type-mismatch"] != 2 {
 		t.Fatalf("nested/cascade diagnostics = %+v", ds)
 	}
 	// Cascade must not emit a duplicate argument mismatch for @x = "bad".
@@ -2628,5 +2628,217 @@ end
 	close(errCh)
 	for msg := range errCh {
 		t.Fatal(msg)
+	}
+}
+
+func TestReviewRound10RestParamsUnknownAndTrailingAlignment(t *testing.T) {
+	rbs := `class RestParams
+  def takes_array: (Array[Integer]) -> void
+  def takes_int: (Integer) -> void
+  def takes_string: (String) -> void
+  def yielder: () { (Integer) -> void } -> void
+  def trailing: (String, *Integer, Symbol) -> void
+  def run: () -> void
+  def use_trailing: () -> void
+end
+`
+	ruby := `class RestParams
+  def run
+    yielder do |*xs|
+      takes_array(xs)
+    end
+  end
+  def use_trailing
+    a = "ok"
+    rest = []
+    b = :sym
+    takes_string(a)
+    takes_array(rest)
+    takes_int(b)
+  end
+  def trailing(a, *rest, b)
+    takes_string(a)
+    takes_array(rest)
+    takes_int(b)
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	ds := checkReviewRuby(t, env, ruby, "")
+	codes := diagCodes(ds)
+	// use_trailing intentionally passes Symbol to Integer, and the typed
+	// method body trailing(a, *rest, b) does too; rest/block splats must not
+	// contribute false Array-vs-scalar mismatches.
+	if codes["types/argument-type-mismatch"] != 2 {
+		t.Fatalf("rest/trailing diagnostics wrong: %+v", ds)
+	}
+	for _, d := range ds {
+		if strings.Contains(d.Message, "takes_array") {
+			t.Fatalf("rest parameter was treated as scalar: %+v", d)
+		}
+	}
+}
+
+func TestReviewRound10ModifierResultAndDeflection(t *testing.T) {
+	rbs := `class ModifierResult
+  def return_true: () -> String
+  def skipped_if: () -> nil
+  def skipped_unless: () -> nil
+  def skipped_while: () -> nil
+  def skipped_until: () -> nil
+  def conditional_value: (bool flag) -> void
+  def takes_string: (String) -> void
+end
+`
+	ruby := `class ModifierResult
+  def return_true
+    return "ok" if true
+    1
+  end
+  def skipped_if
+    1 if false
+  end
+  def skipped_unless
+    1 unless true
+  end
+  def skipped_while
+    1 while false
+  end
+  def skipped_until
+    1 until true
+  end
+  def conditional_value(flag)
+    return 1 if flag
+    x = "ok"
+    takes_string(x)
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	if ds := checkReviewRuby(t, env, ruby, ""); len(ds) != 0 {
+		t.Fatalf("modifier result/deflection diagnostics: %+v", ds)
+	}
+}
+
+func TestReviewRound10ClassAliasConflictOrderIndependentState(t *testing.T) {
+	build := func(files []File) *Environment {
+		return buildReviewEnv(t, "", "", func(o *Options) { o.RBSFiles = files })
+	}
+	env1 := build([]File{
+		{Path: "sig/a.rbs", Content: []byte("class Foo\nend\n")},
+		{Path: "sig/b.rbs", Content: []byte("class Foo = String\n")},
+	})
+	env2 := build([]File{
+		{Path: "sig/a.rbs", Content: []byte("class Foo = String\n")},
+		{Path: "sig/b.rbs", Content: []byte("class Foo\nend\n")},
+	})
+	for _, env := range []*Environment{env1, env2} {
+		cov := env.Coverage()
+		if cov.TypeAliases != 1 || cov.ByKind["typeAlias"] != 1 {
+			t.Fatalf("class/alias conflict state not retained consistently: %+v", cov)
+		}
+		if !env.HasType("Foo") {
+			t.Fatalf("conflicted class/alias type missing")
+		}
+		if got, ok := env.ResolveAlias("Foo", nil); !ok || got.Kind != rbstypes.Unknown {
+			t.Fatalf("conflicted alias not unknown: %+v ok=%v", got, ok)
+		}
+		if _, ok := env.ResolveClassReference("", "Foo"); ok {
+			t.Fatalf("conflicted class resolved")
+		}
+	}
+	c1, c2 := env1.Coverage(), env2.Coverage()
+	if c1.TypeAliases != c2.TypeAliases || c1.ByKind["typeAlias"] != c2.ByKind["typeAlias"] || c1.Classes != c2.Classes ||
+		c1.Methods != c2.Methods || c1.Constants != c2.Constants || c1.Diagnostics != c2.Diagnostics {
+		t.Fatalf("class/alias order-dependent coverage: %+v vs %+v", c1, c2)
+	}
+	// Fingerprint remains deterministic for the same file mapping even if file
+	// input order changes (source hashes legitimately differ when content is
+	// moved between different file paths).
+	env1Reordered := build([]File{
+		{Path: "sig/b.rbs", Content: []byte("class Foo = String\n")},
+		{Path: "sig/a.rbs", Content: []byte("class Foo\nend\n")},
+	})
+	if env1Reordered.Coverage().Fingerprint != c1.Fingerprint {
+		t.Fatalf("fingerprint changed with file input order")
+	}
+	d1, d2 := env1.Diagnostics(), env2.Diagnostics()
+	if len(d1) != 1 || len(d2) != 1 || d1[0].Code != "rbs/conflicting-declaration" || d2[0].Code != d1[0].Code || d1[0].Path != d2[0].Path {
+		t.Fatalf("class/alias conflict diagnostics order-dependent: %+v vs %+v", d1, d2)
+	}
+}
+
+func TestReviewRound10BlockParamsDeclaredAndEnsurePreBodyLocals(t *testing.T) {
+	rbs := `class BlockDeclaredEnsure
+  def takes_string: (String) -> void
+  def takes_block: () { (Integer) -> void } -> void
+  def block_bad: () -> void
+  def method_ensure: () -> void
+  def begin_ensure: () -> void
+end
+`
+	ruby := `class BlockDeclaredEnsure
+  def block_bad
+    takes_block do |x|
+      x = "bad"
+    end
+  end
+  def method_ensure
+    x = "ok"
+    risky
+    x = 1
+  ensure
+    takes_string(x)
+  end
+  def begin_ensure
+    x = "ok"
+    begin
+      risky
+      x = 1
+    ensure
+      takes_string(x)
+    end
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	ds := checkReviewRuby(t, env, ruby, "")
+	codes := diagCodes(ds)
+	if codes["types/assignment-type-mismatch"] != 1 || codes["types/argument-type-mismatch"] != 0 {
+		t.Fatalf("block declared/ensure pre-body locals wrong: %+v", ds)
+	}
+}
+
+func TestReviewRound10CompatibilityUnionNilAndNilBoolLiteral(t *testing.T) {
+	if ok, known := rbstypes.Compatible(rbstypes.UnionType(rbstypes.Named("String"), rbstypes.Named("Integer")), rbstypes.BaseType("nil"), nil); !known || ok {
+		t.Fatalf("nil compatible with String | Integer = ok=%v known=%v", ok, known)
+	}
+	if ok, known := rbstypes.Compatible(rbstypes.BaseType("nil"), rbstypes.LiteralType("boolean", "true"), nil); !known || ok {
+		t.Fatalf("true compatible with nil = ok=%v known=%v", ok, known)
+	}
+	if ok, known := rbstypes.Compatible(rbstypes.OptionalType(rbstypes.BaseType("bool")), rbstypes.BaseType("bool"), nil); !known || !ok {
+		t.Fatalf("bool compatible with bool? = ok=%v known=%v", ok, known)
+	}
+	if ok, known := rbstypes.Compatible(rbstypes.UnionType(rbstypes.Named("String"), rbstypes.BaseType("bool")), rbstypes.BaseType("bool"), nil); !known || !ok {
+		t.Fatalf("bool compatible with String | bool = ok=%v known=%v", ok, known)
+	}
+
+	rbs := `class CompatEdges
+  def takes_union: (String | Integer) -> void
+  def takes_nil: (nil) -> void
+  def run: () -> void
+end
+`
+	ruby := `class CompatEdges
+  def run
+    takes_union(nil)
+    takes_nil(true)
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	ds := checkReviewRuby(t, env, ruby, "")
+	if diagCodes(ds)["types/argument-type-mismatch"] != 2 {
+		t.Fatalf("union-nil / nil-bool compatibility diagnostics missing: %+v", ds)
 	}
 }

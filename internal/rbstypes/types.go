@@ -489,6 +489,68 @@ func (cs *compatState) compatible(expected, actual Type, depth int) (bool, bool)
 			return true, false
 		}
 	}
+	if expected.Kind == Optional {
+		if actual.Kind == Base && actual.Base == "nil" {
+			return true, true
+		}
+		if actual.Kind == Optional && actual.Inner != nil {
+			return cs.compatible(expected, *actual.Inner, depth+1)
+		}
+		if actual.Kind == Union {
+			if actual.Left == nil || actual.Right == nil {
+				return true, false
+			}
+			ok1, k1 := cs.compatible(expected, *actual.Left, depth+1)
+			ok2, k2 := cs.compatible(expected, *actual.Right, depth+1)
+			if k1 && k2 {
+				return ok1 && ok2, true
+			}
+			return true, false
+		}
+		if expected.Inner == nil {
+			return true, false
+		}
+		if ok, known := cs.compatible(*expected.Inner, actual, depth+1); known {
+			return ok, true
+		}
+		return true, false
+	}
+	if expected.Kind == Union {
+		if expected.Left == nil || expected.Right == nil {
+			return true, false
+		}
+		if actual.Kind == Union && actual.Left != nil && actual.Right != nil {
+			ok1, k1 := cs.compatible(expected, *actual.Left, depth+1)
+			ok2, k2 := cs.compatible(expected, *actual.Right, depth+1)
+			if k1 && k2 {
+				return ok1 && ok2, true
+			}
+			return true, false
+		}
+		ok1, k1 := cs.compatible(*expected.Left, actual, depth+1)
+		if k1 && ok1 {
+			return true, true
+		}
+		ok2, k2 := cs.compatible(*expected.Right, actual, depth+1)
+		if k2 && ok2 {
+			return true, true
+		}
+		if k1 && k2 {
+			return false, true
+		}
+		return true, false
+	}
+	if expected.Kind == Intersection {
+		if expected.Left == nil || expected.Right == nil {
+			return true, false
+		}
+		ok1, k1 := cs.compatible(*expected.Left, actual, depth+1)
+		ok2, k2 := cs.compatible(*expected.Right, actual, depth+1)
+		if k1 && k2 {
+			return ok1 && ok2, true
+		}
+		return true, false
+	}
 	if actual.Kind == Base {
 		switch actual.Base {
 		case "bot":
@@ -525,32 +587,6 @@ func (cs *compatState) compatible(expected, actual Type, depth int) (bool, bool)
 		}
 	}
 	// Optional expected is union with nil; optional actual is union with nil.
-	if expected.Kind == Optional {
-		if actual.Kind == Base && actual.Base == "nil" {
-			return true, true
-		}
-		if actual.Kind == Optional && actual.Inner != nil {
-			return cs.compatible(expected, *actual.Inner, depth+1)
-		}
-		if actual.Kind == Union {
-			if actual.Left == nil || actual.Right == nil {
-				return true, false
-			}
-			ok1, k1 := cs.compatible(expected, *actual.Left, depth+1)
-			ok2, k2 := cs.compatible(expected, *actual.Right, depth+1)
-			if k1 && k2 {
-				return ok1 && ok2, true
-			}
-			return true, false
-		}
-		if expected.Inner == nil {
-			return true, false
-		}
-		if ok, known := cs.compatible(*expected.Inner, actual, depth+1); known {
-			return ok, true
-		}
-		return true, false
-	}
 	if actual.Kind == Optional {
 		if actual.Inner == nil {
 			return true, false
@@ -564,48 +600,12 @@ func (cs *compatState) compatible(expected, actual Type, depth int) (bool, bool)
 		}
 		return true, false
 	}
-	if expected.Kind == Union {
-		if expected.Left == nil || expected.Right == nil {
-			return true, false
-		}
-		if actual.Kind == Union && actual.Left != nil && actual.Right != nil {
-			ok1, k1 := cs.compatible(expected, *actual.Left, depth+1)
-			ok2, k2 := cs.compatible(expected, *actual.Right, depth+1)
-			if k1 && k2 {
-				return ok1 && ok2, true
-			}
-			return true, false
-		}
-		ok1, k1 := cs.compatible(*expected.Left, actual, depth+1)
-		if k1 && ok1 {
-			return true, true
-		}
-		ok2, k2 := cs.compatible(*expected.Right, actual, depth+1)
-		if k2 && ok2 {
-			return true, true
-		}
-		if k1 && k2 {
-			return false, true
-		}
-		return true, false
-	}
 	if actual.Kind == Union {
 		if actual.Left == nil || actual.Right == nil {
 			return true, false
 		}
 		ok1, k1 := cs.compatible(expected, *actual.Left, depth+1)
 		ok2, k2 := cs.compatible(expected, *actual.Right, depth+1)
-		if k1 && k2 {
-			return ok1 && ok2, true
-		}
-		return true, false
-	}
-	if expected.Kind == Intersection {
-		if expected.Left == nil || expected.Right == nil {
-			return true, false
-		}
-		ok1, k1 := cs.compatible(*expected.Left, actual, depth+1)
-		ok2, k2 := cs.compatible(*expected.Right, actual, depth+1)
 		if k1 && k2 {
 			return ok1 && ok2, true
 		}
@@ -890,7 +890,7 @@ func (cs *compatState) compatibleNil(expected Type, actual Type, depth int) (boo
 	if actual.Kind == Base && actual.Base == "bool" {
 		return false, true
 	}
-	if actual.Kind == Literal && actual.LiteralKind != "boolean" {
+	if actual.Kind == Literal {
 		return false, true
 	}
 	if actual.Kind == Class && builtinKnown(actual.Name) && actual.Name != "NilClass" && actual.Name != "Object" && actual.Name != "BasicObject" {
@@ -912,6 +912,42 @@ func compatibleExpectedBool(expected Type) (bool, bool) {
 		if builtinKnown(expected.Name) {
 			return false, true
 		}
+	case Literal:
+		if expected.LiteralKind == "boolean" {
+			return true, true
+		}
+		return false, true
+	case Optional:
+		if expected.Inner == nil {
+			return true, false
+		}
+		return compatibleExpectedBool(*expected.Inner)
+	case Union:
+		if expected.Left == nil || expected.Right == nil {
+			return true, false
+		}
+		okL, kL := compatibleExpectedBool(*expected.Left)
+		okR, kR := compatibleExpectedBool(*expected.Right)
+		if (kL && okL) || (kR && okR) {
+			return true, true
+		}
+		if kL && kR {
+			return false, true
+		}
+		return true, false
+	case Intersection:
+		if expected.Left == nil || expected.Right == nil {
+			return true, false
+		}
+		okL, kL := compatibleExpectedBool(*expected.Left)
+		okR, kR := compatibleExpectedBool(*expected.Right)
+		if (kL && !okL) || (kR && !okR) {
+			return false, true
+		}
+		if kL && okL && kR && okR {
+			return true, true
+		}
+		return true, false
 	}
 	return true, false
 }
@@ -928,8 +964,16 @@ func (cs *compatState) compatibleExpectedNil(expected Type, depth int) (bool, bo
 			return true, true
 		}
 	case Union:
-		if ok, known := cs.compatible(expected, BaseType("nil"), depth+1); known {
-			return ok, true
+		if expected.Left == nil || expected.Right == nil {
+			return true, false
+		}
+		okL, kL := cs.compatible(*expected.Left, BaseType("nil"), depth+1)
+		okR, kR := cs.compatible(*expected.Right, BaseType("nil"), depth+1)
+		if (kL && okL) || (kR && okR) {
+			return true, true
+		}
+		if kL && kR {
+			return false, true
 		}
 		return true, false
 	case Class:
