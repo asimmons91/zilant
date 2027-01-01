@@ -488,21 +488,29 @@ singleton methods, extended modules (last extended first), then superclass.
 Mixin targets, superclasses, and class-alias targets are canonicalized through
 the same lexical/`use` resolution (class aliases follow to concrete classes),
 and `module_function` declarations resolve for both instance and singleton
-lookups. Instance and singleton/class ivars (`@x` vs `self.@x`) are stored and
-looked up separately based on method/class context. Malformed Ruby
-declarations/error subtrees are excluded from syntactic and inline environment
-contributions while valid siblings remain. Conditional Data/Struct inline
-declarations are included only when the resolved F14 profile marks the feature
-available (otherwise preserved but not semantically added). Type-parameter
-variance (`in`/`out`/invariant) is honored by generic compatibility and
-declared/known generic arity mismatches emit provider-`rbs`
+lookups. Type references are canonicalized through lexical/`use`/alias
+resolution before storage and same-layer conflict comparison (with generic
+parameter alpha-normalization); plain Ruby runtime superclass/mixin constants
+remain unknown without `rbs/unknown-name`, while annotated/embedded RBS type
+references are checked. Instance and singleton/class ivars (`@x` vs `self.@x`)
+are stored and looked up separately based on method/class context. Malformed
+Ruby declarations/error subtrees are excluded from syntactic and inline
+environment contributions while valid siblings remain. Conditional Data/Struct
+inline declarations are included only when the resolved F14 profile marks the
+feature available (otherwise preserved but not semantically added).
+Type-parameter variance (`in`/`out`/invariant) is honored by generic
+compatibility, receiver class type arguments substitute into method signatures,
+and declared/known generic arity mismatches emit provider-`rbs`
 `rbs/conflicting-declaration` diagnostics. Limits default to 4,096 files /
 64 MiB / 200,000 declarations / nesting depth 64 and emit `rbs/limit-exceeded`
-on cap exceedance with a deterministic partial environment; cancellation is
-checked throughout loading/merging/resolution/cycle detection and returns
-context errors. Coverage records per-layer/kind counts, profile availability
-counts, scope/profile/pack metadata, sorted per-source path/layer/role/byte/
-SHA-256 provenance, and a deterministic environment fingerprint.
+on cap exceedance with a deterministic partial environment; capped
+environments skip cross-file resolution diagnostics and emit no checker type
+false positives. Cancellation is checked throughout loading/merging/resolution/
+cycle detection/Ruby projection and returns context errors; method aliases
+resolve through a linear worklist. Coverage records per-layer/kind counts,
+profile availability counts, scope/profile/pack metadata, sorted per-source
+path/layer/role/byte/SHA-256 provenance, and a deterministic environment
+fingerprint validated from the corpus by `verify-policy`.
 `Environment` exposes immutable copy-on-read lookup/ancestry/generic/coverage/
 diagnostic APIs and is safe for concurrent readers.
 
@@ -524,10 +532,12 @@ provable incompatibilities when both expected and actual types are fully known:
   untyped/unknown.
 - known receivers/methods resolve through environment ancestry/mixins; an
   explicit singleton `self.new` signature takes precedence over `initialize`
-  fallback; overloaded/ambiguous/untyped signatures skip argument checks;
-  splat/double-splat/dynamic calls are unknown; argument/arity mismatches emit
-  `types/argument-type-mismatch`; operators lower to method calls when a
-  signature exists (including unary `~`, which never assumes boolean).
+  fallback; overloaded/ambiguous/untyped signatures skip argument/arity checks
+  while preserving known return types; splat/double-splat/dynamic calls are
+  unknown; argument/arity mismatches emit `types/argument-type-mismatch`;
+  operators lower to method calls when a signature exists (including unary `~`,
+  which never assumes boolean); `||`/`&&` use truthiness-aware simplification
+  so known falsy/truthy operands do not create spurious unions.
 - blocks/lambdas use expected block parameter/return signatures when known
   (`types/block-type-mismatch` on known block/yield mismatch); nested closures
   reset the outer block return expectation; block/lambda parameters shadow
@@ -582,16 +592,19 @@ Ruby formatting and formatter behavior remains independent of config/filters.
 
 Doctor reports the bundled inline dialect/core profile availability/signature
 pack hash/counts and effective per-scope `[rbs] paths`/`type-diagnostics` values
-and sources. Fixtures/corpus live under `testdata/fixtures/f15/` with 19 synthetic MIT
-fixtures (5 accepted covering dynamic/Data-Struct/control-flow/blocks/generics/
-alias/use/inline-constant/available-uncertain/BOM-CRLF zero-false-positive
-cases; 14 diagnostic fixtures covering every F15 diagnostic plus malformed
-RBS/inline recovery, invalid UTF-8, alias cycles, and exact expected
-counts/ranges); regression tests cover limits, configured and absolute paths,
-stdin, alias cycles, embedded declarations, overload inheritance, shadowing,
+and sources. Fixtures/corpus live under `testdata/fixtures/f15/` with 20 synthetic MIT
+fixtures (6 accepted covering dynamic/Data-Struct/control-flow/blocks/generics/
+alias/use/inline-constant/available-uncertain/BOM-CRLF/unknown-runtime-superclass
+and mixin/operator fallback zero-false-positive cases; 14 diagnostic fixtures
+covering every F15 diagnostic plus malformed RBS/inline recovery, invalid
+UTF-8, alias cycles, and exact expected counts/ranges); regression tests cover
+limits, configured and absolute paths, stdin, multi-target explicit `.rbs`
+scopes, alias cycles, embedded declarations, overload inheritance, shadowing,
 lexical namespaces/constants, mixin ordering/canonicalization, instance vs
-singleton ivars, module functions, cancellation, and `--fix` scope-diagnostic
-retention; `FuzzTypeCheck` runs seed/generated parser+inline+
+singleton ivars, module functions, generic receiver substitution, explicit
+return deflection, untyped parameters, cancellation (`fmt` included), and
+`--fix` scope-diagnostic retention; `docs/research/f15/coverage.json` is
+validated against the corpus by `verify-policy`; `FuzzTypeCheck` runs seed/generated parser+inline+
 environment/RBS/checker inputs with determinism/cancellation/code/range
 invariants; benchmarks cover 1000-line environment build, type check, and full
 CLI lint with type diagnostics (provisional local-dev entries in

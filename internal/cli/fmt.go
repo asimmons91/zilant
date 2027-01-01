@@ -192,10 +192,22 @@ func runFmt(opts *RunOptions, parsed *parsedCLI, p *printer, state *runState) in
 
 	// Stdin modes.
 	if stdinInfo.isStdin {
+		if err := opts.Context.Err(); err != nil {
+			writeCanceled(p, *opts, cli)
+			return opts.CancelExit
+		}
 		content, rerr := io.ReadAll(opts.Stdin)
 		if rerr != nil {
+			if isCanceled(opts.Context) {
+				writeCanceled(p, *opts, cli)
+				return opts.CancelExit
+			}
 			fatalLine(p, *opts, cli, "cannot read stdin: "+rerr.Error())
 			return 2
+		}
+		if err := opts.Context.Err(); err != nil {
+			writeCanceled(p, *opts, cli)
+			return opts.CancelExit
 		}
 		rec := stdinInfo.record
 		display := rec.RawPath
@@ -211,6 +223,10 @@ func runFmt(opts *RunOptions, parsed *parsedCLI, p *printer, state *runState) in
 		}
 		outcome, ferr := formatOne(activeFormatter, validator, rec.AbsPath, content)
 		if ferr != nil {
+			if isCanceled(opts.Context) {
+				writeCanceled(p, *opts, cli)
+				return opts.CancelExit
+			}
 			fatalLine(p, *opts, cli, fmt.Sprintf("internal error: formatter validation failed for %s: %s", display, ferr.Error()))
 			return 2
 		}

@@ -3,6 +3,7 @@ package rbstypes
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 type fakeAncestry struct {
@@ -215,5 +216,27 @@ func TestRenderDeterminismAndBounds(t *testing.T) {
 	}
 	if (Type{Kind: Proc}).Render() != "^(...) -> ..." {
 		t.Fatalf("proc render = %q", (Type{Kind: Proc}).Render())
+	}
+}
+
+func TestRenderUnicodeBoundsAndLiteralSanitization(t *testing.T) {
+	long := Named(strings.Repeat("é", 200)).Render()
+	if !utf8.ValidString(long) {
+		t.Fatalf("truncated render is not valid UTF-8: %q", long)
+	}
+	if utf8.RuneCountInString(long) > 160 || !strings.HasSuffix(long, "...") {
+		t.Fatalf("unicode render bounds/count wrong: runes=%d %q", utf8.RuneCountInString(long), long)
+	}
+	strLit := LiteralType("string", "bad\x1b[31m\n").Render()
+	if strings.ContainsAny(strLit, "\x1b\n") || !strings.Contains(strLit, `\x1b`) {
+		t.Fatalf("string literal not sanitized: %q", strLit)
+	}
+	symLit := LiteralType("symbol", "bad\x1b").Render()
+	if strings.ContainsAny(symLit, "\x1b\n") || !strings.HasPrefix(symLit, ":") {
+		t.Fatalf("symbol literal not sanitized: %q", symLit)
+	}
+	intLit := LiteralType("integer", "1\x1b").Render()
+	if strings.ContainsRune(intLit, '\x1b') || !strings.Contains(intLit, `\x1b`) {
+		t.Fatalf("integer literal not sanitized: %q", intLit)
 	}
 }

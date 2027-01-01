@@ -2,6 +2,7 @@ package typecheck
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -1055,5 +1056,253 @@ end
 	cov2 := env.Coverage()
 	if cov2.Sources[0].SHA256 == "mutated" {
 		t.Fatalf("Coverage exposed mutable source slice")
+	}
+}
+
+func TestReviewRound4RubyRuntimeAndOperatorFallbacks(t *testing.T) {
+	env := buildReviewEnv(t, "", "class Mystery < SomeUnknownEngineClass\n  include UnknownRuntimeMixin\nend\n", nil)
+	for _, d := range env.Diagnostics() {
+		if d.Provider == "rbs" {
+			t.Fatalf("unresolved Ruby superclass/mixin emitted rbs diagnostic: %+v", d)
+		}
+	}
+	annotated := buildReviewEnv(t, "", "# @rbs inherits MissingInlineSuper\nclass X\nend\n", nil)
+	if !hasDiag(annotated.Diagnostics(), "rbs/unknown-name", "MissingInlineSuper") {
+		t.Fatalf("annotated inline superclass unknown-name missing: %+v", annotated.Diagnostics())
+	}
+
+	rbs := `class Ops
+  def takes_string: (String) -> void
+  def a: () -> void
+  def b: () -> void
+  def c: () -> void
+  def d: () -> void
+end
+`
+	ruby := `class Ops
+  def a
+    v = nil
+    takes_string(v || "fallback")
+  end
+  def b
+    takes_string(nil || "fallback")
+  end
+  def c
+    takes_string("x" || 1)
+  end
+  def d
+    takes_string(true && "x")
+  end
+end
+`
+	ops := buildReviewEnv(t, rbs, "", nil)
+	if ds := checkReviewRuby(t, ops, ruby, ""); len(ds) != 0 {
+		t.Fatalf("truthiness-aware ||/&& fallback false positives: %+v", ds)
+	}
+}
+
+func TestReviewRound4ExplicitReturnDeflectionUntypedParamsAndLexicalConstants(t *testing.T) {
+	rbs := `class Ret
+  def each: () { () -> String } -> void
+  def with_block: () -> void
+  def with_bad: () -> Integer
+  def with_ok: () -> Integer
+end
+class Untyped
+  def run: () { (?) -> untyped } -> void
+  def block_ret: () { (?) -> Integer } -> void
+  def get: (?) -> Integer
+  def takes_str: (String) -> void
+  def call_get: () -> void
+  def call_block: () -> void
+end
+CONST: String
+module A
+  CONST: Integer
+  class C
+    def set: () -> void
+  end
+end
+class B
+  def set: () -> void
+end
+`
+	ruby := `class Ret
+  def with_block
+    each do
+      if true
+        return 1
+      end
+    end
+  end
+  def with_bad
+    if true
+      return "bad"
+    end
+  end
+  def with_ok
+    if true
+      return 7
+    end
+  end
+end
+class Untyped
+  def run
+    yield 1, 2
+  end
+  def call_get
+    takes_str(get())
+  end
+  def call_block
+    block_ret { "bad" }
+  end
+end
+module A
+  class C
+    def set
+      CONST = 1
+    end
+  end
+end
+class B
+  def set
+    CONST = 1
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, "", nil)
+	ds := checkReviewRuby(t, env, ruby, "")
+	codes := diagCodes(ds)
+	if codes["types/return-type-mismatch"] != 1 {
+		t.Fatalf("explicit return duplicate/leak diagnostics: %+v", ds)
+	}
+	if codes["types/block-type-mismatch"] != 1 {
+		t.Fatalf("block return/untyped yield diagnostics: %+v", ds)
+	}
+	if codes["types/argument-type-mismatch"] != 1 {
+		t.Fatalf("untyped method known-return mismatch missing: %+v", ds)
+	}
+	if codes["types/assignment-type-mismatch"] != 1 {
+		t.Fatalf("lexical constant resolution diagnostics: %+v", ds)
+	}
+	// Ensure the return mismatch is only at the explicit return value line.
+	for _, d := range ds {
+		if d.Code == "types/return-type-mismatch" && d.Range.Start.Line != 11 {
+			t.Fatalf("return mismatch at unexpected line: %+v", d)
+		}
+	}
+}
+
+func TestReviewRound4CanonicalConflictsLimitGenericAndNamespacedAliases(t *testing.T) {
+	a := `use X::Base
+use X::val
+module X
+  class Base
+  end
+  type val = String
+end
+class C < Base
+  def m: (val) -> void
+end
+type t = val
+`
+	b := `use Y::Base
+use Y::val
+module Y
+  class Base
+  end
+  type val = Integer
+end
+class C < Base
+  def m: (val) -> void
+end
+type t = val
+`
+	conflictEnv := buildReviewEnv(t, "", "", func(o *Options) {
+		o.RBSFiles = []File{{Path: "sig/a.rbs", Content: []byte(a)}, {Path: "sig/b.rbs", Content: []byte(b)}}
+	})
+	ds := conflictEnv.Diagnostics()
+	if !hasDiag(ds, "rbs/conflicting-declaration", "conflicting superclass for C") {
+		t.Fatalf("alias/use-hidden superclass conflict missing: %+v", ds)
+	}
+	if !hasDiag(ds, "rbs/conflicting-declaration", "conflicting signature for C m") {
+		t.Fatalf("use-hidden method signature conflict missing: %+v", ds)
+	}
+	if !hasDiag(ds, "rbs/conflicting-declaration", "conflicting type alias t") {
+		t.Fatalf("alias-hidden type alias conflict missing: %+v", ds)
+	}
+
+	limitEnv := buildReviewEnv(t, "", "", func(o *Options) {
+		o.SkipEmbeddedPacks = true
+		o.MaxFiles = 1
+		o.RBSFiles = []File{
+			{Path: "sig/a.rbs", Content: []byte("class A\n  def x: () -> B\nend\n")},
+			{Path: "sig/b.rbs", Content: []byte("class B\nend\n")},
+		}
+	})
+	if !limitEnv.LimitExceeded() || !hasDiag(limitEnv.Diagnostics(), "rbs/limit-exceeded", "limit") {
+		t.Fatalf("limit environment missing limit diagnostic: %+v", limitEnv.Diagnostics())
+	}
+	for _, d := range limitEnv.Diagnostics() {
+		if d.Code == "rbs/unknown-name" {
+			t.Fatalf("limit partial environment emitted resolution diagnostic: %+v", d)
+		}
+	}
+
+	genericRB := `module A
+  type item = Integer
+  class C
+    def takes: (item) -> void
+    def run: () -> void
+  end
+end
+module B
+  type item = String
+  class D
+    def takes: (item) -> void
+  end
+end
+class Box[T]
+  def get: () -> T
+end
+class Gen
+  def make_box: () -> Box[String]
+  def takes_int: (Integer) -> void
+  def bad: () -> void
+end
+`
+	genericRuby := `class A
+  class C
+    def run
+      takes("bad")
+    end
+  end
+end
+class Gen
+  def bad
+    b = make_box()
+    takes_int(b.get)
+  end
+end
+`
+	genv := buildReviewEnv(t, genericRB, "", nil)
+	gds := checkReviewRuby(t, genv, genericRuby, "")
+	if len(gds) != 2 || diagCodes(gds)["types/argument-type-mismatch"] != 2 {
+		t.Fatalf("namespaced alias/generic receiver substitution diagnostics = %+v", gds)
+	}
+}
+
+func TestReviewRound4MemberAliasChainLinear(t *testing.T) {
+	const n = 1000
+	var sb strings.Builder
+	sb.WriteString("class Chain\n")
+	for i := n; i >= 1; i-- {
+		fmt.Fprintf(&sb, "  alias m%d m%d\n", i, i-1)
+	}
+	sb.WriteString("  def m0: () -> Integer\nend\n")
+	env := buildReviewEnv(t, sb.String(), "", func(o *Options) { o.SkipEmbeddedPacks = true })
+	sig := env.LookupMethod("Chain", fmt.Sprintf("m%d", n), "instance-method")
+	if sig == nil || sig.Sig.Return.Render() != "Integer" {
+		t.Fatalf("reverse alias chain resolution failed: %+v", sig)
 	}
 }

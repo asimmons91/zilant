@@ -22,10 +22,11 @@
 - All F13/F14/F15 gates pass offline with no SDK, Ruby, network, or secrets:
   `go test ./...`, `go test -race ./...`, `go run ./cmd/zilant-tool verify`,
   `verify-policy`, `licenses --check`, `rbs-coverage --check`, `rbs-packs --check`.
-- F15 false-positive gate: accepted synthetic corpus (5 accepted fixtures
+- F15 false-positive gate: accepted synthetic corpus (6 accepted fixtures
   covering control flow, optional/union, blocks/yield, generics, aliases/use,
   inline constants, dynamic/unknown, Data/Struct gating, available/uncertain/
-  absent profile behavior, and BOM/CRLF) emits zero provider-`types` diagnostics
+  absent profile behavior, BOM/CRLF, and runtime-unknown superclass/mixin plus
+  truthiness operator fallbacks) emits zero provider-`types` diagnostics
   and zero unintended `rbs` diagnostics when type diagnostics are enabled; 14
   diagnostic fixtures prove exact code/severity/count/range/provider expectations
   for each `types/*` code and environment `rbs/*` diagnostic (including alias
@@ -72,7 +73,17 @@
   cycle traversal and Ruby walk cancellation, expanded fuzz seeds/invariants,
   exact corpus count/range assertions, CLI RBS/type-output goldens, combined
   CLI lint benchmark/baseline, malformed/encoding/availability fixtures, and
-  absolute `[rbs] paths` resolution).
+  absolute `[rbs] paths` resolution). PR #8 review round 4 findings were fixed
+  with regression tests (plain Ruby runtime superclass/mixin refs excluded from
+  `rbs/unknown-name`, truthiness-aware `||`/`&&`, explicit return deflection,
+  RBS untyped-parameter return preservation, all-target environment
+  precollection, lexical constant scoping, canonical use/alias-aware same-layer
+  conflicts with alpha-normalized generics, receiver generic substitution and
+  canonical namespaced aliases, limit partial-environment resolution
+  suppression, linear member-alias resolution, rune-safe/sanitized type
+  rendering, `fmt` stdin cancellation, deterministic F15 coverage policy
+  validation, expanded fuzz invariants, and accepted runtime-unknown/operator
+  corpus fixture).
 
 ## Sign-off
 

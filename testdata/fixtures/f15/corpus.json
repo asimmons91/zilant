@@ -516,6 +516,23 @@
         "unknown-fallback"
       ],
       "expected": []
+    },
+    {
+      "id": "F15-RUNTIME-1",
+      "kind": "scope",
+      "ruby": [
+        "accepted/runtime_unknown.rb"
+      ],
+      "rbs": [],
+      "typeSeverity": "error",
+      "features": [
+        "unresolved-ruby-superclass",
+        "unresolved-ruby-mixin",
+        "or-fallback",
+        "and-fallback",
+        "explicit-return-deflection"
+      ],
+      "expected": []
     }
   ]
 }

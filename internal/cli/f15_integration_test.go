@@ -1,10 +1,12 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
 
+	"github.com/asimmons91/zilant/internal/diag"
 	"github.com/asimmons91/zilant/internal/workspace"
 )
 
@@ -209,4 +211,38 @@ end
 	}
 	check(t, []string{"lint", "--format", "json", "mygame/app/main.rb"})
 	check(t, []string{"lint", "--fix", "--format", "json", "mygame/app/main.rb"})
+}
+
+type cancelingFormatter struct{}
+
+func (cancelingFormatter) Format(path string, content []byte) ([]byte, []diag.Diagnostic, error) {
+	return nil, nil, context.Canceled
+}
+
+func TestF15FmtStdinCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	fsys := workspace.NewMapFS()
+	fsys.AddDir("/ws")
+	r := runMapWith(t, fsys, []string{"fmt", "-", "--stdin-filepath", "app/x.rb"}, func(o *RunOptions) {
+		o.Context = ctx
+		o.CancelExit = 143
+		o.Formatter = cancelingFormatter{}
+	}, "puts 1\n")
+	if r.code != 143 || r.stdout != "" || !strings.Contains(r.stderr, "canceled") {
+		t.Fatalf("fmt stdin cancellation = %+v", r)
+	}
+}
+
+func TestF15LintMultipleExplicitRBSTargetsShareEnvironment(t *testing.T) {
+	setup := func(f *workspace.MapFS) {
+		f.AddFile("/ws/zilant.toml", "schema-version = 1\n[rbs]\ntype-diagnostics = \"error\"\n")
+		f.AddFile("/ws/app/main.rb", "puts 1\n")
+		f.AddFile("/ws/a.rbs", "class A\n  def make: () -> B\nend\n")
+		f.AddFile("/ws/b.rbs", "class B\nend\n")
+	}
+	r := runMap(t, []string{"lint", "--format", "json", "a.rbs", "b.rbs"}, setup, nil)
+	if r.code != 0 || strings.Contains(r.stdout, "rbs/unknown-name") || !strings.Contains(r.stdout, `"diagnostics":[]`) {
+		t.Fatalf("multi explicit rbs targets shared environment = %+v", r)
+	}
 }

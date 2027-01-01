@@ -5,6 +5,7 @@ package rbstypes
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/asimmons91/zilant/internal/rbssyntax"
@@ -43,9 +44,10 @@ type Param struct {
 }
 
 type Block struct {
-	Optional bool
-	Params   []Param
-	Return   Type
+	Optional    bool
+	UntypedArgs bool
+	Params      []Param
+	Return      Type
 }
 
 type Method struct {
@@ -148,9 +150,6 @@ func MethodFromRBS(m *rbssyntax.MethodType) Method {
 		return Method{Return: UnknownType(), UntypedArgs: true}
 	}
 	out := Method{UntypedArgs: m.UntypedArgs, Return: FromRBS(m.Return)}
-	if m.UntypedArgs {
-		out.Return = UnknownType()
-	}
 	for _, p := range m.Params {
 		kind := p.Kind
 		if kind == "" {
@@ -159,10 +158,7 @@ func MethodFromRBS(m *rbssyntax.MethodType) Method {
 		out.Params = append(out.Params, Param{Kind: kind, Name: p.Name, Keyword: p.Keyword, Type: paramType(p)})
 	}
 	if m.Block != nil {
-		b := &Block{Optional: m.Block.Optional, Return: FromRBS(m.Block.Return)}
-		if m.Block.UntypedArgs {
-			b.Return = UnknownType()
-		}
+		b := &Block{Optional: m.Block.Optional, UntypedArgs: m.Block.UntypedArgs, Return: FromRBS(m.Block.Return)}
 		for _, p := range m.Block.Params {
 			kind := p.Kind
 			if kind == "" {
@@ -187,10 +183,55 @@ func (t Type) Render() string {
 	var b strings.Builder
 	renderInto(&b, t, 0)
 	s := b.String()
-	if len(s) > 160 {
-		s = s[:157] + "..."
+	runes := []rune(s)
+	if len(runes) > 160 {
+		s = string(runes[:157]) + "..."
 	}
 	return s
+}
+
+func sanitizeLiteral(kind, value string) string {
+	runes := []rune(value)
+	if len(runes) > 40 {
+		value = string(runes[:40]) + "..."
+	}
+	switch kind {
+	case "string":
+		return strconv.Quote(value)
+	case "symbol":
+		if isSafeSymbol(value) {
+			return ":" + value
+		}
+		return ":" + strconv.Quote(value)
+	case "boolean":
+		if value == "true" || value == "false" {
+			return value
+		}
+		return strconv.Quote(value)
+	default:
+		for _, r := range value {
+			if !(r == '-' || r == '+' || r == '_' || r == '.' || (r >= '0' && r <= '9') || (r >= 'a' && r <= 'f') || (r >= 'A' && r <= 'F') || r == 'x' || r == 'X') {
+				return strconv.Quote(value)
+			}
+		}
+		return value
+	}
+}
+
+func isSafeSymbol(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i, r := range s {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || r == '_' || (i > 0 && r >= '0' && r <= '9') {
+			continue
+		}
+		if i > 0 && (r == '?' || r == '!' || r == '=' || r == '@' || r == '$') {
+			continue
+		}
+		return false
+	}
+	return true
 }
 
 func renderInto(b *strings.Builder, t Type, depth int) {
@@ -224,15 +265,7 @@ func renderInto(b *strings.Builder, t Type, depth int) {
 		}
 		b.WriteByte(')')
 	case Literal:
-		switch t.LiteralKind {
-		case "symbol":
-			b.WriteByte(':')
-			b.WriteString(t.Value)
-		case "boolean":
-			b.WriteString(t.Value)
-		default:
-			b.WriteString(t.Value)
-		}
+		b.WriteString(sanitizeLiteral(t.LiteralKind, t.Value))
 	case Union:
 		if t.Left != nil {
 			renderInto(b, *t.Left, depth+1)

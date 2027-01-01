@@ -35,6 +35,13 @@ fixtures:
     license: MIT
     origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
     purpose: "Synthetic MIT F15 Ruby corpus fixture."
+  - path: accepted/runtime_unknown.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 Ruby corpus fixture."
   - path: accepted/sig/flow.rbs
     kind: rbs
     source: original

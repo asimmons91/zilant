@@ -2,6 +2,7 @@ package typecheck
 
 import (
 	"context"
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -9,8 +10,10 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/asimmons91/zilant/internal/diag"
+	"github.com/asimmons91/zilant/internal/parser"
 )
 
 func fuzzSeedCorpusFiles(t testing.TB) [][]byte {
@@ -44,6 +47,22 @@ func fuzzSeedCorpusFiles(t testing.TB) [][]byte {
 		}
 	}
 	return seeds
+}
+
+type stepCancelContext struct {
+	calls int
+	at    int
+}
+
+func (c *stepCancelContext) Deadline() (time.Time, bool) { return time.Time{}, false }
+func (c *stepCancelContext) Done() <-chan struct{}       { return nil }
+func (c *stepCancelContext) Value(any) any               { return nil }
+func (c *stepCancelContext) Err() error {
+	c.calls++
+	if c.calls >= c.at {
+		return context.Canceled
+	}
+	return nil
 }
 
 func FuzzTypeCheck(f *testing.F) {
@@ -105,11 +124,46 @@ func FuzzTypeCheck(f *testing.F) {
 		if !reflect.DeepEqual(diag.Normalize(ds2), norm) {
 			t.Fatalf("checker diagnostics not deterministic:\n%+v\n%+v", norm, diag.Normalize(ds2))
 		}
+		// Malformed Ruby inputs never produce checker type diagnostics.
+		if pres, perr := parser.Parse(ctx, src, parser.Options{}); perr == nil && !pres.FullyParsed && len(norm) != 0 {
+			t.Fatalf("malformed Ruby emitted checker diagnostics: %+v", norm)
+		}
 		// Cancellation is propagated rather than swallowed.
 		cctx, cancel := context.WithCancel(context.Background())
 		cancel()
 		if _, err := Check(cctx, env, src, CheckOptions{Path: "f.rb"}); err == nil {
 			t.Fatalf("canceled Check returned nil error")
+		}
+		// Mid-run cancellation during environment construction returns an error.
+		if _, err := Build(&stepCancelContext{at: 2}, opts); err == nil || !errors.Is(err, context.Canceled) {
+			t.Fatalf("mid-run canceled Build err=%v", err)
+		}
+		// Environment/file caps produce a deterministic partial environment with
+		// only the limit diagnostic and no checker false positives.
+		limitOpts := opts
+		limitOpts.MaxFiles = 1
+		limitEnv, lerr := Build(ctx, limitOpts)
+		if lerr != nil {
+			t.Fatalf("limit Build error: %v", lerr)
+		}
+		if !limitEnv.LimitExceeded() {
+			t.Fatalf("MaxFiles=1 did not report limit exceeded")
+		}
+		hasLimit := false
+		for _, d := range limitEnv.Diagnostics() {
+			checkFuzzDiag(t, d)
+			if d.Code == "rbs/limit-exceeded" {
+				hasLimit = true
+			}
+			if d.Code == "rbs/unknown-name" {
+				t.Fatalf("limit partial environment emitted resolution diagnostic: %+v", d)
+			}
+		}
+		if !hasLimit {
+			t.Fatalf("limit environment missing rbs/limit-exceeded")
+		}
+		if lds, err := Check(ctx, limitEnv, src, CheckOptions{Path: "f.rb"}); err != nil || len(lds) != 0 {
+			t.Fatalf("limit environment Check = %+v err=%v", lds, err)
 		}
 	})
 }
@@ -133,5 +187,50 @@ func checkFuzzDiag(t *testing.T, d diag.Diagnostic) {
 	}
 	if r.End.Line == r.Start.Line && r.End.Column < r.Start.Column {
 		t.Fatalf("invalid range columns: %+v", r)
+	}
+}
+
+func TestFuzzSeedInvariantsUnknownDynamicMalformed(t *testing.T) {
+	dynamic := []string{
+		"class A\n  def run(v)\n    v.send(:anything)\n    eval(\"1\")\n    public_send(:x)\n  end\nend\n",
+		"Point = Data.define(:x, :y)\nPair = Struct.new(:a, :b)\n",
+		"class Mystery < UnknownRuntimeBase\n  include UnknownRuntimeMixin\nend\n",
+		"class A\n  def run(v)\n    method_missing(:x, 1)\n    const_get(:X)\n    instance_eval(\"1\")\n  end\nend\n",
+	}
+	for i, src := range dynamic {
+		env, err := Build(context.Background(), Options{ProfileID: "dragonruby-7.25", RubyFiles: []File{{Path: "app.rb", Content: []byte(src)}}})
+		if err != nil {
+			t.Fatalf("dynamic seed %d Build: %v", i, err)
+		}
+		for _, d := range env.Diagnostics() {
+			if d.Provider == "types" {
+				t.Fatalf("dynamic seed %d environment types diag: %+v", i, d)
+			}
+		}
+		ds, err := Check(context.Background(), env, []byte(src), CheckOptions{Path: "app.rb"})
+		if err != nil {
+			t.Fatalf("dynamic seed %d Check: %v", i, err)
+		}
+		if len(ds) != 0 {
+			t.Fatalf("dynamic seed %d emitted type diagnostics: %+v", i, ds)
+		}
+	}
+	malformed := []string{
+		"class Broken\n  def x\n",
+		"# @rbs (malformed\nclass A\n  def x; end\nend\n",
+		"class A\n  def x\n    if true\n  end\nend\n",
+	}
+	for i, src := range malformed {
+		env, err := Build(context.Background(), Options{ProfileID: "dragonruby-7.25", SkipEmbeddedPacks: true, RubyFiles: []File{{Path: "bad.rb", Content: []byte(src)}}})
+		if err != nil {
+			t.Fatalf("malformed seed %d Build: %v", i, err)
+		}
+		ds, err := Check(context.Background(), env, []byte(src), CheckOptions{Path: "bad.rb"})
+		if err != nil {
+			t.Fatalf("malformed seed %d Check: %v", i, err)
+		}
+		if len(ds) != 0 {
+			t.Fatalf("malformed seed %d emitted checker diagnostics: %+v", i, ds)
+		}
 	}
 }

@@ -94,7 +94,7 @@ func (b *builder) loadRubySyntaxAndInline() error {
 				break
 			}
 			b.collectTypeRefs(m.Type, f.Path, "inline", "", map[string]bool{}, uses)
-			b.mergeConstant(m.Name, rbstypes.FromRBS(m.Type), "inline", 4, f.Path, m.Span, f.Content)
+			b.mergeConstant(m.Name, b.typeFromRBS(m.Type, "", uses), "inline", 4, f.Path, m.Span, f.Content)
 		}
 		// Syntactic Ruby fallback declarations (lowest precedence).
 		if res.Program != nil && res.Program.Root != nil && !hasInvalidUTF8(res) {

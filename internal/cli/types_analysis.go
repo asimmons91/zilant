@@ -17,12 +17,19 @@ import (
 )
 
 type typesAnalysisState struct {
-	rt        *cmdRuntime
-	opts      *RunOptions
-	resolved  *resolvedTargets
-	envByCtx  map[string]*typecheck.Environment
-	contents  map[string][]byte
-	ctxByDisp map[string]*rootContext
+	rt           *cmdRuntime
+	opts         *RunOptions
+	resolved     *resolvedTargets
+	envByCtx     map[string]*typecheck.Environment
+	contents     map[string][]byte
+	ctxByDisp    map[string]*rootContext
+	targetsByCtx map[string][]typesTarget
+}
+
+type typesTarget struct {
+	Path    string
+	Display string
+	Stdin   bool
 }
 
 func newTypesAnalysisState(rt *cmdRuntime, opts *RunOptions, resolved *resolvedTargets) *typesAnalysisState {
@@ -30,6 +37,7 @@ func newTypesAnalysisState(rt *cmdRuntime, opts *RunOptions, resolved *resolvedT
 		rt: rt, opts: opts, resolved: resolved,
 		envByCtx: map[string]*typecheck.Environment{},
 		contents: map[string][]byte{}, ctxByDisp: map[string]*rootContext{},
+		targetsByCtx: map[string][]typesTarget{},
 	}
 	for _, t := range resolved.targets {
 		ctx, cf, err := rt.ctxForPath(t.Path, t.Virtual || t.Stdin)
@@ -39,6 +47,7 @@ func newTypesAnalysisState(rt *cmdRuntime, opts *RunOptions, resolved *resolvedT
 				display = t.Record.RawPath
 			}
 			st.ctxByDisp[display] = ctx
+			st.targetsByCtx[ctx.Key] = append(st.targetsByCtx[ctx.Key], typesTarget{Path: t.Path, Display: display, Stdin: t.Stdin})
 		}
 	}
 	return st
@@ -175,6 +184,33 @@ func (st *typesAnalysisState) environment(ctx context.Context, ctxRoot *rootCont
 	if err != nil {
 		return nil, err
 	}
+	// Pre-collect all resolved targets belonging to this context before the
+	// first build so explicit .rbs/.rb targets outside discovery (for example
+	// `lint a.rbs b.rbs`) participate in the same environment cache.
+	for _, tr := range st.targetsByCtx[ctxRoot.Key] {
+		var content []byte
+		if tr.Display == targetPath {
+			content = append([]byte(nil), targetContent...)
+		} else if tr.Stdin {
+			continue
+		} else {
+			b, rerr := st.rt.opts.FS.ReadFile(tr.Path)
+			if rerr != nil {
+				return nil, rerr
+			}
+			content = append([]byte(nil), b...)
+		}
+		st.contents[tr.Display] = content
+		isRBS := isRBSPath(tr.Display)
+		if tr.Display == targetPath {
+			isRBS = targetRBS
+		}
+		if isRBS {
+			opts.RBSFiles = upsertTypeFile(opts.RBSFiles, tr.Display, content)
+		} else if isRBPath(tr.Display) || !targetRBS {
+			opts.RubyFiles = upsertTypeFile(opts.RubyFiles, tr.Display, content)
+		}
+	}
 	// Ensure the current target content (including stdin virtual paths) is in
 	// the corresponding layer.
 	if targetRBS {
@@ -209,6 +245,16 @@ func (st *typesAnalysisState) environment(ctx context.Context, ctxRoot *rootCont
 	}
 	st.envByCtx[ctxRoot.Key] = env
 	return env, nil
+}
+
+func upsertTypeFile(files []typecheck.File, path string, content []byte) []typecheck.File {
+	for i := range files {
+		if files[i].Path == path {
+			files[i].Content = content
+			return files
+		}
+	}
+	return append(files, typecheck.File{Path: path, Content: content})
 }
 
 func (st *typesAnalysisState) buildEnvOptions(ctxRoot *rootContext, profile syntax.Profile) (typecheck.Options, error) {
