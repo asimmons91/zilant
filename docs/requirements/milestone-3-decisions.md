@@ -65,5 +65,23 @@ All Milestone 3 planning decisions identified in the planning review were resolv
 as M3-D1–M3-D22 and accepted by the user on 2027-01-01. All detailed F16–F19 and
 F27–F36 requirement documents were approved by user sign-off on 2027-01-01 with no
 additional review questions. No unrecorded planning decisions remain open.
-Milestone 3 implementation has not started; F16 fact-pin research is the first
-implementation prerequisite.
+
+## F16 implementation fold-in (2027-01-01)
+
+F16 fact-pin research artifacts are captured under `docs/research/m3/`:
+`load-graph-facts.md`, `metadata-contract-inventory.md`, `provider-facts.md`,
+`formatter-edge-cases.md`, `gap-register.md` (M3-GAP-001..039), `source-manifest.yaml`,
+and `README.md`. The facts are folded into:
+- F18: concrete call-form/folding, extension/`.rbc`-preference, relative-base,
+  boot/special/test timing, and duplicate/cycle pins; open native/FFI/override/
+  timing details remain conservative gaps M3-GAP-001..006.
+- F17/F19/F27/F28/F29–F36: recorded fold-in references and gap ownership without
+  changing approved scope/decisions; metadata/rule/provider/style curation gaps
+  remain M3-GAP-007..039 with silent/deferred conservative behavior until resolved.
+- F16: implementation evidence recorded (artifacts + offline policy validation);
+  implementation sign-off pending review.
+
+No M3-D1–M3-D22 decision changed. Dependent implementation remains gated on the
+recorded F16 fold-in and the relevant gap resolutions/curation; F20–F26 remain
+reserved for Milestone 4. See `docs/requirements/milestone-3-traceability.md`
+for F16 requirement/decision evidence and review/sign-off status.

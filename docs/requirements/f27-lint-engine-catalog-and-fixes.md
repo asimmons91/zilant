@@ -346,3 +346,4 @@ layout, or LSP transport/actions.
 - **Review decisions resolved:** 2027-01-01 (no additional F27 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
 - **Status:** F27 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.
 - **Baseline/fold-in:** Approved requirements remain the implementation baseline; F16 fact-pin implementation records any fact-driven amendments before dependent implementation (M3-D2/M3-D3).
+- **F16 fold-in (2027-01-01):** F16 metadata inventory captured 2027-01-01; rule catalog/registry gaps M3-GAP-015/016/025 (new lint/infra/HLSL/config/asset entries, F27 additive fields, duplicate-method severity correction) are F17/F28 metadata prerequisites; engine/suppression/fix scope unchanged.

@@ -351,3 +351,4 @@ no layout/style rules or duplicated syntax/RBS/types/config/asset/HLSL diagnosti
 - **Review decisions resolved:** 2027-01-01 (no additional F28 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
 - **Status:** F28 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.
 - **Baseline/fold-in:** Approved requirements remain the implementation baseline; F16 fact-pin implementation records any fact-driven amendments before dependent implementation (M3-D2/M3-D3).
+- **F16 fold-in (2027-01-01):** F16 metadata inventory captured 2027-01-01; authority gaps M3-GAP-007..011 and rule-id gaps M3-GAP-015/016/025 require F17 curation before affected rules emit; starter rule IDs/defaults/fixes remain approved and silent/deferred without authority.

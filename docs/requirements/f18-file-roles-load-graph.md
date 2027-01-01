@@ -5,8 +5,8 @@
 - **Type:** Analysis foundation (file-role classification per DESIGN §3.6, static `require`/`require_relative` extraction/resolution, confirmed/conditional-candidate load graph and reachability APIs,
   snapshots/events integration, synthetic fixtures/fuzz/goldens/benchmarks)
 - **Design references:** `docs/DESIGN.md` §§1.8, 2.4, 3.6, 5.5, 7.2, 7.6–7.7
-- **Inputs:** M3 planning decisions M3-D1–M3-D22; F16 fact-pinned `docs/research/m3/load-graph-facts.md`, provider/context facts, and `gap-register.md` folded into decisions/approved requirements as
-  reviewed amendments before implementation (not claimed to exist before F16); F01 layout/loading facts/decisions (`docs/research/f01/04-layout-and-loading.md`, `03-language-and-parser.md`,
+- **Inputs:** M3 planning decisions M3-D1–M3-D22; F16 fact-pin artifacts captured in `docs/research/m3/load-graph-facts.md`, `provider-facts.md`, `gap-register.md`, and `source-manifest.yaml`
+  (fold-in 2027-01-01; open load-graph gaps M3-GAP-001..006 remain deferred/conservative); F01 layout/loading facts/decisions (`docs/research/f01/04-layout-and-loading.md`, `03-language-and-parser.md`,
   F01-LAY-11..13, F01-LANG-10/11); F05/F17 layout/file-role/language metadata and query contracts; F06 discovery, FileRecords/roles, canonical `ScopeID`/`FileID`, workspace snapshots, change events,
   layout exclusions, symlink/case/path safety, shared matchers; F07 resolved engine profile/version-sensitive context; F08–F12 M1 parser AST/CST/comments/spans/limits/cancellation/quality gates;
   F04 config scope inputs via F06/F07; F13–F15 relevant models for consumers.
@@ -32,22 +32,26 @@ project code, curate metadata (F17), or implement config/asset/HLSL/formatter/LS
 - **All `.rb` files indexed; reachability rules use only confirmed data:** all `.rb` files under the game root are indexed for symbols/types by F19 (F18 exposes roles/graph for all discovered/in-scope
   files), but reachability uses only the boot entry, confirmed static require edges, and explicit test entries. Conditional/console/test files are analyzed normally when opened/inspected but never
   assumed boot-loaded. Do not emit unused/unloaded/undefined-name diagnostics or make reachability assumptions based on conditional-file presence; timing/open-detail facts come only from F16 pins.
-- **Static paths only, unknown silent (M3-D9):** extract only static `require`/`require_relative` calls using literal strings or the simple deterministic concatenation/constant-folding subset pinned
-  by F16. Static calls inside conditionals/methods/loops/blocks (or other non-boot-unconditional contexts pinned by F16) are recorded as conditional candidate edges, not guaranteed boot edges.
-  Interpolated/unknown strings, variables that cannot fold safely, splats, computed paths, dynamic calls, and unresolved folded constants are unknown: produce no edge and no diagnostic (coverage
-  counters may record skipped-unknown counts for audit, never per-call diagnostics). Never evaluate arbitrary Ruby/constants at runtime or guess a target.
+- **Static paths only, unknown silent (M3-D9/F16 fold-in):** extract only static `require`/`require_relative` calls in recognized receiver forms (no explicit receiver, explicit `self`, or literal
+  `$gtk`; `Kernel.require`/`Object.require`/arbitrary receivers/delegation/wrappers are not confirmed by the OSS runtime) with exactly one positional argument whose path is a non-interpolated
+  string literal or parenthesized deterministic `+` concatenation of such literals. Static calls inside conditionals/methods/loops/blocks/rescue/ensure are recorded as conditional candidate edges,
+  not guaranteed boot edges. Interpolated/percent/heredoc strings, variables/constants that cannot fold safely, `File.join`/`__dir__`/method calls, splats, computed paths, dynamic calls, and
+  unresolved folded constants are unknown: produce no edge and no diagnostic (coverage counters may record skipped-unknown counts for audit, never per-call diagnostics). Never evaluate arbitrary
+  Ruby/constants at runtime or guess a target.
 - **Confirmed edges and root contexts:** confirmed boot edges are created only for statically resolved calls in boot-unconditional positions from a source already confirmed reachable through
   boot-unconditional confirmed edges from the boot entry, exactly as pinned by F16/DESIGN §3.6. Explicit-test entries are independent roots: statically resolved calls in test-root-unconditional
   positions from a source confirmed reachable from an explicit-test entry through that root context produce confirmed explicit-test edges, which never contribute to boot reachability. Static calls
   inside conditions/methods/loops/blocks or from sources not confirmed reachable from the applicable active root context are conditional candidate edges.
-- **F16 pins search/load semantics; no invented runtime rules:** exact `require`/`require_relative` search paths/roots, containing-file vs game-root bases, extension appending/suffix behavior,
-  `.rb`/`.rbc` preference/collision rules, require-stack/current-file semantics, duplicate/reload behavior, path/case/separator/out-of-root handling, and exact recognized call shapes/foldable
-  expressions are pinned by F16 `load-graph-facts.md` and folded into F18 as reviewed amendments before implementation; approved F18 requirements remain the baseline. Until fold-in F18 uses only
-  approved F01/DESIGN constraints and records open details as gaps; F18 must not import generic CRuby/MRI load-path behavior or samples as authority.
-- **Resolution basis/canonical IDs:** `require` resolves per F16-pinned game-root search semantics; `require_relative` resolves relative to the containing file per DESIGN §7.2/F16, then canonicalizes
-  against the F06 game root. All nodes/edges/results use F06 canonical `ScopeID`/`FileID` exact-case `/` paths; raw source/display paths preserved for diagnostics/edits; no host case folding, symlink
-  resolution/traversal outside F06 rules, or `..`/absolute escape from scope. Out-of-root/absolute/unsupported/`.rbc` compiled targets get explicit statuses per F16; never read outside F06-validated
-  scope.
+- **Pinned search/load semantics (F16 fold-in):** OSS runtime has no Ruby `$LOAD_PATH`, gem, or multiple-root search. `require` resolves the raw game-root-relative path; `require_relative`
+  resolves relative to the containing file directory (runtime fallback `app/main.rb` only when the require stack is empty; F18 uses the containing file for static analysis). For non-`.hlsl` inputs the
+  runtime derives candidate-b as: unchanged for `.rb`; all `.rbc` substrings replaced with `.rb` for an input ending `.rbc`; otherwise input + `.rb`; candidate-c is candidate-b + `c`. If candidate-c
+  exists it is selected (`compiled-target`, `.rbc` preferred over `.rb`); otherwise candidate-b (`resolved`); no other suffix/extensions search exists. `.hlsl` inputs use the exact raw path and are
+  shader compile targets, not Ruby load-graph edges. `.rbc` is never source-parsed; `.rb` runtime syntax validation is not duplicated statically; missing target is status-only. Native
+  reload/require-stack/override details remain M3-GAP-001..006 and are never simulated; F18 must not import generic CRuby/MRI load-path behavior or samples as authority.
+- **Resolution basis/canonical IDs:** `require` resolves game-root-relative; `require_relative` resolves relative to the containing file per DESIGN §7.2/F16 fold-in, then canonicalizes against the F06
+  game root. All nodes/edges/results use F06 canonical `ScopeID`/`FileID` exact-case `/` paths; raw source/display paths preserved for diagnostics/edits; no host case folding, symlink
+  resolution/traversal outside F06 rules, or `..`/absolute escape from scope. Out-of-root/absolute/unsupported/compiled targets get explicit statuses; `.hlsl` requires are non-Ruby/separate; F18 never
+  reads outside F06-validated scope.
 - **Missing confirmed static targets:** a statically resolved local target that is missing/unindexed yields an exposed unresolved/missing-target status on the call/edge record (no default hard
   error/diagnostic in F18). A possible future opt-in lint rule requires its own approved requirement/fact-pinning; F18 does not emit it.
 - **Profile/version awareness:** consume F07 `ResolvedEngine` profile/confidence when F16 facts are profile/version-dependent; never parse target versions ad hoc. Use exact-profile rules only for
@@ -99,27 +103,28 @@ project code, curate metadata (F17), or implement config/asset/HLSL/formatter/LS
 ### F18-R3 Static require extraction over M1 parser hooks
 
 - Consume M1 parser results/AST/CST/comments/spans (and only approved additive M1 helper hooks preserving all M1 gates if needed; no independent Ruby lexer/parser, no regex/line-only scan as
-  authority). Extract recognized static `require`/`require_relative` call shapes exactly as pinned by F16, recording canonical source file ID, call span, callee kind, argument expression form, context
-  classification, and extraction status.
-- Classify path expressions as `literal`, `constant-folded` (only the simple deterministic concatenation/constant subset pinned by F16), or `unknown`. Interpolated/dynamic strings, variables/constants
-  that cannot fold safely, splats, method calls, computed paths, unrecognized receivers/call forms, and unresolved folded values produce **no edge and no diagnostic** (audit coverage counts only). Do
-  not evaluate Ruby/eval/arbitrary constants, execute code, or infer paths from comments/samples. Extraction must be deterministic/linear/bounded and respect M1 parse recovery/partial parse results
-  best-effort without cascading errors; malformed/invalid-UTF-8 Ruby follows M1 provider-`syntax` handling and contributes no speculative require edges.
+  authority). Extract recognized static `require`/`require_relative` call shapes pinned by F16 fold-in: callee `require`/`require_relative`, receiver absent/implicit, `self`, or literal `$gtk`; exactly
+  one positional argument; path expression non-interpolated single/double-quoted string literal or parenthesized deterministic `+` concatenation of such literals. Record canonical source file ID, call
+  span, callee kind, argument expression form, context classification, and extraction status. Skip `Kernel.require`/`Object.require`/arbitrary receivers, wrapper/delegation calls, zero/multi-arg,
+  splat/keyword args, percent/heredoc/interpolated strings, variables/constants, `File.join`/`__dir__`/method calls, computed paths, and unresolved folded values with **no edge and no diagnostic**
+  (audit coverage counts only). Do not evaluate Ruby/eval/arbitrary constants, execute code, or infer paths from comments/samples. Extraction must be deterministic/linear/bounded and respect M1 parse
+  recovery/partial parse results best-effort without cascading errors; malformed/invalid-UTF-8 Ruby follows M1 provider-`syntax` handling and contributes no speculative require edges.
 - **Acceptance:** synthetic fixtures/tests cover literal/folded/unknown forms, recognized/disallowed call shapes/receivers per F16, interpolation/splats/unresolved constants, partial/malformed parse
   best-effort, no-eval/no-parser duplication; spans/IDs/contexts exact; M1 result/schema/goldens unchanged; deterministic/fuzz-safe extraction.
 
 ### F18-R4 Static path resolution and target statuses (F16-pinned)
 
-- Resolve statically extracted paths using only the F16-pinned DragonRuby `require`/`require_relative` rules: resolution base (game root for `require`, containing file for `require_relative` per
-  DESIGN §7.2/F16), search paths/roots, suffix/extension appending and `.rb`/`.rbc` preference/collision behavior, require-stack/current-file behavior if confirmed, path/case/
-  separator/dot-segment/out-of-root/absolute handling, duplicate/reload/return facts where relevant to static graph semantics. Do not assume MRI `$LOAD_PATH` or Ruby gem semantics. Perform resolution
-  against F06-indexed canonical game-root files/entries (exact-case keys independent of host filesystem case), with no host case folding, symlink traversal, or filesystem reads outside F06 scope
-  validation. Record target resolution fields/statuses: raw source path, decoded/canonical path key, candidate(s), resolved target F06 FileID/role (for `.rb` source or `.rbc` compiled marker as
-  pinned), and explicit status (`resolved`, `missing-target`, `out-of-root`, `absolute`, `unsupported-target`, `compiled-target`, `unknown` as applicable/F16-pinned) plus reason/provenance.
+- Resolve statically extracted paths using the F16-pinned DragonRuby `require`/`require_relative` rules: game-root base for `require`; containing-file directory for `require_relative` (not the runtime
+  stack simulation; fallback `app/main.rb` only for context-free resolution); no load-path/gem/multiple-root search; non-`.hlsl` extension algorithm (candidate-b unchanged for `.rb`, `.rbc`→`.rb`
+  replacing all `.rbc` substrings for `.rbc` input, otherwise append `.rb`; candidate-c = candidate-b + `c`); `.rbc` preferred when present else `.rb`; no other suffix search; `.hlsl` raw exact path is
+  a separate shader target not a Ruby edge; `.rbc` is `compiled-target` and never source-parsed; missing target is status-only. Perform resolution against F06-indexed canonical game-root entries
+  (exact-case keys independent of host filesystem case; lexical `.`/`..` normalization; no host case folding, symlink traversal, or filesystem reads outside F06 scope). Record raw source path,
+  decoded/canonical path key, candidates, resolved target F06 FileID/role and status (`resolved`, `missing-target`, `out-of-root`, `absolute`, `unsupported-target`, `compiled-target`, `unknown` as
+  applicable) plus reason/provenance; native path normalization/case/backslash/absolute behaviors stay conservative per M3-GAP-002.
 - A statically resolved local target that is missing/unindexed gets only an exposed status/record; **no default hard error/diagnostic** is emitted. Missing-target status must be queryable for a
   possible future opt-in rule after separate fact-pinning; F18 neither emits diagnostics nor implements that rule. Unknown/dynamic expressions produce no edge/target record/diagnostic.
-- Consume F07 `ResolvedEngine` context where load/search rules vary by profile/version; use only exact-profile-sensitive differences per F16 and suppress version-sensitive guesses on fallback/unknown
-  profiles. No ad-hoc target version parsing or SDK access.
+- Consume F07 `ResolvedEngine` context where load/search rules vary by profile/version; use only exact-profile-sensitive differences pinned by F16 and suppress version-sensitive guesses on
+  fallback/unknown profiles. No ad-hoc target version parsing or SDK access.
 - **Acceptance:** fixtures/tests cover every pinned resolution case/search path/suffix/extension/`.rb`-vs-`.rbc`/relative/base/path/case/out-of-root/absolute/missing/compiled/unsupported/unknown
   outcome, exact-case independent of host FS, no out-of-scope reads/symlink traversal, F07 profile selection/exactness behavior, no default missing-target diagnostic, deterministic statuses; all
   resolution claims trace to folded F16 facts.
@@ -128,17 +133,21 @@ project code, curate metadata (F17), or implement config/asset/HLSL/formatter/LS
 
 - Represent static call outcomes as graph edges/records with source/target canonical F06 IDs (where resolved), call-site span, path expression/status, and classification:
   - **confirmed boot edge:** statically resolved call in a boot-unconditional position from a source confirmed reachable from the boot entry through boot-unconditional confirmed edges; traversal
-    yields guaranteed boot-reachable files only.
+    yields guaranteed boot-reachable files only. Boot-unconditional means unconditionally evaluated during file load: direct top-level/class/module body expressions (and unconditional subexpressions)
+    with no enclosing conditional, short-circuit, loop, method/lambda/block, or rescue/ensure context; calls inside explicit-test roots follow the same rule in their own root context.
   - **confirmed explicit-test edge:** statically resolved call in an explicit-test-root-unconditional position from a source confirmed reachable from a caller-supplied explicit-test entry through
     that root context; traversal yields explicit-test-reachable files for that root only and never contributes to boot reachability.
   - **conditional candidate edge:** statically resolved call inside a conditional/method/loop/block/rescue/ensure/other conditional context per F16, or from a source not confirmed reachable from the
     applicable active root context (boot or explicit-test), or otherwise not qualifying as a root-confirmed edge. Never counted as guaranteed boot or explicit-test reachability; expose
     reason/context and source-root context.
-  - **explicit-test root:** caller-supplied explicit-test targets/entries are independent reachability roots per DESIGN §3.6 (never inferred boot entries); reachability queries compute boot and
-    explicit-test root contexts separately and may optionally union them for test-oriented consumers while keeping boot reachability separate. Conditional candidates never become confirmed via
-    cycles/back-edges or heuristic ordering.
+  - **explicit-test root:** caller-supplied explicit-test targets/entries (including runtime `--test`/`--eval` paths supplied as metadata) are independent reachability roots per DESIGN §3.6 (never
+    inferred from filenames or boot flags); reachability queries compute boot and explicit-test root contexts separately and may optionally union them for test-oriented consumers while keeping boot
+    reachability separate. Conditional candidates never become confirmed via cycles/back-edges or heuristic ordering.
+  - **special/auto-test roles:** `app/repl.rb`, `repl.rb`, `app/tests.rb`, `app/test.rb`, `app/stdin.rb` are hotload/conditional special files, not automatic boot edges; `tests/**/*tests.rb` are
+    auto-discovered tests that load only after game ready in dev/non-production, not boot edges; only `app/main.rb`/`app/main.rbc` is the boot entry (with `.rbc` preferred when both exist by require
+    resolution). No runtime load-order/hotload/auto-test simulation is performed.
   - Unknown/dynamic calls produce no edge; unresolved/missing-target calls expose status records without edges/diagnostics. Duplicate/load-order semantics are not simulated; graph records reflect
-    static calls only per F16.
+    static calls only per F16 fold-in, gaps M3-GAP-001..006.
 - Provide deterministic query APIs: by file ID/role, by call site, confirmed reachable set per boot root and per explicit-test root (plus optional combined boot+explicit-test query), conditional
   candidates with reasons, unresolved/missing statuses, role/root status; distinguish `not reachable` from `unknown/conditional/unindexed`. Reachability-dependent rules can query only boot entry
   + confirmed boot edges + explicit test entries with their explicit-test-root confirmed edges; boot reachability never includes explicit-test roots. Conditional/special/test files are still fully
@@ -191,8 +200,8 @@ project code, curate metadata (F17), or implement config/asset/HLSL/formatter/LS
 
 ## 5. Dependencies and interfaces
 
-- **F16:** hard prerequisite fact-pin `docs/research/m3/load-graph-facts.md`/gap register folded into F18 requirements/decisions as reviewed amendments before implementation; approved F18 requirements
-  remain the baseline; no F18 search/extension/call-shape claims precede capture/fold-in.
+- **F16:** hard prerequisite fact-pin `docs/research/m3/load-graph-facts.md`/gap register captured and folded into F18 requirements/decisions by 2027-01-01 fold-in; approved F18 requirements remain
+  the baseline; unresolved native/FFI/override/timing details are M3-GAP-001..006 and remain conservative/deferred.
 - **F01/F02:** layout/loading/require/special-file facts/decisions (F01-LANG-10/11, F01-LAY-11..13), fixture/licensing/CI/offline/fuzz/benchmark policy and tooling conventions.
 - **F03/F04:** target/scope/config discovery inputs via F06/F07; F04 effective config/excludes/symlink rules honored by F06 inventory; F18 adds no CLI/config behavior. F04 config-scope/profile context
   informs per-root isolation.
@@ -257,3 +266,5 @@ project code, curate metadata (F17), or implement config/asset/HLSL/formatter/LS
 - **Review decisions resolved:** 2027-01-01 (no additional F18 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
 - **Status:** F18 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.
 - **Baseline/fold-in:** Approved requirements remain the implementation baseline; F16 fact-pin implementation records any fact-driven amendments before dependent implementation (M3-D2/M3-D3).
+- **F16 fold-in (2027-01-01):** `docs/research/m3/load-graph-facts.md` captured and folded into the call-form/folding, extension/preference, relative-base, boot/special/test timing, and duplicate/cycle pins above; open gaps M3-GAP-001..006 remain conservative/deferred and do not alter approved scope.
+- **F16 fold-in status (RESEARCH vs DECIDED, F16-R7):** `RESEARCH` evidence is `docs/research/m3/load-graph-facts.md` (captured 2027-01-01); `DECIDED` are the concrete pins folded into R3–R5 above under approved F16-R7/M3-D2. Approved F18 scope and M3-D1–M3-D22 decisions are unchanged; unresolved details remain `M3-GAP-001..006` with conservative behavior in `gap-register.md`. Reviewer/sign-off provenance is recorded in `docs/requirements/milestone-3-traceability.md`.

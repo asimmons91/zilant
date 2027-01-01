@@ -52,6 +52,9 @@ func VerifyRepository(repoRoot string) error {
 	if err := VerifyF15Coverage(repoRoot); err != nil {
 		return err
 	}
+	if err := VerifyF16Research(repoRoot); err != nil {
+		return err
+	}
 	if err := verifyTrackedSDKFree(repoRoot); err != nil {
 		return err
 	}
