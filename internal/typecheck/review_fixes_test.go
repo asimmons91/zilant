@@ -1600,3 +1600,311 @@ func TestReviewRound5EmbeddedOriginUnknownNamesAndLimits(t *testing.T) {
 		t.Fatalf("capped environment emitted checker diagnostics: %+v err=%v", ds, err)
 	}
 }
+
+func TestReviewRound6CrossLayerPreindexProjectInlineRuby(t *testing.T) {
+	rbs := `class Player
+  def value: () -> String
+end
+class Tester
+  def takes_int: (Integer) -> void
+end
+module Game
+  class Factory
+    def make: () -> Player
+  end
+end
+`
+	ruby := `# @rbs!
+# module Game
+#   class Player
+#     def value: () -> Integer
+#   end
+# end
+module Game
+  class Player
+    def value
+      1
+    end
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	for _, d := range env.Diagnostics() {
+		if d.Code == "rbs/unknown-name" {
+			t.Fatalf("cross-layer preindex unknown-name: %+v", d)
+		}
+	}
+	check := `class Tester
+  def run
+    f = Game::Factory.new
+    takes_int(f.make.value)
+  end
+end
+`
+	if ds := checkReviewRuby(t, env, check, ""); len(ds) != 0 {
+		t.Fatalf("project RBS return bound top-level Player instead of Game::Player: %+v", ds)
+	}
+}
+
+func TestReviewRound6ParameterReassignmentUpdatesLocals(t *testing.T) {
+	rbs := `class ParamReassign
+  def take_int: (Integer) -> void
+  def reassign: (Numeric x) -> void
+  def unknown_rhs: (Numeric x) -> void
+  def compound: (Integer x) -> void
+  def mismatch: (Numeric x) -> void
+end
+`
+	ruby := `class ParamReassign
+  def reassign(x)
+    x = 1
+    take_int(x)
+  end
+  def unknown_rhs(x)
+    x = dynamic_value
+    take_int(x)
+  end
+  def compound(x)
+    x += 1
+    take_int(x)
+  end
+  def mismatch(x)
+    x = "bad"
+    take_int(x)
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	ds := checkReviewRuby(t, env, ruby, "")
+	codes := diagCodes(ds)
+	if codes["types/assignment-type-mismatch"] != 1 || codes["types/argument-type-mismatch"] != 0 {
+		t.Fatalf("stale parameter assignment localization failed: %+v", ds)
+	}
+}
+
+func TestReviewRound6WrappedVisibilityDefinitionsCheckedAndDeclared(t *testing.T) {
+	rbs := `class WrappedVisibility
+  def takes_int: (Integer) -> void
+  def hidden: (Integer) -> void
+  def helper: (Integer) -> void
+end
+class SynWrapped
+end
+`
+	ruby := `class WrappedVisibility
+  private def hidden(x)
+    takes_int("bad")
+  end
+  module_function def helper(x)
+    takes_int("bad")
+  end
+end
+class SynWrapped
+  private def hidden(x)
+    1
+  end
+  module_function def helper(x)
+    1
+  end
+  private attr_reader :name
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	ds := checkReviewRuby(t, env, ruby, "")
+	if diagCodes(ds)["types/argument-type-mismatch"] != 2 {
+		t.Fatalf("wrapped method bodies not checked: %+v", ds)
+	}
+	if m := env.LookupMethod("SynWrapped", "hidden", "instance-method"); m == nil {
+		t.Fatalf("private def fallback not registered")
+	}
+	if m := env.LookupMethod("SynWrapped", "helper", "instance-method"); m == nil {
+		t.Fatalf("module_function def instance lookup missing")
+	}
+	if m := env.LookupMethod("SynWrapped", "helper", "singleton-method"); m == nil {
+		t.Fatalf("module_function def singleton lookup missing")
+	}
+	if m := env.LookupMethod("SynWrapped", "name", "instance-method"); m == nil {
+		t.Fatalf("private attr_reader fallback not registered")
+	}
+}
+
+func TestReviewRound6DeadCodeAfterUnconditionalReturn(t *testing.T) {
+	rbs := `class DeadCode
+  def int_value: () -> Integer
+  def nested: (bool flag) -> Integer
+  def block_taker: () { () -> Integer } -> void
+  def use_block: () -> Integer
+end
+`
+	ruby := `class DeadCode
+  def int_value
+    return 1
+    "dead"
+  end
+  def nested(flag)
+    if flag
+      return 1
+    else
+      return 2
+    end
+    "dead"
+  end
+  def use_block
+    block_taker do
+      return 1
+      "dead"
+    end
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	if ds := checkReviewRuby(t, env, ruby, ""); len(ds) != 0 {
+		t.Fatalf("dead code after unconditional return caused false diagnostics: %+v", ds)
+	}
+}
+
+func TestReviewRound6InlineOverrideInheritsSuperSignature(t *testing.T) {
+	rbs := `class OverrideBase
+  def foo: (Integer) -> String
+end
+class OverrideChild < OverrideBase
+end
+class OverrideCaller
+  def run: () -> void
+end
+`
+	ruby := `class OverrideBase
+  def foo(x)
+    "ok"
+  end
+end
+class OverrideChild < OverrideBase
+  # @rbs override
+  def foo(x)
+    x
+  end
+end
+class OverrideCaller
+  def run
+    OverrideChild.new.foo("bad")
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	sig := env.LookupMethod("OverrideChild", "foo", "instance-method")
+	if sig == nil || sig.Sig.UntypedArgs || len(sig.Sig.Params) != 1 || sig.Sig.Return.Name != "String" {
+		t.Fatalf("override signature did not inherit superclass: %+v", sig)
+	}
+	ds := checkReviewRuby(t, env, ruby, "")
+	codes := diagCodes(ds)
+	if codes["types/argument-type-mismatch"] != 1 || codes["types/return-type-mismatch"] != 1 {
+		t.Fatalf("override method diagnostics wrong: %+v", ds)
+	}
+}
+
+func TestReviewRound6TopLevelAndClassBodyControlFlow(t *testing.T) {
+	rbs := `class FlowTester
+  def takes_string: (String) -> void
+end
+`
+	ruby := `x = "ok"
+if true
+  x = "ok"
+else
+  x = 1
+end
+FlowTester.new.takes_string(x)
+class FlowHolder
+  x = "ok"
+  if true
+    x = "ok"
+  else
+    x = 1
+  end
+  FlowTester.new.takes_string(x)
+  while false
+    x = 1
+  end
+  FlowTester.new.takes_string(x)
+end
+`
+	env := buildReviewEnv(t, rbs, "", nil)
+	if ds := checkReviewRuby(t, env, ruby, ""); len(ds) != 0 {
+		t.Fatalf("top-level/class-body branch merge false diagnostics: %+v", ds)
+	}
+}
+
+func TestReviewRound6SelfBindingsAndMethodTypeParamBounds(t *testing.T) {
+	rbs := `class SelfModel
+  def foo: () [self: MissingSelf] -> void
+  def bar: [T < VisibleMissing] (T) -> T
+  def baz: () { () [self: MissingBlockSelf] -> void } -> void
+  def qux: () -> ^(Integer) [self: MissingProcSelf] -> String
+end
+`
+	env := buildReviewEnv(t, rbs, "", nil)
+	ds := env.Diagnostics()
+	for _, name := range []string{"MissingSelf", "VisibleMissing", "MissingBlockSelf", "MissingProcSelf"} {
+		if !hasDiag(ds, "rbs/unknown-name", name) {
+			t.Fatalf("missing unknown-name for %s: %+v", name, ds)
+		}
+	}
+	foo := env.LookupMethod("SelfModel", "foo", "instance-method")
+	if foo == nil || foo.Sig.SelfBinding == nil || foo.Sig.SelfBinding.Name != "MissingSelf" {
+		t.Fatalf("method self binding not retained: %+v", foo)
+	}
+	bar := env.LookupMethod("SelfModel", "bar", "instance-method")
+	if bar == nil || len(bar.Sig.TypeParams) != 1 || bar.Sig.TypeParams[0].Upper == nil || bar.Sig.TypeParams[0].Upper.Name != "VisibleMissing" {
+		t.Fatalf("method type bounds not retained: %+v", bar)
+	}
+	baz := env.LookupMethod("SelfModel", "baz", "instance-method")
+	if baz == nil || baz.Sig.Block == nil || baz.Sig.Block.SelfBinding == nil || baz.Sig.Block.SelfBinding.Name != "MissingBlockSelf" {
+		t.Fatalf("block self binding not retained: %+v", baz)
+	}
+	qux := env.LookupMethod("SelfModel", "qux", "instance-method")
+	if qux == nil || qux.Sig.Return.Kind != rbstypes.Proc || qux.Sig.Return.Proc == nil || qux.Sig.Return.Proc.SelfBinding == nil || qux.Sig.Return.Proc.SelfBinding.Name != "MissingProcSelf" {
+		t.Fatalf("proc self binding not retained: %+v", qux)
+	}
+}
+
+func TestReviewRound6DeclarationCapCountsMembersCancellationAndAliasCoverage(t *testing.T) {
+	env := buildReviewEnv(t, `class MemberCap
+  def a: () -> void
+  def b: () -> void
+  def c: () -> void
+  def d: () -> void
+end
+`, "", func(o *Options) {
+		o.SkipEmbeddedPacks = true
+		o.MaxDeclarations = 3
+	})
+	if !env.LimitExceeded() || !hasDiag(env.Diagnostics(), "rbs/limit-exceeded", "limit") {
+		t.Fatalf("member declaration cap not enforced: %+v", env.Diagnostics())
+	}
+	if len(env.classes["MemberCap"].Methods) > 2 {
+		t.Fatalf("member cap allowed too many methods: %d", len(env.classes["MemberCap"].Methods))
+	}
+
+	conflict := buildReviewEnv(t, "", "", func(o *Options) {
+		o.SkipEmbeddedPacks = true
+		o.RBSFiles = []File{
+			{Path: "sig/a.rbs", Content: []byte("type t = String\n")},
+			{Path: "sig/b.rbs", Content: []byte("type t = Integer\n")},
+		}
+	})
+	cov := conflict.Coverage()
+	if cov.TypeAliases != 1 || cov.ByKind["typeAlias"] != 1 {
+		t.Fatalf("alias conflict coverage double-counted: %+v", cov)
+	}
+
+	many := strings.Builder{}
+	for i := 0; i < 200; i++ {
+		fmt.Fprintf(&many, "class C%d\nend\n", i)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := Build(ctx, Options{ProfileID: "dragonruby-7.25", SkipEmbeddedPacks: true, RBSFiles: []File{{Path: "sig/many.rbs", Content: []byte(many.String())}}})
+	if err == nil {
+		t.Fatalf("canceled environment build succeeded")
+	}
+}

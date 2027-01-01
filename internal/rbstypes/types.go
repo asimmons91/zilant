@@ -46,11 +46,14 @@ type Param struct {
 type Block struct {
 	Optional    bool
 	UntypedArgs bool
+	SelfBinding *Type
 	Params      []Param
 	Return      Type
 }
 
 type Method struct {
+	TypeParams  []TypeParamInfo
+	SelfBinding *Type
 	Params      []Param
 	Block       *Block
 	Return      Type
@@ -150,6 +153,11 @@ func MethodFromRBS(m *rbssyntax.MethodType) Method {
 		return Method{Return: UnknownType(), UntypedArgs: true}
 	}
 	out := Method{UntypedArgs: m.UntypedArgs, Return: FromRBS(m.Return)}
+	out.TypeParams = typeParamInfosFromRBS(m.TypeParams)
+	if m.SelfBinding != nil {
+		sb := FromRBS(m.SelfBinding)
+		out.SelfBinding = &sb
+	}
 	for _, p := range m.Params {
 		kind := p.Kind
 		if kind == "" {
@@ -159,6 +167,10 @@ func MethodFromRBS(m *rbssyntax.MethodType) Method {
 	}
 	if m.Block != nil {
 		b := &Block{Optional: m.Block.Optional, UntypedArgs: m.Block.UntypedArgs, Return: FromRBS(m.Block.Return)}
+		if m.Block.SelfBinding != nil {
+			bs := FromRBS(m.Block.SelfBinding)
+			b.SelfBinding = &bs
+		}
 		for _, p := range m.Block.Params {
 			kind := p.Kind
 			if kind == "" {
@@ -167,6 +179,36 @@ func MethodFromRBS(m *rbssyntax.MethodType) Method {
 			b.Params = append(b.Params, Param{Kind: kind, Name: p.Name, Keyword: p.Keyword, Type: paramType(p)})
 		}
 		out.Block = b
+	}
+	return out
+}
+
+func typeParamInfosFromRBS(params []rbssyntax.TypeParam) []TypeParamInfo {
+	if len(params) == 0 {
+		return nil
+	}
+	out := make([]TypeParamInfo, 0, len(params))
+	for _, tp := range params {
+		v := tp.Variance
+		if tp.Unchecked {
+			v = "unchecked"
+		} else if v != "in" && v != "out" {
+			v = ""
+		}
+		info := TypeParamInfo{Name: tp.Name, Variance: v}
+		if tp.Upper != nil {
+			t := FromRBS(tp.Upper)
+			info.Upper = &t
+		}
+		if tp.Lower != nil {
+			t := FromRBS(tp.Lower)
+			info.Lower = &t
+		}
+		if tp.Default != nil {
+			t := FromRBS(tp.Default)
+			info.Default = &t
+		}
+		out = append(out, info)
 	}
 	return out
 }
@@ -339,12 +381,16 @@ type AliasLookup interface {
 }
 
 // TypeParamInfo describes a declared generic parameter's variance ("in",
-// "out", "", or "unchecked"). GenericLookup exposes declared parameters for
-// variance-aware compatibility; ok=false means generic metadata is unavailable
-// and compatibility must remain conservative unknown.
+// "out", "", or "unchecked") and optional upper/lower bounds/defaults.
+// GenericLookup exposes declared parameters for variance-aware compatibility;
+// ok=false means generic metadata is unavailable and compatibility must remain
+// conservative unknown.
 type TypeParamInfo struct {
 	Name     string
 	Variance string
+	Upper    *Type
+	Lower    *Type
+	Default  *Type
 }
 
 type GenericLookup interface {

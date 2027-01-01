@@ -108,53 +108,44 @@ func (c *checker) ivarIsSingleton() bool {
 }
 
 func (c *checker) visitRoot(root *syntax.Node) {
-	// Root children include comments/trivia; find statement-list/program nodes.
-	var visit func(n *syntax.Node)
-	visit = func(n *syntax.Node) {
-		if n == nil || c.ctx.Err() != nil {
-			return
-		}
-		switch n.Kind {
-		case syntax.NodeComment, syntax.NodeTrivia, syntax.NodeToken, syntax.NodeErrorNode,
-			syntax.NodeUnsupportedNode, syntax.NodeMissingToken:
-			return
-		case syntax.NodeClassDefinition:
-			c.visitClass(n, false)
-			return
-		case syntax.NodeModuleDefinition:
-			c.visitModule(n)
-			return
-		case syntax.NodeMethodDefinition, syntax.NodeSingletonMethodDefinition:
-			c.visitMethod(n)
-			return
-		case syntax.NodeAliasStatement, syntax.NodeUndefStatement, syntax.NodeRequireCall:
-			return
-		case syntax.NodeStatementList, syntax.NodeBody, syntax.NodeStatement, syntax.NodeProgram,
-			syntax.NodeIfExpression, syntax.NodeUnlessExpression, syntax.NodeWhileLoop, syntax.NodeUntilLoop,
-			syntax.NodeForLoop, syntax.NodeCaseExpression, syntax.NodeWhenClause, syntax.NodeBeginRescue,
-			syntax.NodeRescueClause, syntax.NodeElseClause, syntax.NodeEnsureClause, syntax.NodeStatementModifier:
-			for _, ch := range n.Children {
-				if ch.Field == "condition" || ch.Field == "expression" || ch.Field == "statements" ||
-					ch.Field == "body" || ch.Field == "consequent" || ch.Field == "alternate" ||
-					ch.Field == "elsif" || ch.Field == "handler" || ch.Field == "" {
-					if n.Kind == syntax.NodeStatement || n.Kind == syntax.NodeBody || n.Kind == syntax.NodeStatementList ||
-						n.Kind == syntax.NodeProgram || n.Kind == syntax.NodeStatementModifier {
-						visit(ch)
-					} else if n.Kind == syntax.NodeIfExpression || n.Kind == syntax.NodeUnlessExpression ||
-						n.Kind == syntax.NodeCaseExpression || n.Kind == syntax.NodeBeginRescue || n.Kind == syntax.NodeWhileLoop ||
-						n.Kind == syntax.NodeUntilLoop || n.Kind == syntax.NodeForLoop || n.Kind == syntax.NodeWhenClause ||
-						n.Kind == syntax.NodeElseClause || n.Kind == syntax.NodeRescueClause || n.Kind == syntax.NodeEnsureClause {
-						visit(ch)
-					}
-				}
-			}
-			return
-		default:
-			// Top-level expression (e.g. assignment) — check conservatively.
-			_ = c.visitExpr(n)
-		}
+	if root == nil || c.ctx.Err() != nil {
+		return
 	}
-	visit(root)
+	switch root.Kind {
+	case syntax.NodeComment, syntax.NodeTrivia, syntax.NodeToken, syntax.NodeErrorNode,
+		syntax.NodeUnsupportedNode, syntax.NodeMissingToken:
+		return
+	case syntax.NodeProgram, syntax.NodeBody, syntax.NodeStatementList:
+		if root.Kind == syntax.NodeBody {
+			if list := root.Child("statements"); list != nil {
+				c.visitRoot(list)
+				return
+			}
+		}
+		for _, ch := range root.Children {
+			if ch == nil {
+				continue
+			}
+			switch ch.Kind {
+			case syntax.NodeComment, syntax.NodeTrivia, syntax.NodeToken:
+				continue
+			case syntax.NodeStatementList, syntax.NodeBody, syntax.NodeProgram:
+				c.visitRoot(ch)
+			default:
+				c.visitRootExecutable(ch)
+			}
+		}
+		return
+	default:
+		c.visitRootExecutable(root)
+	}
+}
+
+func (c *checker) visitRootExecutable(n *syntax.Node) {
+	if n == nil || c.ctx.Err() != nil {
+		return
+	}
+	_ = c.visitStatementFlow(n)
 }
 
 func (c *checker) visitClass(n *syntax.Node, _ bool) {
@@ -402,9 +393,9 @@ func (c *checker) visitMethod(n *syntax.Node) {
 		}
 	}
 	body := n.Child("body")
-	finalType, finalNode := c.visitBody(body)
-	if c.returnExp != nil && finalType.Kind != rbstypes.Unknown && finalNode != nil && finalNode.Kind != syntax.NodeReturnStatement {
-		c.checkType(*c.returnExp, finalType, finalNode.Span, "types/return-type-mismatch", "return type mismatch")
+	finalFlow := c.visitBodyFlow(body)
+	if c.returnExp != nil && !finalFlow.deflected && finalFlow.typ.Kind != rbstypes.Unknown && finalFlow.node != nil {
+		c.checkType(*c.returnExp, finalFlow.typ, finalFlow.node.Span, "types/return-type-mismatch", "return type mismatch")
 	}
 	afterBodyLocals := copyTypeMap(c.locals)
 	for _, ch := range n.Children {
@@ -417,9 +408,9 @@ func (c *checker) visitMethod(n *syntax.Node) {
 		if clauseBody == nil {
 			clauseBody = ch
 		}
-		ct, cn := c.visitBody(clauseBody)
-		if ch.Kind != syntax.NodeEnsureClause && c.returnExp != nil && ct.Kind != rbstypes.Unknown && cn != nil && cn.Kind != syntax.NodeReturnStatement {
-			c.checkType(*c.returnExp, ct, cn.Span, "types/return-type-mismatch", "return type mismatch")
+		clauseFlow := c.visitBodyFlow(clauseBody)
+		if ch.Kind != syntax.NodeEnsureClause && c.returnExp != nil && !clauseFlow.deflected && clauseFlow.typ.Kind != rbstypes.Unknown && clauseFlow.node != nil {
+			c.checkType(*c.returnExp, clauseFlow.typ, clauseFlow.node.Span, "types/return-type-mismatch", "return type mismatch")
 		}
 		c.locals = copyTypeMap(afterBodyLocals)
 	}
@@ -547,9 +538,20 @@ func mapParamTypes(params []paramNameInfo, rbsParams []rbstypes.Param) map[strin
 	return out
 }
 
+type stmtFlow struct {
+	typ       rbstypes.Type
+	node      *syntax.Node
+	deflected bool
+}
+
 func (c *checker) visitBody(body *syntax.Node) (rbstypes.Type, *syntax.Node) {
-	if body == nil {
-		return rbstypes.UnknownType(), nil
+	f := c.visitBodyFlow(body)
+	return f.typ, f.node
+}
+
+func (c *checker) visitBodyFlow(body *syntax.Node) stmtFlow {
+	if body == nil || c.ctx.Err() != nil {
+		return stmtFlow{typ: rbstypes.UnknownType()}
 	}
 	list := body
 	if body.Kind == syntax.NodeBody {
@@ -557,35 +559,47 @@ func (c *checker) visitBody(body *syntax.Node) (rbstypes.Type, *syntax.Node) {
 			list = l
 		}
 	}
-	var lastType = rbstypes.UnknownType()
-	var lastNode *syntax.Node
 	if list.Kind == syntax.NodeStatementList || list.Kind == syntax.NodeProgram || list.Kind == syntax.NodeBody {
+		out := stmtFlow{typ: rbstypes.UnknownType()}
 		for _, st := range list.Children {
+			if st == nil {
+				continue
+			}
 			if st.Kind == syntax.NodeComment || st.Kind == syntax.NodeTrivia || st.Kind == syntax.NodeToken {
 				continue
 			}
-			t, expr := c.visitStatement(st)
-			lastType, lastNode = t, expr
+			f := c.visitStatementFlow(st)
+			out.typ, out.node = f.typ, f.node
+			if f.deflected {
+				out.deflected = true
+				break
+			}
 		}
-		return lastType, lastNode
+		return out
 	}
-	return c.visitStatement(list)
+	return c.visitStatementFlow(list)
 }
 
 func (c *checker) visitStatement(n *syntax.Node) (rbstypes.Type, *syntax.Node) {
+	f := c.visitStatementFlow(n)
+	return f.typ, f.node
+}
+
+func (c *checker) visitStatementFlow(n *syntax.Node) stmtFlow {
 	if n == nil || c.ctx.Err() != nil {
-		return rbstypes.UnknownType(), nil
+		return stmtFlow{typ: rbstypes.UnknownType(), node: n}
 	}
 	switch n.Kind {
 	case syntax.NodeComment, syntax.NodeTrivia, syntax.NodeToken, syntax.NodeErrorNode,
 		syntax.NodeUnsupportedNode, syntax.NodeMissingToken:
-		return rbstypes.UnknownType(), n
+		return stmtFlow{typ: rbstypes.UnknownType(), node: n}
 	case syntax.NodeStatement:
 		if e := n.Child("expression"); e != nil {
-			t, _ := c.visitStatement(e)
-			return t, e
+			f := c.visitStatementFlow(e)
+			f.node = e
+			return f
 		}
-		return rbstypes.UnknownType(), n
+		return stmtFlow{typ: rbstypes.UnknownType(), node: n}
 	case syntax.NodeStatementModifier:
 		expr := n.Child("expression")
 		if cond := n.Child("condition"); cond != nil {
@@ -595,36 +609,37 @@ func (c *checker) visitStatement(n *syntax.Node) (rbstypes.Type, *syntax.Node) {
 			_ = c.visitExpr(handler)
 		}
 		if expr != nil {
-			t, _ := c.visitStatement(expr)
-			return t, expr
+			f := c.visitStatementFlow(expr)
+			return stmtFlow{typ: f.typ, node: expr, deflected: false}
 		}
-		return rbstypes.UnknownType(), n
+		return stmtFlow{typ: rbstypes.UnknownType(), node: n}
 	case syntax.NodeStatementList, syntax.NodeBody, syntax.NodeProgram:
-		return c.visitBody(n)
+		return c.visitBodyFlow(n)
 	case syntax.NodeClassDefinition:
 		c.visitClass(n, false)
-		return rbstypes.UnknownType(), n
+		return stmtFlow{typ: rbstypes.UnknownType(), node: n}
 	case syntax.NodeModuleDefinition:
 		c.visitModule(n)
-		return rbstypes.UnknownType(), n
+		return stmtFlow{typ: rbstypes.UnknownType(), node: n}
 	case syntax.NodeMethodDefinition, syntax.NodeSingletonMethodDefinition:
 		c.visitMethod(n)
-		return rbstypes.UnknownType(), n
+		return stmtFlow{typ: rbstypes.UnknownType(), node: n}
 	case syntax.NodeReturnStatement:
 		t := c.visitReturn(n)
-		return t, n
+		return stmtFlow{typ: t, node: n, deflected: true}
 	case syntax.NodeIfExpression, syntax.NodeUnlessExpression, syntax.NodeTernaryExpression:
-		return c.visitConditional(n), n
+		t, deflected := c.visitConditionalResult(n)
+		return stmtFlow{typ: t, node: n, deflected: deflected}
 	case syntax.NodeWhileLoop, syntax.NodeUntilLoop:
 		if cond := n.Child("condition"); cond != nil {
 			_ = c.visitExpr(cond)
 		}
 		c.withBranch(func() {
 			if b := n.Child("body"); b != nil {
-				c.visitBody(b)
+				_ = c.visitBodyFlow(b)
 			}
 		})
-		return rbstypes.UnknownType(), n
+		return stmtFlow{typ: rbstypes.UnknownType(), node: n}
 	case syntax.NodeForLoop:
 		if it := n.Child("iterator"); it != nil {
 			_ = c.visitExpr(it)
@@ -634,24 +649,23 @@ func (c *checker) visitStatement(n *syntax.Node) (rbstypes.Type, *syntax.Node) {
 		}
 		c.withBranch(func() {
 			if b := n.Child("body"); b != nil {
-				c.visitBody(b)
+				_ = c.visitBodyFlow(b)
 			}
 		})
-		return rbstypes.UnknownType(), n
+		return stmtFlow{typ: rbstypes.UnknownType(), node: n}
 	case syntax.NodeCaseExpression:
-		return c.visitCase(n), n
+		t, deflected := c.visitCaseResult(n)
+		return stmtFlow{typ: t, node: n, deflected: deflected}
 	case syntax.NodeBeginRescue:
-		return c.visitBeginRescue(n), n
+		t, deflected := c.visitBeginRescueResult(n)
+		return stmtFlow{typ: t, node: n, deflected: deflected}
 	case syntax.NodeAliasStatement, syntax.NodeUndefStatement, syntax.NodeRequireCall:
-		return rbstypes.UnknownType(), n
+		return stmtFlow{typ: rbstypes.UnknownType(), node: n}
 	default:
-		return c.visitExpr(n), n
+		return stmtFlow{typ: c.visitExpr(n), node: n}
 	}
 }
 
-// withBranch visits a branch with conservative local flow restoration; any
-// variable potentially modified in the branch is widened to unknown in the
-// enclosing scope after the branch.
 func (c *checker) withBranch(fn func()) {
 	before := copyTypeMap(c.locals)
 	if c.locals == nil {
@@ -681,12 +695,10 @@ func (c *checker) withBranch(fn func()) {
 	_ = saved
 }
 
-func isDeflectedNode(n *syntax.Node) bool {
-	return n != nil && n.Kind == syntax.NodeReturnStatement
-}
-
 func (c *checker) branchResult(b *syntax.Node) (rbstypes.Type, bool) {
 	switch {
+	case b == nil:
+		return rbstypes.UnknownType(), false
 	case b.Kind == syntax.NodeIfExpression:
 		return c.visitConditionalResult(b)
 	case b.Kind == syntax.NodeElseClause:
@@ -694,23 +706,23 @@ func (c *checker) branchResult(b *syntax.Node) (rbstypes.Type, bool) {
 		if body == nil {
 			body = b
 		}
-		t, fn := c.visitBody(body)
-		if isDeflectedNode(fn) {
+		f := c.visitBodyFlow(body)
+		if f.deflected {
 			return rbstypes.UnknownType(), true
 		}
-		return t, false
+		return f.typ, false
 	case b.Kind == syntax.NodeBody || b.Kind == syntax.NodeStatementList:
-		t, fn := c.visitBody(b)
-		if isDeflectedNode(fn) {
+		f := c.visitBodyFlow(b)
+		if f.deflected {
 			return rbstypes.UnknownType(), true
 		}
-		return t, false
+		return f.typ, false
 	default:
-		t := c.visitExpr(b)
-		if isDeflectedNode(b) {
+		f := c.visitStatementFlow(b)
+		if f.deflected {
 			return rbstypes.UnknownType(), true
 		}
-		return t, false
+		return f.typ, false
 	}
 }
 
@@ -767,8 +779,8 @@ func (c *checker) visitConditionalResult(n *syntax.Node) (rbstypes.Type, bool) {
 		}
 		branchLocals = append(branchLocals, copyTypeMap(c.locals))
 	}
+	skipImplicitNil := false
 	if !hasElse {
-		skipImplicitNil := false
 		if n.Kind == syntax.NodeIfExpression || n.Kind == syntax.NodeUnlessExpression {
 			info := c.truthParts(condType, 0)
 			if info.known {
@@ -785,6 +797,7 @@ func (c *checker) visitConditionalResult(n *syntax.Node) (rbstypes.Type, bool) {
 			types = append(types, rbstypes.BaseType("nil"))
 		}
 	}
+	allDeflected := len(branches) > 0 && deflectedCount == len(branches) && (hasElse || skipImplicitNil)
 	// Merge locals conservatively across branches.
 	merged := copyTypeMap(before)
 	for i := range branchLocals {
@@ -800,7 +813,7 @@ func (c *checker) visitConditionalResult(n *syntax.Node) (rbstypes.Type, bool) {
 	}
 	c.locals = merged
 	if len(types) == 0 {
-		return rbstypes.UnknownType(), deflectedCount == len(branches)
+		return rbstypes.UnknownType(), allDeflected
 	}
 	res := types[0]
 	for _, t := range types[1:] {
@@ -838,19 +851,18 @@ func (c *checker) visitCaseResult(n *syntax.Node) (rbstypes.Type, bool) {
 					}
 				}
 			}
-			var t rbstypes.Type
-			var fn *syntax.Node
+			var flow stmtFlow
 			if b := ch.Child("body"); b != nil {
-				t, fn = c.visitBody(b)
+				flow = c.visitBodyFlow(b)
 			} else if b := ch.Child("consequent"); b != nil {
-				t, fn = c.visitBody(b)
+				flow = c.visitBodyFlow(b)
 			} else {
-				t, fn = c.visitBody(ch)
+				flow = c.visitBodyFlow(ch)
 			}
-			if isDeflectedNode(fn) {
+			if flow.deflected {
 				deflectedCount++
-			} else if ch.Kind != syntax.NodeEnsureClause {
-				types = append(types, t)
+			} else {
+				types = append(types, flow.typ)
 			}
 			branchLocals = append(branchLocals, copyTypeMap(c.locals))
 		}
@@ -871,7 +883,7 @@ func (c *checker) visitCaseResult(n *syntax.Node) (rbstypes.Type, bool) {
 	}
 	c.locals = merged
 	if len(types) == 0 {
-		return rbstypes.UnknownType(), branches > 0 && deflectedCount == branches
+		return rbstypes.UnknownType(), elseSeen && branches > 0 && deflectedCount == branches
 	}
 	out := types[0]
 	for _, t := range types[1:] {
@@ -894,19 +906,18 @@ func (c *checker) visitBeginRescueResult(n *syntax.Node) (rbstypes.Type, bool) {
 	for _, ch := range n.Children {
 		if ch.Kind == syntax.NodeBody || ch.Kind == syntax.NodeRescueClause || ch.Kind == syntax.NodeElseClause || ch.Kind == syntax.NodeEnsureClause {
 			c.locals = copyTypeMap(before)
-			var t rbstypes.Type
-			var fn *syntax.Node
+			var flow stmtFlow
 			if b := ch.Child("body"); b != nil {
-				t, fn = c.visitBody(b)
+				flow = c.visitBodyFlow(b)
 			} else {
-				t, fn = c.visitBody(ch)
+				flow = c.visitBodyFlow(ch)
 			}
 			if ch.Kind != syntax.NodeEnsureClause {
 				branches++
-				if isDeflectedNode(fn) {
+				if flow.deflected {
 					deflectedCount++
 				} else {
-					types = append(types, t)
+					types = append(types, flow.typ)
 				}
 			}
 			branchLocals = append(branchLocals, copyTypeMap(c.locals))
@@ -1511,11 +1522,12 @@ func (c *checker) visitAssignment(n *syntax.Node) rbstypes.Type {
 		return rhsType
 	}
 	if op != "=" {
-		// Compound assignment still evaluates left locals/read; keep existing
-		// declared type, widen local to unknown conservatively.
+		// Compound assignment result is conservatively unknown; widen local
+		// values (including declared parameters) so stale narrow types do not
+		// cause false positives.
 		if left.Kind == syntax.NodeVariableReference {
 			name := strings.TrimSpace(nodeText(c.src, left))
-			if _, ok := c.declared[name]; !ok && !strings.HasPrefix(name, "@") && !strings.HasPrefix(name, "$") {
+			if name != "" && !strings.HasPrefix(name, "@") && !strings.HasPrefix(name, "$") {
 				c.locals[name] = rbstypes.UnknownType()
 			}
 		}
@@ -1542,7 +1554,13 @@ func (c *checker) visitAssignment(n *syntax.Node) rbstypes.Type {
 		}
 		if exp, ok := c.declared[name]; ok {
 			if c.checkType(exp, rhsType, assignmentSpan(right, n), "types/assignment-type-mismatch", fmt.Sprintf("assignment to %s type mismatch", name)) {
+				c.locals[name] = rbstypes.UnknownType()
 				return rbstypes.UnknownType()
+			}
+			if rhsType.Kind == rbstypes.Unknown {
+				c.locals[name] = rbstypes.UnknownType()
+			} else {
+				c.locals[name] = rhsType
 			}
 			return rhsType
 		}
@@ -1563,9 +1581,7 @@ func (c *checker) visitAssignment(n *syntax.Node) rbstypes.Type {
 			if t.Kind == syntax.NodeVariableReference {
 				name := strings.TrimSpace(nodeText(c.src, t))
 				if name != "" && !strings.HasPrefix(name, "@") && !strings.HasPrefix(name, "$") {
-					if _, declared := c.declared[name]; !declared {
-						c.locals[name] = rbstypes.UnknownType()
-					}
+					c.locals[name] = rbstypes.UnknownType()
 				}
 			}
 		}
@@ -1717,6 +1733,10 @@ func (c *checker) visitCall(n *syntax.Node) rbstypes.Type {
 		}
 		return rbstypes.UnknownType()
 	}
+	if (n.Kind == syntax.NodeCallExpression || n.Kind == syntax.NodeCommandCall) && isVisibilityWrapperCall(name) {
+		c.visitVisibilityWrapperArgs(n)
+		return rbstypes.UnknownType()
+	}
 	if isDynamicMethod(name) {
 		if a := n.Child("args"); a != nil {
 			c.visitArgList(a)
@@ -1740,6 +1760,31 @@ func (c *checker) visitCall(n *syntax.Node) rbstypes.Type {
 	}
 	ret := c.checkReceiverCall(recvType, name, args, blockNode, n.Span)
 	return ret
+}
+
+func (c *checker) visitVisibilityWrapperArgs(n *syntax.Node) {
+	for _, arg := range callArgNodes(n) {
+		if arg == nil {
+			continue
+		}
+		switch arg.Kind {
+		case syntax.NodeMethodDefinition, syntax.NodeSingletonMethodDefinition:
+			c.visitMethod(arg)
+		case syntax.NodeClassDefinition:
+			c.visitClass(arg, false)
+		case syntax.NodeModuleDefinition:
+			c.visitModule(arg)
+		case syntax.NodeCallExpression, syntax.NodeCommandCall:
+			if isVisibilityWrapperCall(callName(c.src, arg)) {
+				c.visitVisibilityWrapperArgs(arg)
+			} else {
+				_ = c.visitCall(arg)
+			}
+		case syntax.NodeComment, syntax.NodeTrivia, syntax.NodeToken, syntax.NodeMissingToken:
+		default:
+			_ = c.visitExpr(arg)
+		}
+	}
 }
 
 func isDynamicMethod(name string) bool {
@@ -2115,9 +2160,9 @@ func (c *checker) visitClosure(paramsNode, body *syntax.Node, expected *rbstypes
 			c.blockCode = "types/block-type-mismatch"
 		}
 	}
-	finalType, finalNode := c.visitBody(body)
-	if c.blockReturn != nil && finalType.Kind != rbstypes.Unknown && finalNode != nil && finalNode.Kind != syntax.NodeReturnStatement {
-		c.checkType(*c.blockReturn, finalType, finalNode.Span, "types/block-type-mismatch", "block return type mismatch")
+	finalFlow := c.visitBodyFlow(body)
+	if c.blockReturn != nil && !finalFlow.deflected && finalFlow.typ.Kind != rbstypes.Unknown && finalFlow.node != nil {
+		c.checkType(*c.blockReturn, finalFlow.typ, finalFlow.node.Span, "types/block-type-mismatch", "block return type mismatch")
 	}
 	afterBodyLocals := copyTypeMap(c.locals)
 	observedLocals := []map[string]rbstypes.Type{copyTypeMap(afterBodyLocals)}
@@ -2128,9 +2173,9 @@ func (c *checker) visitClosure(paramsNode, body *syntax.Node, expected *rbstypes
 		if clauseBody == nil {
 			clauseBody = ch
 		}
-		ct, cn := c.visitBody(clauseBody)
-		if ch.Kind != syntax.NodeEnsureClause && c.blockReturn != nil && ct.Kind != rbstypes.Unknown && cn != nil && cn.Kind != syntax.NodeReturnStatement {
-			c.checkType(*c.blockReturn, ct, cn.Span, "types/block-type-mismatch", "block return type mismatch")
+		clauseFlow := c.visitBodyFlow(clauseBody)
+		if ch.Kind != syntax.NodeEnsureClause && c.blockReturn != nil && !clauseFlow.deflected && clauseFlow.typ.Kind != rbstypes.Unknown && clauseFlow.node != nil {
+			c.checkType(*c.blockReturn, clauseFlow.typ, clauseFlow.node.Span, "types/block-type-mismatch", "block return type mismatch")
 		}
 		observedLocals = append(observedLocals, copyTypeMap(c.locals))
 		c.locals = copyTypeMap(afterBodyLocals)
