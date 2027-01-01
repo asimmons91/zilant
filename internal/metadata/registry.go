@@ -24,6 +24,7 @@ type Registry struct {
 	tiers     map[string]*TierCapability
 	configs   map[string]*ConfigSchema
 	assetExt  map[string][]AssetKindRule
+	query     *queryIndex
 }
 
 var (
@@ -153,6 +154,11 @@ func LoadPacks(raw [][]byte) (*Registry, error) {
 			return a.Status < b.Status
 		})
 	}
+	idx, err := buildQueryIndex(&reg.packs[len(reg.packs)-1])
+	if err != nil {
+		return nil, fmt.Errorf("build metadata query index: %w", err)
+	}
+	reg.query = idx
 	return reg, nil
 }
 
@@ -252,11 +258,11 @@ func (r *Registry) Entity(id string) (APIEntity, bool) {
 		return APIEntity{}, false
 	}
 	if e, ok := r.entities[id]; ok {
-		return *e, true
+		return cloneAPIEntity(*e), true
 	}
 	if canonical, ok := r.aliases[id]; ok {
 		if e, ok := r.entities[canonical]; ok {
-			return *e, true
+			return cloneAPIEntity(*e), true
 		}
 	}
 	return APIEntity{}, false
@@ -268,11 +274,11 @@ func (r *Registry) ResolveAlias(name string) (canonical string, entity APIEntity
 		return "", APIEntity{}, false
 	}
 	if e, exists := r.entities[name]; exists {
-		return e.ID, *e, true
+		return e.ID, cloneAPIEntity(*e), true
 	}
 	if canonical, exists := r.aliases[name]; exists {
 		if e, exists := r.entities[canonical]; exists {
-			return canonical, *e, true
+			return canonical, cloneAPIEntity(*e), true
 		}
 	}
 	return "", APIEntity{}, false
@@ -311,7 +317,7 @@ func (r *Registry) TierCapability(id string) (TierCapability, bool) {
 	if !ok {
 		return TierCapability{}, false
 	}
-	return *t, true
+	return cloneTier(*t), true
 }
 
 func (r *Registry) ConfigSchema(id string) (ConfigSchema, bool) {
@@ -322,7 +328,7 @@ func (r *Registry) ConfigSchema(id string) (ConfigSchema, bool) {
 	if !ok {
 		return ConfigSchema{}, false
 	}
-	return *cs, true
+	return cloneConfigSchema(*cs), true
 }
 
 // AssetKindForExtension returns the highest-status registry rule for ext.
@@ -335,22 +341,62 @@ func (r *Registry) AssetKindForExtension(ext string) (AssetKindRule, bool) {
 		return AssetKindRule{}, false
 	}
 	rules := r.assetExt[ext]
-	if len(rules) == 0 {
-		return AssetKindRule{}, false
+	if len(rules) > 0 {
+		return cloneAssetKindRule(rules[0]), true
 	}
-	return rules[0], true
+	// Compound observed suffixes (for example .frag.hlsl) classify through the
+	// suffix metadata without inventing entries for arbitrary extensions.
+	if p := r.Newest(); p != nil {
+		var best *AssetKindRule
+		var bestSuffix AssetSuffix
+		for _, k := range p.AssetRegistry.Kinds {
+			for _, s := range k.Suffixes {
+				if strings.HasSuffix(ext, strings.ToLower(s.Suffix)) && (best == nil || len(s.Suffix) > len(bestSuffix.Suffix)) {
+					rule := cloneAssetKindRule(k)
+					rule.Status = s.Status
+					rule.Provenance = append([]string(nil), s.Provenance...)
+					rule.Reviewer = s.Reviewer
+					rule.Capabilities = append([]string(nil), s.Capabilities...)
+					rule.Extensions = []string{s.Suffix}
+					rule.Suffixes = []AssetSuffix{s}
+					best = &rule
+					bestSuffix = s
+				}
+			}
+		}
+		if best != nil {
+			return *best, true
+		}
+	}
+	return AssetKindRule{}, false
+}
+
+func cloneAssetKindRule(k AssetKindRule) AssetKindRule {
+	k.Extensions = append([]string(nil), k.Extensions...)
+	k.Capabilities = append([]string(nil), k.Capabilities...)
+	k.Provenance = append([]string(nil), k.Provenance...)
+	if len(k.Suffixes) > 0 {
+		s := make([]AssetSuffix, len(k.Suffixes))
+		for i := range k.Suffixes {
+			s[i] = k.Suffixes[i]
+			s[i].Capabilities = append([]string(nil), k.Suffixes[i].Capabilities...)
+			s[i].Provenance = append([]string(nil), k.Suffixes[i].Provenance...)
+		}
+		k.Suffixes = s
+	}
+	return k
 }
 
 func (r *Registry) Layout() LayoutProfile {
 	if p := r.Newest(); p != nil {
-		return p.Layout
+		return cloneLayoutProfile(p.Layout)
 	}
 	return LayoutProfile{}
 }
 
 func (r *Registry) HLSLProfile() HLSLProfile {
 	if p := r.Newest(); p != nil {
-		return p.HLSL
+		return cloneHLSLProfile(p.HLSL)
 	}
 	return HLSLProfile{}
 }

@@ -1,0 +1,44 @@
+schema-version: 1
+fixtures:
+  - path: valid-overlay.json
+    kind: overlay
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F17; synthetic valid API metadata overlay fragment."
+    purpose: "Positive validation/query fixture for F17 contract/schema/enum/annotation/query gating tests."
+  - path: invalid-overlay.json
+    kind: overlay
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F17; synthetic invalid API metadata overlay fragment."
+    purpose: "Negative schema/validation fixture proving invalid contract status rejection."
+  - path: legacy-annotations-mock.json
+    kind: metadata-case
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F17; synthetic compatibility expectations for legacy asset annotation migration."
+    purpose: "Fixture for dedup precedence, default migration, symbolsAllowed preservation, and conflict cases."
+  - path: coverage-mock.json
+    kind: coverage
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F17; synthetic coverage dimension expectations."
+    purpose: "Fixture verifying required F17 coverage areas and counts are present in committed coverage output."
+  - path: consumer-gating-mock.json
+    kind: consumer-mock
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F17; synthetic status gating and committed query expectations."
+    purpose: "Fixture proving status/confidence gating transitions and committed consumer query results."
+  - path: valid-pack-patch.json
+    kind: pack-patch
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F17; synthetic additive pack patch for lifecycle gating tests."
+    purpose: "Positive exact-profile lifecycle validation/query fixture (not production facts)."

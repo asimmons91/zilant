@@ -14,7 +14,8 @@
           "default": false,
           "provenance": [
             "F01-CFG schema draft"
-          ]
+          ],
+          "description": "Enable the development HTTP web server."
         },
         {
           "name": "webserver.port",
@@ -22,7 +23,8 @@
           "default": 9001,
           "provenance": [
             "F01-CFG schema draft"
-          ]
+          ],
+          "description": "TCP port for the development HTTP web server."
         },
         {
           "name": "webserver.remote_clients",
@@ -30,7 +32,8 @@
           "default": false,
           "provenance": [
             "F01-CFG schema draft"
-          ]
+          ],
+          "description": "Allow remote clients to connect to the development web server."
         },
         {
           "name": "log.level",
@@ -47,7 +50,8 @@
           "default": "debug",
           "provenance": [
             "F01-CFG schema draft"
-          ]
+          ],
+          "description": "Logging verbosity level."
         },
         {
           "name": "log.level_char",
@@ -55,7 +59,8 @@
           "default": true,
           "provenance": [
             "F01-CFG-09..14; docs/api/cvars.md; docs/oss/dragon/config.rb"
-          ]
+          ],
+          "description": "Prefix log messages with a single-character level indicator."
         },
         {
           "name": "log.timing",
@@ -63,7 +68,8 @@
           "default": false,
           "provenance": [
             "F01-CFG-09..14; docs/api/cvars.md; docs/oss/dragon/config.rb"
-          ]
+          ],
+          "description": "Include timing information in log output."
         },
         {
           "name": "log.subsystem",
@@ -71,7 +77,8 @@
           "default": true,
           "provenance": [
             "F01-CFG-09..14; docs/api/cvars.md; docs/oss/dragon/config.rb"
-          ]
+          ],
+          "description": "Include subsystem names in log output."
         },
         {
           "name": "log.filter_subsystems",
@@ -85,7 +92,8 @@
           ],
           "provenance": [
             "F01-CFG-09..14; docs/api/cvars.md; docs/oss/dragon/config.rb"
-          ]
+          ],
+          "description": "Comma-separated subsystem allow-list for logging."
         },
         {
           "name": "renderer.fullscreen",
@@ -93,7 +101,8 @@
           "default": false,
           "provenance": [
             "F01-CFG-09..14; docs/api/cvars.md; docs/oss/dragon/config.rb"
-          ]
+          ],
+          "description": "Start the window in fullscreen mode."
         },
         {
           "name": "renderer.background_sleep",
@@ -101,7 +110,11 @@
           "default": 50,
           "provenance": [
             "F01-CFG-09..14; docs/api/cvars.md; docs/oss/dragon/config.rb"
-          ]
+          ],
+          "description": "Milliseconds to sleep while the window is unfocused; zero disables sleeping.",
+          "range": {
+            "minimum": 0
+          }
         },
         {
           "name": "renderer.borderless",
@@ -109,11 +122,15 @@
           "default": false,
           "provenance": [
             "F01-CFG-09..14; docs/api/cvars.md; docs/oss/dragon/config.rb"
-          ]
+          ],
+          "description": "Start the window without a border."
         }
       ],
       "provenance": [
         "F01-CFG-09..14; docs/api/cvars.md; docs/oss/dragon/config.rb"
+      ],
+      "ambiguities": [
+        "Native parser behavior for whitespace, inline #, duplicates, and coercion remains unverified; use conservative F32 parser policy."
       ]
     },
     {
@@ -126,42 +143,48 @@
           "type": "string",
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Developer or studio identifier used for publishing."
         },
         {
           "name": "devtitle",
           "type": "string",
           "provenance": [
             "F01-CFG-10 canonical devtitle"
-          ]
+          ],
+          "description": "Developer or studio display name."
         },
         {
           "name": "gameid",
           "type": "string",
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Game identifier used for publishing."
         },
         {
           "name": "gametitle",
           "type": "string",
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Game title."
         },
         {
           "name": "version",
           "type": "string",
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Game version string (MAJOR.MINOR convention per docs)."
         },
         {
           "name": "icon",
           "type": "path",
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Game icon path relative to the game directory."
         },
         {
           "name": "orientation",
@@ -175,7 +198,8 @@
           "default": "landscape",
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Allowed screen orientations; combined values set initial preference order."
         },
         {
           "name": "aspect_mode",
@@ -187,7 +211,8 @@
           "default": "0",
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Aspect ratio mode (0 for 16:9, 1 for 1:1)."
         },
         {
           "name": "aspect_size",
@@ -195,7 +220,8 @@
           "default": 720,
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Aspect ratio scale seed; the engine may choose a supported nearby seed."
         },
         {
           "name": "scale_quality",
@@ -209,7 +235,8 @@
           "default": "0",
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Rendering scale filter quality (0 nearest, 1 linear, 2 antialiased, 3 pixel-art)."
         },
         {
           "name": "hd",
@@ -222,14 +249,16 @@
           },
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Enable HD mode (Pro allowed; Standard/Indie availability uncertain)."
         },
         {
           "name": "ignore_directories",
           "type": "comma-list",
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Comma-separated directories ignored by packaging."
         },
         {
           "name": "ignore_directories_recursively",
@@ -237,7 +266,8 @@
           "default": false,
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Apply directory exclusions recursively."
         },
         {
           "name": "shaders",
@@ -250,7 +280,8 @@
           },
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Enable HLSL shader support (Indie and Pro; Standard denied)."
         },
         {
           "name": "origin",
@@ -263,7 +294,8 @@
           "status": "documented-only-verification-needed",
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Screen coordinate origin (documented; runtime verification pending)."
         },
         {
           "name": "highdpi",
@@ -276,7 +308,8 @@
           },
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Enable HighDPI rendering (Pro only)."
         },
         {
           "name": "packageid",
@@ -288,7 +321,8 @@
           },
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Reverse-domain package identifier (Pro only)."
         },
         {
           "name": "orientation_android",
@@ -306,7 +340,8 @@
           },
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Android screen orientation override (Pro only)."
         },
         {
           "name": "orientation_ios",
@@ -324,7 +359,8 @@
           },
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "iOS screen orientation override (Pro only)."
         },
         {
           "name": "sprites_directory",
@@ -336,7 +372,8 @@
           },
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Directory searched for sprite assets (Pro only)."
         },
         {
           "name": "hd_letterbox",
@@ -349,7 +386,8 @@
           },
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Use letterboxing for HD scaling (Pro only)."
         },
         {
           "name": "compile_ruby",
@@ -362,7 +400,8 @@
           },
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Compile Ruby sources for distribution (Pro only)."
         },
         {
           "name": "hd_max_scale",
@@ -386,11 +425,39 @@
           },
           "provenance": [
             "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
-          ]
+          ],
+          "description": "Maximum HD scale factor (Pro only)."
         }
       ],
       "provenance": [
         "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+      ],
+      "suggestions": [
+        {
+          "from": "devname",
+          "to": "devtitle",
+          "status": "curated",
+          "provenance": [
+            "F01-CFG-10; F01-CFG-08"
+          ],
+          "reviewer": "zilant-f17-curation",
+          "notes": "devname is a documentation typo; suggest canonical devtitle and do not accept devname."
+        }
+      ],
+      "derivedKeys": [
+        {
+          "name": "orientation_both",
+          "settable": false,
+          "explanation": "Runtime-derived orientation state; not a settable metadata/game_metadata.txt key.",
+          "status": "derived-internal-excluded",
+          "provenance": [
+            "F01-CFG-15; F01-CFG-07"
+          ],
+          "reviewer": "zilant-f17-curation"
+        }
+      ],
+      "ambiguities": [
+        "Native parser behavior for whitespace, inline #, duplicates, and coercion remains unverified; use conservative F32 parser policy."
       ]
     },
     {
@@ -403,39 +470,66 @@
           "type": "string",
           "provenance": [
             "F01-CFG-22..26; mygame/metadata/ios_metadata.txt"
-          ]
+          ],
+          "description": "Apple developer team identifier for iOS packaging (Pro).",
+          "sensitive": true,
+          "tierNotes": {
+            "pro": "Pro publishing metadata."
+          }
         },
         {
           "name": "appid",
           "type": "string",
           "provenance": [
             "F01-CFG-22..26; mygame/metadata/ios_metadata.txt"
-          ]
+          ],
+          "description": "Apple application identifier for iOS packaging (Pro).",
+          "sensitive": true,
+          "tierNotes": {
+            "pro": "Pro publishing metadata."
+          }
         },
         {
           "name": "appname",
           "type": "string",
           "provenance": [
             "F01-CFG-22..26; mygame/metadata/ios_metadata.txt"
-          ]
+          ],
+          "description": "iOS app display name; values under 10 characters are discouraged.",
+          "tierNotes": {
+            "pro": "Pro-focused publishing metadata; appname length is a hint only."
+          }
         },
         {
           "name": "devcert",
           "type": "string",
           "provenance": [
             "F01-CFG-22..26; mygame/metadata/ios_metadata.txt"
-          ]
+          ],
+          "description": "Apple development signing certificate name (Pro).",
+          "sensitive": true,
+          "tierNotes": {
+            "pro": "Pro publishing metadata."
+          }
         },
         {
           "name": "prodcert",
           "type": "string",
           "provenance": [
             "F01-CFG-22..26; mygame/metadata/ios_metadata.txt"
-          ]
+          ],
+          "description": "Apple distribution signing certificate name (Pro).",
+          "sensitive": true,
+          "tierNotes": {
+            "pro": "Pro publishing metadata."
+          }
         }
       ],
       "provenance": [
         "F01-CFG-22..26; mygame/metadata/ios_metadata.txt"
+      ],
+      "ambiguities": [
+        "iOS metadata schema is complete for documented keys; appname length is a warning hint, never a hard error."
       ]
     },
     {
@@ -449,53 +543,68 @@
           "default": false,
           "provenance": [
             "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
-          ]
+          ],
+          "description": "Enable Steam publishing workflow."
         },
         {
           "name": "steam.branch",
           "type": "string",
           "provenance": [
             "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
-          ]
+          ],
+          "description": "Optional Steam branch name; public publishes to the default branch."
         },
         {
           "name": "steam.username",
           "type": "string",
           "provenance": [
             "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
-          ]
+          ],
+          "description": "Steamworks partner account login name.",
+          "sensitive": true
         },
         {
           "name": "steam.appid",
           "type": "string",
           "provenance": [
             "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
-          ]
+          ],
+          "description": "Steam application identifier."
         },
         {
           "name": "steam.linux_depotid",
           "type": "string",
           "provenance": [
             "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
-          ]
+          ],
+          "description": "Steam Linux depot identifier."
         },
         {
           "name": "steam.windows_depotid",
           "type": "string",
           "provenance": [
             "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
-          ]
+          ],
+          "description": "Steam Windows depot identifier."
         },
         {
           "name": "steam.mac_depotid",
           "type": "string",
           "provenance": [
             "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
-          ]
+          ],
+          "description": "Steam macOS depot identifier."
         }
       ],
       "provenance": [
         "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
+      ],
+      "tierNotes": {
+        "indie": "Steam publishing is available on Indie and Pro.",
+        "pro": "Steam publishing is available on Indie and Pro; metadata file is filtered from published games."
+      },
+      "ambiguities": [
+        "Steam schema is partial and permissive; unknown keys and absent keys are not diagnosed."
       ]
     }
   ]

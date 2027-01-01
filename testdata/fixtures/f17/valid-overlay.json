@@ -1,0 +1,266 @@
+{
+  "layer": "f17-valid-fixture",
+  "reviewer": "zilant-f17-fixture",
+  "source": "Synthetic MIT fixture authored for zilant F17 metadata curation/query tests; not production data.",
+  "api": {
+    "entities": [
+      {
+        "id": "GTK#calcstringbox",
+        "kind": "method",
+        "aliases": [],
+        "provider": "dragonruby",
+        "confidence": "oss-verified",
+        "provenance": [
+          "synthetic F17 fixture"
+        ],
+        "summary": "Synthetic curated contract fixture for metadata validation.",
+        "contract": {
+          "id": "contract.GTK.calcstringbox",
+          "status": "curated",
+          "confidence": "curated",
+          "arity": {
+            "min": 1,
+            "max": 2
+          },
+          "positionalRequired": [
+            {
+              "id": "field.GTK.calcstringbox.param.text",
+              "name": "text",
+              "type": "string",
+              "required": true,
+              "status": "curated",
+              "confidence": "curated",
+              "provenance": [
+                "synthetic F17 fixture"
+              ],
+              "reviewer": "zilant-f17-fixture"
+            }
+          ],
+          "positionalOptional": [
+            {
+              "id": "field.GTK.calcstringbox.param.font",
+              "name": "font",
+              "type": "string",
+              "status": "curated",
+              "confidence": "curated",
+              "provenance": [
+                "synthetic F17 fixture"
+              ],
+              "reviewer": "zilant-f17-fixture"
+            }
+          ],
+          "provenance": [
+            "synthetic F17 fixture"
+          ],
+          "reviewer": "zilant-f17-fixture",
+          "keywordRequired": [
+            {
+              "id": "field.GTK.calcstringbox.keyword.font",
+              "name": "font",
+              "type": "string",
+              "required": true,
+              "status": "curated",
+              "confidence": "curated",
+              "provenance": [
+                "synthetic F17 fixture"
+              ],
+              "reviewer": "zilant-f17-fixture"
+            }
+          ],
+          "overloads": [
+            {
+              "status": "curated",
+              "confidence": "curated",
+              "arity": {
+                "min": 1,
+                "max": 1
+              },
+              "positionalRequired": [
+                {
+                  "id": "field.GTK.calcstringbox.overload.text",
+                  "name": "text",
+                  "type": "string",
+                  "required": true,
+                  "status": "curated",
+                  "confidence": "curated",
+                  "provenance": [
+                    "synthetic F17 fixture"
+                  ],
+                  "reviewer": "zilant-f17-fixture"
+                }
+              ],
+              "provenance": [
+                "synthetic F17 fixture"
+              ],
+              "reviewer": "zilant-f17-fixture"
+            }
+          ]
+        },
+        "reviewer": "zilant-f17-fixture"
+      }
+    ],
+    "schemas": [
+      {
+        "id": "schema.fixture.calcstringbox.hash",
+        "kind": "hash",
+        "ownerId": "GTK#calcstringbox",
+        "contractId": "contract.GTK.calcstringbox",
+        "slot": "hash",
+        "status": "curated",
+        "confidence": "curated",
+        "additionalKeys": "forbidden",
+        "fields": [
+          {
+            "id": "field.GTK.calcstringbox.hash.font",
+            "name": "font",
+            "type": "enum",
+            "required": false,
+            "enumId": "enum.fixture.font_mode",
+            "status": "curated",
+            "confidence": "curated",
+            "provenance": [
+              "synthetic F17 fixture"
+            ],
+            "reviewer": "zilant-f17-fixture"
+          }
+        ],
+        "provenance": [
+          "synthetic F17 fixture"
+        ],
+        "reviewer": "zilant-f17-fixture"
+      },
+      {
+        "id": "schema.fixture.calcstringbox.tuple",
+        "kind": "tuple",
+        "ownerId": "GTK#calcstringbox",
+        "slot": "positional",
+        "status": "curated",
+        "confidence": "curated",
+        "additionalKeys": "unknown",
+        "tuple": [
+          {
+            "id": "field.GTK.calcstringbox.tuple.font",
+            "index": 0,
+            "name": "font",
+            "type": "enum",
+            "enumId": "enum.fixture.font_mode",
+            "status": "curated",
+            "confidence": "curated",
+            "provenance": [
+              "synthetic F17 fixture"
+            ],
+            "reviewer": "zilant-f17-fixture"
+          }
+        ],
+        "provenance": [
+          "synthetic F17 fixture"
+        ],
+        "reviewer": "zilant-f17-fixture"
+      }
+    ],
+    "enums": [
+      {
+        "id": "enum.fixture.font_mode",
+        "kind": "symbol",
+        "status": "closed",
+        "values": [
+          {
+            "value": "default",
+            "kind": "symbol"
+          },
+          {
+            "value": "mono",
+            "kind": "symbol"
+          }
+        ],
+        "provenance": [
+          "synthetic F17 fixture"
+        ],
+        "reviewer": "zilant-f17-fixture"
+      }
+    ],
+    "sourceResolvers": [
+      {
+        "id": "source.fixture.calcstringbox.ruby",
+        "entityId": "GTK#calcstringbox",
+        "resolver": "ruby-source",
+        "base": "game-root",
+        "extensions": [
+          ".rb"
+        ],
+        "valuePolicy": "static-literal",
+        "profileId": "dragonruby-7.25",
+        "version": "7.25",
+        "status": "confirmed",
+        "confidence": "confirmed",
+        "provenance": [
+          "synthetic F17 fixture"
+        ],
+        "reviewer": "zilant-f17-fixture",
+        "notes": "Synthetic source resolver fixture."
+      }
+    ],
+    "assetAnnotations": [
+      {
+        "id": "annotation.fixture.calcstringbox.font",
+        "entityId": "GTK#calcstringbox",
+        "contractId": "contract.GTK.calcstringbox",
+        "fieldId": "field.GTK.calcstringbox.hash.font",
+        "target": "hash.font",
+        "assetKind": "font",
+        "direction": "input",
+        "resolver": "loader",
+        "valuePolicy": "static-literal",
+        "profileId": "dragonruby-7.25",
+        "version": "7.25",
+        "status": "confirmed",
+        "confidence": "confirmed",
+        "provenance": [
+          "synthetic F17 fixture"
+        ],
+        "reviewer": "zilant-f17-fixture",
+        "notes": "Synthetic canonical annotation fixture only."
+      },
+      {
+        "id": "annotation.fixture.calcstringbox.keyword.font",
+        "entityId": "GTK#calcstringbox",
+        "contractId": "contract.GTK.calcstringbox",
+        "fieldId": "field.GTK.calcstringbox.keyword.font",
+        "target": "keyword.font",
+        "assetKind": "font",
+        "direction": "input",
+        "resolver": "loader",
+        "valuePolicy": "static-literal",
+        "profileId": "dragonruby-7.25",
+        "version": "7.25",
+        "status": "confirmed",
+        "confidence": "confirmed",
+        "provenance": [
+          "synthetic F17 fixture"
+        ],
+        "reviewer": "zilant-f17-fixture",
+        "notes": "Synthetic keyword parameter annotation fixture only."
+      },
+      {
+        "id": "annotation.fixture.calcstringbox.tuple.font",
+        "entityId": "GTK#calcstringbox",
+        "contractId": "contract.GTK.calcstringbox",
+        "fieldId": "field.GTK.calcstringbox.tuple.font",
+        "target": "tuple[0]",
+        "assetKind": "font",
+        "direction": "input",
+        "resolver": "loader",
+        "valuePolicy": "static-literal",
+        "profileId": "dragonruby-7.25",
+        "version": "7.25",
+        "status": "curated",
+        "confidence": "curated",
+        "provenance": [
+          "synthetic F17 fixture"
+        ],
+        "reviewer": "zilant-f17-fixture",
+        "notes": "Synthetic tuple-slot annotation fixture only."
+      }
+    ]
+  }
+}

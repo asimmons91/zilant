@@ -1,9 +1,9 @@
 # Milestone 3 Implementation Traceability and Sign-Off Support
 
-- **Status:** In progress — F16 fact-pin implementation captured 2027-01-01,
-  PR #11 code review clean (round 4), and user implementation sign-off recorded
-  2027-01-01; ready to merge. F17–F19 and F27–F36 implementation has not
-  started. Milestone 3 is not complete.
+- **Status:** In progress — F16 fact-pin implementation is complete (PR #11,
+  user sign-off recorded 2027-01-01). F17 metadata contract curation
+  implementation is captured and pending PR review/user sign-off. F18–F19 and
+  F27–F36 implementation has not started. Milestone 3 is not complete.
 - **Decision log:** `docs/requirements/milestone-3-decisions.md` (M3-D1–M3-D22).
 - **Requirement contracts:** F16 (`f16-m3-fact-pin-research.md`), F17
   (`f17-metadata-contract-curation.md`), F18
@@ -13,6 +13,12 @@
   `metadata-contract-inventory.md`, `provider-facts.md`,
   `formatter-edge-cases.md`, `gap-register.md`, `source-manifest.yaml`,
   `README.md`).
+- **F17 artifacts:** `internal/metadata/` schema/query/validation/coverage,
+  overlays (`api.json`, `assets.json`, `config-schemas.json`, `hlsl.json`,
+  `rules.json`, `tiers.json`, `curation.json`), canonical pack and
+  `docs/metadata-coverage.json`; `testdata/fixtures/f17/`,
+  `testdata/goldens/f17/`; `docs/metadata.md`/`docs/diagnostics.md`/
+  `docs/config.md`/`docs/ci.md`.
 - **Future reports:** M3 metadata/rule/provider/formatter coverage reports and
   gates will be added with their feature implementations (M3-D20/M3-D22).
 
@@ -100,10 +106,77 @@
 - [x] User F16 implementation sign-off recorded 2027-01-01.
 - [ ] Milestone 3 complete (pending F17–F19/F27–F36 implementation and sign-off).
 
-## Sign-off
+
+## F17 — Metadata contract curation
+
+### Requirement traceability (F17-R1–F17-R8)
+
+| Req | Implementation | Evidence/gates |
+|---|---|---|
+| F17-R1 | Additive schema-v1 types/validator/query/overlay/generator/embed boundary; no provider/parser/CLI behavior | `internal/metadata/{types,validate,f17_validate,query,f17_migration,coverage}.go`; generator/registry/canonical updates; `metadata.VerifyCommittedOffline`; existing F05/F14 tests; no new deps/commands/schema major |
+| F17-R2 | Typed callable contracts/overloads/variants/defaults; hash/tuple/array schemas, enum/range domains, three curated closed contracts, five reviewed schemas/one unknown enum; partial/unknown preserved | `api.json`; `f17_test.go` valid/invalid/migration tests; fixture `valid-overlay.json`; pack/query golden `query-shapes.json`; unknown-key/enum rules stay silent for open domains |
+| F17-R3 | API tier maps/capabilities for shader/dlopen with uncertainty preservation; exact-profile lifecycle schema/queries; RBS absence join for Data with provenance; uncertain/available untouched | `tiers.json`/`api.json`; `curation.json` absence join; `f17_test.go` tier/lifecycle/absence + consumer gating fixture; coverage counts |
+| F17-R4 | Legacy asset annotation migration/normalization/dedup/symbolsAllowed/defaults/conflicts; canonical sounds/audio annotations; source resolvers; shader suffix metadata; config descriptions/suggestions/derived/range/sensitivity/tier notes/ambiguities; HLSL structured facts/mappings; 45 new rules | `api.json`/`assets.json`/`config-schemas.json`/`hlsl.json`/`rules.json`/`tiers.json`/`curation.json`; `f17_migration.go`; `f17_test.go` migration/conflict/valid/invalid tests; legacy fixture; coverage/golden |
+| F17-R5 | Strict validation for all new fields/enums/ranges/IDs/cross-refs/contradictions; canonical generator normalization; embedded loader validates hash/provenance/immutability | `f17_validate.go`, `validate.go`, `canonical.go`; 30+ negative validation cases; generator deterministic tests; race/concurrent query test |
+| F17-R6 | Deterministic extended coverage (11 areas; no timestamps/host paths), committed pack/coverage, offline canonical/coverage/ID-preservation check, MIT fixtures, query/coverage goldens | `coverage.go`; `docs/metadata-coverage.json`; `testdata/fixtures/f17/` + manifest; `testdata/goldens/f17/{query-shapes,coverage-summary,preserved-ids}.json`; `zilant-tool verify`/`verify-policy` metadata check |
+| F17-R7 | Gating predicates/helpers + typed query models expose status/provenance; unknown/partial/uncertain/unverified always non-authoritative; consumer mock tests; no diagnostics/rules implemented | `query.go`; `consumer-gating-mock.json`; `TestF17ConsumerGatingFixture`, `TestF17ConcurrentQueries`; `docs/metadata.md` query/gating guide; no hand-coded provider facts in new code |
+| F17-R8 | synchronized metadata/diagnostics/config/ci/AGENTS docs; F16 gap resolution/ledger; licensing/provenance/content checks; traceability/sign-off support | `docs/metadata.md`, `docs/diagnostics.md`, `docs/config.md`, `docs/ci.md`, `AGENTS.md`; `curation.json`; `fixtures.ValidateAll`; `licenses --check`; this section |
+
+### F17-relevant decision traceability
+
+| Decision | Evidence/status |
+|---|---|
+| M3-D1/D3 | F17 follows F16 and precedes F18+; metadata foundation implemented as typed/immutable APIs; F18+ not started |
+| M3-D2/D4 | Consumer-driven additive schema/overlay curation; no schema major/renames; authoritative-only gating and explicit silent-deferred gaps |
+| M3-D5 | Existing six lint IDs preserved; duplicate-method severity corrected to warning; deprecated-api narrowed; six new lint + two infrastructure entries registered |
+| M3-D6/D7/D14–D18 | Asset suffix/annotation/config/HLSL facts curated conservatively with provenance; no provider/formatter behavior; no DXC parity/config table |
+| M3-D9 | Load-graph facts provide source-resolver metadata only; no F18 load graph implementation |
+| M3-D15 | Legacy annotation migration/dedup/symbolsAllowed/defaults/conflicts implemented; only confirmed/curated annotations authoritative |
+| M3-D19/D21 | Stdlib-only/pure Go; additive schema-v1 compatibility; existing IDs/contracts/config/asset/HLSL/layout/RBS preserved (offline ID snapshot); no new deps/commands |
+| M3-D20/D22 | Deterministic canonical pack/coverage/goldens/fixtures/offline gates; docs/AGENTS/traceability synchronized; review/sign-off pending |
+
+### F16 gap resolution mapping (M3-GAP-007–M3-GAP-019)
+
+| Gap | F17 status | Evidence/fields/overlays | Tests/coverage/gating |
+|---|---|---|---|
+| M3-GAP-007 | `silent-deferred` (3 curated closed contracts added; 1,847 partial) | typed `CallableContract` schema/query; `api.json` DR.read_file/Kernel.tick_count/Kernel.version_pro? | `TestF17CommittedMetadataInventoryAndQueries`, `TestF17ValidOverlayFixturePackAndQueries`, `TestF17ConsumerGatingFixture`; coverage `contracts*`; partial/unknown non-authoritative |
+| M3-GAP-008 | `silent-deferred` (schema/enum/range support + 5 reviewed schemas/1 unknown enum; no production closed forbidden-key/closed-enum domain) | `schema.outputs.shader.hash`, `schema.shader.uniform.descriptor`, `schema.outputs.sounds.element`, `schema.outputs.audio.hash`, `schema.outputs.sprites.hash`; `enum.shader.uniform_type` unknown | valid fixture closed schema/enum/range gates; negative schema/enum/range/dangling tests; coverage `schemas/enums/additionalKeys/ranges`; open domains silent |
+| M3-GAP-009 | `covered` (initial authoritative API subset) | API tier maps + `api.gtk_outputs_shader`/`api.gtk_dlopen`/`api.gtk_get_dlopen_path` tier capabilities | tier/entity cross-check validation, `TierAvailability` tests, `consumer-gating-mock.json`; coverage `apiCapabilities/definitiveCells`; uncertain remains non-authoritative |
+| M3-GAP-010 | `silent-deferred` (schema/query complete; no authoritative lifecycle entries) | `LifecycleInfo`/`lifecycleInfo` exact-profile validation; `LifecycleForProfile` query | invalid lifecycle/replacement tests; `consumer-gating-mock.json`; coverage `deprecatedEntities/removedEntities=0` |
+| M3-GAP-011 | `silent-deferred` (Data absent join/evidence added; no broader CRuby stdlib absence evidence) | `Curation.AbsenceJoins` Data absent; `RBSCoreAvailability` preserves 395/955/1 counts | `TestF17CommittedMetadataInventoryAndQueries`, gating fixture, RBS counts unchanged; coverage `absenceJoins`; uncertain never promoted |
+| M3-GAP-012 | `covered` | legacy annotation migration + canonical sounds/audio annotations; `NormalizeAssetAnnotations` | migration fixture, conflict/symbolsAllowed tests, new statusless rejection, query tests; coverage `assetAnnotations/legacyForms`; unannotated/stale leads |
+| M3-GAP-013 | `covered` | `.frag.hlsl`/`.fragment.hlsl` observed suffixes + capabilities; `.hlsl` formatting-only vs `.glsl` exclusion metadata | `TestF17CommittedMetadataInventoryAndQueries`, negative suffix/capability tests; coverage `suffixes/observedExtensions` |
+| M3-GAP-014 | `covered` | 46 descriptions, devname suggestion, orientation_both derived, background_sleep range, 5 sensitivity flags, tier notes/ambiguities | query/negative config tests; coverage `descriptions/ranges/suggestions/derivedKeys/sensitiveKeys/tierNotes`; no raw value echo/hard-coding |
+| M3-GAP-015 | `covered` | 6 new lint + 2 infrastructure + 7 config + 11 asset rule entries; F27 fields/options/defaults; duplicate-method correction; deprecated narrowing | `TestF17CommittedMetadataInventoryAndQueries`, `TestF17ProviderAndInfrastructureRulesNonConfigurable`, negative rules tests; coverage `rules`; F04 rejection tests |
+| M3-GAP-016 | `covered` | 19 `hlsl/*` rules with fixed severities + all 19 legacy bare-name mappings; raw `overflowDiagnostic` preserved | query `ResolveHLSLRuleID`/`HLSLRenderTargetOverflowRuleID`, missing-mapping negative tests; coverage `hlsl.canonicalRules/ruleIdMappings` |
+| M3-GAP-017 | `covered` | structured HLSL entry/wrapper/toolchain/preprocessor/uniform/texture/renderTarget statuses/provenance preserving unknowns and no DXC parity | HLSL validation/query tests/golden; coverage `hlsl.*`; `CurationGap` conservative notes |
+| M3-GAP-018 | `covered` | typed immutable/gated query APIs for contracts/schemas/enums/config/annotations/tiers/lifecycle/absence/HLSL/gaps/source resolvers | `query.go`, deep-copy/concurrency tests, query golden; consumer gating fixture; docs query guide |
+| M3-GAP-019 | `covered` | deterministic 11-area coverage with existing area keys preserved + reconciled counts/notes | `docs/metadata-coverage.json`, coverage golden/mock fixture, `ComputeCoverage`, offline drift check in `metadata.VerifyCommittedOffline` |
+
+### F17 offline acceptance evidence
+
+- `go test ./internal/policy` — F16/F17 manifest/citation/gap + metadata offline checks/tests.
+- `go test ./internal/metadata/...` — schema/validation/query/migration/coverage/generator/golden/concurrency tests.
+- `go test ./...` and `go test -race ./...` — full offline repository gates.
+- `go run ./cmd/zilant-tool verify` / `verify-policy` — includes `metadata.VerifyCommittedOffline` canonical pack/coverage/ID-preservation check without SDK.
+- Maintainer-only regeneration: `go run ./cmd/zilant-metadata-gen --sdk "$ZILANT_DRAGONRUBY_PATH" --check` (not required in public CI; no SDK content committed).
+
+### F17 review/sign-off status
+
+- Implementation captured 2027-01-01; PR review and user implementation sign-off pending.
+- Offline gates above to be recorded green after PR CI.
+- No M3-D1–M3-D22 decision changed; F18+ implementation not started.
+
+## F16 sign-off
 
 - F16 implementation: artifacts and offline validation captured 2027-01-01;
   PR #11 code review clean after round 4; user implementation sign-off recorded
-  2027-01-01; ready to merge after green CI.
-- F17–F19 and F27–F36: not started.
+  2027-01-01; merged as PR #11 (`f257406`).
+
+## Sign-off
+
+- F16 implementation: complete and user-signed-off 2027-01-01 (PR #11).
+- F17 implementation: captured 2027-01-01; awaiting PR review and user
+  implementation sign-off.
+- F18–F19 and F27–F36: not started.
 - Milestone 3: not complete.

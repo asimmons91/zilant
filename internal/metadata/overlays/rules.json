@@ -3,6 +3,258 @@
   "reviewer": "zilant-f01-curation",
   "rules": [
     {
+      "id": "asset/absolute-path",
+      "title": "Absolute asset path",
+      "provider": "asset",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "A known game-root-relative asset context contains an absolute path.",
+      "provenance": [
+        "F33-R6; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "asset/ambiguous-path",
+      "title": "Ambiguous asset path",
+      "provider": "asset",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "A static asset path has multiple case or separator candidates without a definitive exact hit.",
+      "provenance": [
+        "F33-R6; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "asset/case-mismatch",
+      "title": "Asset path case mismatch",
+      "provider": "asset",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "A static asset path matches only by case-insensitive comparison.",
+      "provenance": [
+        "F33-R6; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "asset/limit-exceeded",
+      "title": "Asset analysis limit exceeded",
+      "provider": "asset",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "A bounded asset indexing or resolution limit was exceeded.",
+      "provenance": [
+        "F33-R6; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "asset/missing",
+      "title": "Missing asset",
+      "provider": "asset",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "An authoritative static asset path in a known input slot resolves to no file.",
+      "provenance": [
+        "F33-R6; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "asset/naming-policy",
+      "title": "Asset naming policy",
+      "provider": "asset",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "A reference or on-disk asset name contains uppercase or whitespace.",
+      "provenance": [
+        "F33-R6; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "asset/non-portable-separator",
+      "title": "Non-portable asset separator",
+      "provider": "asset",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "A static asset path uses a backslash separator candidate.",
+      "provenance": [
+        "F33-R6; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "asset/out-of-root-path",
+      "title": "Out-of-root asset path",
+      "provider": "asset",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "A known game-root-relative asset context escapes the game root.",
+      "provenance": [
+        "F33-R6; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "asset/overlay-unverified",
+      "title": "Unverified data overlay asset",
+      "provider": "asset",
+      "defaultSeverity": "hint",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "A loader asset path exists only under data/ and is an unverified overlay candidate.",
+      "provenance": [
+        "F33-R6; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "asset/path-syntax",
+      "title": "Invalid asset path syntax",
+      "provider": "asset",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "An asset path contains NUL or control characters.",
+      "provenance": [
+        "F33-R6; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "asset/unicode-normalization",
+      "title": "Unicode normalization mismatch",
+      "provider": "asset",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "An asset reference has an unverified Unicode normalization mismatch.",
+      "provenance": [
+        "F33-R6; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "config/runtime-appname-length",
+      "title": "Short iOS app display name",
+      "provider": "config",
+      "defaultSeverity": "hint",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "The iOS appname value is under the recommended length; guidance only.",
+      "provenance": [
+        "F32-R5; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "config/runtime-derived-key",
+      "title": "Derived runtime config key",
+      "provider": "config",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "A runtime-derived key such as orientation_both was written as a config entry.",
+      "provenance": [
+        "F32-R5; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "config/runtime-duplicate-key",
+      "title": "Duplicate runtime config key",
+      "provider": "config",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "A runtime config key is defined more than once; all occurrences are retained.",
+      "provenance": [
+        "F32-R5; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "config/runtime-invalid-value",
+      "title": "Invalid runtime config value",
+      "provider": "config",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "A known runtime config key has a value that does not match its authoritative type, enum, or range.",
+      "provenance": [
+        "F32-R5; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "config/runtime-limit-exceeded",
+      "title": "Runtime config limit exceeded",
+      "provider": "config",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "A bounded runtime config parsing limit was exceeded.",
+      "provenance": [
+        "F32-R5; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "config/runtime-malformed-line",
+      "title": "Malformed runtime config line",
+      "provider": "config",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "A runtime config line is malformed or has an empty key and was skipped.",
+      "provenance": [
+        "F32-R5; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "config/runtime-unknown-key",
+      "title": "Unknown runtime config key",
+      "provider": "config",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "A complete runtime config schema contains an unknown key.",
+      "provenance": [
+        "F32-R5; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
       "defaultSeverity": "error",
       "id": "correctness/duplicate-hash-key",
       "preset": "recommended",
@@ -10,17 +262,52 @@
         "F05-R1 initial rule catalog baseline; F01/F27 curation"
       ],
       "provider": "lint",
-      "title": "Duplicate hash key"
+      "title": "Duplicate hash key",
+      "kind": "rule",
+      "capabilities": [
+        "ast"
+      ],
+      "fixSafety": "safe",
+      "docsPath": "docs/lint-rules.md#correctnessduplicate-hash-key",
+      "summary": "Reports duplicate literal keys in the same Ruby hash literal."
     },
     {
-      "defaultSeverity": "error",
+      "defaultSeverity": "warning",
       "id": "correctness/duplicate-method-definition",
       "preset": "recommended",
       "provenance": [
-        "F05-R1 initial rule catalog baseline; F01/F27 curation"
+        "F05-R1 initial rule catalog baseline; F01/F27 curation",
+        "F28-R3/R14 pre-implementation severity correction error->warning; F17 curation"
       ],
       "provider": "lint",
-      "title": "Duplicate method definition"
+      "title": "Duplicate method definition",
+      "kind": "rule",
+      "capabilities": [
+        "ast",
+        "project-symbols"
+      ],
+      "fixSafety": "none",
+      "docsPath": "docs/lint-rules.md#correctnessduplicate-method-definition",
+      "summary": "Reports duplicate method definitions in the same scope.",
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "correctness/unreachable-code",
+      "title": "Unreachable code",
+      "provider": "lint",
+      "kind": "rule",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "capabilities": [
+        "ast"
+      ],
+      "fixSafety": "none",
+      "docsPath": "docs/lint-rules.md#correctnessunreachable-code",
+      "summary": "Reports statements that cannot execute after an unconditional terminator.",
+      "provenance": [
+        "F28-R4; M3-D5; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
     },
     {
       "defaultSeverity": "warning",
@@ -30,7 +317,56 @@
         "F05-R1 initial rule catalog baseline; F01/F27 curation"
       ],
       "provider": "lint",
-      "title": "Unused local variable"
+      "title": "Unused local variable",
+      "kind": "rule",
+      "capabilities": [
+        "ast"
+      ],
+      "fixSafety": "none",
+      "docsPath": "docs/lint-rules.md#correctnessunused-local",
+      "summary": "Reports local variables that are assigned but never read.",
+      "optionSchemas": {
+        "ignore-underscore-prefix": {
+          "type": "bool",
+          "default": true,
+          "description": "Ignore unused bindings whose name starts with an underscore."
+        },
+        "allow-names": {
+          "type": "string-list",
+          "default": [],
+          "description": "Exact local names allowed to remain unused."
+        }
+      }
+    },
+    {
+      "id": "correctness/unused-parameter",
+      "title": "Unused parameter",
+      "provider": "lint",
+      "kind": "rule",
+      "defaultSeverity": "warning",
+      "preset": "none",
+      "capabilities": [
+        "ast"
+      ],
+      "fixSafety": "none",
+      "docsPath": "docs/lint-rules.md#correctnessunused-parameter",
+      "summary": "Reports method or block parameters that are never read.",
+      "provenance": [
+        "F28-R6; M3-D5; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "optionSchemas": {
+        "ignore-underscore-prefix": {
+          "type": "bool",
+          "default": true,
+          "description": "Ignore unused bindings whose name starts with an underscore."
+        },
+        "allow-names": {
+          "type": "string-list",
+          "default": [],
+          "description": "Exact parameter names allowed to remain unused."
+        }
+      }
     },
     {
       "defaultSeverity": "warning",
@@ -40,7 +376,76 @@
         "F05-R1 initial rule catalog baseline; F01/F27 curation"
       ],
       "provider": "lint",
-      "title": "Deprecated or removed API"
+      "title": "Deprecated API",
+      "kind": "rule",
+      "capabilities": [
+        "ast",
+        "project-symbols",
+        "metadata-profile"
+      ],
+      "fixSafety": "unsafe",
+      "docsPath": "docs/lint-rules.md#dragonrubydeprecated-api",
+      "summary": "Reports use of an API deprecated for the exact engine profile."
+    },
+    {
+      "id": "dragonruby/invalid-arity",
+      "title": "Invalid API arity",
+      "provider": "lint",
+      "kind": "rule",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "capabilities": [
+        "ast",
+        "project-symbols",
+        "metadata-profile"
+      ],
+      "fixSafety": "none",
+      "docsPath": "docs/lint-rules.md#dragonrubyinvalid-arity",
+      "summary": "Reports statically provable arity violations for authoritative closed API contracts.",
+      "provenance": [
+        "F28-R11; M3-D5; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "dragonruby/invalid-enum-value",
+      "title": "Invalid enum value",
+      "provider": "lint",
+      "kind": "rule",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "capabilities": [
+        "ast",
+        "project-symbols",
+        "metadata-profile"
+      ],
+      "fixSafety": "none",
+      "docsPath": "docs/lint-rules.md#dragonrubyinvalid-enum-value",
+      "summary": "Reports static argument values outside a closed authoritative enum or range.",
+      "provenance": [
+        "F28-R13; M3-D5; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "dragonruby/removed-api",
+      "title": "Removed API",
+      "provider": "lint",
+      "kind": "rule",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "capabilities": [
+        "ast",
+        "project-symbols",
+        "metadata-profile"
+      ],
+      "fixSafety": "none",
+      "docsPath": "docs/lint-rules.md#dragonrubyremoved-api",
+      "summary": "Reports use of an API removed in the exact engine profile.",
+      "provenance": [
+        "F28-R10; M3-D5; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
     },
     {
       "defaultSeverity": "warning",
@@ -50,7 +455,336 @@
         "F05-R1 initial rule catalog baseline; F01/F27 curation"
       ],
       "provider": "lint",
-      "title": "Tier-restricted API"
+      "title": "Tier-restricted API",
+      "kind": "rule",
+      "capabilities": [
+        "ast",
+        "project-symbols",
+        "metadata-profile"
+      ],
+      "fixSafety": "none",
+      "docsPath": "docs/lint-rules.md#dragonrubytier-restricted-api",
+      "summary": "Reports API use denied for the resolved license tier."
+    },
+    {
+      "id": "dragonruby/unknown-argument-key",
+      "title": "Unknown argument key",
+      "provider": "lint",
+      "kind": "rule",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "capabilities": [
+        "ast",
+        "project-symbols",
+        "metadata-profile"
+      ],
+      "fixSafety": "none",
+      "docsPath": "docs/lint-rules.md#dragonrubyunknown-argument-key",
+      "summary": "Reports unknown static argument keys for closed authoritative API schemas.",
+      "provenance": [
+        "F28-R12; M3-D5; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/expected-token",
+      "title": "Expected HLSL token",
+      "provider": "hlsl",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F34 HLSL syntax/preprocessor diagnostic: expected hlsl token.",
+      "provenance": [
+        "F34-R9; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/include-cycle",
+      "title": "HLSL include cycle",
+      "provider": "hlsl",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F34 HLSL syntax/preprocessor diagnostic: hlsl include cycle.",
+      "provenance": [
+        "F34-R9; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/include-unresolved",
+      "title": "Unresolved HLSL include",
+      "provider": "hlsl",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F34 HLSL syntax/preprocessor diagnostic: unresolved hlsl include.",
+      "provenance": [
+        "F34-R9; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/invalid-argument",
+      "title": "Invalid HLSL argument",
+      "provider": "hlsl",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F35 HLSL semantic/contract diagnostic: invalid hlsl argument.",
+      "provenance": [
+        "F35-R10; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/invalid-directive",
+      "title": "Invalid HLSL directive",
+      "provider": "hlsl",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F34 HLSL syntax/preprocessor diagnostic: invalid hlsl directive.",
+      "provenance": [
+        "F34-R9; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/invalid-interface",
+      "title": "Invalid HLSL interface",
+      "provider": "hlsl",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F35 HLSL semantic/contract diagnostic: invalid hlsl interface.",
+      "provenance": [
+        "F35-R10; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/invalid-literal",
+      "title": "Invalid HLSL literal",
+      "provider": "hlsl",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F34 HLSL syntax/preprocessor diagnostic: invalid hlsl literal.",
+      "provenance": [
+        "F34-R9; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/invalid-member",
+      "title": "Invalid HLSL member",
+      "provider": "hlsl",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F35 HLSL semantic/contract diagnostic: invalid hlsl member.",
+      "provenance": [
+        "F35-R10; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/invalid-texture-entry",
+      "title": "Invalid HLSL texture entry",
+      "provider": "hlsl",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F35 HLSL semantic/contract diagnostic: invalid hlsl texture entry.",
+      "provenance": [
+        "F35-R10; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/invalid-uniform-descriptor",
+      "title": "Invalid HLSL uniform descriptor",
+      "provider": "hlsl",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F35 HLSL semantic/contract diagnostic: invalid hlsl uniform descriptor.",
+      "provenance": [
+        "F35-R10; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/limit-exceeded",
+      "title": "HLSL limit exceeded",
+      "provider": "hlsl",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F34 HLSL syntax/preprocessor diagnostic: hlsl limit exceeded.",
+      "provenance": [
+        "F34-R9; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/render-target-unresolved",
+      "title": "Unresolved HLSL render target",
+      "provider": "hlsl",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F35 HLSL semantic/contract diagnostic: unresolved hlsl render target.",
+      "provenance": [
+        "F35-R10; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/texture-binding-limit",
+      "title": "HLSL texture binding limit exceeded",
+      "provider": "hlsl",
+      "defaultSeverity": "warning",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F35 HLSL semantic/contract diagnostic: hlsl texture binding limit exceeded.",
+      "provenance": [
+        "F35-R10; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/unexpected-token",
+      "title": "Unexpected HLSL token",
+      "provider": "hlsl",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F34 HLSL syntax/preprocessor diagnostic: unexpected hlsl token.",
+      "provenance": [
+        "F34-R9; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/unknown-function",
+      "title": "Unknown HLSL function",
+      "provider": "hlsl",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F35 HLSL semantic/contract diagnostic: unknown hlsl function.",
+      "provenance": [
+        "F35-R10; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/unknown-identifier",
+      "title": "Unknown HLSL identifier",
+      "provider": "hlsl",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F35 HLSL semantic/contract diagnostic: unknown hlsl identifier.",
+      "provenance": [
+        "F35-R10; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/unsupported-stage",
+      "title": "Unsupported HLSL stage",
+      "provider": "hlsl",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F35 HLSL semantic/contract diagnostic: unsupported hlsl stage.",
+      "provenance": [
+        "F35-R10; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/unterminated-construct",
+      "title": "Unterminated HLSL construct",
+      "provider": "hlsl",
+      "defaultSeverity": "error",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F34 HLSL syntax/preprocessor diagnostic: unterminated hlsl construct.",
+      "provenance": [
+        "F34-R9; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "hlsl/unverified-uniform-type",
+      "title": "Unverified HLSL uniform type",
+      "provider": "hlsl",
+      "defaultSeverity": "info",
+      "preset": "recommended",
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#f17-curated-provider-rule-catalog",
+      "summary": "F35 HLSL semantic/contract diagnostic: unverified hlsl uniform type.",
+      "provenance": [
+        "F35-R10; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "lint/invalid-suppression",
+      "title": "Invalid lint suppression",
+      "provider": "lint",
+      "kind": "infrastructure",
+      "defaultSeverity": "error",
+      "capabilities": [
+        "comments"
+      ],
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#lint-infrastructure-rules",
+      "summary": "Reports malformed Zilant lint suppression directives.",
+      "provenance": [
+        "F27-R2/R4; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "lint/unknown-suppression-rule",
+      "title": "Unknown lint suppression rule",
+      "provider": "lint",
+      "kind": "infrastructure",
+      "defaultSeverity": "error",
+      "capabilities": [
+        "comments"
+      ],
+      "fixSafety": "none",
+      "docsPath": "docs/diagnostics.md#lint-infrastructure-rules",
+      "summary": "Reports suppression directives that reference unknown or non-configurable rule IDs.",
+      "provenance": [
+        "F27-R2/R4; F17 curation"
+      ],
+      "reviewer": "zilant-f17-curation"
     },
     {
       "defaultSeverity": "error",
@@ -60,7 +794,16 @@
         "F05-R1 initial rule catalog baseline; F01/F27 curation"
       ],
       "provider": "lint",
-      "title": "CRuby stdlib API absent from mRuby"
+      "title": "CRuby stdlib API absent from mRuby",
+      "kind": "rule",
+      "capabilities": [
+        "ast",
+        "project-symbols",
+        "metadata-profile"
+      ],
+      "fixSafety": "none",
+      "docsPath": "docs/lint-rules.md#mrubymissing-stdlib-api",
+      "summary": "Reports CRuby standard-library APIs absent from the target mRuby profile."
     },
     {
       "defaultSeverity": "error",

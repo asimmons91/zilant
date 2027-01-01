@@ -86,3 +86,12 @@ No M3-D1–M3-D22 decision changed. Dependent implementation remains gated on th
 recorded F16 fold-in and the relevant gap resolutions/curation; F20–F26 remain
 reserved for Milestone 4. See `docs/requirements/milestone-3-traceability.md`
 for F16 requirement/decision evidence and review/sign-off status.
+
+## F17 implementation status (2027-01-01)
+
+F17 metadata contract curation is captured under `internal/metadata/` (additive
+schema-v1 types/validators/query/coverage, curated overlays, regenerated
+canonical pack/coverage, offline verification) with fixtures/goldens/docs and a
+pending PR review/user sign-off. F16-owned gaps M3-GAP-007..019 are recorded as
+covered or explicit silent-deferred in `curation.json`/coverage/traceability; no
+M3-D1–M3-D22 decision changed and F18+ implementation has not started.

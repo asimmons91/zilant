@@ -67,13 +67,13 @@ func ValidatePack(p *Pack) error {
 	if err := validateAssets(&p.AssetRegistry); err != nil {
 		return err
 	}
-	if err := validateHLSL(&p.HLSL); err != nil {
+	if err := validateHLSL(&p.HLSL, p.Rules); err != nil {
 		return err
 	}
 	if err := validateLayout(&p.Layout); err != nil {
 		return err
 	}
-	if err := validateAPI(&p.API, p.AssetRegistry); err != nil {
+	if err := validateAPI(&p.API, p); err != nil {
 		return err
 	}
 	if err := validateLanguage(&p.Language, p.ProfileID, p.ReleaseVersion); err != nil {
@@ -83,6 +83,12 @@ func ValidatePack(p *Pack) error {
 		return err
 	}
 	if err := validateRBS(&p.RBS, p); err != nil {
+		return err
+	}
+	if err := validateCuration(p); err != nil {
+		return err
+	}
+	if err := validateTierTargets(p); err != nil {
 		return err
 	}
 	if err := validateTierSignals(p.TierSignals); err != nil {
@@ -229,7 +235,7 @@ func validateConfigSchemas(schemas []ConfigSchema) error {
 			return fmt.Errorf("config schema %q must use file %q", id, file)
 		}
 	}
-	return nil
+	return validateConfigF17(schemas)
 }
 
 func matchesConfigType(typ string, val any, allowed []string) bool {
@@ -319,10 +325,10 @@ func validateAssets(a *AssetRegistry) error {
 			seen[key] = true
 		}
 	}
-	return nil
+	return validateAssetsF17(a)
 }
 
-func validateHLSL(h *HLSLProfile) error {
+func validateHLSL(h *HLSLProfile, rules []RuleMetadata) error {
 	if len(h.Stages) == 0 {
 		return fmt.Errorf("hlsl.stages must not be empty")
 	}
@@ -349,7 +355,8 @@ func validateHLSL(h *HLSLProfile) error {
 	if strings.TrimSpace(h.EntryPoint) == "" {
 		return fmt.Errorf("hlsl.entryPoint is required")
 	}
-	if len(h.FixedInterface) == 0 || len(h.Uniforms) == 0 || len(h.Textures) == 0 {
+	if len(h.FixedInterface.Inputs) == 0 || h.Uniforms.Binding == "" || len(h.Uniforms.Types) == 0 ||
+		h.Textures.ReservedSlot == "" || h.Textures.AdditionalMax <= 0 {
 		return fmt.Errorf("hlsl fixed interface/uniforms/textures are required")
 	}
 	if len(h.Features) == 0 {
@@ -378,7 +385,7 @@ func validateHLSL(h *HLSLProfile) error {
 	if strings.TrimSpace(h.Reviewer) == "" {
 		return fmt.Errorf("hlsl section missing reviewer")
 	}
-	return nil
+	return validateHLSLF17(h, rules)
 }
 
 func validateLayout(l *LayoutProfile) error {
@@ -455,7 +462,8 @@ func validateLayout(l *LayoutProfile) error {
 	return nil
 }
 
-func validateAPI(a *APICatalog, assets AssetRegistry) error {
+func validateAPI(a *APICatalog, p *Pack) error {
+	assets := p.AssetRegistry
 	if len(a.Entities) == 0 {
 		return fmt.Errorf("api.entities must not be empty")
 	}
@@ -490,30 +498,6 @@ func validateAPI(a *APICatalog, assets AssetRegistry) error {
 		}
 		if len(e.Summary) > 280 || strings.ContainsAny(e.Summary, "\r\n") {
 			return fmt.Errorf("API entity %q summary exceeds concise original-summary limit", e.ID)
-		}
-		if len(e.Contract) > 0 {
-			if st, ok := e.Contract["status"]; ok {
-				s, ok := st.(string)
-				if !ok || !contractStatuses[s] {
-					return fmt.Errorf("API entity %q invalid contract status", e.ID)
-				}
-			}
-			if ar, ok := e.Contract["arity"]; ok {
-				am, ok := ar.(map[string]any)
-				if !ok {
-					return fmt.Errorf("API entity %q invalid arity contract", e.ID)
-				}
-				minF, minOK := numberAsInt(am["min"])
-				maxF, maxOK := numberAsInt(am["max"])
-				if (am["min"] != nil && !minOK) || (am["max"] != nil && !maxOK) || (minOK && maxOK && minF > maxF) || (minOK && minF < 0) || (maxOK && maxF < 0) {
-					return fmt.Errorf("API entity %q invalid arity range", e.ID)
-				}
-			}
-		}
-		for _, ann := range e.Annotations {
-			if err := validateAnnotationMap(e.ID, ann, assetKinds); err != nil {
-				return err
-			}
 		}
 		for tier, avail := range e.Tier {
 			if !tierValues[tier] || !tierAvailability[avail] {
@@ -579,26 +563,6 @@ func validateAPI(a *APICatalog, assets AssetRegistry) error {
 			return fmt.Errorf("native overlay %q missing required provenance/status/reviewer/sources", n.EntityID)
 		}
 	}
-	seenAnn := map[string]bool{}
-	for _, ann := range a.AssetAnnotations {
-		if !entityIDs[ann.EntityID] {
-			return fmt.Errorf("asset annotation references dangling entity %q", ann.EntityID)
-		}
-		if strings.TrimSpace(ann.Target) == "" || !assetKinds[ann.AssetKind] {
-			return fmt.Errorf("asset annotation %q has invalid target/assetKind", ann.EntityID)
-		}
-		if ann.Direction != "input" && ann.Direction != "output" && ann.Direction != "both" {
-			return fmt.Errorf("asset annotation %q invalid direction %q", ann.EntityID, ann.Direction)
-		}
-		if strings.TrimSpace(ann.Resolver) == "" || strings.TrimSpace(ann.Status) == "" || len(ann.Provenance) == 0 || strings.TrimSpace(ann.Reviewer) == "" {
-			return fmt.Errorf("asset annotation %q missing required fields", ann.EntityID)
-		}
-		key := ann.EntityID + "|" + ann.Target
-		if seenAnn[key] {
-			return fmt.Errorf("duplicate asset annotation %q", key)
-		}
-		seenAnn[key] = true
-	}
 	seenGap := map[string]bool{}
 	for _, g := range a.Gaps {
 		if !gapIDRe.MatchString(g.ID) {
@@ -612,7 +576,7 @@ func validateAPI(a *APICatalog, assets AssetRegistry) error {
 			return fmt.Errorf("gap %q missing area/status", g.ID)
 		}
 	}
-	return nil
+	return validateAPIExtensions(a, p)
 }
 
 func validateAnnotationMap(entityID string, ann map[string]any, assetKinds map[string]bool) error {
@@ -767,7 +731,7 @@ func validateRules(rules []RuleMetadata) error {
 			return fmt.Errorf("rule %q missing provenance/reviewer", r.ID)
 		}
 	}
-	return nil
+	return validateRulesF17(rules)
 }
 
 func validateTierSignals(signals []TierSignalDescriptor) error {
@@ -821,7 +785,7 @@ func validateCoverage(p *Pack) error {
 			return fmt.Errorf("coverage area %q missing counts", c.Area)
 		}
 	}
-	for _, required := range []string{"api", "tiers", "configSchemas", "assets", "hlsl", "layout", "rbs"} {
+	for _, required := range []string{"api", "tiers", "configSchemas", "assets", "assetAnnotations", "curation", "hlsl", "language", "layout", "rbs", "rules"} {
 		if !seen[required] {
 			return fmt.Errorf("coverage missing area %q", required)
 		}
@@ -886,6 +850,139 @@ func ValidateContent(p *Pack) error {
 					return err
 				}
 			}
+		}
+	}
+	checkProvenance := func(field string, list []string, max int) error {
+		for _, pr := range list {
+			if err := check(field, pr, max); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	for _, ann := range p.API.AssetAnnotations {
+		if err := check("asset annotation notes", ann.Notes, 280); err != nil {
+			return err
+		}
+		if err := checkProvenance("asset annotation provenance", ann.Provenance, 400); err != nil {
+			return err
+		}
+	}
+	for _, e := range p.API.Entities {
+		for _, ann := range e.Annotations {
+			if err := check("entity annotation notes", ann.Notes, 280); err != nil {
+				return err
+			}
+			if err := checkProvenance("entity annotation provenance", ann.Provenance, 400); err != nil {
+				return err
+			}
+		}
+	}
+	for _, sc := range p.API.Schemas {
+		if err := check("schema notes", sc.Notes, 280); err != nil {
+			return err
+		}
+		if err := checkProvenance("schema provenance", sc.Provenance, 400); err != nil {
+			return err
+		}
+		checkField := func(f SchemaField) error {
+			if err := check("schema field notes", f.Notes, 280); err != nil {
+				return err
+			}
+			return checkProvenance("schema field provenance", f.Provenance, 400)
+		}
+		for _, f := range sc.Fields {
+			if err := checkField(f); err != nil {
+				return err
+			}
+		}
+		for _, f := range sc.Tuple {
+			if err := checkField(f); err != nil {
+				return err
+			}
+		}
+		if sc.Items != nil {
+			if err := checkField(*sc.Items); err != nil {
+				return err
+			}
+		}
+	}
+	for _, en := range p.API.Enums {
+		if err := check("enum notes", en.Notes, 280); err != nil {
+			return err
+		}
+		if err := checkProvenance("enum provenance", en.Provenance, 400); err != nil {
+			return err
+		}
+		for _, v := range en.Values {
+			if err := check("enum value notes", v.Notes, 280); err != nil {
+				return err
+			}
+		}
+	}
+	for _, sr := range p.API.SourceResolvers {
+		if err := check("source resolver notes", sr.Notes, 280); err != nil {
+			return err
+		}
+		if err := checkProvenance("source resolver provenance", sr.Provenance, 400); err != nil {
+			return err
+		}
+	}
+	for i := range p.ConfigSchemas {
+		for _, s := range p.ConfigSchemas[i].Suggestions {
+			if err := check("config suggestion notes", s.Notes, 280); err != nil {
+				return err
+			}
+			if err := checkProvenance("config suggestion provenance", s.Provenance, 400); err != nil {
+				return err
+			}
+		}
+		for _, d := range p.ConfigSchemas[i].DerivedKeys {
+			if err := check("config derived key explanation", d.Explanation, 280); err != nil {
+				return err
+			}
+			if err := checkProvenance("config derived key provenance", d.Provenance, 400); err != nil {
+				return err
+			}
+		}
+		for _, a := range p.ConfigSchemas[i].Ambiguities {
+			if err := check("config ambiguity note", a, 400); err != nil {
+				return err
+			}
+		}
+	}
+	if p.HLSL.Uniforms.Contract != nil {
+		if err := check("hlsl uniform contract notes", p.HLSL.Uniforms.Contract.Notes, 280); err != nil {
+			return err
+		}
+	}
+	if err := check("hlsl preprocessor notes", p.HLSL.Preprocessor.Notes, 280); err != nil {
+		return err
+	}
+	for _, g := range p.Curation.Gaps {
+		if err := check("curation gap summary", g.Summary, 400); err != nil {
+			return err
+		}
+		if err := check("curation gap conservative behavior", g.ConservativeBehavior, 400); err != nil {
+			return err
+		}
+		if err := checkProvenance("curation gap provenance", g.Provenance, 400); err != nil {
+			return err
+		}
+	}
+	for _, l := range p.Curation.UnannotatedCandidates {
+		if err := check("unannotated candidate notes", l.Notes, 280); err != nil {
+			return err
+		}
+	}
+	for _, s := range p.Curation.StaleLeads {
+		if err := check("stale lead reason", s.Reason, 280); err != nil {
+			return err
+		}
+	}
+	for _, n := range p.Curation.Notes {
+		if err := check("curation note", n, 400); err != nil {
+			return err
 		}
 	}
 	// Ensure deterministic sorted iteration for map-ish checks.

@@ -1,0 +1,106 @@
+{
+  "contracts": [
+    {
+      "status": "exact",
+      "authoritative": true
+    },
+    {
+      "status": "curated",
+      "authoritative": true
+    },
+    {
+      "status": "partial",
+      "authoritative": false
+    },
+    {
+      "status": "unknown",
+      "authoritative": false
+    }
+  ],
+  "assets": [
+    {
+      "status": "confirmed",
+      "authoritative": true
+    },
+    {
+      "status": "curated",
+      "authoritative": true
+    },
+    {
+      "status": "partial",
+      "authoritative": false
+    },
+    {
+      "status": "unverified",
+      "authoritative": false
+    }
+  ],
+  "tiers": [
+    {
+      "status": "allowed",
+      "definitive": true,
+      "denied": false
+    },
+    {
+      "status": "denied",
+      "definitive": true,
+      "denied": true
+    },
+    {
+      "status": "uncertain",
+      "definitive": false,
+      "denied": false
+    }
+  ],
+  "lifecycle": [
+    {
+      "status": "deprecated",
+      "authoritative": true
+    },
+    {
+      "status": "removed",
+      "authoritative": true
+    },
+    {
+      "status": "active",
+      "authoritative": false
+    }
+  ],
+  "hlsl": [
+    {
+      "status": "confirmed",
+      "definitive": true
+    },
+    {
+      "status": "observed",
+      "definitive": true
+    },
+    {
+      "status": "uncertain",
+      "definitive": false
+    },
+    {
+      "status": "denied",
+      "definitive": true
+    }
+  ],
+  "committedConsumers": {
+    "curatedContracts": [
+      "DR.read_file",
+      "Kernel#tick_count",
+      "Kernel#version_pro?"
+    ],
+    "partialContract": "Object#require",
+    "tierDenied": {
+      "entityId": "GTK::Outputs#shader",
+      "tier": "standard",
+      "status": "denied"
+    },
+    "overflowRule": {
+      "raw": "texture-binding-limit",
+      "canonical": "hlsl/texture-binding-limit"
+    },
+    "absenceEntity": "Data",
+    "assetSymbolsAllowedOwner": "GTK::Outputs#sprites"
+  }
+}

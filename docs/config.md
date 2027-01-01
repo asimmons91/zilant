@@ -25,15 +25,18 @@ these six tables (case-sensitive kebab-case keys, no aliases/coercion):
 |---|---|---|---|
 | `preset` | `recommended|none` | `recommended` | `recommended` enables preset membership; `none` disables preset rules unless explicitly enabled. |
 | `fail-on` | `error|warning|info|hint` | `warning` | CLI `--fail-on` overrides per invocation. |
-| `[lint.rules]` | table keyed by rule ID | empty | Only configurable provider-`lint` rule IDs from injected F05/F27 catalog (e.g. quoted `"correctness/unused-local"`); unknown IDs get closest-match suggestions. Provider-`syntax` rules (`syntax/*` and parser-owned `mruby/unsupported-syntax`) remain in the metadata registry for CLI filters/SARIF but are rejected here as non-configurable syntax diagnostics. |
+| `[lint.rules]` | table keyed by rule ID | empty | Only configurable provider-`lint` `kind=rule` IDs from the injected F05/F17/F27 catalog (12 F28 starter rules; e.g. quoted `"correctness/unused-local"`); unknown IDs get closest-match suggestions. Lint infrastructure codes (`lint/*` kind `infrastructure`), `syntax/*` (including parser-owned `mruby/unsupported-syntax`), `rbs/*`, `types/*`, `config/*`, `asset/*`, and `hlsl/*` remain in the metadata registry for CLI filters/SARIF but are rejected here as non-configurable diagnostics. |
 
 Each rule value is either a severity string shorthand
 `"off"|"error"|"warning"|"info"|"hint"`, or an inline/standard table with only:
 
 - `severity` (same enum; omitted uses rule metadata default),
 - `options` table validated against the rule catalog's option schema
-  (`bool|int|number|string|enum|string-list`, optional min/max/allowed). Unknown
-  rule keys/options/types/ranges are errors with suggestions/text only.
+  (`bool|int|number|string|enum|string-list`, optional min/max/allowed/default
+  metadata). F17 registers defaults/descriptions for `correctness/unused-local`
+  and `correctness/unused-parameter` (`ignore-underscore-prefix` bool default
+  `true`, `allow-names` string-list default `[]`). Unknown rule keys/options/
+  types/ranges are errors with suggestions/text only.
 
 ### `[formatter]`
 
@@ -94,11 +97,17 @@ Parser/profile/encoding diagnostics always run when analyzing Ruby regardless of
 `preset = "none"` or `[lint.rules]` settings; CLI filters narrow reporting/exit
 only and never affect parsing or formatter refusal (see
 [docs/diagnostics.md](diagnostics.md)). Non-`lint` provider rules (`syntax/*`,
-`rbs/*`, `types/*`) are never configurable via `[lint.rules]`; config rejects
-them with `config/unknown-rule` and a provider-appropriate non-configurable
-message while retaining all rules for CLI filter/SARIF validation. F14 typed
-`rbs` metadata is read-only embedded data: no new config keys, external pack
-paths, SDK scans, or runtime overrides are introduced. F15 consumes `[rbs]
+`rbs/*`, `types/*`, `config/*`, `asset/*`, `hlsl/*`) and lint infrastructure
+codes (`lint/unknown-suppression-rule`, `lint/invalid-suppression`) are never
+configurable via `[lint.rules]`; config rejects them with
+`config/unknown-rule` and a provider/kind-appropriate non-configurable message
+while retaining all rules for CLI filter/SARIF validation. F17 expands the
+configurable lint set to 12 starter rules and keeps lint infrastructure and
+non-lint provider rules non-configurable; its metadata-only config-schema fields
+(suggestions/derived/ranges/sensitivity/tier notes) belong to runtime config
+metadata, not `zilant.toml` schema v1. F14 typed `rbs` metadata is read-only
+embedded data: no new config keys, external pack paths, SDK scans, or runtime
+overrides are introduced. F15 consumes `[rbs]
 paths` for project `.rbs` discovery (in addition to conventional `sig/**/*.rbs`)
 and `[rbs] type-diagnostics` (`off|error|warning|info|hint`, default `off`) to
 enable/map provider-`types` severity; provider-`rbs` environment diagnostics

@@ -82,13 +82,15 @@ inline directives cannot configure/suppress `rbs`/`types` diagnostics.
 - Syntax diagnostics are fixed provider-`syntax` diagnostics with catalog
   severities. `[lint.rules]` and `preset` configure only metadata rules whose
   provider is `lint` (`correctness/*`, lint-provider `mruby/*`, `dragonruby/*`).
-- `config.CatalogFromMetadata` exposes only provider-`lint` configurable IDs.
-  Putting `syntax/*`, parser-owned `mruby/unsupported-syntax`, or `rbs/*` under
+- `config.CatalogFromMetadata` exposes only configurable provider-`lint`
+  `kind=rule` IDs (the 12 F28 starter rules). Putting `syntax/*` (including
+  parser-owned `mruby/unsupported-syntax`), `rbs/*`, `types/*`, `config/*`,
+  `asset/*`, `hlsl/*`, or non-configurable lint infrastructure IDs
+  (`lint/unknown-suppression-rule`, `lint/invalid-suppression`) under
   `[lint.rules]` is rejected with `config/unknown-rule` and a clear
-  non-configurable message naming the provider ("... is a syntax diagnostic ..."
-  or "... is an rbs diagnostic ... and cannot be configured in [lint.rules]").
-  The metadata registry retains all rules for CLI filter validation, SARIF, and
-  docs; non-`lint` provider diagnostics are never configurable via
+  non-configurable message naming the provider/kind. The metadata registry
+  retains all rules for CLI filter validation, SARIF, docs, and future provider
+  registration; non-lint providers/infrastructure are never configurable via
   `[lint.rules]`/presets.
 - `preset = "none"` or rule configuration can never disable syntax/encoding/
   profile diagnostics when parsing Ruby files; magic encoding warning severity
@@ -119,14 +121,68 @@ inline directives cannot configure/suppress `rbs`/`types` diagnostics.
   context error promptly and maps to the CLI cancel exit code with stdout kept
   clean (no partial JSON/SARIF). No parser-internal wall-clock timeout exists.
 
+
+## F17 curated provider rule catalog notes
+
+F17 adds additive rule metadata for M3 providers without implementing those
+providers yet. All new entries carry provenance/reviewer/severity/provider/
+docs metadata in `internal/metadata/overlays/rules.json` and the canonical pack.
+F04 rejects their IDs in `[lint.rules]` as non-configurable; CLI providers/
+filters/SARIF consume the same registry when their owning features land.
+
+### Lint infrastructure rules
+
+| Code | Provider/kind | Default severity | Purpose |
+|---|---|---|---|
+| `lint/unknown-suppression-rule` | lint / infrastructure | error | Suppression directive references an unknown or non-configurable rule ID |
+| `lint/invalid-suppression` | lint / infrastructure | error | Malformed Zilant lint suppression directive |
+
+<a id="f17-curated-provider-rule-catalog"></a>
+### Config, asset, and HLSL provider catalogs (F17-registered)
+
+- **provider `config` (7 fixed codes):** `config/runtime-malformed-line`
+  (warning), `config/runtime-unknown-key` (warning),
+  `config/runtime-derived-key` (warning), `config/runtime-duplicate-key`
+  (warning), `config/runtime-invalid-value` (warning),
+  `config/runtime-appname-length` (hint), `config/runtime-limit-exceeded`
+  (error). F32 owns parsing/emission and strict redaction.
+- **provider `asset` (11 fixed codes):** `asset/missing` (warning),
+  `asset/case-mismatch` (warning), `asset/ambiguous-path` (warning),
+  `asset/non-portable-separator` (warning), `asset/naming-policy` (warning),
+  `asset/unicode-normalization` (warning), `asset/absolute-path` (warning),
+  `asset/out-of-root-path` (warning), `asset/path-syntax` (error),
+  `asset/overlay-unverified` (hint), `asset/limit-exceeded` (error). F33 owns
+  annotation-gated emission; no unsupported-format code exists.
+- **provider `hlsl` (19 fixed codes):** F34 — `hlsl/unexpected-token` (error),
+  `hlsl/expected-token` (error), `hlsl/unterminated-construct` (error),
+  `hlsl/invalid-literal` (error), `hlsl/invalid-directive` (error),
+  `hlsl/limit-exceeded` (error), `hlsl/include-unresolved` (warning),
+  `hlsl/include-cycle` (error); F35 — `hlsl/unsupported-stage` (error),
+  `hlsl/unknown-identifier` (error), `hlsl/unknown-function` (error),
+  `hlsl/invalid-member` (error), `hlsl/invalid-argument` (error),
+  `hlsl/invalid-interface` (error), `hlsl/invalid-uniform-descriptor` (error),
+  `hlsl/unverified-uniform-type` (info), `hlsl/invalid-texture-entry`
+  (warning), `hlsl/texture-binding-limit` (warning, fixed v1),
+  `hlsl/render-target-unresolved` (warning). Legacy bare names in metadata/
+  DESIGN/F01 (for example `texture-binding-limit`) are normalized by metadata
+  queries to canonical `hlsl/*` IDs while preserving raw legacy values; F34/F35
+  own parsers/analyzers and must never emit bare IDs. No `[hlsl]` config table
+  exists; shared invalid UTF-8 remains provider `syntax`.
+
+F17 also records canonical callable/contract/schema/annotation/HLSL/config
+queries and F16 gap resolution states in metadata; see
+[docs/metadata.md](metadata.md) for gating semantics and query APIs.
+
 ## Metadata and CLI integration
 
-The 7.25 metadata pack includes all eight syntax diagnostic rules, ten provider-
-`rbs` rules (seven F13 parser/inline plus three F15 environment rules), four
-provider-`types` rules, and six provider-`lint` rules (28 total). F14's typed
+The 7.25 metadata pack includes 73 rule entries: 12 configurable provider-`lint`
+rules, 2 provider-`lint` infrastructure rules, 8 provider-`syntax` rules, 10
+provider-`rbs` rules, 4 provider-`types` rules, 7 fixed provider-`config` codes,
+11 fixed provider-`asset` codes, and 19 fixed provider-`hlsl` codes. F14's typed
 `rbs` metadata section/embedded signature packs/joins are validated offline by
-`zilant-tool rbs-packs --check`; `[rbs] type-diagnostics` gates the `types`
-provider and `--provider rbs|types`/`--rule`/`--exclude-rule` work through the
-same metadata registry. See
+`zilant-tool rbs-packs --check`; F17's canonical pack/coverage/ID preservation
+is checked offline by `zilant-tool verify`/`verify-policy`. `[rbs]
+type-diagnostics` gates the `types` provider and `--provider`/`--rule`/
+`--exclude-rule` work through the same metadata registry. See
 [docs/metadata.md](metadata.md), [docs/rbs.md](rbs.md), [docs/cli.md](cli.md),
 and [docs/config.md](config.md).

@@ -1,0 +1,17 @@
+{
+  "description": "Synthetic MIT additive pack-patch fixture authored for zilant F17 lifecycle validation/query tests; not production data.",
+  "lifecycle": {
+    "entityId": "DR.read_file",
+    "status": "deprecated",
+    "profileId": "dragonruby-7.25",
+    "releaseVersion": "7.25",
+    "deprecatedIn": "7.25",
+    "replacement": "GTK#calcstringbox",
+    "replacementNotes": "Synthetic replacement target for validation only.",
+    "provenance": [
+      "synthetic F17 lifecycle fixture"
+    ],
+    "reviewer": "zilant-f17-fixture",
+    "notes": "Synthetic exact-profile lifecycle fixture; no production API is claimed deprecated."
+  }
+}

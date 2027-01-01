@@ -3,17 +3,17 @@
   "rbs": {
     "coreProfile": {
       "coverage": {
-        "absent": 0,
+        "absent": 1,
         "available": 1,
         "byKind": {
           "class": {
-            "absent": 0,
+            "absent": 1,
             "available": 1,
             "uncertain": 0
           }
         },
         "patchChanged": 0,
-        "total": 1,
+        "total": 2,
         "uncertain": 0
       },
       "engineProfileId": "dragonruby-7.25",
@@ -32,6 +32,20 @@
               ],
               "reviewer": "test",
               "status": "available"
+            },
+            {
+              "id": "Data",
+              "kind": "class",
+              "notes": "Synthetic absence fixture only; not a real SDK fact.",
+              "provenance": [
+                {
+                  "kind": "absence",
+                  "note": "Synthetic absent core entity for F17 curation fixture.",
+                  "ref": "synthetic-f17"
+                }
+              ],
+              "reviewer": "zilant-f17-curation",
+              "status": "absent"
             }
           ],
           "kind": "class"
@@ -124,10 +138,10 @@
         "bySourceKind": {
           "api-entity": {
             "deferred": 0,
-            "joined": 9,
+            "joined": 15,
             "missing": 0,
-            "signed": 9,
-            "total": 9,
+            "signed": 15,
+            "total": 15,
             "untyped": 0
           },
           "core-profile": {
@@ -140,10 +154,10 @@
           }
         },
         "deferred": 0,
-        "joined": 10,
+        "joined": 16,
         "missing": 0,
-        "signed": 10,
-        "total": 10,
+        "signed": 16,
+        "total": 16,
         "untyped": 0
       },
       "owners": [
@@ -157,6 +171,19 @@
           ],
           "reviewer": "test",
           "signatureId": "DR",
+          "signatureLayer": "dragonruby",
+          "signatureStatus": "signed"
+        },
+        {
+          "availability": "available",
+          "id": "owner:GTK",
+          "kind": "module",
+          "name": "GTK",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureId": "GTK",
           "signatureLayer": "dragonruby",
           "signatureStatus": "signed"
         },
@@ -211,6 +238,19 @@
           "signatureId": "Kernel",
           "signatureLayer": "dragonruby",
           "signatureStatus": "signed"
+        },
+        {
+          "availability": "available",
+          "id": "owner:Object",
+          "kind": "class",
+          "name": "Object",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureId": "Object",
+          "signatureLayer": "dragonruby",
+          "signatureStatus": "signed"
         }
       ],
       "provenance": [
@@ -218,20 +258,6 @@
       ],
       "reviewer": "test",
       "rows": [
-        {
-          "availability": "available",
-          "id": "core:Object",
-          "provenance": [
-            "test"
-          ],
-          "reviewer": "test",
-          "signatureStatus": "signed",
-          "sourceId": "Object",
-          "sourceKind": "core-profile",
-          "targetId": "Object",
-          "targetKind": "declaration",
-          "targetLayer": "core"
-        },
         {
           "availability": "available",
           "id": "api:DR.read_file",
@@ -262,6 +288,34 @@
         },
         {
           "availability": "available",
+          "id": "api:GTK#dlopen",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureStatus": "signed",
+          "sourceId": "GTK#dlopen",
+          "sourceKind": "api-entity",
+          "targetId": "GTK#dlopen",
+          "targetKind": "member",
+          "targetLayer": "dragonruby"
+        },
+        {
+          "availability": "available",
+          "id": "api:GTK#get_dlopen_path",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureStatus": "signed",
+          "sourceId": "GTK#get_dlopen_path",
+          "sourceKind": "api-entity",
+          "targetId": "GTK#get_dlopen_path",
+          "targetKind": "member",
+          "targetLayer": "dragonruby"
+        },
+        {
+          "availability": "available",
           "id": "api:GTK::Args#outputs",
           "provenance": [
             "test"
@@ -276,6 +330,20 @@
         },
         {
           "availability": "available",
+          "id": "api:GTK::Outputs#audio",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureStatus": "signed",
+          "sourceId": "GTK::Outputs#audio",
+          "sourceKind": "api-entity",
+          "targetId": "GTK::Outputs#audio",
+          "targetKind": "member",
+          "targetLayer": "dragonruby"
+        },
+        {
+          "availability": "available",
           "id": "api:GTK::Outputs#shader",
           "provenance": [
             "test"
@@ -285,6 +353,20 @@
           "sourceId": "GTK::Outputs#shader",
           "sourceKind": "api-entity",
           "targetId": "GTK::Outputs#shader",
+          "targetKind": "member",
+          "targetLayer": "dragonruby"
+        },
+        {
+          "availability": "available",
+          "id": "api:GTK::Outputs#sounds",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureStatus": "signed",
+          "sourceId": "GTK::Outputs#sounds",
+          "sourceKind": "api-entity",
+          "targetId": "GTK::Outputs#sounds",
           "targetKind": "member",
           "targetLayer": "dragonruby"
         },
@@ -357,6 +439,48 @@
           "targetId": "Kernel#version_pro?",
           "targetKind": "member",
           "targetLayer": "dragonruby"
+        },
+        {
+          "availability": "available",
+          "id": "api:Object#require",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureStatus": "signed",
+          "sourceId": "Object#require",
+          "sourceKind": "api-entity",
+          "targetId": "Object#require",
+          "targetKind": "member",
+          "targetLayer": "dragonruby"
+        },
+        {
+          "availability": "available",
+          "id": "api:Object#require_relative",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureStatus": "signed",
+          "sourceId": "Object#require_relative",
+          "sourceKind": "api-entity",
+          "targetId": "Object#require_relative",
+          "targetKind": "member",
+          "targetLayer": "dragonruby"
+        },
+        {
+          "availability": "available",
+          "id": "core:Object",
+          "provenance": [
+            "test"
+          ],
+          "reviewer": "test",
+          "signatureStatus": "signed",
+          "sourceId": "Object",
+          "sourceKind": "core-profile",
+          "targetId": "Object",
+          "targetKind": "declaration",
+          "targetLayer": "core"
         }
       ]
     },
@@ -385,10 +509,10 @@
         ],
         "combinedContentSha256": "0fc3fe3fa77e1270f3a94c23a4ddc47286466d3ebb474e0847365ea20e8a58d0",
         "counts": {
-          "declarations": 6,
+          "declarations": 8,
           "deferred": 0,
-          "methods": 9,
-          "signed": 15,
+          "methods": 15,
+          "signed": 23,
           "untyped": 0
         },
         "embeddedAsset": "internal/rbssigs/packs/dragonruby-7.25",
@@ -426,35 +550,15 @@
           {
             "contentSha256": "77060f1cb2dfc1ee2d56cb58270ca9f0674781dad08a340c5920bcf53023fe5a",
             "counts": {
-              "declarations": 5,
+              "declarations": 7,
               "deferred": 0,
-              "methods": 9,
-              "signed": 14,
+              "methods": 15,
+              "signed": 22,
               "untyped": 0
             },
             "declarations": [
               {
                 "id": "DR",
-                "kind": "module",
-                "status": "signed"
-              },
-              {
-                "id": "GTK::Args",
-                "kind": "class",
-                "status": "signed"
-              },
-              {
-                "id": "GTK::Outputs",
-                "kind": "class",
-                "status": "signed"
-              },
-              {
-                "id": "GTK::Synthetic",
-                "kind": "class",
-                "status": "signed"
-              },
-              {
-                "id": "Kernel",
                 "kind": "module",
                 "status": "signed"
               },
@@ -471,9 +575,42 @@
                 "status": "signed"
               },
               {
+                "id": "GTK",
+                "kind": "module",
+                "status": "signed"
+              },
+              {
+                "id": "GTK#dlopen",
+                "kind": "instance-method",
+                "owner": "GTK",
+                "status": "signed"
+              },
+              {
+                "id": "GTK#get_dlopen_path",
+                "kind": "instance-method",
+                "owner": "GTK",
+                "status": "signed"
+              },
+              {
+                "id": "GTK::Args",
+                "kind": "class",
+                "status": "signed"
+              },
+              {
                 "id": "GTK::Args#outputs",
                 "kind": "instance-method",
                 "owner": "GTK::Args",
+                "status": "signed"
+              },
+              {
+                "id": "GTK::Outputs",
+                "kind": "class",
+                "status": "signed"
+              },
+              {
+                "id": "GTK::Outputs#audio",
+                "kind": "instance-method",
+                "owner": "GTK::Outputs",
                 "status": "signed"
               },
               {
@@ -483,9 +620,20 @@
                 "status": "signed"
               },
               {
+                "id": "GTK::Outputs#sounds",
+                "kind": "instance-method",
+                "owner": "GTK::Outputs",
+                "status": "signed"
+              },
+              {
                 "id": "GTK::Outputs#sprites",
                 "kind": "instance-method",
                 "owner": "GTK::Outputs",
+                "status": "signed"
+              },
+              {
+                "id": "GTK::Synthetic",
+                "kind": "class",
                 "status": "signed"
               },
               {
@@ -501,6 +649,11 @@
                 "status": "signed"
               },
               {
+                "id": "Kernel",
+                "kind": "module",
+                "status": "signed"
+              },
+              {
                 "id": "Kernel#tick_count",
                 "kind": "instance-method",
                 "owner": "Kernel",
@@ -510,6 +663,23 @@
                 "id": "Kernel#version_pro?",
                 "kind": "instance-method",
                 "owner": "Kernel",
+                "status": "signed"
+              },
+              {
+                "id": "Object",
+                "kind": "class",
+                "status": "signed"
+              },
+              {
+                "id": "Object#require",
+                "kind": "instance-method",
+                "owner": "Object",
+                "status": "signed"
+              },
+              {
+                "id": "Object#require_relative",
+                "kind": "instance-method",
+                "owner": "Object",
                 "status": "signed"
               }
             ],

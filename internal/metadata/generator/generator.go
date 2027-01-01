@@ -119,10 +119,11 @@ func Generate(opts Options) (Result, error) {
 		Language:              merged.Language,
 		Rules:                 merged.Rules,
 		TierSignals:           merged.TierSignals,
+		Curation:              merged.Curation,
 		Coverage:              merged.Coverage,
 	}
 	metadata.NormalizePack(&pack)
-	pack.Coverage = computeCoverage(pack)
+	pack.Coverage = metadata.ComputeCoverage(pack)
 	if err := metadata.SealPack(&pack); err != nil {
 		return Result{}, err
 	}
@@ -307,6 +308,7 @@ func mergeOverlays(overlays []metadata.Overlay) (*metadata.Pack, error) {
 	haveRBS := false
 	haveLanguage := false
 	haveSignals := false
+	haveCuration := false
 	for _, ov := range overlays {
 		for _, t := range ov.Tiers {
 			if seenTier[t.ID] {
@@ -462,9 +464,20 @@ func mergeOverlays(overlays []metadata.Overlay) (*metadata.Pack, error) {
 				p.TierSignals = append(p.TierSignals, s)
 			}
 		}
+		if ov.Curation != nil {
+			if haveCuration {
+				return nil, fmt.Errorf("conflicting curation overlays")
+			}
+			haveCuration = true
+			c := *ov.Curation
+			if c.Reviewer == "" {
+				c.Reviewer = ov.Reviewer
+			}
+			p.Curation = c
+		}
 	}
-	if len(p.Tiers) == 0 || len(p.ConfigSchemas) == 0 || !haveAssets || !haveHLSL || !haveLayout || !haveAPI || !haveRBS || !haveLanguage || len(p.Rules) == 0 || !haveSignals {
-		return nil, fmt.Errorf("overlays must define all required sections (tiers, configSchemas, assetRegistry, hlsl, layout, api, rbs, language, rules, tierSignals)")
+	if len(p.Tiers) == 0 || len(p.ConfigSchemas) == 0 || !haveAssets || !haveHLSL || !haveLayout || !haveAPI || !haveRBS || !haveLanguage || len(p.Rules) == 0 || !haveSignals || !haveCuration {
+		return nil, fmt.Errorf("overlays must define all required sections (tiers, configSchemas, assetRegistry, hlsl, layout, api, rbs, language, rules, tierSignals, curation)")
 	}
 	return p, nil
 }
@@ -595,7 +608,9 @@ func extractOSSEntities(sdkAbs string) ([]metadata.APIEntity, error) {
 			if !metadata.IsValidEntityID(id) {
 				continue
 			}
-			contract := map[string]any{"status": "partial"}
+			contract := &metadata.CallableContract{
+				CallableSignature: metadata.CallableSignature{Status: "partial"},
+			}
 			if params := strings.TrimSpace(dm[4]); params != "" && !strings.ContainsAny(params, "*&:\"'\n") {
 				parts := strings.Split(params, ",")
 				minArgs, maxArgs := 0, 0
@@ -619,7 +634,7 @@ func extractOSSEntities(sdkAbs string) ([]metadata.APIEntity, error) {
 					}
 				}
 				if safe {
-					contract["arity"] = map[string]any{"min": minArgs, "max": maxArgs}
+					contract.Arity = &metadata.AritySpec{Min: intPtr(minArgs), Max: intPtr(maxArgs)}
 				}
 			}
 			prov := fmt.Sprintf("%s:%d", rel, i+1)
@@ -722,77 +737,10 @@ func extractDocsMappings(sdkAbs string, entities []metadata.APIEntity) []metadat
 	return out
 }
 
-func computeCoverage(p metadata.Pack) []metadata.CoverageReport {
-	complete, partial := 0, 0
-	keyCount := 0
-	for _, cs := range p.ConfigSchemas {
-		keyCount += len(cs.Keys)
-		if cs.Coverage == "complete" {
-			complete++
-		} else {
-			partial++
-		}
-	}
-	assetKinds := map[string]bool{}
-	for _, k := range p.AssetRegistry.Kinds {
-		assetKinds[k.Kind] = true
-	}
-	uncertainTiers := 0
-	for _, t := range p.Tiers {
-		for _, v := range t.Availability {
-			if v == "uncertain" {
-				uncertainTiers++
-			}
-		}
-	}
-	return []metadata.CoverageReport{
-		{Area: "api", Counts: map[string]int{
-			"entities": len(p.API.Entities), "mappings": len(p.API.Mappings),
-			"nativeOverlays": len(p.API.NativeOverlays), "assetAnnotations": len(p.API.AssetAnnotations),
-			"gaps": len(p.API.Gaps),
-		}, Notes: []string{"initial curated baseline; gaps are explicit and incremental"}},
-		{Area: "assets", Counts: map[string]int{"rules": len(p.AssetRegistry.Kinds), "kinds": len(assetKinds)}, Notes: []string{"data/files remain open-set"}},
-		{Area: "configSchemas", Counts: map[string]int{"schemas": len(p.ConfigSchemas), "keys": keyCount, "complete": complete, "partial": partial}},
-		{Area: "hlsl", Counts: map[string]int{"stages": len(p.HLSL.Stages), "features": len(p.HLSL.Features), "builtins": len(p.HLSL.Builtins)}},
-		{Area: "layout", Counts: map[string]int{"layouts": len(p.Layout.Layouts), "exclusions": len(p.Layout.BuiltinExclusions), "fileRoles": len(p.Layout.FileRoles)}, Notes: []string{"config placement verified by 2026-12-30 packaging spike"}},
-		{Area: "rbs", Counts: map[string]int{
-			"coreProfileEntities": p.RBS.CoreProfile.Coverage.Total,
-			"coreAvailable":       p.RBS.CoreProfile.Coverage.Available,
-			"coreUncertain":       p.RBS.CoreProfile.Coverage.Uncertain,
-			"coreAbsent":          p.RBS.CoreProfile.Coverage.Absent,
-			"signaturePacks":      len(p.RBS.SignaturePacks),
-			"signatureMethods":    rbsSignatureMethodCount(p.RBS.SignaturePacks),
-			"joinOwners":          len(p.RBS.Joins.Owners),
-			"joinRows":            len(p.RBS.Joins.Rows),
-		}, Notes: []string{"typed F14 core profile, embedded signature packs, and joins"}},
-		{Area: "language", Counts: map[string]int{"patchSeries": len(p.Language.PatchSeries), "grammarDeltas": len(p.Language.GrammarDeltas), "divergentSyntax": len(p.Language.DivergentSyntax), "unresolved": len(p.Language.Unresolved)}},
-		{Area: "tiers", Counts: map[string]int{"capabilities": len(p.Tiers), "uncertainCells": uncertainTiers, "tierSignals": len(p.TierSignals)}},
-	}
-}
-
-func rbsSignatureMethodCount(packs []metadata.RBSSignaturePack) int {
-	n := 0
-	for _, p := range packs {
-		n += p.Counts.Methods
-	}
-	return n
-}
+func intPtr(v int) *int { return &v }
 
 func coverageJSON(p metadata.Pack) ([]byte, error) {
-	type report struct {
-		ProfileID      string                    `json:"profileId"`
-		ReleaseVersion string                    `json:"releaseVersion"`
-		MetadataSchema int                       `json:"metadataSchemaVersion"`
-		Coverage       []metadata.CoverageReport `json:"coverage"`
-	}
-	b, err := metadata.CanonicalJSON(report{
-		ProfileID: p.ProfileID, ReleaseVersion: p.ReleaseVersion,
-		MetadataSchema: p.MetadataSchemaVersion, Coverage: p.Coverage,
-	}, true)
-	if err != nil {
-		return nil, err
-	}
-	return append(b, '\n'), nil
+	return metadata.MarshalCoverageSummary(p)
 }
 
 func isInside(root, target string) bool {

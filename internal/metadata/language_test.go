@@ -146,6 +146,18 @@ func TestAdditiveLanguageProfilePreservesOlderBundledProfile(t *testing.T) {
 		next.RBS.SignaturePacks[i].EngineProfileID = "dragonruby-7.26"
 		next.RBS.SignaturePacks[i].ReleaseVersion = "7.26"
 	}
+	next.API.AssetAnnotations = append([]AssetAnnotation(nil), base.API.AssetAnnotations...)
+	for i := range next.API.AssetAnnotations {
+		if next.API.AssetAnnotations[i].ProfileID != "" {
+			next.API.AssetAnnotations[i].ProfileID = "dragonruby-7.26"
+			next.API.AssetAnnotations[i].Version = "7.26"
+		}
+	}
+	next.API.SourceResolvers = append([]SourceResolver(nil), base.API.SourceResolvers...)
+	for i := range next.API.SourceResolvers {
+		next.API.SourceResolvers[i].ProfileID = "dragonruby-7.26"
+		next.API.SourceResolvers[i].Version = "7.26"
+	}
 	if err := SealPack(&next); err != nil {
 		t.Fatal(err)
 	}
