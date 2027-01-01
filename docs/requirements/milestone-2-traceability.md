@@ -16,7 +16,7 @@
 | Decision | Implementation | Offline evidence/gate |
 |---|---|---|
 | M2-D1 | F13–F15 packages only; no F16/load-graph/LSP expansion | repository layout + `verify-policy` |
-| M2-D2 | Sequential F13/F14/F15 contract docs, fixtures, code, PR history | F13 PR, F14 PR #7, F15 PR #8; `verify` |
+| M2-D2 | Sequential F13/F14/F15 contract docs, fixtures, code, PR history | F13 PR #6, F14 PR #7, F15 PR #8; `verify` |
 | M2-D3 | `docs/research/f13–f15/` facts, manifests, derived coverage | source manifests, hashes, `verify-policy` |
 | M2-D4 | `internal/rbsparser`, `internal/rbssyntax`, generated schema/visitors | F13 corpus/goldens/fuzz/benchmarks; `rbs-coverage --check` |
 | M2-D5 | `docs/inline-rbs-v1.md`; `internal/inlinerbs` extraction | F13/F15 fixture corpora, inline tests |
