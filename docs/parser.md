@@ -175,6 +175,15 @@ not Go errors. `Result` owns a copy of source bytes and exposes:
 | `SignificantTokens()` | non-trivia, non-newline tokens excluding EOF |
 | `SerializeJSON(pretty)`, `SerializeJSONOptions(pretty, opts)` | deterministic versioned JSON snapshot |
 
+### Additive F18 static string helper
+
+`parser.DecodeStringLiteral(lex string) (string, bool)` decodes one
+non-interpolated single- or double-quoted Ruby string token lexeme using the
+M1 literal decoder; it rejects backtick/percent/heredoc/malformed and
+interpolated forms. It is an additive consumer helper for F18 static require
+path folding and does not change M1 parsing, `RequireCalls()`, AST/CST, or
+golden output.
+
 ### Syntactic require facts (no load graph)
 
 `RequireCall` records `Callee`, optional `Receiver`/`HasReceiver`, `ArgCount`,

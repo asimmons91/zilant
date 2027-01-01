@@ -1,0 +1,3107 @@
+{
+  "explicitTests": [
+    "tests/foo_tests.rb"
+  ],
+  "roots": [
+    {
+      "root": "game-a",
+      "summary": {
+        "bootReachable": [
+          "app/a.rb",
+          "app/b.rb",
+          "app/bom.rb",
+          "app/bom_target.rb",
+          "app/compiled.rbc",
+          "app/helper.rb",
+          "app/main.rb",
+          "lib/data.js.rb",
+          "lib/raw.txt.rb",
+          "lib/util.rb"
+        ],
+        "bootRoot": {
+          "Status": "confirmed",
+          "Selected": {
+            "Scope": {
+              "Kind": "game-root",
+              "Root": "/fixture-workspace/game-a"
+            },
+            "Path": "app/main.rb"
+          },
+          "HasSelected": true,
+          "Compiled": false,
+          "DualPresent": false,
+          "Candidates": [
+            "app/main.rb"
+          ],
+          "Reason": ""
+        },
+        "calls": [
+          {
+            "ID": "call:app/a.rb:0-15",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/a.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 0,
+              "end": 15
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "app/b",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "app/b",
+              "Base": "game-root",
+              "JoinedPath": "app/b",
+              "CanonicalPath": "app/b",
+              "Candidates": [
+                "app/b.rb",
+                "app/b.rbc"
+              ],
+              "TargetPath": "app/b.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "app/b.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/b.rb:0-15",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/b.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 0,
+              "end": 15
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "app/a",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "app/a",
+              "Base": "game-root",
+              "JoinedPath": "app/a",
+              "CanonicalPath": "app/a",
+              "Candidates": [
+                "app/a.rb",
+                "app/a.rbc"
+              ],
+              "TargetPath": "app/a.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "app/a.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/bom.rb:3-27",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/bom.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 3,
+              "end": 27
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "app/bom_target",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "app/bom_target",
+              "Base": "game-root",
+              "JoinedPath": "app/bom_target",
+              "CanonicalPath": "app/bom_target",
+              "Candidates": [
+                "app/bom_target.rb",
+                "app/bom_target.rbc"
+              ],
+              "TargetPath": "app/bom_target.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "app/bom_target.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/main.rb:44-59",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 44,
+              "end": 59
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "app/a",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "app/a",
+              "Base": "game-root",
+              "JoinedPath": "app/a",
+              "CanonicalPath": "app/a",
+              "Candidates": [
+                "app/a.rb",
+                "app/a.rbc"
+              ],
+              "TargetPath": "app/a.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "app/a.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/main.rb:60-85",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require_relative",
+            "Receiver": "",
+            "Span": {
+              "start": 60,
+              "end": 85
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "helper",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "helper",
+              "Base": "containing-file",
+              "JoinedPath": "app/helper",
+              "CanonicalPath": "app/helper",
+              "Candidates": [
+                "app/helper.rb",
+                "app/helper.rbc"
+              ],
+              "TargetPath": "app/helper.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "app/helper.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014",
+                "F16:load-graph-facts M3-LG-011/M3-LG-022/M3-LG-039"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/main.rb:86-109",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 86,
+              "end": 109
+            },
+            "ArgForm": "concat",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "lib/util",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "lib/util",
+              "Base": "game-root",
+              "JoinedPath": "lib/util",
+              "CanonicalPath": "lib/util",
+              "Candidates": [
+                "lib/util.rb",
+                "lib/util.rbc"
+              ],
+              "TargetPath": "lib/util.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "lib/util.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/main.rb:110-132",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 110,
+              "end": 132
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "app/compiled",
+            "Resolution": {
+              "Status": "compiled-target",
+              "RawPath": "app/compiled",
+              "Base": "game-root",
+              "JoinedPath": "app/compiled",
+              "CanonicalPath": "app/compiled",
+              "Candidates": [
+                "app/compiled.rb",
+                "app/compiled.rbc"
+              ],
+              "TargetPath": "app/compiled.rbc",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "app/compiled.rbc"
+              },
+              "HasTarget": true,
+              "TargetRole": "unknown",
+              "TargetLanguage": "unknown",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014",
+                "F16:load-graph-facts M3-LG-013/M3-LG-015"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/main.rb:133-150",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 133,
+              "end": 150
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "app/bom",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "app/bom",
+              "Base": "game-root",
+              "JoinedPath": "app/bom",
+              "CanonicalPath": "app/bom",
+              "Candidates": [
+                "app/bom.rb",
+                "app/bom.rbc"
+              ],
+              "TargetPath": "app/bom.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "app/bom.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/main.rb:151-172",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 151,
+              "end": 172
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "app/missing",
+            "Resolution": {
+              "Status": "missing-target",
+              "RawPath": "app/missing",
+              "Base": "game-root",
+              "JoinedPath": "app/missing",
+              "CanonicalPath": "app/missing",
+              "Candidates": [
+                "app/missing.rb",
+                "app/missing.rbc"
+              ],
+              "TargetPath": "",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "",
+                  "Root": ""
+                },
+                "Path": ""
+              },
+              "HasTarget": false,
+              "TargetRole": "",
+              "TargetLanguage": "",
+              "ShaderTarget": false,
+              "Reason": "no-candidate-exists",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014",
+                "F16:load-graph-facts M3-LG-018/M3-LG-038"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/main.rb:173-192",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 173,
+              "end": 192
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "../escape",
+            "Resolution": {
+              "Status": "out-of-root",
+              "RawPath": "../escape",
+              "Base": "game-root",
+              "JoinedPath": "../escape",
+              "CanonicalPath": "",
+              "Candidates": null,
+              "TargetPath": "",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "",
+                  "Root": ""
+                },
+                "Path": ""
+              },
+              "HasTarget": false,
+              "TargetRole": "",
+              "TargetLanguage": "",
+              "ShaderTarget": false,
+              "Reason": "lexical-escape",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014",
+                "F16:load-graph-facts M3-LG-019..021"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/main.rb:193-217",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 193,
+              "end": 217
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "/absolute/path",
+            "Resolution": {
+              "Status": "absolute",
+              "RawPath": "/absolute/path",
+              "Base": "game-root",
+              "JoinedPath": "/absolute/path",
+              "CanonicalPath": "",
+              "Candidates": null,
+              "TargetPath": "",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "",
+                  "Root": ""
+                },
+                "Path": ""
+              },
+              "HasTarget": false,
+              "TargetRole": "",
+              "TargetLanguage": "",
+              "ShaderTarget": false,
+              "Reason": "absolute-path",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014",
+                "F16:load-graph-facts M3-LG-019..021"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/main.rb:218-245",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 218,
+              "end": 245
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "shaders/demo.hlsl",
+            "Resolution": {
+              "Status": "unsupported-target",
+              "RawPath": "shaders/demo.hlsl",
+              "Base": "game-root",
+              "JoinedPath": "shaders/demo.hlsl",
+              "CanonicalPath": "shaders/demo.hlsl",
+              "Candidates": [
+                "shaders/demo.hlsl"
+              ],
+              "TargetPath": "",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "",
+                  "Root": ""
+                },
+                "Path": ""
+              },
+              "HasTarget": false,
+              "TargetRole": "",
+              "TargetLanguage": "",
+              "ShaderTarget": true,
+              "Reason": "hlsl-shader-target",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014",
+                "F16:load-graph-facts M3-LG-019..021",
+                "F16:load-graph-facts M3-LG-017"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/main.rb:246-255",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 246,
+              "end": 255
+            },
+            "ArgForm": "unknown",
+            "Status": "unknown",
+            "SkipReason": "variable-or-constant",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "",
+            "Resolution": null
+          },
+          {
+            "ID": "call:app/main.rb:256-283",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "unsupported",
+            "Span": {
+              "start": 256,
+              "end": 283
+            },
+            "ArgForm": "unknown",
+            "Status": "unrecognized-receiver",
+            "SkipReason": "unrecognized-receiver",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "",
+            "Resolution": null
+          },
+          {
+            "ID": "call:app/main.rb:294-319",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 294,
+              "end": 319
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": [
+              "conditional"
+            ],
+            "Unconditional": false,
+            "RawPath": "app/conditional",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "app/conditional",
+              "Base": "game-root",
+              "JoinedPath": "app/conditional",
+              "CanonicalPath": "app/conditional",
+              "Candidates": [
+                "app/conditional.rb",
+                "app/conditional.rbc"
+              ],
+              "TargetPath": "app/conditional.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "app/conditional.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/main.rb:337-362",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 337,
+              "end": 362
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": [
+              "method"
+            ],
+            "Unconditional": false,
+            "RawPath": "app/method_only",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "app/method_only",
+              "Base": "game-root",
+              "JoinedPath": "app/method_only",
+              "CanonicalPath": "app/method_only",
+              "Candidates": [
+                "app/method_only.rb",
+                "app/method_only.rbc"
+              ],
+              "TargetPath": "app/method_only.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "app/method_only.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/main.rb:380-404",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 380,
+              "end": 404
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": [
+              "block"
+            ],
+            "Unconditional": false,
+            "RawPath": "app/block_only",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "app/block_only",
+              "Base": "game-root",
+              "JoinedPath": "app/block_only",
+              "CanonicalPath": "app/block_only",
+              "Candidates": [
+                "app/block_only.rb",
+                "app/block_only.rbc"
+              ],
+              "TargetPath": "app/block_only.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "app/block_only.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/main.rb:417-440",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 417,
+              "end": 440
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": [
+              "conditional"
+            ],
+            "Unconditional": false,
+            "RawPath": "app/and_only",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "app/and_only",
+              "Base": "game-root",
+              "JoinedPath": "app/and_only",
+              "CanonicalPath": "app/and_only",
+              "Candidates": [
+                "app/and_only.rb",
+                "app/and_only.rbc"
+              ],
+              "TargetPath": "app/and_only.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "app/and_only.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/main.rb:441-468",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 441,
+              "end": 468
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "app/Case_Mismatch",
+            "Resolution": {
+              "Status": "missing-target",
+              "RawPath": "app/Case_Mismatch",
+              "Base": "game-root",
+              "JoinedPath": "app/Case_Mismatch",
+              "CanonicalPath": "app/Case_Mismatch",
+              "Candidates": [
+                "app/Case_Mismatch.rb",
+                "app/Case_Mismatch.rbc"
+              ],
+              "TargetPath": "",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "",
+                  "Root": ""
+                },
+                "Path": ""
+              },
+              "HasTarget": false,
+              "TargetRole": "",
+              "TargetLanguage": "",
+              "ShaderTarget": false,
+              "Reason": "no-candidate-exists",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014",
+                "F16:load-graph-facts M3-LG-018/M3-LG-038"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/main.rb:469-490",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 469,
+              "end": 490
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "lib/raw.txt",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "lib/raw.txt",
+              "Base": "game-root",
+              "JoinedPath": "lib/raw.txt",
+              "CanonicalPath": "lib/raw.txt",
+              "Candidates": [
+                "lib/raw.txt.rb",
+                "lib/raw.txt.rbc"
+              ],
+              "TargetPath": "lib/raw.txt.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "lib/raw.txt.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/main.rb:491-512",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 491,
+              "end": 512
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "lib/data.js",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "lib/data.js",
+              "Base": "game-root",
+              "JoinedPath": "lib/data.js",
+              "CanonicalPath": "lib/data.js",
+              "Candidates": [
+                "lib/data.js.rb",
+                "lib/data.js.rbc"
+              ],
+              "TargetPath": "lib/data.js.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "lib/data.js.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/main.rb:513-536",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 513,
+              "end": 536
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "app\\separator",
+            "Resolution": {
+              "Status": "unsupported-target",
+              "RawPath": "app\\separator",
+              "Base": "game-root",
+              "JoinedPath": "app\\separator",
+              "CanonicalPath": "",
+              "Candidates": null,
+              "TargetPath": "",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "",
+                  "Root": ""
+                },
+                "Path": ""
+              },
+              "HasTarget": false,
+              "TargetRole": "",
+              "TargetLanguage": "",
+              "ShaderTarget": false,
+              "Reason": "backslash-separator",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014",
+                "F16:load-graph-facts M3-LG-019..021"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/malformed.rb:0-15",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/malformed.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 0,
+              "end": 15
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "app/a",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "app/a",
+              "Base": "game-root",
+              "JoinedPath": "app/a",
+              "CanonicalPath": "app/a",
+              "Candidates": [
+                "app/a.rb",
+                "app/a.rbc"
+              ],
+              "TargetPath": "app/a.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "app/a.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014"
+              ]
+            }
+          },
+          {
+            "ID": "call:app/repl.rb:0-23",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/repl.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 0,
+              "end": 23
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "app/repl_only",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "app/repl_only",
+              "Base": "game-root",
+              "JoinedPath": "app/repl_only",
+              "CanonicalPath": "app/repl_only",
+              "Candidates": [
+                "app/repl_only.rb",
+                "app/repl_only.rbc"
+              ],
+              "TargetPath": "app/repl_only.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "app/repl_only.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014"
+              ]
+            }
+          },
+          {
+            "ID": "call:tests/foo_tests.rb:0-25",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "tests/foo_tests.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 0,
+              "end": 25
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "app/test_helper",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "app/test_helper",
+              "Base": "game-root",
+              "JoinedPath": "app/test_helper",
+              "CanonicalPath": "app/test_helper",
+              "Candidates": [
+                "app/test_helper.rb",
+                "app/test_helper.rbc"
+              ],
+              "TargetPath": "app/test_helper.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "app/test_helper.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014"
+              ]
+            }
+          }
+        ],
+        "combinedReachable": [
+          "app/a.rb",
+          "app/b.rb",
+          "app/bom.rb",
+          "app/bom_target.rb",
+          "app/compiled.rbc",
+          "app/helper.rb",
+          "app/main.rb",
+          "app/test_helper.rb",
+          "lib/data.js.rb",
+          "lib/raw.txt.rb",
+          "lib/util.rb",
+          "tests/foo_tests.rb"
+        ],
+        "conditionalCandidateFiles": [
+          "app/a.rb",
+          "app/and_only.rb",
+          "app/block_only.rb",
+          "app/conditional.rb",
+          "app/method_only.rb",
+          "app/repl_only.rb"
+        ],
+        "coverage": {
+          "Root": "/fixture-workspace/game-a",
+          "RootStatus": "confirmed",
+          "ProfileID": "",
+          "ProfileVersion": "",
+          "ProfileConfidence": "fallback",
+          "ExactProfile": false,
+          "VersionSensitive": false,
+          "NoGameRoot": false,
+          "Partial": false,
+          "Files": 23,
+          "RubyFiles": 20,
+          "Roles": {
+            "asset": 0,
+            "auto-discovered-test": 0,
+            "boot-entry": 1,
+            "conditional-special": 1,
+            "config": 0,
+            "config-example": 0,
+            "data-file": 0,
+            "explicit-test": 1,
+            "hlsl": 1,
+            "marker": 0,
+            "native-extension": 0,
+            "ordinary": 17,
+            "project-config": 0,
+            "rbs": 1,
+            "unknown": 1
+          },
+          "ParseStatuses": {
+            "compiled-target": 1,
+            "invalid-utf8": 1,
+            "limit-exceeded": 0,
+            "malformed": 1,
+            "no-game-root": 0,
+            "not-applicable": 2,
+            "out-of-scope": 0,
+            "parsed": 18,
+            "read-error": 0,
+            "skipped-limit": 0
+          },
+          "Calls": 25,
+          "CallsByStatus": {
+            "extracted": 23,
+            "invalid-arguments": 0,
+            "unknown": 1,
+            "unrecognized-receiver": 1
+          },
+          "CallsByCallee": {
+            "require": 24,
+            "require_relative": 1
+          },
+          "UnconditionalCalls": 21,
+          "ConditionalCalls": 4,
+          "Resolutions": {
+            "absolute": 1,
+            "compiled-target": 1,
+            "missing-target": 2,
+            "out-of-root": 1,
+            "resolved": 16,
+            "unknown": 0,
+            "unsupported-target": 2
+          },
+          "Edges": 17,
+          "EdgesByKind": {
+            "conditional-candidate": 6,
+            "confirmed-boot": 10,
+            "confirmed-explicit-test": 1
+          },
+          "BootReachable": 10,
+          "ExplicitTestReachable": 2,
+          "CombinedReachable": 12,
+          "ConditionalCandidateFiles": 6,
+          "Limits": null
+        },
+        "edges": [
+          {
+            "ID": "edge|confirmed-boot|boot|call:app/a.rb:0-15",
+            "Kind": "confirmed-boot",
+            "RootContext": "boot",
+            "RootContexts": [
+              "boot"
+            ],
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/a.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/b.rb"
+            },
+            "CallID": "call:app/a.rb:0-15",
+            "Span": {
+              "start": 0,
+              "end": 15
+            },
+            "Callee": "require",
+            "TargetStatus": "resolved",
+            "Reason": "",
+            "ContextReasons": null
+          },
+          {
+            "ID": "edge|confirmed-boot|boot|call:app/b.rb:0-15",
+            "Kind": "confirmed-boot",
+            "RootContext": "boot",
+            "RootContexts": [
+              "boot"
+            ],
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/b.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/a.rb"
+            },
+            "CallID": "call:app/b.rb:0-15",
+            "Span": {
+              "start": 0,
+              "end": 15
+            },
+            "Callee": "require",
+            "TargetStatus": "resolved",
+            "Reason": "",
+            "ContextReasons": null
+          },
+          {
+            "ID": "edge|confirmed-boot|boot|call:app/bom.rb:3-27",
+            "Kind": "confirmed-boot",
+            "RootContext": "boot",
+            "RootContexts": [
+              "boot"
+            ],
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/bom.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/bom_target.rb"
+            },
+            "CallID": "call:app/bom.rb:3-27",
+            "Span": {
+              "start": 3,
+              "end": 27
+            },
+            "Callee": "require",
+            "TargetStatus": "resolved",
+            "Reason": "",
+            "ContextReasons": null
+          },
+          {
+            "ID": "edge|confirmed-boot|boot|call:app/main.rb:44-59",
+            "Kind": "confirmed-boot",
+            "RootContext": "boot",
+            "RootContexts": [
+              "boot"
+            ],
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/a.rb"
+            },
+            "CallID": "call:app/main.rb:44-59",
+            "Span": {
+              "start": 44,
+              "end": 59
+            },
+            "Callee": "require",
+            "TargetStatus": "resolved",
+            "Reason": "",
+            "ContextReasons": null
+          },
+          {
+            "ID": "edge|confirmed-boot|boot|call:app/main.rb:60-85",
+            "Kind": "confirmed-boot",
+            "RootContext": "boot",
+            "RootContexts": [
+              "boot"
+            ],
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/helper.rb"
+            },
+            "CallID": "call:app/main.rb:60-85",
+            "Span": {
+              "start": 60,
+              "end": 85
+            },
+            "Callee": "require_relative",
+            "TargetStatus": "resolved",
+            "Reason": "",
+            "ContextReasons": null
+          },
+          {
+            "ID": "edge|confirmed-boot|boot|call:app/main.rb:86-109",
+            "Kind": "confirmed-boot",
+            "RootContext": "boot",
+            "RootContexts": [
+              "boot"
+            ],
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "lib/util.rb"
+            },
+            "CallID": "call:app/main.rb:86-109",
+            "Span": {
+              "start": 86,
+              "end": 109
+            },
+            "Callee": "require",
+            "TargetStatus": "resolved",
+            "Reason": "",
+            "ContextReasons": null
+          },
+          {
+            "ID": "edge|confirmed-boot|boot|call:app/main.rb:110-132",
+            "Kind": "confirmed-boot",
+            "RootContext": "boot",
+            "RootContexts": [
+              "boot"
+            ],
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/compiled.rbc"
+            },
+            "CallID": "call:app/main.rb:110-132",
+            "Span": {
+              "start": 110,
+              "end": 132
+            },
+            "Callee": "require",
+            "TargetStatus": "compiled-target",
+            "Reason": "",
+            "ContextReasons": null
+          },
+          {
+            "ID": "edge|confirmed-boot|boot|call:app/main.rb:133-150",
+            "Kind": "confirmed-boot",
+            "RootContext": "boot",
+            "RootContexts": [
+              "boot"
+            ],
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/bom.rb"
+            },
+            "CallID": "call:app/main.rb:133-150",
+            "Span": {
+              "start": 133,
+              "end": 150
+            },
+            "Callee": "require",
+            "TargetStatus": "resolved",
+            "Reason": "",
+            "ContextReasons": null
+          },
+          {
+            "ID": "edge|conditional-candidate|call:app/main.rb:294-319",
+            "Kind": "conditional-candidate",
+            "RootContext": "",
+            "RootContexts": [
+              "boot"
+            ],
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/conditional.rb"
+            },
+            "CallID": "call:app/main.rb:294-319",
+            "Span": {
+              "start": 294,
+              "end": 319
+            },
+            "Callee": "require",
+            "TargetStatus": "resolved",
+            "Reason": "conditional-context",
+            "ContextReasons": [
+              "conditional"
+            ]
+          },
+          {
+            "ID": "edge|conditional-candidate|call:app/main.rb:337-362",
+            "Kind": "conditional-candidate",
+            "RootContext": "",
+            "RootContexts": [
+              "boot"
+            ],
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/method_only.rb"
+            },
+            "CallID": "call:app/main.rb:337-362",
+            "Span": {
+              "start": 337,
+              "end": 362
+            },
+            "Callee": "require",
+            "TargetStatus": "resolved",
+            "Reason": "conditional-context",
+            "ContextReasons": [
+              "method"
+            ]
+          },
+          {
+            "ID": "edge|conditional-candidate|call:app/main.rb:380-404",
+            "Kind": "conditional-candidate",
+            "RootContext": "",
+            "RootContexts": [
+              "boot"
+            ],
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/block_only.rb"
+            },
+            "CallID": "call:app/main.rb:380-404",
+            "Span": {
+              "start": 380,
+              "end": 404
+            },
+            "Callee": "require",
+            "TargetStatus": "resolved",
+            "Reason": "conditional-context",
+            "ContextReasons": [
+              "block"
+            ]
+          },
+          {
+            "ID": "edge|conditional-candidate|call:app/main.rb:417-440",
+            "Kind": "conditional-candidate",
+            "RootContext": "",
+            "RootContexts": [
+              "boot"
+            ],
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/and_only.rb"
+            },
+            "CallID": "call:app/main.rb:417-440",
+            "Span": {
+              "start": 417,
+              "end": 440
+            },
+            "Callee": "require",
+            "TargetStatus": "resolved",
+            "Reason": "conditional-context",
+            "ContextReasons": [
+              "conditional"
+            ]
+          },
+          {
+            "ID": "edge|confirmed-boot|boot|call:app/main.rb:469-490",
+            "Kind": "confirmed-boot",
+            "RootContext": "boot",
+            "RootContexts": [
+              "boot"
+            ],
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "lib/raw.txt.rb"
+            },
+            "CallID": "call:app/main.rb:469-490",
+            "Span": {
+              "start": 469,
+              "end": 490
+            },
+            "Callee": "require",
+            "TargetStatus": "resolved",
+            "Reason": "",
+            "ContextReasons": null
+          },
+          {
+            "ID": "edge|confirmed-boot|boot|call:app/main.rb:491-512",
+            "Kind": "confirmed-boot",
+            "RootContext": "boot",
+            "RootContexts": [
+              "boot"
+            ],
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "lib/data.js.rb"
+            },
+            "CallID": "call:app/main.rb:491-512",
+            "Span": {
+              "start": 491,
+              "end": 512
+            },
+            "Callee": "require",
+            "TargetStatus": "resolved",
+            "Reason": "",
+            "ContextReasons": null
+          },
+          {
+            "ID": "edge|conditional-candidate|call:app/malformed.rb:0-15",
+            "Kind": "conditional-candidate",
+            "RootContext": "",
+            "RootContexts": null,
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/malformed.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/a.rb"
+            },
+            "CallID": "call:app/malformed.rb:0-15",
+            "Span": {
+              "start": 0,
+              "end": 15
+            },
+            "Callee": "require",
+            "TargetStatus": "resolved",
+            "Reason": "source-not-root-reachable",
+            "ContextReasons": null
+          },
+          {
+            "ID": "edge|conditional-candidate|call:app/repl.rb:0-23",
+            "Kind": "conditional-candidate",
+            "RootContext": "",
+            "RootContexts": null,
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/repl.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/repl_only.rb"
+            },
+            "CallID": "call:app/repl.rb:0-23",
+            "Span": {
+              "start": 0,
+              "end": 23
+            },
+            "Callee": "require",
+            "TargetStatus": "resolved",
+            "Reason": "source-not-root-reachable",
+            "ContextReasons": null
+          },
+          {
+            "ID": "edge|confirmed-explicit-test|explicit-test:tests/foo_tests.rb|call:tests/foo_tests.rb:0-25",
+            "Kind": "confirmed-explicit-test",
+            "RootContext": "explicit-test:tests/foo_tests.rb",
+            "RootContexts": [
+              "explicit-test:tests/foo_tests.rb"
+            ],
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "tests/foo_tests.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/test_helper.rb"
+            },
+            "CallID": "call:tests/foo_tests.rb:0-25",
+            "Span": {
+              "start": 0,
+              "end": 25
+            },
+            "Callee": "require",
+            "TargetStatus": "resolved",
+            "Reason": "",
+            "ContextReasons": null
+          }
+        ],
+        "explicitTests": [
+          {
+            "ContextID": "explicit-test:tests/foo_tests.rb",
+            "RawPath": "tests/foo_tests.rb",
+            "RawPaths": [
+              "tests/foo_tests.rb"
+            ],
+            "Status": "resolved",
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "tests/foo_tests.rb"
+            },
+            "HasTarget": true,
+            "Reason": "",
+            "Reachable": [
+              {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "app/test_helper.rb"
+              },
+              {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a"
+                },
+                "Path": "tests/foo_tests.rb"
+              }
+            ]
+          }
+        ],
+        "files": [
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/a.rb"
+            },
+            "RawPath": "app/a.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "2029f9fe6c009689bfa79e2f2e7509818e872f0580f54a281a513591da786a1d"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/and_only.rb"
+            },
+            "RawPath": "app/and_only.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "3cef7c3281e05774ad81708cbd3c5fa44bc560e6c79c59ec20ee502cf7357fbb"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/b.rb"
+            },
+            "RawPath": "app/b.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "3e3d63635210f49ad977eab4a402b8e5059c67e8f1942e54b0c606124952bbaa"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/block_only.rb"
+            },
+            "RawPath": "app/block_only.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "2c28af4d086009286ec2910bfe9e58f0c76e2e7bbcbed6c4a98c3d3f2198d53f"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/bom.rb"
+            },
+            "RawPath": "app/bom.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "2752649e7a51e51a2cf8bd82e8a438d6a9624e13c9d41a2c45e4f997558ae52f"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/bom_target.rb"
+            },
+            "RawPath": "app/bom_target.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "91b7efb23f09725af01e00a27d08baa00ae0dbc2ff2e8db321598b2e18cc5fcc"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/compiled.rb"
+            },
+            "RawPath": "app/compiled.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "54a32375ec94704b5cea62cc37e8e1b8059c1cf94b509e505d2feaa85904ba41"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/compiled.rbc"
+            },
+            "RawPath": "app/compiled.rbc",
+            "Role": "unknown",
+            "Language": "unknown",
+            "Category": "unknown",
+            "AssetKind": "",
+            "RubySource": false,
+            "Compiled": true,
+            "ExplicitTest": false,
+            "ParseStatus": "compiled-target",
+            "ParseErrors": 0,
+            "SourceSHA256": ""
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/conditional.rb"
+            },
+            "RawPath": "app/conditional.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "e5474e17bff4ec4feec1e486cb6bdbead9daa499207941ed700c5567d0e52212"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/helper.rb"
+            },
+            "RawPath": "app/helper.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "fb30ecb67dd127cd45b89d0411b162a97045c3cec7da948cbc5732b20df09a3d"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/invalid_utf8.rb"
+            },
+            "RawPath": "app/invalid_utf8.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "invalid-utf8",
+            "ParseErrors": 1,
+            "SourceSHA256": "71c4eb674240be9a5143176b1ebe48a0466b7babdc32cf9548692b8dbb12d6b6"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/main.rb"
+            },
+            "RawPath": "app/main.rb",
+            "Role": "boot-entry",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "43e18955be934126f0bfc1c473ca15c7e14029c1168e8aa4440a4996fcfc5681"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/malformed.rb"
+            },
+            "RawPath": "app/malformed.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "malformed",
+            "ParseErrors": 1,
+            "SourceSHA256": "0d54b49a743a8c1d1cc53d5ef8a28cb4411374ee390479b8e227c8e8d74e17cd"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/method_only.rb"
+            },
+            "RawPath": "app/method_only.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "4a3080fec8b10871d5b7fe4992ab7daa61aae9a972027eb52789d5a2dc37aee0"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/repl.rb"
+            },
+            "RawPath": "app/repl.rb",
+            "Role": "conditional-special",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "c332b8a479cd486a7e07137584547d03da44ba7e27a03cbee76b2fc600bb5644"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/repl_only.rb"
+            },
+            "RawPath": "app/repl_only.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "aa0193e5e64d7b76ae6d2e0118964f1c697016d59abdafd600d272f2f6349cf8"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "app/test_helper.rb"
+            },
+            "RawPath": "app/test_helper.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "3852d04ebff6a4cd3eb1019cc370a1a1936586e8df465be25aed6bd5b1cdbf82"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "lib/data.js.rb"
+            },
+            "RawPath": "lib/data.js.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "349d5dff6e7dc044678b43b3402cd4e1de7874c7f98869582abdf08ff954a05c"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "lib/raw.txt.rb"
+            },
+            "RawPath": "lib/raw.txt.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "390b5ec75cae2f9fbbee4393affdede1c107685e610e353a16209bc078cbe024"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "lib/util.rb"
+            },
+            "RawPath": "lib/util.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "358fb2ad5af4b39c165c2a99614e657c95ebbc3ff3420289b627ac12189125b8"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "shaders/demo.hlsl"
+            },
+            "RawPath": "shaders/demo.hlsl",
+            "Role": "hlsl",
+            "Language": "hlsl",
+            "Category": "shader",
+            "AssetKind": "shader",
+            "RubySource": false,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "not-applicable",
+            "ParseErrors": 0,
+            "SourceSHA256": ""
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "sig/game.rbs"
+            },
+            "RawPath": "sig/game.rbs",
+            "Role": "rbs",
+            "Language": "rbs",
+            "Category": "rbs",
+            "AssetKind": "",
+            "RubySource": false,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "not-applicable",
+            "ParseErrors": 0,
+            "SourceSHA256": ""
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a"
+              },
+              "Path": "tests/foo_tests.rb"
+            },
+            "RawPath": "tests/foo_tests.rb",
+            "Role": "auto-discovered-test",
+            "Language": "ruby",
+            "Category": "test",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": true,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "66fdf82754bc3c08ecba6ec8a7636feee0417a4b0177d8fd1a0a212dd8141205"
+          }
+        ],
+        "limits": null,
+        "noGameRoot": false,
+        "partial": false,
+        "rootStatus": "confirmed",
+        "scopeKind": "game-root"
+      }
+    },
+    {
+      "root": "game-a/nested",
+      "summary": {
+        "bootReachable": [
+          "app/inner.rb",
+          "app/main.rb"
+        ],
+        "bootRoot": {
+          "Status": "confirmed",
+          "Selected": {
+            "Scope": {
+              "Kind": "game-root",
+              "Root": "/fixture-workspace/game-a/nested"
+            },
+            "Path": "app/main.rb"
+          },
+          "HasSelected": true,
+          "Compiled": false,
+          "DualPresent": false,
+          "Candidates": [
+            "app/main.rb"
+          ],
+          "Reason": ""
+        },
+        "calls": [
+          {
+            "ID": "call:app/main.rb:0-19",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a/nested"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 0,
+              "end": 19
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "app/inner",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "app/inner",
+              "Base": "game-root",
+              "JoinedPath": "app/inner",
+              "CanonicalPath": "app/inner",
+              "Candidates": [
+                "app/inner.rb",
+                "app/inner.rbc"
+              ],
+              "TargetPath": "app/inner.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-a/nested"
+                },
+                "Path": "app/inner.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014"
+              ]
+            }
+          }
+        ],
+        "combinedReachable": [
+          "app/inner.rb",
+          "app/main.rb"
+        ],
+        "conditionalCandidateFiles": [],
+        "coverage": {
+          "Root": "/fixture-workspace/game-a/nested",
+          "RootStatus": "confirmed",
+          "ProfileID": "",
+          "ProfileVersion": "",
+          "ProfileConfidence": "fallback",
+          "ExactProfile": false,
+          "VersionSensitive": false,
+          "NoGameRoot": false,
+          "Partial": false,
+          "Files": 2,
+          "RubyFiles": 2,
+          "Roles": {
+            "asset": 0,
+            "auto-discovered-test": 0,
+            "boot-entry": 1,
+            "conditional-special": 0,
+            "config": 0,
+            "config-example": 0,
+            "data-file": 0,
+            "explicit-test": 0,
+            "hlsl": 0,
+            "marker": 0,
+            "native-extension": 0,
+            "ordinary": 1,
+            "project-config": 0,
+            "rbs": 0,
+            "unknown": 0
+          },
+          "ParseStatuses": {
+            "compiled-target": 0,
+            "invalid-utf8": 0,
+            "limit-exceeded": 0,
+            "malformed": 0,
+            "no-game-root": 0,
+            "not-applicable": 0,
+            "out-of-scope": 0,
+            "parsed": 2,
+            "read-error": 0,
+            "skipped-limit": 0
+          },
+          "Calls": 1,
+          "CallsByStatus": {
+            "extracted": 1,
+            "invalid-arguments": 0,
+            "unknown": 0,
+            "unrecognized-receiver": 0
+          },
+          "CallsByCallee": {
+            "require": 1,
+            "require_relative": 0
+          },
+          "UnconditionalCalls": 1,
+          "ConditionalCalls": 0,
+          "Resolutions": {
+            "absolute": 0,
+            "compiled-target": 0,
+            "missing-target": 0,
+            "out-of-root": 0,
+            "resolved": 1,
+            "unknown": 0,
+            "unsupported-target": 0
+          },
+          "Edges": 1,
+          "EdgesByKind": {
+            "conditional-candidate": 0,
+            "confirmed-boot": 1,
+            "confirmed-explicit-test": 0
+          },
+          "BootReachable": 2,
+          "ExplicitTestReachable": 0,
+          "CombinedReachable": 2,
+          "ConditionalCandidateFiles": 0,
+          "Limits": null
+        },
+        "edges": [
+          {
+            "ID": "edge|confirmed-boot|boot|call:app/main.rb:0-19",
+            "Kind": "confirmed-boot",
+            "RootContext": "boot",
+            "RootContexts": [
+              "boot"
+            ],
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a/nested"
+              },
+              "Path": "app/main.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a/nested"
+              },
+              "Path": "app/inner.rb"
+            },
+            "CallID": "call:app/main.rb:0-19",
+            "Span": {
+              "start": 0,
+              "end": 19
+            },
+            "Callee": "require",
+            "TargetStatus": "resolved",
+            "Reason": "",
+            "ContextReasons": null
+          }
+        ],
+        "explicitTests": [
+          {
+            "ContextID": "explicit-test-missing:tests/foo_tests.rb",
+            "RawPath": "tests/foo_tests.rb",
+            "RawPaths": [
+              "tests/foo_tests.rb"
+            ],
+            "Status": "missing-target",
+            "Target": {
+              "Scope": {
+                "Kind": "",
+                "Root": ""
+              },
+              "Path": ""
+            },
+            "HasTarget": false,
+            "Reason": "no-candidate-exists",
+            "Reachable": null
+          }
+        ],
+        "files": [
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a/nested"
+              },
+              "Path": "app/inner.rb"
+            },
+            "RawPath": "app/inner.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "e4e26459a0feffccc8e69338fc10441d3c46220188e28e33af4b888112dbff2a"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-a/nested"
+              },
+              "Path": "app/main.rb"
+            },
+            "RawPath": "app/main.rb",
+            "Role": "boot-entry",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "6ffb619cae595cfb5845e987870e68b5d212f597a5919809ac3c9147a340cbe3"
+          }
+        ],
+        "limits": null,
+        "noGameRoot": false,
+        "partial": false,
+        "rootStatus": "confirmed",
+        "scopeKind": "game-root"
+      }
+    },
+    {
+      "root": "game-b",
+      "summary": {
+        "bootReachable": [
+          "app/main.rbc"
+        ],
+        "bootRoot": {
+          "Status": "confirmed",
+          "Selected": {
+            "Scope": {
+              "Kind": "game-root",
+              "Root": "/fixture-workspace/game-b"
+            },
+            "Path": "app/main.rbc"
+          },
+          "HasSelected": true,
+          "Compiled": true,
+          "DualPresent": true,
+          "Candidates": [
+            "app/main.rb",
+            "app/main.rbc"
+          ],
+          "Reason": "dual-boot-entries-rbc-preferred"
+        },
+        "calls": [
+          {
+            "ID": "call:app/main.rb:0-19",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-b"
+              },
+              "Path": "app/main.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 0,
+              "end": 19
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "app/extra",
+            "Resolution": {
+              "Status": "resolved",
+              "RawPath": "app/extra",
+              "Base": "game-root",
+              "JoinedPath": "app/extra",
+              "CanonicalPath": "app/extra",
+              "Candidates": [
+                "app/extra.rb",
+                "app/extra.rbc"
+              ],
+              "TargetPath": "app/extra.rb",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "game-root",
+                  "Root": "/fixture-workspace/game-b"
+                },
+                "Path": "app/extra.rb"
+              },
+              "HasTarget": true,
+              "TargetRole": "ordinary",
+              "TargetLanguage": "ruby",
+              "ShaderTarget": false,
+              "Reason": "",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014"
+              ]
+            }
+          }
+        ],
+        "combinedReachable": [
+          "app/main.rbc"
+        ],
+        "conditionalCandidateFiles": [
+          "app/extra.rb"
+        ],
+        "coverage": {
+          "Root": "/fixture-workspace/game-b",
+          "RootStatus": "confirmed",
+          "ProfileID": "",
+          "ProfileVersion": "",
+          "ProfileConfidence": "fallback",
+          "ExactProfile": false,
+          "VersionSensitive": false,
+          "NoGameRoot": false,
+          "Partial": false,
+          "Files": 3,
+          "RubyFiles": 2,
+          "Roles": {
+            "asset": 0,
+            "auto-discovered-test": 0,
+            "boot-entry": 2,
+            "conditional-special": 0,
+            "config": 0,
+            "config-example": 0,
+            "data-file": 0,
+            "explicit-test": 0,
+            "hlsl": 0,
+            "marker": 0,
+            "native-extension": 0,
+            "ordinary": 1,
+            "project-config": 0,
+            "rbs": 0,
+            "unknown": 0
+          },
+          "ParseStatuses": {
+            "compiled-target": 1,
+            "invalid-utf8": 0,
+            "limit-exceeded": 0,
+            "malformed": 0,
+            "no-game-root": 0,
+            "not-applicable": 0,
+            "out-of-scope": 0,
+            "parsed": 2,
+            "read-error": 0,
+            "skipped-limit": 0
+          },
+          "Calls": 1,
+          "CallsByStatus": {
+            "extracted": 1,
+            "invalid-arguments": 0,
+            "unknown": 0,
+            "unrecognized-receiver": 0
+          },
+          "CallsByCallee": {
+            "require": 1,
+            "require_relative": 0
+          },
+          "UnconditionalCalls": 1,
+          "ConditionalCalls": 0,
+          "Resolutions": {
+            "absolute": 0,
+            "compiled-target": 0,
+            "missing-target": 0,
+            "out-of-root": 0,
+            "resolved": 1,
+            "unknown": 0,
+            "unsupported-target": 0
+          },
+          "Edges": 1,
+          "EdgesByKind": {
+            "conditional-candidate": 1,
+            "confirmed-boot": 0,
+            "confirmed-explicit-test": 0
+          },
+          "BootReachable": 1,
+          "ExplicitTestReachable": 0,
+          "CombinedReachable": 1,
+          "ConditionalCandidateFiles": 1,
+          "Limits": null
+        },
+        "edges": [
+          {
+            "ID": "edge|conditional-candidate|call:app/main.rb:0-19",
+            "Kind": "conditional-candidate",
+            "RootContext": "",
+            "RootContexts": null,
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-b"
+              },
+              "Path": "app/main.rb"
+            },
+            "Target": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-b"
+              },
+              "Path": "app/extra.rb"
+            },
+            "CallID": "call:app/main.rb:0-19",
+            "Span": {
+              "start": 0,
+              "end": 19
+            },
+            "Callee": "require",
+            "TargetStatus": "resolved",
+            "Reason": "source-not-root-reachable",
+            "ContextReasons": null
+          }
+        ],
+        "explicitTests": [
+          {
+            "ContextID": "explicit-test-missing:tests/foo_tests.rb",
+            "RawPath": "tests/foo_tests.rb",
+            "RawPaths": [
+              "tests/foo_tests.rb"
+            ],
+            "Status": "missing-target",
+            "Target": {
+              "Scope": {
+                "Kind": "",
+                "Root": ""
+              },
+              "Path": ""
+            },
+            "HasTarget": false,
+            "Reason": "no-candidate-exists",
+            "Reachable": null
+          }
+        ],
+        "files": [
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-b"
+              },
+              "Path": "app/extra.rb"
+            },
+            "RawPath": "app/extra.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "b7a89432721ecffa79a81ddc7f34cc156c4acbfde95a2a8a6b777717cd1d8fc4"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-b"
+              },
+              "Path": "app/main.rb"
+            },
+            "RawPath": "app/main.rb",
+            "Role": "boot-entry",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "f59eaca523515d013776d059a43190db03c1bbb904ebc39bc7098b82bdc186d1"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-b"
+              },
+              "Path": "app/main.rbc"
+            },
+            "RawPath": "app/main.rbc",
+            "Role": "boot-entry",
+            "Language": "ruby-bytecode",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": false,
+            "Compiled": true,
+            "ExplicitTest": false,
+            "ParseStatus": "compiled-target",
+            "ParseErrors": 0,
+            "SourceSHA256": ""
+          }
+        ],
+        "limits": null,
+        "noGameRoot": false,
+        "partial": false,
+        "rootStatus": "confirmed",
+        "scopeKind": "game-root"
+      }
+    },
+    {
+      "root": "game-c",
+      "summary": {
+        "bootReachable": [],
+        "bootRoot": {
+          "Status": "candidate-missing-boot-entry",
+          "Selected": {
+            "Scope": {
+              "Kind": "",
+              "Root": ""
+            },
+            "Path": ""
+          },
+          "HasSelected": false,
+          "Compiled": false,
+          "DualPresent": false,
+          "Candidates": null,
+          "Reason": "candidate game root missing boot entry"
+        },
+        "calls": [
+          {
+            "ID": "call:app/placeholder.rb:0-21",
+            "Source": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-c"
+              },
+              "Path": "app/placeholder.rb"
+            },
+            "Callee": "require",
+            "Receiver": "",
+            "Span": {
+              "start": 0,
+              "end": 21
+            },
+            "ArgForm": "string-literal",
+            "Status": "extracted",
+            "SkipReason": "",
+            "ContextReasons": null,
+            "Unconditional": true,
+            "RawPath": "app/nothing",
+            "Resolution": {
+              "Status": "missing-target",
+              "RawPath": "app/nothing",
+              "Base": "game-root",
+              "JoinedPath": "app/nothing",
+              "CanonicalPath": "app/nothing",
+              "Candidates": [
+                "app/nothing.rb",
+                "app/nothing.rbc"
+              ],
+              "TargetPath": "",
+              "TargetID": {
+                "Scope": {
+                  "Kind": "",
+                  "Root": ""
+                },
+                "Path": ""
+              },
+              "HasTarget": false,
+              "TargetRole": "",
+              "TargetLanguage": "",
+              "ShaderTarget": false,
+              "Reason": "no-candidate-exists",
+              "Provenance": [
+                "F16:load-graph-facts M3-LG-009..014",
+                "F16:load-graph-facts M3-LG-018/M3-LG-038"
+              ]
+            }
+          }
+        ],
+        "combinedReachable": [],
+        "conditionalCandidateFiles": [],
+        "coverage": {
+          "Root": "/fixture-workspace/game-c",
+          "RootStatus": "candidate-missing-boot-entry",
+          "ProfileID": "",
+          "ProfileVersion": "",
+          "ProfileConfidence": "fallback",
+          "ExactProfile": false,
+          "VersionSensitive": false,
+          "NoGameRoot": false,
+          "Partial": false,
+          "Files": 2,
+          "RubyFiles": 1,
+          "Roles": {
+            "asset": 0,
+            "auto-discovered-test": 0,
+            "boot-entry": 0,
+            "conditional-special": 0,
+            "config": 1,
+            "config-example": 0,
+            "data-file": 0,
+            "explicit-test": 0,
+            "hlsl": 0,
+            "marker": 0,
+            "native-extension": 0,
+            "ordinary": 1,
+            "project-config": 0,
+            "rbs": 0,
+            "unknown": 0
+          },
+          "ParseStatuses": {
+            "compiled-target": 0,
+            "invalid-utf8": 0,
+            "limit-exceeded": 0,
+            "malformed": 0,
+            "no-game-root": 0,
+            "not-applicable": 1,
+            "out-of-scope": 0,
+            "parsed": 1,
+            "read-error": 0,
+            "skipped-limit": 0
+          },
+          "Calls": 1,
+          "CallsByStatus": {
+            "extracted": 1,
+            "invalid-arguments": 0,
+            "unknown": 0,
+            "unrecognized-receiver": 0
+          },
+          "CallsByCallee": {
+            "require": 1,
+            "require_relative": 0
+          },
+          "UnconditionalCalls": 1,
+          "ConditionalCalls": 0,
+          "Resolutions": {
+            "absolute": 0,
+            "compiled-target": 0,
+            "missing-target": 1,
+            "out-of-root": 0,
+            "resolved": 0,
+            "unknown": 0,
+            "unsupported-target": 0
+          },
+          "Edges": 0,
+          "EdgesByKind": {
+            "conditional-candidate": 0,
+            "confirmed-boot": 0,
+            "confirmed-explicit-test": 0
+          },
+          "BootReachable": 0,
+          "ExplicitTestReachable": 0,
+          "CombinedReachable": 0,
+          "ConditionalCandidateFiles": 0,
+          "Limits": null
+        },
+        "edges": null,
+        "explicitTests": [
+          {
+            "ContextID": "explicit-test-missing:tests/foo_tests.rb",
+            "RawPath": "tests/foo_tests.rb",
+            "RawPaths": [
+              "tests/foo_tests.rb"
+            ],
+            "Status": "missing-target",
+            "Target": {
+              "Scope": {
+                "Kind": "",
+                "Root": ""
+              },
+              "Path": ""
+            },
+            "HasTarget": false,
+            "Reason": "no-candidate-exists",
+            "Reachable": null
+          }
+        ],
+        "files": [
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-c"
+              },
+              "Path": "app/placeholder.rb"
+            },
+            "RawPath": "app/placeholder.rb",
+            "Role": "ordinary",
+            "Language": "ruby",
+            "Category": "source",
+            "AssetKind": "",
+            "RubySource": true,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "parsed",
+            "ParseErrors": 0,
+            "SourceSHA256": "fbe8e5bf73d9d8598cffa1e4b4b7af8d2509fefa6b66bb54059291be557ea0c7"
+          },
+          {
+            "ID": {
+              "Scope": {
+                "Kind": "game-root",
+                "Root": "/fixture-workspace/game-c"
+              },
+              "Path": "metadata/game_metadata.txt"
+            },
+            "RawPath": "metadata/game_metadata.txt",
+            "Role": "config",
+            "Language": "config",
+            "Category": "config",
+            "AssetKind": "",
+            "RubySource": false,
+            "Compiled": false,
+            "ExplicitTest": false,
+            "ParseStatus": "not-applicable",
+            "ParseErrors": 0,
+            "SourceSHA256": ""
+          }
+        ],
+        "limits": null,
+        "noGameRoot": false,
+        "partial": false,
+        "rootStatus": "candidate-missing-boot-entry",
+        "scopeKind": "game-root"
+      }
+    }
+  ],
+  "schemaVersion": 1
+}

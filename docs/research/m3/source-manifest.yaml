@@ -43,14 +43,14 @@ repo_file_hashes:
   docs/inline-rbs-v1.md: bfec46be69e4e6e4dc754ee8fefcac1d4d1e6a9b48e748868d4d79154f8239c7
   docs/metadata-coverage.json: 9f8acb86a2cbd33b811c586a0e6d74738d36c327141ed2b6343ef6b0c42aed5f
   docs/metadata.md: 6c2950df561cbf817793b5380a481e4e55a1197679e624f6d0778891e9f86b4d
-  docs/parser.md: 46b313bec6c6c022c0ccdb183f479f97b146fe8198fcba73e402dae0517481eb
+  docs/parser.md: dd3a17417d4f01e0f8c69a35ddb1c82dbfacdc01d0555137caffdfc36087ed86
   docs/rbs-coverage.json: 2c7373cfd7c9ce731e4325bb7e99ad6aae6ad4323a9862e3980cb1ec24392e35
   docs/rbs.md: cb876cba7d834f6ef5318f8d16f94ca4d746af1c059a4271174a18f6d6002d77
   docs/requirements/f04-config-subsystem.md: 36b7a09fb8457e0171bb2b09f402ef151cdff6a82eacb77966f416061ab52472
   docs/requirements/f06-project-workspace-discovery.md: 56cacbdfbe984965fa89b8d87ba27e898ecad6d81abd65a2628f39dbac1ab26e
   docs/requirements/f16-m3-fact-pin-research.md: 710631ed25bbdeb3a2013808de4435641773bf75e3591ef765a59c4d6a92ab98
   docs/requirements/f17-metadata-contract-curation.md: 127f1309ad8fefabdf5747393b05bf3bdf491095c58e5ac519cff137e85e13ff
-  docs/requirements/f18-file-roles-load-graph.md: 91eb52bb01ac94656178d535cc8140b22c8936f929ceaf0fc64a014dcc75014b
+  docs/requirements/f18-file-roles-load-graph.md: 83db9d3fd41cc87a3717ee02a99dc5ed77086e1f6e0595d3a505736b93b441ff
   docs/requirements/f19-workspace-semantic-index.md: 2641f5c13b501b307baa01261ac44a04502887bae38dae34a011ad864bcd116d
   docs/requirements/f27-lint-engine-catalog-and-fixes.md: b9387c004281db4c909a0fbc8bad8b34791103d6495f7621445759b5478f7f81
   docs/requirements/f28-starter-lint-rules.md: 491feccb30f693ce5d98870cffa1ac772ac69bd114678c5c15a1b34312ae1b73
@@ -62,7 +62,7 @@ repo_file_hashes:
   docs/requirements/f34-hlsl-parser-and-profile.md: ae24f21549a3b584b6f23ab7172fbc5baac396018df0a646e1842c55a865ef7d
   docs/requirements/f35-hlsl-analyzer-and-contracts.md: 681b2d066c83c1884fd8dc950d8cbcef360f7102a955b5cdf71a66d57600465c
   docs/requirements/f36-hlsl-formatter-and-integration.md: 0e138b0c1d1d1c1309ca4056de99b99f6158eec4e8148a7a47f75f745be88026
-  docs/requirements/milestone-3-decisions.md: d1f5fb5cf160cfb0b4f047e058780b793a98ed7f8ea01d37c1f9d2e3c697b23f
+  docs/requirements/milestone-3-decisions.md: 01c78ac477c7fcb13f7ba9d0ed6cc975dda5667309d1ecb9d2231ce1fea20467
   docs/research/f01/00-summary.md: ece9f325651a0a1415e421a165bf7a243129fa7f78ef4ccfdd86669cf8ed2742
   docs/research/f01/03-language-and-parser.md: 514903bb21fd9b8b55efb55247a0acbeadb1d7f998eda183b7e0a6328b9d0d8c
   docs/research/f01/04-layout-and-loading.md: bb23c63754203a0ab15e1521f123f5b266dad4b552b20fa3059216621553d025

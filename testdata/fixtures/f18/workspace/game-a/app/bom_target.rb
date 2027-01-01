@@ -1,0 +1,1 @@
+puts :bom_target

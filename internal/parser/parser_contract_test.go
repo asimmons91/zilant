@@ -15,6 +15,30 @@ import (
 	"github.com/asimmons91/zilant/internal/syntax"
 )
 
+func TestDecodeStringLiteralStaticHelper(t *testing.T) {
+	cases := []struct {
+		lex  string
+		want string
+		ok   bool
+	}{
+		{`"app/main.rb"`, "app/main.rb", true},
+		{`'app/foo'`, "app/foo", true},
+		{`"a\nb"`, "a\nb", true},
+		{`'a\\b'`, `a\b`, true},
+		{`"a#{b}"`, "", false},
+		{`"a#@b"`, "", false},
+		{`"a#$b"`, "", false},
+		{"`cmd`", "", false},
+		{`"unterminated`, "", false},
+	}
+	for _, tc := range cases {
+		got, ok := DecodeStringLiteral(tc.lex)
+		if ok != tc.ok || (ok && got != tc.want) {
+			t.Fatalf("DecodeStringLiteral(%q) = %q,%v want %q,%v", tc.lex, got, ok, tc.want, tc.ok)
+		}
+	}
+}
+
 func TestRangeBOMCRLFTabAstralAndStandaloneCR(t *testing.T) {
 	src := "\xef\xbb\xbfx = \"😀\"\r\n\ty = 1\n\rz = 2\n"
 	res, err := Parse(context.Background(), []byte(src), Options{Profile: exactProfile()})
