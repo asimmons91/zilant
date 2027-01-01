@@ -1,6 +1,7 @@
 # Milestone 2 Implementation Traceability and Sign-Off Support
 
-- **Status:** Implementation complete pending maintainer/user final sign-off.
+- **Status:** Complete — F13–F15 implemented, merged (PRs #6–#8), and final
+  maintainer/user sign-off recorded 2027-01-01.
 - **Decision log:** `docs/requirements/milestone-2-decisions.md` (M2-D1–M2-D22).
 - **Requirement contracts:** F13 (`f13-rbs-parser-and-inline-dialect.md`), F14
   (`f14-mruby-core-profile-and-signature-packs.md`), F15
@@ -131,8 +132,8 @@
   variance lookup, method type-parameter shadowing during receiver generic
   substitution, and setter-assignment (`self.x = value`) method-call checking.
   A further follow-up fixed defaulted generic arity ranges/default substitution
-  and indexed-method (`[]`/`[]=`) checking; a final clean manual re-review
-  remains pending before declaring Milestone 2 complete.
+  and indexed-method (`[]`/`[]=`) checking. Final review/sign-off was recorded
+  on 2027-01-01 after PR #8 merged as commit `6b11626`.
 
 ## Sign-off checklist
 
@@ -143,10 +144,11 @@
 - [x] False-positive accepted corpus gate and exact negative fixture ranges pass.
 - [x] F15 coverage report regenerates deterministically via `zilant-tool f15-coverage`.
 - [x] Race/fuzz/benchmark/baseline/limits/cancellation gates pass.
-- [ ] Maintainer/user final sign-off recorded before declaring Milestone 2 complete.
+- [x] Maintainer/user final sign-off recorded 2027-01-01 before declaring Milestone 2 complete.
 
 ## Sign-off
 
-- F13: approved and merged.
+- F13: approved and merged (PR #6).
 - F14: approved and merged (PR #7).
-- F15: implemented on feature branch; final user sign-off pending review.
+- F15: approved and merged (PR #8, merge commit `6b11626`).
+- Milestone 2: final maintainer/user sign-off recorded 2027-01-01.

@@ -2,17 +2,18 @@
 
 ## Current state
 
-- Milestone 0 (F01–F07) and Milestone 1 (F08–F12 parser/language foundation) are implemented in pure Go with offline tests, fixtures, goldens, fuzz targets, benchmarks/baselines, and CI policy gates.
-- Milestone 0 requirements `f01`–`f07` (user sign-off 2026-12-30) and Milestone 1 requirements `f08`–`f12` (user sign-off 2026-12-31) are approved contracts; decision log `docs/requirements/milestone-1-decisions.md` and traceability/sign-off bundle `docs/requirements/milestone-1-traceability.md` record decisions/evidence.
+- Milestone 0 (F01–F07), Milestone 1 (F08–F12 parser/language foundation), and Milestone 2 (F13–F15 RBS parser/inline dialect, mRuby core profile/signature packs, conservative type checking, and CLI/fmt integration) are implemented in pure Go with offline tests, fixtures, goldens, fuzz targets, benchmarks/baselines, and CI policy gates.
+- Milestone 0 requirements `f01`–`f07` (user sign-off 2026-12-30), Milestone 1 requirements `f08`–`f12` (user sign-off 2026-12-31), and Milestone 2 requirements `f13`–`f15` (requirements sign-off 2026-12-31; final implementation sign-off 2027-01-01) are approved contracts; decision logs `docs/requirements/milestone-1-decisions.md`/`milestone-2-decisions.md` and traceability/sign-off bundles `docs/requirements/milestone-1-traceability.md`/`milestone-2-traceability.md` record decisions/evidence.
 - Go is pinned to `1.27.5` in `mise.toml`; module path is `github.com/asimmons91/zilant`, matching origin `git@github.com:asimmons91/zilant.git`.
-- Verification: `go test -race ./...`, `go run ./cmd/zilant-tool verify`, `go run ./cmd/zilant-tool syntax-gen --check`, `go run ./cmd/zilant-tool f08-coverage --check`, `go run ./cmd/zilant-tool verify-policy`, `go run ./cmd/zilant-tool licenses --check`, `mise exec -- goreleaser check`. Metadata pack regeneration requires a local licensed SDK: `go run ./cmd/zilant-metadata-gen --sdk "$ZILANT_DRAGONRUBY_PATH" --check`.
-- Parser/language docs: `docs/parser.md`, `docs/diagnostics.md`, `docs/research/f08/`; keep these and metadata/config/cli/ci docs in sync when changing F08–F12 behavior.
+- Verification: `go test -race ./...`, `go run ./cmd/zilant-tool verify`, `go run ./cmd/zilant-tool syntax-gen --check`, `go run ./cmd/zilant-tool f08-coverage --check`, `go run ./cmd/zilant-tool rbs-coverage --check`, `go run ./cmd/zilant-tool rbs-packs --check`, `go run ./cmd/zilant-tool f15-coverage --check`, `go run ./cmd/zilant-tool verify-policy`, `go run ./cmd/zilant-tool licenses --check`, `mise exec -- goreleaser check`. Metadata pack regeneration requires a local licensed SDK: `go run ./cmd/zilant-metadata-gen --sdk "$ZILANT_DRAGONRUBY_PATH" --check`.
+- Parser/language/type docs: `docs/parser.md`, `docs/diagnostics.md`, `docs/rbs.md`, `docs/inline-rbs-v1.md`, and `docs/research/f08/`–`f15/`; keep these and metadata/config/cli/ci docs in sync when changing F08–F15 behavior.
 
 ## Authoritative sources
 
 - `docs/DESIGN.md` — high-level design and accepted cross-cutting decisions.
-- `docs/requirements/f01…f12` — approved detailed requirements, acceptance criteria, and resolved decision tables. Treat these as specifications; do not silently re-litigate locked choices.
+- `docs/requirements/f01…f15` — approved detailed requirements, acceptance criteria, and resolved decision tables. Treat these as specifications; do not silently re-litigate locked choices.
 - `docs/research/f01/` — source-cited DragonRuby `7.25` facts (`00-summary.md`, `01`–`09`), `source-manifest.yaml` hashes/revisions, and external source provenance.
+- `docs/research/f13/`–`f15/` — pinned RBS/inline, mRuby core profile/signature-pack, and type-checker facts, source manifests, and deterministic coverage reports.
 - `testdata/fixtures/f01/manifest.yaml` — committed fixture metadata (path/kind/source/revision/license/origin/purpose).
 - If an accepted decision changes, update the relevant requirement doc and `docs/DESIGN.md` (and research summary when applicable) rather than diverging in code/tests.
 
@@ -33,6 +34,9 @@
 - **Metadata (F05):** profile `dragonruby-7.25`, metadata schema version 1; canonical JSON packs and overlays only — **no YAML parser/dependency for metadata** (`zilant.toml` stays TOML). Generator is maintainer-only/non-shipped; canonical packs are committed and embedded with `go:embed`; runtime never scans SDK/network/loads external packs.
 - **Workspace discovery (F06):** game roots via `app/main.rb`/`app/main.rbc` (candidate `app/` + `metadata/game_metadata.txt`); `zilant.toml` is never a game-root marker. Canonical `ScopeID`/`FileID` exact-case `/` paths; shared pure-Go glob/gitignore matcher; precedence built-ins > config excludes > nested project `.gitignore` > config includes; no external `git` process; directory symlinks never traversed.
 - **Engine resolution (F07):** target precedence CLI `--engine-version` > config `[engine] version` > valid detected SDK version > newest bundled inferred; version-sensitive diagnostics only for exact profile match; no-SDK zero-config is normal/quiet. Tier precedence CLI `--tier` > config `[engine] tier` > verified static SDK signal > unknown; never infer Indie/Pro from a Pro SDK, source manifest, binaries, samples, or execution. SDK discovery is bounded read-only file inspection (`docs/version.txt` + top `CHANGELOG-CURR.txt` agreement; optional `VERSION.txt` provenance).
+- **RBS parser/inline (F13):** pure-Go RBS 4.4.1 lexer/parser/tree/AST/serializer and Zilant Inline RBS v1 extraction per `docs/inline-rbs-v1.md`; no Ruby/Prism/parser generator; inline diagnostics provider `rbs`, shared invalid UTF-8 provider `syntax`.
+- **Core profile/signature packs (F14):** embedded canonical typed metadata/RBS signature packs for `mruby-core-profile`/DragonRuby layers with availability truthfulness (`available`/`absent`/`uncertain`), canonical joins/IDs, BSD-2 attribution, and maintainer-only extraction; no runtime SDK/disk/network reads.
+- **Type environment/checker (F15):** immutable per-scope environment (core < DragonRuby < project `.rbs` < inline), conservative local checker with unknown/untyped/dynamic dominance, provider-`rbs` environment diagnostics, provider-`types` diagnostics gated by `[rbs] type-diagnostics` (default `off`), no RBS/type fixes, and passthrough/refusal `.rbs` formatting.
 
 ## Working conventions
 
