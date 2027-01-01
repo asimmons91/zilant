@@ -79,7 +79,7 @@ and `README.md`. The facts are folded into:
   changing approved scope/decisions; metadata/rule/provider/style curation gaps
   remain M3-GAP-007..039 with silent/deferred conservative behavior until resolved.
 - F16: implementation evidence recorded (artifacts + offline policy validation);
-  implementation sign-off pending review.
+  PR #11 code review clean (round 2); user implementation sign-off pending.
 
 No M3-D1–M3-D22 decision changed. Dependent implementation remains gated on the
 recorded F16 fold-in and the relevant gap resolutions/curation; F20–F26 remain

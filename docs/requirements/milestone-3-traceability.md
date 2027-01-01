@@ -79,10 +79,9 @@
 - Round 1: 8 findings (anchored path/ID validation, live repository hash
   verification, fixture license/location enforcement, missing cited-input
   hashes, HLSL reserved-slot typo, `decided-reused` status corrections, stale
-  status wording, README evidence sync) — all fixed and pushed to PR #11.
-- Round 2: pending.
-- Automated repo code-review skill rounds (max 5): final status must be clean
-  or reported for manual review per workflow rules.
+  status wording, README evidence sync) — all fixed in commit `4a1a41f`.
+- Round 2: CLEAN — no findings.
+- Automated repo code-review skill rounds (max 5): clean after round 2.
 
 ### Sign-off checklist
 
@@ -91,13 +90,14 @@
 - [x] Fold-in recorded in decision log and F18/F16/F17/F19/F27–F36 requirement docs with no approved decision change.
 - [x] Offline manifest/citation/gap/fact-index validation wired into `internal/policy` and `zilant-tool verify`.
 - [x] Docs/CI/AGENTS/traceability references synchronized.
-- [ ] F16 implementation PR code-review loop clean.
+- [x] F16 implementation PR code-review loop clean (round 2).
 - [ ] User F16 implementation sign-off recorded.
 - [ ] Milestone 3 complete (pending F17–F19/F27–F36 implementation and sign-off).
 
 ## Sign-off
 
 - F16 implementation: artifacts and offline validation captured 2027-01-01;
-  awaiting PR review and user implementation sign-off.
+  PR #11 code review clean after round 2; awaiting user implementation sign-off
+  and merge.
 - F17–F19 and F27–F36: not started.
 - Milestone 3: not complete.
