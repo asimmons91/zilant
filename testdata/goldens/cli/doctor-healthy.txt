@@ -7,6 +7,10 @@ metadata:
   schema: 1
   profiles: dragonruby-7.25 (release 7.25)
   supported dragonruby: 7.25
+rbs:
+  inline RBS: zilant-inline-rbs-v1 (v1)
+  core profile: mruby-core-profile (engine: dragonruby-7.25, mruby: 3.0.0, available: 395, uncertain: 955, absent: 1)
+  signature pack: sigpack-dragonruby-7.25 (version: 1, hash: 55728171b77eb87cab9c11de20e29c38d77216198891d4f89dfb1134a8b071bb, declarations: 162, methods: 2200, signed: 179, untyped: 2183)
 game roots:
   mygame: confirmed (marker: app/main.rb)
 engine:
@@ -26,5 +30,7 @@ config:
   status: ok
   packaging-warning: no
   misplaced: none
+  rbs paths:  (source: default)
+  rbs type-diagnostics: off (source: default)
 problems:
   none

@@ -1,0 +1,6 @@
+class Player
+  attr_reader name: String
+  def initialize: (String name) -> void
+  def label: () -> String
+  def score: () -> Integer
+end

@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"path/filepath"
 	"strings"
 
 	"github.com/asimmons91/zilant/internal/diag"
@@ -12,6 +13,7 @@ import (
 	"github.com/asimmons91/zilant/internal/encoding"
 	"github.com/asimmons91/zilant/internal/formatio"
 	"github.com/asimmons91/zilant/internal/parser"
+	"github.com/asimmons91/zilant/internal/rbsparser"
 	"github.com/asimmons91/zilant/internal/syntax"
 )
 
@@ -36,6 +38,9 @@ func (f defaultFormatter) Format(path string, content []byte) ([]byte, []diag.Di
 	if f.profile != nil {
 		profile = f.profile(path)
 	}
+	if isRBSSourcePath(path) {
+		return formatRBS(f.ctx, path, content)
+	}
 	if !isRubySourcePath(path) {
 		return formatNonRuby(path, content)
 	}
@@ -43,6 +48,9 @@ func (f defaultFormatter) Format(path string, content []byte) ([]byte, []diag.Di
 }
 
 func (f defaultFormatter) FormatContext(ctx context.Context, path string, content []byte, profile syntax.Profile) ([]byte, []diag.Diagnostic, error) {
+	if isRBSSourcePath(path) {
+		return formatRBS(ctx, path, content)
+	}
 	if !isRubySourcePath(path) {
 		return formatNonRuby(path, content)
 	}
@@ -385,4 +393,40 @@ func colorFmtCheckSummary(would, already, failed int, color bool) string {
 		return plain
 	}
 	return fmt.Sprintf("\x1b[33m%d file(s) would be reformatted\x1b[0m, \x1b[2m%d already formatted\x1b[0m, \x1b[31m%d failed to format\x1b[0m.", would, already, failed)
+}
+
+func isRBSSourcePath(path string) bool {
+	return strings.EqualFold(filepath.Ext(path), ".rbs")
+}
+
+func formatRBS(ctx context.Context, path string, content []byte) ([]byte, []diag.Diagnostic, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if line, col, _, ok := encoding.FirstInvalidUTF8(content); !ok {
+		return nil, []diag.Diagnostic{{
+			Path:     path,
+			Range:    diag.Range{Start: diag.Pos{Line: line, Column: col}, End: diag.Pos{Line: line, Column: col + 1}},
+			Severity: diag.SeverityError, Code: "syntax/invalid-utf8",
+			Message: "invalid UTF-8 source encoding", Provider: "syntax",
+		}}, nil
+	}
+	res, err := rbsparser.Parse(ctx, content, rbsparser.Options{Path: path})
+	if err != nil {
+		return nil, nil, err
+	}
+	var diags []diag.Diagnostic
+	hasError := !res.FullyParsed
+	for _, d := range res.Diagnostics {
+		if d.Severity == diag.SeverityError {
+			hasError = true
+		}
+		diags = append(diags, d)
+	}
+	if hasError {
+		return nil, diags, nil
+	}
+	// Valid RBS is byte-preserving passthrough; warning-only diagnostics do not
+	// refuse and are not emitted for successful passthrough.
+	return content, nil, nil
 }

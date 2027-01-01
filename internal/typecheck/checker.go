@@ -1,0 +1,1443 @@
+package typecheck
+
+import (
+	"context"
+	"fmt"
+	"sort"
+	"strings"
+
+	"github.com/asimmons91/zilant/internal/diag"
+	"github.com/asimmons91/zilant/internal/parser"
+	"github.com/asimmons91/zilant/internal/rbstypes"
+	"github.com/asimmons91/zilant/internal/syntax"
+)
+
+const DefaultMaxTypeDiagnostics = 100
+
+type CheckOptions struct {
+	Path           string
+	SyntaxProfile  syntax.Profile
+	Severity       diag.Severity
+	MaxDiagnostics int
+}
+
+// Check parses a Ruby file and runs the conservative local checker against env.
+func Check(ctx context.Context, env *Environment, content []byte, opts CheckOptions) ([]diag.Diagnostic, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if env == nil {
+		return nil, fmt.Errorf("typecheck: nil environment")
+	}
+	if opts.Severity == "" {
+		opts.Severity = diag.SeverityError
+	}
+	if opts.MaxDiagnostics <= 0 {
+		opts.MaxDiagnostics = DefaultMaxTypeDiagnostics
+	}
+	res, err := parser.Parse(ctx, content, parser.Options{Profile: opts.SyntaxProfile})
+	if err != nil {
+		return nil, err
+	}
+	if !res.FullyParsed || res.Program == nil || res.Program.Root == nil {
+		return nil, nil
+	}
+	c := &checker{
+		ctx: ctx, env: env, res: res, src: content, path: opts.Path,
+		severity: opts.Severity, maxDiag: opts.MaxDiagnostics, seen: map[string]bool{},
+		locals: map[string]rbstypes.Type{}, declared: map[string]rbstypes.Type{},
+	}
+	c.visitRoot(res.Program.Root)
+	c.diags = diag.Normalize(c.diags)
+	return c.diags, nil
+}
+
+type checker struct {
+	ctx      context.Context
+	env      *Environment
+	res      *parser.Result
+	src      []byte
+	path     string
+	severity diag.Severity
+	maxDiag  int
+	diags    []diag.Diagnostic
+	seen     map[string]bool
+
+	owner       string
+	singleton   bool
+	selfType    rbstypes.Type
+	locals      map[string]rbstypes.Type
+	declared    map[string]rbstypes.Type
+	methodSig   *rbstypes.Method
+	methodID    string
+	returnExp   *rbstypes.Type
+	blockReturn *rbstypes.Type
+	blockCode   string
+	inMethod    bool
+}
+
+func (c *checker) addDiag(code, msg string, span syntax.Span) {
+	if len(c.diags) >= c.maxDiag {
+		return
+	}
+	r := c.res.Range(span)
+	key := code + "|" + msg + fmt.Sprintf("|%d:%d:%d:%d", r.Start.Line, r.Start.Column, r.End.Line, r.End.Column)
+	if c.seen[key] {
+		return
+	}
+	c.seen[key] = true
+	c.diags = append(c.diags, diag.Diagnostic{
+		Path: c.path, Range: r, Severity: c.severity, Code: code, Message: msg, Provider: "types",
+	})
+}
+
+func (c *checker) visitRoot(root *syntax.Node) {
+	// Root children include comments/trivia; find statement-list/program nodes.
+	var visit func(n *syntax.Node)
+	visit = func(n *syntax.Node) {
+		if n == nil || c.ctx.Err() != nil {
+			return
+		}
+		switch n.Kind {
+		case syntax.NodeComment, syntax.NodeTrivia, syntax.NodeToken, syntax.NodeErrorNode,
+			syntax.NodeUnsupportedNode, syntax.NodeMissingToken:
+			return
+		case syntax.NodeClassDefinition:
+			c.visitClass(n, false)
+			return
+		case syntax.NodeModuleDefinition:
+			c.visitModule(n)
+			return
+		case syntax.NodeMethodDefinition, syntax.NodeSingletonMethodDefinition:
+			c.visitMethod(n)
+			return
+		case syntax.NodeAliasStatement, syntax.NodeUndefStatement, syntax.NodeRequireCall:
+			return
+		case syntax.NodeStatementList, syntax.NodeBody, syntax.NodeStatement, syntax.NodeProgram,
+			syntax.NodeIfExpression, syntax.NodeUnlessExpression, syntax.NodeWhileLoop, syntax.NodeUntilLoop,
+			syntax.NodeForLoop, syntax.NodeCaseExpression, syntax.NodeWhenClause, syntax.NodeBeginRescue,
+			syntax.NodeRescueClause, syntax.NodeElseClause, syntax.NodeEnsureClause, syntax.NodeStatementModifier:
+			for _, ch := range n.Children {
+				if ch.Field == "condition" || ch.Field == "expression" || ch.Field == "statements" ||
+					ch.Field == "body" || ch.Field == "consequent" || ch.Field == "alternate" ||
+					ch.Field == "elsif" || ch.Field == "handler" || ch.Field == "" {
+					if n.Kind == syntax.NodeStatement || n.Kind == syntax.NodeBody || n.Kind == syntax.NodeStatementList ||
+						n.Kind == syntax.NodeProgram || n.Kind == syntax.NodeStatementModifier {
+						visit(ch)
+					} else if n.Kind == syntax.NodeIfExpression || n.Kind == syntax.NodeUnlessExpression ||
+						n.Kind == syntax.NodeCaseExpression || n.Kind == syntax.NodeBeginRescue || n.Kind == syntax.NodeWhileLoop ||
+						n.Kind == syntax.NodeUntilLoop || n.Kind == syntax.NodeForLoop || n.Kind == syntax.NodeWhenClause ||
+						n.Kind == syntax.NodeElseClause || n.Kind == syntax.NodeRescueClause || n.Kind == syntax.NodeEnsureClause {
+						visit(ch)
+					}
+				}
+			}
+			return
+		default:
+			// Top-level expression (e.g. assignment) — check conservatively.
+			_ = c.visitExpr(n)
+		}
+	}
+	visit(root)
+}
+
+func (c *checker) visitClass(n *syntax.Node, _ bool) {
+	if n.Extra == "singleton" {
+		owner := c.owner
+		if recv := n.Child("receiver"); recv != nil {
+			t := strings.TrimSpace(nodeText(c.src, recv))
+			if t != "" && t != "self" {
+				owner = strings.TrimPrefix(t, "::")
+			}
+		}
+		savedOwner, savedSingle, savedSelf := c.owner, c.singleton, c.selfType
+		c.owner, c.singleton = owner, true
+		if owner != "" {
+			c.selfType = rbstypes.Type{Kind: rbstypes.Singleton, Name: owner}
+		}
+		if body := n.Child("body"); body != nil {
+			c.visitRoot(body)
+		}
+		c.owner, c.singleton, c.selfType = savedOwner, savedSingle, savedSelf
+		return
+	}
+	name := strings.TrimSpace(strings.TrimPrefix(nodeText(c.src, n.Child("name")), "::"))
+	if name == "" || strings.ContainsAny(name, " \t\r\n") {
+		return
+	}
+	full := name
+	if c.owner != "" && !strings.Contains(name, "::") {
+		full = c.owner + "::" + name
+	}
+	savedOwner, savedSingle, savedSelf := c.owner, c.singleton, c.selfType
+	c.owner, c.singleton = full, false
+	c.selfType = rbstypes.Type{Kind: rbstypes.Singleton, Name: full}
+	if body := n.Child("body"); body != nil {
+		c.visitRoot(body)
+	}
+	c.owner, c.singleton, c.selfType = savedOwner, savedSingle, savedSelf
+}
+
+func (c *checker) visitModule(n *syntax.Node) {
+	name := strings.TrimSpace(strings.TrimPrefix(nodeText(c.src, n.Child("name")), "::"))
+	if name == "" || strings.ContainsAny(name, " \t\r\n") {
+		return
+	}
+	full := name
+	if c.owner != "" && !strings.Contains(name, "::") {
+		full = c.owner + "::" + name
+	}
+	savedOwner, savedSingle, savedSelf := c.owner, c.singleton, c.selfType
+	c.owner, c.singleton = full, false
+	c.selfType = rbstypes.Type{Kind: rbstypes.Singleton, Name: full}
+	if body := n.Child("body"); body != nil {
+		c.visitRoot(body)
+	}
+	c.owner, c.singleton, c.selfType = savedOwner, savedSingle, savedSelf
+}
+
+func (c *checker) visitMethod(n *syntax.Node) {
+	owner := c.owner
+	if owner == "" {
+		owner = "Object"
+	}
+	name := strings.TrimSpace(nodeText(c.src, n.Child("name")))
+	if name == "" || strings.ContainsAny(name, " \t\r\n") {
+		return
+	}
+	kind := "instance-method"
+	if n.Kind == syntax.NodeSingletonMethodDefinition || c.singleton {
+		kind = "singleton-method"
+	}
+	if n.Child("receiver") != nil {
+		kind = "singleton-method"
+	}
+	sig := c.env.LookupMethod(owner, name, kind)
+	savedOwner, savedSingle, savedSelf := c.owner, c.singleton, c.selfType
+	savedLocals, savedDeclared := c.locals, c.declared
+	savedSig, savedMethodID, savedRet := c.methodSig, c.methodID, c.returnExp
+	savedIn := c.inMethod
+	savedBlockRet, savedBlockCode := c.blockReturn, c.blockCode
+	c.owner = owner
+	c.singleton = kind == "singleton-method"
+	if c.singleton {
+		c.selfType = rbstypes.Type{Kind: rbstypes.Singleton, Name: owner}
+	} else {
+		c.selfType = rbstypes.Named(owner)
+	}
+	c.locals = map[string]rbstypes.Type{}
+	c.declared = map[string]rbstypes.Type{}
+	c.methodSig = nil
+	if sig != nil {
+		ss := sig.Sig
+		c.methodSig = &ss
+	}
+	c.methodID = owner + sepFor(kind) + name
+	c.returnExp = nil
+	c.blockReturn = nil
+	c.blockCode = ""
+	c.inMethod = true
+	if sig != nil && !sig.Sig.UntypedArgs {
+		// Map signature params to Ruby parameter names by position/name.
+		params := paramNames(c.src, n.Child("params"))
+		idx := 0
+		nameIndex := map[string]int{}
+		for i, p := range params {
+			nameIndex[p.name] = i
+		}
+		for _, p := range sig.Sig.Params {
+			var t rbstypes.Type
+			if p.Kind == "rest" || p.Kind == "keyrest" {
+				t = rbstypes.UnknownType()
+			} else {
+				t = p.Type
+			}
+			var pname string
+			if p.Name != "" {
+				if _, ok := nameIndex[p.Name]; ok {
+					pname = p.Name
+				}
+			}
+			if pname == "" && (p.Kind == "req" || p.Kind == "opt" || p.Kind == "trailing") && idx < len(params) {
+				pname = params[idx].name
+				idx++
+			}
+			if pname != "" {
+				c.locals[pname] = t
+				c.declared[pname] = t
+			}
+		}
+		// Parameters not described by signature remain untyped.
+		for _, p := range params {
+			if _, ok := c.locals[p.name]; !ok && p.name != "" {
+				c.locals[p.name] = rbstypes.UnknownType()
+			}
+		}
+		ret := sig.Sig.Return
+		if ret.Kind != rbstypes.Unknown && !(ret.Kind == rbstypes.Base && (ret.Base == "untyped" || ret.Base == "void" || ret.Base == "top")) {
+			rr := ret
+			c.returnExp = &rr
+		}
+	} else {
+		for _, p := range paramNames(c.src, n.Child("params")) {
+			if p.name != "" {
+				c.locals[p.name] = rbstypes.UnknownType()
+			}
+		}
+	}
+	body := n.Child("body")
+	finalType, finalNode := c.visitBody(body)
+	if c.returnExp != nil && finalType.Kind != rbstypes.Unknown && finalNode != nil && finalNode.Kind != syntax.NodeReturnStatement {
+		c.checkType(*c.returnExp, finalType, finalNode.Span, "types/return-type-mismatch", "return type mismatch")
+	}
+	c.owner, c.singleton, c.selfType = savedOwner, savedSingle, savedSelf
+	c.locals, c.declared = savedLocals, savedDeclared
+	c.methodSig, c.methodID, c.returnExp = savedSig, savedMethodID, savedRet
+	c.inMethod = savedIn
+	c.blockReturn, c.blockCode = savedBlockRet, savedBlockCode
+}
+
+func sepFor(kind string) string {
+	if kind == "singleton-method" {
+		return "."
+	}
+	return "#"
+}
+
+type paramNameInfo struct {
+	name string
+	kind string
+}
+
+func paramNames(src []byte, n *syntax.Node) []paramNameInfo {
+	var out []paramNameInfo
+	var walk func(node *syntax.Node)
+	walk = func(node *syntax.Node) {
+		if node == nil {
+			return
+		}
+		if node.Kind == syntax.NodeParameter {
+			name := ""
+			var find func(*syntax.Node) string
+			find = func(x *syntax.Node) string {
+				if x == nil {
+					return ""
+				}
+				if x.Kind == syntax.NodeVariableReference && len(x.Children) == 0 {
+					t := strings.TrimSpace(nodeText(src, x))
+					if t != "" && !strings.ContainsAny(t, " \t\r\n") {
+						return t
+					}
+				}
+				for _, ch := range x.Children {
+					if v := find(ch); v != "" {
+						return v
+					}
+				}
+				return ""
+			}
+			name = find(node)
+			if name != "" && !strings.Contains(name, "*") && !strings.Contains(name, "&") {
+				out = append(out, paramNameInfo{name: name, kind: node.Extra})
+			}
+			return
+		}
+		for _, ch := range node.Children {
+			walk(ch)
+		}
+	}
+	walk(n)
+	return out
+}
+
+func (c *checker) visitBody(body *syntax.Node) (rbstypes.Type, *syntax.Node) {
+	if body == nil {
+		return rbstypes.UnknownType(), nil
+	}
+	list := body
+	if body.Kind == syntax.NodeBody {
+		if l := body.Child("statements"); l != nil {
+			list = l
+		}
+	}
+	var lastType = rbstypes.UnknownType()
+	var lastNode *syntax.Node
+	if list.Kind == syntax.NodeStatementList || list.Kind == syntax.NodeProgram || list.Kind == syntax.NodeBody {
+		for _, st := range list.Children {
+			if st.Kind == syntax.NodeComment || st.Kind == syntax.NodeTrivia || st.Kind == syntax.NodeToken {
+				continue
+			}
+			t, expr := c.visitStatement(st)
+			lastType, lastNode = t, expr
+		}
+		return lastType, lastNode
+	}
+	return c.visitStatement(list)
+}
+
+func (c *checker) visitStatement(n *syntax.Node) (rbstypes.Type, *syntax.Node) {
+	if n == nil || c.ctx.Err() != nil {
+		return rbstypes.UnknownType(), nil
+	}
+	switch n.Kind {
+	case syntax.NodeComment, syntax.NodeTrivia, syntax.NodeToken, syntax.NodeErrorNode,
+		syntax.NodeUnsupportedNode, syntax.NodeMissingToken:
+		return rbstypes.UnknownType(), n
+	case syntax.NodeStatement:
+		if e := n.Child("expression"); e != nil {
+			t := c.visitExpr(e)
+			return t, e
+		}
+		return rbstypes.UnknownType(), n
+	case syntax.NodeStatementModifier:
+		expr := n.Child("expression")
+		cond := n.Child("condition")
+		if cond != nil {
+			_ = c.visitExpr(cond)
+		}
+		if expr != nil {
+			t := c.visitExpr(expr)
+			return t, expr
+		}
+		return rbstypes.UnknownType(), n
+	case syntax.NodeStatementList, syntax.NodeBody, syntax.NodeProgram:
+		return c.visitBody(n)
+	case syntax.NodeClassDefinition:
+		c.visitClass(n, false)
+		return rbstypes.UnknownType(), n
+	case syntax.NodeModuleDefinition:
+		c.visitModule(n)
+		return rbstypes.UnknownType(), n
+	case syntax.NodeMethodDefinition, syntax.NodeSingletonMethodDefinition:
+		c.visitMethod(n)
+		return rbstypes.UnknownType(), n
+	case syntax.NodeReturnStatement:
+		t := c.visitReturn(n)
+		return t, n
+	case syntax.NodeIfExpression, syntax.NodeUnlessExpression, syntax.NodeTernaryExpression:
+		return c.visitConditional(n), n
+	case syntax.NodeWhileLoop, syntax.NodeUntilLoop:
+		if cond := n.Child("condition"); cond != nil {
+			_ = c.visitExpr(cond)
+		}
+		c.withBranch(func() {
+			if b := n.Child("body"); b != nil {
+				c.visitBody(b)
+			}
+		})
+		return rbstypes.UnknownType(), n
+	case syntax.NodeForLoop:
+		if it := n.Child("iterator"); it != nil {
+			_ = c.visitExpr(it)
+		}
+		if iter := n.Child("iterable"); iter != nil {
+			_ = c.visitExpr(iter)
+		}
+		c.withBranch(func() {
+			if b := n.Child("body"); b != nil {
+				c.visitBody(b)
+			}
+		})
+		return rbstypes.UnknownType(), n
+	case syntax.NodeCaseExpression:
+		return c.visitCase(n), n
+	case syntax.NodeBeginRescue:
+		return c.visitBeginRescue(n), n
+	case syntax.NodeAliasStatement, syntax.NodeUndefStatement, syntax.NodeRequireCall:
+		return rbstypes.UnknownType(), n
+	default:
+		return c.visitExpr(n), n
+	}
+}
+
+// withBranch visits a branch with conservative local flow restoration; any
+// variable potentially modified in the branch is widened to unknown in the
+// enclosing scope after the branch.
+func (c *checker) withBranch(fn func()) {
+	before := copyTypeMap(c.locals)
+	if c.locals == nil {
+		c.locals = map[string]rbstypes.Type{}
+	}
+	saved := copyTypeMap(c.locals)
+	fn()
+	after := c.locals
+	merged := copyTypeMap(before)
+	for name, afterT := range after {
+		beforeT, existed := before[name]
+		if !existed {
+			merged[name] = rbstypes.UnknownType()
+			continue
+		}
+		if rbstypes.FormatMethod(rbstypes.Method{Return: beforeT}) != rbstypes.FormatMethod(rbstypes.Method{Return: afterT}) {
+			merged[name] = rbstypes.UnknownType()
+		}
+	}
+	// Variables removed/unassigned in branch are also widened.
+	for name := range before {
+		if _, ok := after[name]; !ok {
+			merged[name] = rbstypes.UnknownType()
+		}
+	}
+	c.locals = merged
+	_ = saved
+}
+
+func (c *checker) visitConditional(n *syntax.Node) rbstypes.Type {
+	var branches []*syntax.Node
+	if cond := n.Child("condition"); cond != nil {
+		_ = c.visitExpr(cond)
+	}
+	if n.Kind == syntax.NodeTernaryExpression {
+		if t := n.Child("consequent"); t != nil {
+			branches = append(branches, t)
+		}
+		if f := n.Child("alternate"); f != nil {
+			branches = append(branches, f)
+		}
+	} else {
+		if b := n.Child("consequent"); b != nil {
+			branches = append(branches, b)
+		}
+		for _, ch := range n.Children {
+			if ch.Field == "elsif" {
+				branches = append(branches, ch)
+			}
+		}
+		if els := n.Child("else"); els != nil {
+			branches = append(branches, els)
+		}
+	}
+	if len(branches) == 0 {
+		return rbstypes.UnknownType()
+	}
+	before := copyTypeMap(c.locals)
+	var types []rbstypes.Type
+	branchLocals := make([]map[string]rbstypes.Type, 0, len(branches))
+	for _, b := range branches {
+		c.locals = copyTypeMap(before)
+		var t rbstypes.Type
+		if b.Kind == syntax.NodeIfExpression {
+			t = c.visitConditional(b)
+		} else if b.Kind == syntax.NodeElseClause {
+			if body := b.Child("body"); body != nil {
+				t, _ = c.visitBody(body)
+			} else {
+				t, _ = c.visitBody(b)
+			}
+		} else if b.Kind == syntax.NodeBody || b.Kind == syntax.NodeStatementList {
+			t, _ = c.visitBody(b)
+		} else {
+			t = c.visitExpr(b)
+		}
+		types = append(types, t)
+		branchLocals = append(branchLocals, copyTypeMap(c.locals))
+	}
+	// Merge locals conservatively across branches.
+	merged := copyTypeMap(before)
+	for i := range branchLocals {
+		for name, t := range branchLocals[i] {
+			if old, ok := merged[name]; ok {
+				if rbstypes.FormatMethod(rbstypes.Method{Return: old}) != rbstypes.FormatMethod(rbstypes.Method{Return: t}) {
+					merged[name] = rbstypes.UnknownType()
+				}
+			} else {
+				merged[name] = rbstypes.UnknownType()
+			}
+		}
+	}
+	c.locals = merged
+	res := types[0]
+	for _, t := range types[1:] {
+		res = joinTypes(res, t)
+	}
+	return res
+}
+
+func (c *checker) visitCase(n *syntax.Node) rbstypes.Type {
+	if e := n.Child("expression"); e != nil {
+		_ = c.visitExpr(e)
+	}
+	before := copyTypeMap(c.locals)
+	var types []rbstypes.Type
+	branchLocals := []map[string]rbstypes.Type{}
+	for _, ch := range n.Children {
+		if ch.Kind == syntax.NodeWhenClause || ch.Kind == syntax.NodeElseClause {
+			c.locals = copyTypeMap(before)
+			var t rbstypes.Type
+			if ch.Kind == syntax.NodeWhenClause {
+				for _, v := range ch.Children {
+					if v.Field == "value" || v.Field == "condition" || v.Kind == syntax.NodeArgumentList {
+						c.visitArgList(v)
+					}
+				}
+			}
+			if b := ch.Child("body"); b != nil {
+				t, _ = c.visitBody(b)
+			} else if b := ch.Child("consequent"); b != nil {
+				t, _ = c.visitBody(b)
+			} else {
+				t, _ = c.visitBody(ch)
+			}
+			types = append(types, t)
+			branchLocals = append(branchLocals, copyTypeMap(c.locals))
+		}
+	}
+	merged := copyTypeMap(before)
+	for _, bl := range branchLocals {
+		for name, t := range bl {
+			if old, ok := merged[name]; ok && rbstypes.FormatMethod(rbstypes.Method{Return: old}) != rbstypes.FormatMethod(rbstypes.Method{Return: t}) {
+				merged[name] = rbstypes.UnknownType()
+			} else if !ok {
+				merged[name] = rbstypes.UnknownType()
+			}
+		}
+	}
+	c.locals = merged
+	if len(types) == 0 {
+		return rbstypes.UnknownType()
+	}
+	out := types[0]
+	for _, t := range types[1:] {
+		out = joinTypes(out, t)
+	}
+	return out
+}
+
+func (c *checker) visitBeginRescue(n *syntax.Node) rbstypes.Type {
+	before := copyTypeMap(c.locals)
+	var types []rbstypes.Type
+	branchLocals := []map[string]rbstypes.Type{}
+	for _, ch := range n.Children {
+		if ch.Kind == syntax.NodeBody || ch.Kind == syntax.NodeRescueClause || ch.Kind == syntax.NodeElseClause || ch.Kind == syntax.NodeEnsureClause {
+			c.locals = copyTypeMap(before)
+			var t rbstypes.Type
+			if b := ch.Child("body"); b != nil {
+				t, _ = c.visitBody(b)
+			} else {
+				t, _ = c.visitBody(ch)
+			}
+			types = append(types, t)
+			branchLocals = append(branchLocals, copyTypeMap(c.locals))
+		}
+	}
+	merged := copyTypeMap(before)
+	for _, bl := range branchLocals {
+		for name, t := range bl {
+			if old, ok := merged[name]; ok && rbstypes.FormatMethod(rbstypes.Method{Return: old}) != rbstypes.FormatMethod(rbstypes.Method{Return: t}) {
+				merged[name] = rbstypes.UnknownType()
+			} else if !ok {
+				merged[name] = rbstypes.UnknownType()
+			}
+		}
+	}
+	c.locals = merged
+	if len(types) == 0 {
+		return rbstypes.UnknownType()
+	}
+	out := types[0]
+	for _, t := range types[1:] {
+		out = joinTypes(out, t)
+	}
+	return out
+}
+
+func joinTypes(a, b rbstypes.Type) rbstypes.Type {
+	if a.Kind == rbstypes.Unknown || b.Kind == rbstypes.Unknown {
+		return rbstypes.UnknownType()
+	}
+	if rbstypes.FormatMethod(rbstypes.Method{Return: a}) == rbstypes.FormatMethod(rbstypes.Method{Return: b}) {
+		return a
+	}
+	// Join known primitives/classes into a union; unknown/dynamic otherwise.
+	if (a.Kind == rbstypes.Class || a.Kind == rbstypes.Literal || a.Kind == rbstypes.Base) && (b.Kind == rbstypes.Class || b.Kind == rbstypes.Literal || b.Kind == rbstypes.Base) {
+		return rbstypes.UnionType(a, b)
+	}
+	return rbstypes.UnknownType()
+}
+
+func copyTypeMap(m map[string]rbstypes.Type) map[string]rbstypes.Type {
+	out := make(map[string]rbstypes.Type, len(m))
+	for k, v := range m {
+		out[k] = v
+	}
+	return out
+}
+
+func (c *checker) visitReturn(n *syntax.Node) rbstypes.Type {
+	args := n.Child("args")
+	var t rbstypes.Type = rbstypes.BaseType("nil")
+	var span syntax.Span = n.Span
+	if args != nil {
+		vals := c.evalArgValues(args, false)
+		if len(vals) == 1 {
+			t = vals[0].typ
+			span = vals[0].span
+		} else if len(vals) > 1 {
+			t = rbstypes.UnknownType()
+		}
+	}
+	if c.blockReturn != nil {
+		c.checkType(*c.blockReturn, t, span, "types/block-type-mismatch", "block return type mismatch")
+	}
+	if c.returnExp != nil {
+		c.checkType(*c.returnExp, t, span, "types/return-type-mismatch", "return type mismatch")
+	}
+	return t
+}
+
+type actualArg struct {
+	typ     rbstypes.Type
+	span    syntax.Span
+	keyword string
+	splat   bool
+	unknown bool
+}
+
+func (c *checker) evalArgValues(args *syntax.Node, _ bool) []actualArg {
+	var out []actualArg
+	if args == nil {
+		return out
+	}
+	if args.Kind == syntax.NodeArgumentList {
+		for _, ch := range args.Children {
+			if ch.Kind == syntax.NodeHashPair {
+				key := strings.TrimSpace(nodeText(c.src, ch.Child("key")))
+				key = strings.TrimPrefix(key, ":")
+				val := ch.Child("value")
+				var t rbstypes.Type = rbstypes.UnknownType()
+				if val != nil {
+					t = c.visitExpr(val)
+				}
+				out = append(out, actualArg{typ: t, span: ch.Span, keyword: key})
+				continue
+			}
+			if ch.Kind == syntax.NodeUnaryExpression && (ch.Extra == "*" || ch.Extra == "**" || ch.Extra == "&") {
+				if op := ch.Child("operand"); op != nil {
+					_ = c.visitExpr(op)
+				}
+				out = append(out, actualArg{typ: rbstypes.UnknownType(), span: ch.Span, splat: true, unknown: true})
+				continue
+			}
+			if ch.Kind == syntax.NodeComment || ch.Kind == syntax.NodeTrivia || ch.Kind == syntax.NodeToken {
+				continue
+			}
+			if ch.Field != "arg" && ch.Kind != syntax.NodeUnaryExpression {
+				continue
+			}
+			if ch.Kind == syntax.NodeErrorNode || ch.Kind == syntax.NodeMissingToken || ch.Kind == syntax.NodeUnsupportedNode {
+				out = append(out, actualArg{typ: rbstypes.UnknownType(), span: ch.Span, unknown: true})
+				continue
+			}
+			t := c.visitExpr(ch)
+			out = append(out, actualArg{typ: t, span: ch.Span})
+		}
+		return out
+	}
+	t := c.visitExpr(args)
+	return []actualArg{{typ: t, span: args.Span}}
+}
+
+func (c *checker) visitArgList(args *syntax.Node) []actualArg {
+	// Evaluate keyword/when value lists without argument mismatch checking.
+	if args == nil {
+		return nil
+	}
+	var out []actualArg
+	if args.Kind == syntax.NodeArgumentList {
+		for _, ch := range args.Children {
+			if ch.Field != "arg" && ch.Field != "value" && ch.Kind != syntax.NodeArgumentList {
+				if ch.Kind == syntax.NodeComment || ch.Kind == syntax.NodeTrivia || ch.Kind == syntax.NodeToken || ch.Kind == syntax.NodeMissingToken {
+					continue
+				}
+			}
+			if ch.Kind == syntax.NodeArgumentList {
+				out = append(out, c.visitArgList(ch)...)
+				continue
+			}
+			t := c.visitExpr(ch)
+			out = append(out, actualArg{typ: t, span: ch.Span})
+		}
+		return out
+	}
+	t := c.visitExpr(args)
+	return []actualArg{{typ: t, span: args.Span}}
+}
+
+func (c *checker) visitExpr(n *syntax.Node) rbstypes.Type {
+	if n == nil || c.ctx.Err() != nil {
+		return rbstypes.UnknownType()
+	}
+	switch n.Kind {
+	case syntax.NodeComment, syntax.NodeTrivia, syntax.NodeToken, syntax.NodeErrorNode,
+		syntax.NodeUnsupportedNode, syntax.NodeMissingToken, syntax.NodeDefinedExpression:
+		return rbstypes.UnknownType()
+	case syntax.NodeLiteral:
+		switch n.Extra {
+		case "true", "false", "boolean":
+			return rbstypes.BaseType("bool")
+		case "nil":
+			return rbstypes.BaseType("nil")
+		case "character":
+			if c.env.HasClass("String") {
+				return rbstypes.Named("String")
+			}
+			return rbstypes.UnknownType()
+		case "label":
+			if c.env.HasClass("Symbol") {
+				return rbstypes.Named("Symbol")
+			}
+			return rbstypes.UnknownType()
+		default:
+			txt := strings.TrimSpace(nodeText(c.src, n))
+			switch strings.ToLower(txt) {
+			case "true", "false":
+				return rbstypes.BaseType("bool")
+			case "nil":
+				return rbstypes.BaseType("nil")
+			}
+			return rbstypes.UnknownType()
+		}
+	case syntax.NodeNumericLiteral:
+		txt := strings.TrimSpace(nodeText(c.src, n))
+		if strings.ContainsAny(txt, ".eE") {
+			if c.env.HasClass("Float") {
+				return rbstypes.Named("Float")
+			}
+		} else if c.env.HasClass("Integer") {
+			return rbstypes.Named("Integer")
+		}
+		return rbstypes.UnknownType()
+	case syntax.NodeStringLiteral, syntax.NodeHeredocLiteral:
+		if c.env.HasClass("String") {
+			return rbstypes.Named("String")
+		}
+		return rbstypes.UnknownType()
+	case syntax.NodeSymbolLiteral:
+		if c.env.HasClass("Symbol") {
+			return rbstypes.Named("Symbol")
+		}
+		return rbstypes.UnknownType()
+	case syntax.NodeRegexpLiteral:
+		if c.env.HasClass("Regexp") {
+			return rbstypes.Named("Regexp")
+		}
+		return rbstypes.UnknownType()
+	case syntax.NodePercentLiteral:
+		txt := strings.TrimSpace(nodeText(c.src, n))
+		if strings.HasPrefix(txt, "%w") || strings.HasPrefix(txt, "%W") {
+			if c.env.HasClass("Array") && c.env.HasClass("String") {
+				return rbstypes.NamedArgs("Array", rbstypes.Named("String"))
+			}
+			return rbstypes.UnknownType()
+		}
+		if strings.HasPrefix(txt, "%r") {
+			if c.env.HasClass("Regexp") {
+				return rbstypes.Named("Regexp")
+			}
+			return rbstypes.UnknownType()
+		}
+		if c.env.HasClass("String") {
+			return rbstypes.Named("String")
+		}
+		return rbstypes.UnknownType()
+	case syntax.NodeArrayLiteral:
+		if c.env.HasClass("Array") {
+			return rbstypes.NamedArgs("Array", rbstypes.UnknownType())
+		}
+		return rbstypes.UnknownType()
+	case syntax.NodeHashLiteral:
+		if c.env.HasClass("Hash") {
+			return rbstypes.NamedArgs("Hash", rbstypes.UnknownType(), rbstypes.UnknownType())
+		}
+		return rbstypes.UnknownType()
+	case syntax.NodeRangeExpression:
+		if c.env.HasClass("Range") {
+			return rbstypes.NamedArgs("Range", rbstypes.UnknownType())
+		}
+		return rbstypes.UnknownType()
+	case syntax.NodeParenthesizedExpression:
+		if e := n.Child("expression"); e != nil {
+			return c.visitExpr(e)
+		}
+		if len(n.Children) > 0 {
+			return c.visitExpr(n.Children[0])
+		}
+		return rbstypes.UnknownType()
+	case syntax.NodeStatementModifier:
+		t, _ := c.visitStatement(n)
+		return t
+	case syntax.NodeVariableReference:
+		name := strings.TrimSpace(nodeText(c.src, n))
+		if name == "self" {
+			return c.selfType
+		}
+		if strings.HasPrefix(name, "@") && !strings.HasPrefix(name, "@@") {
+			if t, ok := c.env.LookupIvar(c.owner, name); ok {
+				return t
+			}
+			return rbstypes.UnknownType()
+		}
+		if strings.HasPrefix(name, "$") {
+			if t, ok := c.env.LookupConstant("", "global:"+name); ok {
+				return t
+			}
+			return rbstypes.UnknownType()
+		}
+		if t, ok := c.locals[name]; ok {
+			return t
+		}
+		return rbstypes.UnknownType()
+	case syntax.NodeConstantReference:
+		name := strings.TrimSpace(strings.TrimPrefix(nodeText(c.src, n), "::"))
+		if name == "" {
+			// Qualified constant access receiver::Name has receiver child; use
+			// full source text minus leading ::.
+			name = strings.TrimSpace(strings.TrimPrefix(nodeText(c.src, n), "::"))
+		}
+		if c.env.HasClass(name) {
+			return rbstypes.Type{Kind: rbstypes.Singleton, Name: name}
+		}
+		if t, ok := c.env.LookupConstant(c.owner, name); ok {
+			return t
+		}
+		if t, ok := c.env.LookupConstant("", name); ok {
+			return t
+		}
+		return rbstypes.UnknownType()
+	case syntax.NodeAssignment:
+		return c.visitAssignment(n)
+	case syntax.NodeOperatorExpression:
+		return c.visitOperator(n)
+	case syntax.NodeUnaryExpression:
+		return c.visitUnary(n)
+	case syntax.NodeTernaryExpression, syntax.NodeIfExpression, syntax.NodeUnlessExpression:
+		return c.visitConditional(n)
+	case syntax.NodeMethodCall, syntax.NodeSafeNavigationCall:
+		return c.visitCall(n)
+	case syntax.NodeCallExpression, syntax.NodeCommandCall, syntax.NodeRequireCall:
+		return c.visitCall(n)
+	case syntax.NodeIndexExpression:
+		if recv := n.Child("receiver"); recv != nil {
+			_ = c.visitExpr(recv)
+		}
+		if args := n.Child("args"); args != nil {
+			c.visitArgList(args)
+		}
+		return rbstypes.UnknownType()
+	case syntax.NodeYieldStatement:
+		return c.visitYield(n)
+	case syntax.NodeLambda, syntax.NodeBlock, syntax.NodeDoBlock:
+		return rbstypes.UnknownType()
+	case syntax.NodeReturnStatement:
+		return c.visitReturn(n)
+	}
+	return rbstypes.UnknownType()
+}
+
+func (c *checker) visitAssignment(n *syntax.Node) rbstypes.Type {
+	op := n.Extra
+	left := n.Child("left")
+	right := n.Child("right")
+	var rhsType rbstypes.Type = rbstypes.UnknownType()
+	if right != nil {
+		rhsType = c.visitExpr(right)
+	}
+	if left == nil {
+		return rhsType
+	}
+	if op != "=" {
+		// Compound assignment still evaluates left locals/read; keep existing
+		// declared type, widen local to unknown conservatively.
+		if left.Kind == syntax.NodeVariableReference {
+			name := strings.TrimSpace(nodeText(c.src, left))
+			if _, ok := c.declared[name]; !ok && !strings.HasPrefix(name, "@") && !strings.HasPrefix(name, "$") {
+				c.locals[name] = rbstypes.UnknownType()
+			}
+		}
+		return rbstypes.UnknownType()
+	}
+	switch left.Kind {
+	case syntax.NodeVariableReference:
+		name := strings.TrimSpace(nodeText(c.src, left))
+		if strings.HasPrefix(name, "@") && !strings.HasPrefix(name, "@@") {
+			if exp, ok := c.env.LookupIvar(c.owner, name); ok {
+				c.checkType(exp, rhsType, assignmentSpan(right, n), "types/assignment-type-mismatch", fmt.Sprintf("assignment to %s type mismatch", name))
+			}
+			return rhsType
+		}
+		if strings.HasPrefix(name, "$") {
+			if exp, ok := c.env.LookupConstant("", "global:"+name); ok {
+				c.checkType(exp, rhsType, assignmentSpan(right, n), "types/assignment-type-mismatch", fmt.Sprintf("assignment to %s type mismatch", name))
+			}
+			return rhsType
+		}
+		if exp, ok := c.declared[name]; ok {
+			c.checkType(exp, rhsType, assignmentSpan(right, n), "types/assignment-type-mismatch", fmt.Sprintf("assignment to %s type mismatch", name))
+			return rhsType
+		}
+		c.locals[name] = rhsType
+		return rhsType
+	case syntax.NodeConstantReference:
+		name := strings.TrimSpace(strings.TrimPrefix(nodeText(c.src, left), "::"))
+		if exp, ok := c.env.LookupConstant(c.owner, name); ok {
+			c.checkType(exp, rhsType, assignmentSpan(right, n), "types/assignment-type-mismatch", fmt.Sprintf("assignment to %s type mismatch", name))
+		} else if exp, ok := c.env.LookupConstant("", name); ok {
+			c.checkType(exp, rhsType, assignmentSpan(right, n), "types/assignment-type-mismatch", fmt.Sprintf("assignment to %s type mismatch", name))
+		}
+		return rhsType
+	case syntax.NodeArgumentList:
+		// Multiple assignment: evaluate targets conservatively.
+		for _, t := range left.Children {
+			if t.Kind == syntax.NodeVariableReference {
+				name := strings.TrimSpace(nodeText(c.src, t))
+				if name != "" && !strings.HasPrefix(name, "@") && !strings.HasPrefix(name, "$") {
+					if _, declared := c.declared[name]; !declared {
+						c.locals[name] = rbstypes.UnknownType()
+					}
+				}
+			}
+		}
+		return rhsType
+	}
+	return rhsType
+}
+
+func assignmentSpan(right, assign *syntax.Node) syntax.Span {
+	if right != nil {
+		return right.Span
+	}
+	return assign.Span
+}
+
+func (c *checker) visitOperator(n *syntax.Node) rbstypes.Type {
+	op := n.Extra
+	left := n.Child("left")
+	right := n.Child("right")
+	var lt, rt rbstypes.Type = rbstypes.UnknownType(), rbstypes.UnknownType()
+	if left != nil {
+		lt = c.visitExpr(left)
+	}
+	if right != nil {
+		rt = c.visitExpr(right)
+	}
+	switch op {
+	case "&&", "||", "and", "or":
+		if left != nil && right != nil {
+			return joinTypes(lt, rt)
+		}
+		return rbstypes.UnknownType()
+	case "..", "...":
+		if c.env.HasClass("Range") {
+			return rbstypes.NamedArgs("Range", rbstypes.UnknownType())
+		}
+		return rbstypes.UnknownType()
+	}
+	// Lower operators to method calls when receiver class and signature exist.
+	if left != nil && right != nil {
+		return c.checkReceiverCall(lt, op, []actualArg{{typ: rt, span: right.Span}}, nil, right.Span)
+	}
+	return rbstypes.UnknownType()
+}
+
+func (c *checker) visitUnary(n *syntax.Node) rbstypes.Type {
+	op := n.Extra
+	operand := n.Child("operand")
+	if operand == nil {
+		return rbstypes.UnknownType()
+	}
+	t := c.visitExpr(operand)
+	switch op {
+	case "!", "not", "~":
+		return rbstypes.BaseType("bool")
+	case "+", "-":
+		if strings.HasPrefix(t.Render(), "Integer") || strings.HasPrefix(t.Render(), "Float") || strings.HasPrefix(t.Render(), "Numeric") {
+			return t
+		}
+		return rbstypes.UnknownType()
+	case "*", "**", "&":
+		// Splat/dynamic forwarding marker.
+		return rbstypes.UnknownType()
+	}
+	return rbstypes.UnknownType()
+}
+
+func (c *checker) visitYield(n *syntax.Node) rbstypes.Type {
+	var args []actualArg
+	if a := n.Child("args"); a != nil {
+		args = c.evalArgValues(a, true)
+	}
+	if c.methodSig == nil || c.methodSig.Block == nil {
+		return rbstypes.UnknownType()
+	}
+	blk := c.methodSig.Block
+	if len(args) > 0 {
+		c.checkArgsAgainst(c.methodID+" block yield", blk.Params, blk.Params, args, n.Span, "types/block-type-mismatch", "block argument type mismatch")
+	}
+	return blk.Return
+}
+
+func (c *checker) visitCall(n *syntax.Node) rbstypes.Type {
+	if n.Kind == syntax.NodeRequireCall {
+		if a := n.Child("args"); a != nil {
+			_ = c.visitArgList(a)
+		}
+		return rbstypes.UnknownType()
+	}
+	var recvType rbstypes.Type
+	name := ""
+	switch n.Kind {
+	case syntax.NodeMethodCall, syntax.NodeSafeNavigationCall:
+		if recv := n.Child("receiver"); recv != nil {
+			recvType = c.visitExpr(recv)
+		}
+		name = strings.TrimSpace(nodeText(c.src, n.Child("callee")))
+		if n.Kind == syntax.NodeSafeNavigationCall {
+			if recvType.Kind == rbstypes.Unknown || recvType.Kind == rbstypes.Base && (recvType.Base == "nil" || recvType.Base == "untyped") {
+				// Still evaluate args for nested calls.
+				if a := n.Child("args"); a != nil {
+					c.visitArgList(a)
+				}
+				return rbstypes.UnknownType()
+			}
+		}
+	case syntax.NodeCallExpression, syntax.NodeCommandCall:
+		name = callName(c.src, n)
+		recvType = c.selfType
+		if recvType.Kind == rbstypes.Unknown {
+			recvType = rbstypes.UnknownType()
+		}
+	default:
+		return rbstypes.UnknownType()
+	}
+	if name == "" {
+		return rbstypes.UnknownType()
+	}
+	if isDynamicMethod(name) {
+		if a := n.Child("args"); a != nil {
+			c.visitArgList(a)
+		}
+		if b := n.Child("block"); b != nil {
+			c.visitBlock(b, nil)
+		}
+		return rbstypes.UnknownType()
+	}
+	var args []actualArg
+	if a := n.Child("args"); a != nil {
+		args = c.evalArgValues(a, true)
+	}
+	blockNode := n.Child("block")
+	// attr/include/etc class-level DSL calls are not instance checks.
+	if !c.inMethod && (name == "attr_reader" || name == "attr_writer" || name == "attr_accessor" || name == "include" || name == "extend" || name == "prepend") {
+		return rbstypes.UnknownType()
+	}
+	ret := c.checkReceiverCall(recvType, name, args, blockNode, n.Span)
+	return ret
+}
+
+func isDynamicMethod(name string) bool {
+	switch name {
+	case "send", "__send__", "public_send", "method_missing", "define_method", "define_singleton_method",
+		"eval", "instance_eval", "class_eval", "module_eval", "const_get", "respond_to?", "method", "public_method",
+		"instance_variable_get", "instance_variable_set", "binding", "tap", "then", "itself":
+		return true
+	}
+	return false
+}
+
+func (c *checker) checkReceiverCall(recvType rbstypes.Type, name string, args []actualArg, blockNode *syntax.Node, callSpan syntax.Span) rbstypes.Type {
+	// Safe navigation on optional/union is unknown; check known class only.
+	if recvType.Kind == rbstypes.Unknown || recvType.Kind == rbstypes.Optional || recvType.Kind == rbstypes.Union {
+		return rbstypes.UnknownType()
+	}
+	owner := ""
+	kind := "instance-method"
+	if recvType.Kind == rbstypes.Singleton {
+		owner = recvType.Name
+		kind = "singleton-method"
+	} else if recvType.Kind == rbstypes.Class || recvType.Kind == rbstypes.Interface || recvType.Kind == rbstypes.Alias {
+		owner = recvType.Name
+		kind = "instance-method"
+	} else if recvType.Kind == rbstypes.Literal {
+		// Literal values should have been converted to base classes during
+		// inference where relevant; fall back to literal base.
+		base := literalBaseName(recvType)
+		owner = base
+	} else if recvType.Kind == rbstypes.Base && recvType.Base == "bool" {
+		owner = "TrueClass"
+	} else if recvType.Kind == rbstypes.Base && recvType.Base == "nil" {
+		owner = "NilClass"
+	}
+	if owner == "" {
+		return rbstypes.UnknownType()
+	}
+	// Constructors: Class.new maps to instance initialize and returns owner.
+	if kind == "singleton-method" && name == "new" {
+		if sig := c.env.LookupMethod(owner, "initialize", "instance-method"); sig != nil {
+			if !sig.Sig.UntypedArgs {
+				c.checkArgsAgainst(owner+".new", sig.Sig.Params, sig.Sig.Params, args, callSpan, "types/argument-type-mismatch", "argument type mismatch")
+			}
+		}
+		if blockNode != nil {
+			c.visitBlock(blockNode, nil)
+		}
+		if c.env.HasClass(owner) {
+			return rbstypes.Named(owner)
+		}
+		return rbstypes.UnknownType()
+	}
+	sig := c.env.LookupMethod(owner, name, kind)
+	if sig == nil && kind == "instance-method" {
+		// Module functions also resolve through their canonical instance alias.
+		sig = c.env.LookupMethod(owner, name, kind)
+	}
+	if sig == nil {
+		if blockNode != nil {
+			c.visitBlock(blockNode, nil)
+		}
+		return rbstypes.UnknownType()
+	}
+	if sig.Sig.UntypedArgs {
+		if blockNode != nil {
+			c.visitBlock(blockNode, sig.Sig.Block)
+		}
+		return rbstypes.UnknownType()
+	}
+	c.checkArgsAgainst(owner+sepFor(kind)+name, sig.Sig.Params, sig.Sig.Params, args, callSpan, "types/argument-type-mismatch", "argument type mismatch")
+	if blockNode != nil {
+		c.visitBlock(blockNode, sig.Sig.Block)
+	}
+	ret := sig.Sig.Return
+	if ret.Kind == rbstypes.Unknown {
+		return rbstypes.UnknownType()
+	}
+	return ret
+}
+
+func literalBaseName(t rbstypes.Type) string {
+	switch t.LiteralKind {
+	case "string":
+		return "String"
+	case "symbol":
+		return "Symbol"
+	case "integer":
+		return "Integer"
+	case "float":
+		return "Float"
+	}
+	return ""
+}
+
+func (c *checker) checkArgsAgainst(name string, _ []rbstypes.Param, params []rbstypes.Param, args []actualArg, span syntax.Span, code, label string) {
+	if len(args) == 0 {
+		// Still validate required arity below.
+	}
+	hasUnknown := false
+	hasKeyword := false
+	var positional []actualArg
+	for _, a := range args {
+		if a.splat || a.unknown {
+			hasUnknown = true
+		}
+		if a.keyword != "" {
+			hasKeyword = true
+			continue
+		}
+		if !a.splat && !a.unknown {
+			positional = append(positional, a)
+		}
+	}
+	// Determine positional parameter bounds and keyword requirements.
+	var req, opt int
+	var rest, keyrest bool
+	reqKw := map[string]rbstypes.Type{}
+	hasKeyParams := false
+	for _, p := range params {
+		switch p.Kind {
+		case "req", "trailing":
+			req++
+		case "opt":
+			opt++
+		case "rest":
+			rest = true
+		case "key":
+			hasKeyParams = true
+			reqKw[p.Keyword] = p.Type
+		case "keyopt":
+			hasKeyParams = true
+		case "keyrest":
+			keyrest = true
+			hasKeyParams = true
+		}
+	}
+	// If call has unknown/splat arguments, skip arity checks.
+	if !hasUnknown {
+		if !rest && len(positional) > req+opt {
+			c.addDiag(code, fmt.Sprintf("%s: wrong number of arguments (expected %d..%d, got %d)", name, req, req+opt, len(positional)), span)
+			return
+		}
+		if len(positional) < req {
+			c.addDiag(code, fmt.Sprintf("%s: wrong number of arguments (expected at least %d, got %d)", name, req, len(positional)), span)
+			return
+		}
+		if hasKeyParams && len(reqKw) > 0 {
+			seen := map[string]bool{}
+			for _, a := range args {
+				if a.keyword != "" {
+					seen[a.keyword] = true
+				}
+			}
+			var missing []string
+			for k := range reqKw {
+				if !seen[k] {
+					missing = append(missing, k)
+				}
+			}
+			if len(missing) > 0 {
+				sort.Strings(missing)
+				c.addDiag(code, fmt.Sprintf("%s: missing required keyword argument(s): %s", name, strings.Join(missing, ", ")), span)
+				return
+			}
+		}
+	}
+	if hasUnknown || hasKeyword && !hasKeyParams {
+		return
+	}
+	// Match positional params in order (req, opt, trailing; rest consumes rest).
+	pi := 0
+	ai := 0
+	for _, p := range params {
+		if p.Kind == "key" || p.Kind == "keyopt" || p.Kind == "keyrest" || p.Kind == "block" {
+			continue
+		}
+		switch p.Kind {
+		case "req", "opt", "trailing":
+			if ai >= len(positional) {
+				continue
+			}
+			a := positional[ai]
+			ai++
+			pi++
+			if p.Type.Kind != rbstypes.Unknown {
+				if ok, known := rbstypes.Compatible(p.Type, a.typ, c.env); known && !ok {
+					c.addDiag(code, fmt.Sprintf("%s: %s (argument %d): expected %s, got %s", name, label, pi, p.Type.Render(), a.typ.Render()), a.span)
+				}
+			}
+		case "rest":
+			for ; ai < len(positional); ai++ {
+				a := positional[ai]
+				if p.Type.Kind != rbstypes.Unknown {
+					if ok, known := rbstypes.Compatible(p.Type, a.typ, c.env); known && !ok {
+						c.addDiag(code, fmt.Sprintf("%s: %s (rest argument): expected %s, got %s", name, label, p.Type.Render(), a.typ.Render()), a.span)
+					}
+				}
+			}
+		}
+	}
+	_ = keyrest
+	// Check keyword argument types when expected keyword names match.
+	if hasKeyword {
+		for _, a := range args {
+			if a.keyword == "" {
+				continue
+			}
+			for _, p := range params {
+				if (p.Kind == "key" || p.Kind == "keyopt") && p.Keyword == a.keyword && p.Type.Kind != rbstypes.Unknown {
+					if ok, known := rbstypes.Compatible(p.Type, a.typ, c.env); known && !ok {
+						c.addDiag(code, fmt.Sprintf("%s: %s (keyword %s): expected %s, got %s", name, label, a.keyword, p.Type.Render(), a.typ.Render()), a.span)
+					}
+				}
+			}
+		}
+	}
+}
+
+func isRequiredParam(p rbstypes.Param) bool {
+	// RBS optional keyword params are represented as opt? F13 Param.Kind for
+	// keyword is "key" and optional indicator may be in Name; conservatively
+	// treat all key params with Keyword set as required unless Name? The RBS
+	// parser sets Kind "key" for both "key: T" and "?key: T" (distinguished by
+	// Param.Kind/Name?); inspect: optional keyword uses Kind "key" and Name may
+	// begin "?"? We conservatively only require when Kind is "key" and Type
+	// known; if optional metadata unavailable this might false-positive, so
+	// only enforce required keywords when all params are key/req? Keep safe:
+	// check p.Kind == "key" and p.Name == "" (RBS parser sets NoType etc).
+	return p.Kind == "key"
+}
+
+func (c *checker) visitBlock(block *syntax.Node, expected *rbstypes.Block) {
+	if block == nil {
+		return
+	}
+	savedLocals, savedDeclared := c.locals, c.declared
+	savedBlockRet, savedBlockCode := c.blockReturn, c.blockCode
+	c.locals = copyTypeMap(c.locals)
+	if c.locals == nil {
+		c.locals = map[string]rbstypes.Type{}
+	}
+	if expected != nil {
+		params := paramNames(c.src, block.Child("params"))
+		idx := 0
+		for _, ep := range expected.Params {
+			if idx >= len(params) {
+				break
+			}
+			if ep.Kind == "rest" || ep.Kind == "keyrest" {
+				idx++
+				continue
+			}
+			name := ep.Name
+			if name == "" || params[idx].name != name {
+				name = params[idx].name
+			}
+			if name != "" {
+				c.locals[name] = ep.Type
+			}
+			idx++
+		}
+		for _, p := range params {
+			if _, ok := c.locals[p.name]; !ok && p.name != "" {
+				c.locals[p.name] = rbstypes.UnknownType()
+			}
+		}
+		if expected.Return.Kind != rbstypes.Unknown {
+			rr := expected.Return
+			c.blockReturn = &rr
+			c.blockCode = "types/block-type-mismatch"
+		}
+	} else {
+		for _, p := range paramNames(c.src, block.Child("params")) {
+			if p.name != "" {
+				if _, ok := c.locals[p.name]; !ok {
+					c.locals[p.name] = rbstypes.UnknownType()
+				}
+			}
+		}
+	}
+	body := block.Child("body")
+	finalType, finalNode := c.visitBody(body)
+	if c.blockReturn != nil && finalType.Kind != rbstypes.Unknown && finalNode != nil && finalNode.Kind != syntax.NodeReturnStatement {
+		c.checkType(*c.blockReturn, finalType, finalNode.Span, "types/block-type-mismatch", "block return type mismatch")
+	}
+	c.locals, c.declared = savedLocals, savedDeclared
+	c.blockReturn, c.blockCode = savedBlockRet, savedBlockCode
+}
+
+func (c *checker) checkType(expected, actual rbstypes.Type, span syntax.Span, code, label string) {
+	if expected.Kind == rbstypes.Unknown || actual.Kind == rbstypes.Unknown {
+		return
+	}
+	if expected.Kind == rbstypes.Base && (expected.Base == "void" || expected.Base == "untyped" || expected.Base == "top") {
+		return
+	}
+	if actual.Kind == rbstypes.Base && (actual.Base == "void" || actual.Base == "untyped" || actual.Base == "top") {
+		return
+	}
+	ok, known := rbstypes.Compatible(expected, actual, c.env)
+	if !known || ok {
+		return
+	}
+	c.addDiag(code, fmt.Sprintf("%s: expected %s, got %s", label, expected.Render(), actual.Render()), span)
+}

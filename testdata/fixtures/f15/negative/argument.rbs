@@ -1,0 +1,3 @@
+class Calc
+  def takes_integer: (Integer) -> Integer
+end

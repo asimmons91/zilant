@@ -25170,7 +25170,7 @@
       "reviewer": "zilant-f01-curation"
     }
   ],
-  "contentSha256": "698c71af4b20b109b635d1e60f5881230b51b3bdcbd88d2136d1dd21bdf7e97d",
+  "contentSha256": "6fc9993ff1c52013fbce348ae5710bff67a4c368de8669366ed8663ead41ecda",
   "coverage": [
     {
       "area": "api",
@@ -51763,12 +51763,15 @@
     "inlineRbs": {
       "baseLanguage": "rbs-4.4.1",
       "diagnosticCodes": [
+        "rbs/conflicting-declaration",
+        "rbs/duplicate-declaration",
         "rbs/expected-token",
         "rbs/invalid-inline-annotation",
         "rbs/invalid-inline-directive",
         "rbs/invalid-literal",
         "rbs/limit-exceeded",
         "rbs/unexpected-token",
+        "rbs/unknown-name",
         "rbs/unterminated-construct"
       ],
       "diagnosticProvider": "rbs",
@@ -101436,6 +101439,30 @@
     },
     {
       "defaultSeverity": "error",
+      "id": "rbs/conflicting-declaration",
+      "preset": "recommended",
+      "provenance": [
+        "F15 RBS environment conflicting-declaration diagnostics"
+      ],
+      "provider": "rbs",
+      "reviewer": "zilant-f01-curation",
+      "summary": "F15 conflicting rbs declaration diagnostic.",
+      "title": "Conflicting RBS declaration"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "rbs/duplicate-declaration",
+      "preset": "recommended",
+      "provenance": [
+        "F15 RBS environment duplicate-declaration diagnostics"
+      ],
+      "provider": "rbs",
+      "reviewer": "zilant-f01-curation",
+      "summary": "F15 duplicate rbs declaration diagnostic.",
+      "title": "Duplicate RBS declaration"
+    },
+    {
+      "defaultSeverity": "error",
       "id": "rbs/expected-token",
       "preset": "recommended",
       "provenance": [
@@ -101505,6 +101532,18 @@
       "reviewer": "zilant-f01-curation",
       "summary": "RBS source contains an unexpected or invalid token or construct.",
       "title": "Unexpected RBS token"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "rbs/unknown-name",
+      "preset": "recommended",
+      "provenance": [
+        "F15 RBS environment name-resolution diagnostics"
+      ],
+      "provider": "rbs",
+      "reviewer": "zilant-f01-curation",
+      "summary": "F15 unknown rbs type name diagnostic.",
+      "title": "Unknown RBS type name"
     },
     {
       "defaultSeverity": "error",
@@ -101601,6 +101640,54 @@
       "reviewer": "zilant-f01-curation",
       "summary": "A string, heredoc, regex, percent literal, or block comment is not terminated.",
       "title": "Unterminated syntax construct"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "types/argument-type-mismatch",
+      "preset": "recommended",
+      "provenance": [
+        "F15 conservative type checker diagnostics"
+      ],
+      "provider": "types",
+      "reviewer": "zilant-f01-curation",
+      "summary": "F15 type argument mismatch diagnostic.",
+      "title": "Type argument mismatch"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "types/assignment-type-mismatch",
+      "preset": "recommended",
+      "provenance": [
+        "F15 conservative type checker diagnostics"
+      ],
+      "provider": "types",
+      "reviewer": "zilant-f01-curation",
+      "summary": "F15 type assignment mismatch diagnostic.",
+      "title": "Type assignment mismatch"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "types/block-type-mismatch",
+      "preset": "recommended",
+      "provenance": [
+        "F15 conservative type checker diagnostics"
+      ],
+      "provider": "types",
+      "reviewer": "zilant-f01-curation",
+      "summary": "F15 type block mismatch diagnostic.",
+      "title": "Type block mismatch"
+    },
+    {
+      "defaultSeverity": "error",
+      "id": "types/return-type-mismatch",
+      "preset": "recommended",
+      "provenance": [
+        "F15 conservative type checker diagnostics"
+      ],
+      "provider": "types",
+      "reviewer": "zilant-f01-curation",
+      "summary": "F15 type return mismatch diagnostic.",
+      "title": "Type return mismatch"
     }
   ],
   "tierSignals": null,

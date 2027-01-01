@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "profileId": "dragonruby-7.25",
+  "source": "testdata/fixtures/f15/corpus.json",
+  "features": [
+    "project-rbs",
+    "inline-rbs",
+    "dynamic-unknown",
+    "data-struct-gating",
+    "attr-reader",
+    "argument-mismatch",
+    "return-mismatch",
+    "severity-mapping",
+    "assignment-mismatch",
+    "block-mismatch",
+    "rbs-unknown-name",
+    "rbs-conflicting-declaration",
+    "rbs-duplicate-declaration"
+  ],
+  "acceptedFixtures": 1,
+  "negativeFixtures": 7,
+  "falsePositiveGate": "zero provider-types diagnostics on accepted corpus with type-diagnostics enabled"
+}

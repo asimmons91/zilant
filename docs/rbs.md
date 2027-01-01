@@ -1,4 +1,4 @@
-# RBS Parser, Inline RBS v1, Core Profile, and Signature Packs (F13/F14)
+# RBS Parser, Inline RBS v1, Core Profile, Signature Packs, and Type Checking (F13–F15)
 
 F13 provides Zilant's pure-Go RBS 4.4.1 parser and Zilant Inline RBS v1
 extraction. F14 adds the versioned `mruby-core-profile` inventory, typed
@@ -433,3 +433,105 @@ from source, inspects the SDK, or invents missing signatures. Type inference,
 compatibility checking, cross-file environment merging, `types/*` diagnostics,
 CLI `.rbs`/inline wiring, and formatter behavior remain F15 scope; F14 emits no
 lint rules, type diagnostics, fixes, LSP features, or formatter transformations.
+
+
+## Type environment, conservative checker, and CLI integration (F15)
+
+### Type model and compatibility (`internal/rbstypes`)
+
+The pure-Go immutable type model covers RBS class/interface/alias/variable/
+singleton/literal/union/intersection/optional/tuple/record/proc types, base
+`self`/`instance`/`class`/`void`/`untyped`/`top`/`bot`/`bool`/`boolish`/`nil`,
+method/block parameter kinds, and deterministic bounded rendering. Compatibility
+is conservative: `untyped`/unknown inputs never produce a diagnostic; `top`
+accepts all values; `bot` is assignable to all; `void` skips value checks;
+optional/nil/union/intersection rules follow F15-R2; aliases/generics/tuples/
+records/procs are checked only when fully resolved (otherwise unknown-
+compatible); known primitive classes use a small built-in relation (Integer/
+Float to Numeric, all classes to Object, distinct primitives disjoint) and
+declared project class superclass/mixin ancestry resolves nominal compatibility.
+Unresolved ancestry returns unknown-compatible rather than a type error.
+
+### Immutable per-scope environment (`internal/typecheck`)
+
+`typecheck.Build(ctx, Options)` builds one immutable environment per invocation
+from F14 `internal/rbssigs` core/DragonRuby layers (available declarations
+only), project `.rbs` files parsed by F13, inline annotations extracted by F13
+from all in-scope Ruby files, and syntactic Ruby class/module/def/attr/mixin
+fallback declarations from M1 ASTs. Precedence is core < DragonRuby < project
+`.rbs` < inline annotations; syntactic Ruby fallback is lowest-precedence and
+never overrides project/inline signatures. Reopened classes/modules aggregate;
+same-layer duplicate type aliases/constants emit `rbs/duplicate-declaration`;
+conflicting same-layer signatures/superclasses/aliases emit
+`rbs/conflicting-declaration` and make the affected signature conservative
+unknown; cross-layer user overrides are silent. Unknown user type references
+emit `rbs/unknown-name` after `use` alias/wildcard resolution; conditional
+Data/Struct inline declarations are included only when the resolved F14 profile
+marks the feature available (otherwise preserved but not semantically added).
+Limits default to 4,096 files / 64 MiB / 200,000 declarations and emit
+`rbs/limit-exceeded` on cap exceedance; cancellation returns context errors.
+`Environment` exposes immutable lookup/ancestry/coverage/diagnostic APIs and is
+safe for concurrent readers.
+
+### Conservative local inference/checking matrix
+
+The checker operates per declaration/block over M1 parser results and checks only
+provable incompatibilities when both expected and actual types are fully known:
+
+- literals infer `Integer`/`Float`/`Symbol`/`String`/`bool`/`nil` when classes
+  are available; strings/heredocs/percent/regexp remain opaque (no inner
+  interpolation checking); `%w`/`%W` infer `Array[String]` when available;
+  arrays/hashes/ranges infer untyped element containers; character is String.
+- locals infer assignments and widen branch/loop joins conservatively to unknown
+  when types differ; declared parameters/ivars/constants/globals are checked on
+  assignment (`types/assignment-type-mismatch`); unannotated methods remain
+  untyped/unknown.
+- known receivers/methods resolve through environment ancestry/mixins; `new`
+  maps to instance `initialize`; overloaded/ambiguous/untyped signatures skip
+  argument checks; splat/double-splat/dynamic calls are unknown; argument/arity
+  mismatches emit `types/argument-type-mismatch`; operators lower to method
+  calls when a signature exists.
+- blocks/lambdas use expected block parameter/return signatures when known
+  (`types/block-type-mismatch` on known block/yield mismatch); unknown blocks
+  skip strict arity/type assumptions.
+- returns check explicit `return` and implicit final body values against known
+  non-void/untyped declared return types (`types/return-type-mismatch`);
+  control flow joins conservatively; no exhaustiveness/condition-type errors.
+- `send`/`public_send`/`method_missing`/`define_method`/`eval`/`class_eval`/
+  `instance_eval`/`const_get`/reflection and unresolved constants/ivars/globals
+  are unknown and never type-error; malformed/partial files emit no checker
+  diagnostics.
+
+### Diagnostics, config, CLI, and formatter
+
+F15 adds fixed provider-`rbs` environment diagnostics (`rbs/unknown-name`,
+`rbs/duplicate-declaration`, `rbs/conflicting-declaration`) and provider-`types`
+diagnostics (`types/argument-type-mismatch`, `types/return-type-mismatch`,
+`types/assignment-type-mismatch`, `types/block-type-mismatch`). `[rbs]
+type-diagnostics` (`off|error|warning|info|hint`, default `off`) enables and maps
+all `types/*` severities; provider-`rbs` diagnostics stay fixed errors
+independent of config/presets/directives. Non-lint rules (`rbs/*`, `types/*`,
+`syntax/*`) are rejected from `[lint.rules]` with provider-specific messages.
+
+CLI lint default analyzer parses `.rbs` files with F13 always and reports
+provider-`rbs` parser diagnostics; Ruby targets always parse M1 and extract
+inline RBS diagnostics (unless `# rbs_inline: disabled`). When type diagnostics
+are enabled, it builds one environment per scope/config context, reports scope
+environment diagnostics once with canonical display paths, and runs the
+checker on target Ruby files through existing providers/rules/excludes/fail-on/
+text/JSON/SARIF/exit flows. No new commands/flags/JSON schema versions; `.rbs`
+targets are not checked as Ruby bodies; stdin uses its virtual path/scope/config.
+Formatter `.rbs` handling validates shared UTF-8 and F13 parse; valid `.rbs` is
+byte-preserving passthrough (BOM/CRLF preserved, no mtime churn when unchanged),
+malformed/error `.rbs` refuses with diagnostics on stderr, no writes, exit `1`
+for in-place/stdin/check/diff; malformed inline annotations in Ruby never refuse
+Ruby formatting and formatter behavior remains independent of config/filters.
+
+Doctor reports the bundled inline dialect/core profile availability/signature
+pack hash/counts and effective per-scope `[rbs] paths`/`type-diagnostics` values
+and sources. Fixtures/corpus live under `testdata/fixtures/f15/` with synthetic
+MIT accepted/dynamic/Data-Struct zero-false-positive cases and negative fixtures
+for every F15 diagnostic; `FuzzTypeCheck` runs seed/generated parser+inline+
+environment+checker inputs; benchmarks cover 1000-line environment build and
+type check (provisional local-dev entries in `benchmarks/baselines.json`; measured
+~20 ms build / ~2.5 ms check, well under the DESIGN §1.8 150 ms lint target).

@@ -1,0 +1,128 @@
+schema-version: 1
+fixtures:
+  - path: accepted/data_struct.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 Ruby corpus fixture."
+  - path: accepted/dynamic.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 Ruby corpus fixture."
+  - path: accepted/inline.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 Ruby corpus fixture."
+  - path: accepted/main.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 Ruby corpus fixture."
+  - path: accepted/sig/main.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 RBS fixture."
+  - path: corpus.json
+    kind: corpus
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "F15 corpus expectations, feature tags, scopes, and expected diagnostics."
+  - path: negative/argument.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 Ruby corpus fixture."
+  - path: negative/argument.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 RBS fixture."
+  - path: negative/assignment.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 Ruby corpus fixture."
+  - path: negative/assignment.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 RBS fixture."
+  - path: negative/block.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 Ruby corpus fixture."
+  - path: negative/block.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 RBS fixture."
+  - path: negative/conflict_a.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 RBS fixture."
+  - path: negative/conflict_b.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 RBS fixture."
+  - path: negative/duplicate_a.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 RBS fixture."
+  - path: negative/duplicate_b.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 RBS fixture."
+  - path: negative/return.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 Ruby corpus fixture."
+  - path: negative/unknown.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F15; original synthetic DragonRuby/RBS/Ruby fixture."
+    purpose: "Synthetic MIT F15 RBS fixture."

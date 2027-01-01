@@ -33,12 +33,16 @@ type contextAnalyzer interface {
 type defaultAnalyzer struct {
 	ctx     context.Context
 	profile func(path string) syntax.Profile
+	scope   func(ctx context.Context, path string, content []byte, profile syntax.Profile) ([]diag.Diagnostic, error)
 }
 
 func (a defaultAnalyzer) Analyze(path string, content []byte) ([]diag.Diagnostic, error) {
 	var profile syntax.Profile
 	if a.profile != nil {
 		profile = a.profile(path)
+	}
+	if a.scope != nil {
+		return a.scope(a.ctx, path, content, profile)
 	}
 	if !isRubySourcePath(path) {
 		return validateNonRubyUTF8(path, content), nil
@@ -47,6 +51,9 @@ func (a defaultAnalyzer) Analyze(path string, content []byte) ([]diag.Diagnostic
 }
 
 func (a defaultAnalyzer) AnalyzeContext(ctx context.Context, path string, content []byte, profile syntax.Profile) ([]diag.Diagnostic, error) {
+	if a.scope != nil {
+		return a.scope(ctx, path, content, profile)
+	}
 	if !isRubySourcePath(path) {
 		return validateNonRubyUTF8(path, content), nil
 	}
@@ -85,7 +92,7 @@ func validateNonRubyUTF8(path string, content []byte) []diag.Diagnostic {
 	return nil
 }
 
-var documentedProviders = []string{"lint", "syntax", "types", "config", "hlsl", "asset"}
+var documentedProviders = []string{"lint", "syntax", "rbs", "types", "config", "hlsl", "asset"}
 
 func validProvider(p string) bool {
 	for _, v := range documentedProviders {
@@ -296,10 +303,13 @@ func runLint(opts *RunOptions, parsed *parsedCLI, p *printer, state *runState) i
 
 	analyzer := opts.Analyzer
 	defaultAnalyzerUsed := false
+	typeState := newTypesAnalysisState(rt, opts, resolved)
 	if analyzer == nil {
 		defaultAnalyzerUsed = true
 		analyzer = defaultAnalyzer{ctx: opts.Context, profile: func(path string) syntax.Profile {
 			return rt.syntaxProfileForPath(path, false)
+		}, scope: func(ctx context.Context, path string, content []byte, profile syntax.Profile) ([]diag.Diagnostic, error) {
+			return analyzeDefaultWithTypes(ctx, rt, opts, resolved, typeState, path, content, profile)
 		}}
 	}
 
@@ -455,7 +465,9 @@ func runLint(opts *RunOptions, parsed *parsedCLI, p *printer, state *runState) i
 				return 2
 			}
 			for _, d := range ds {
-				d.Path = display
+				if d.Path == "" {
+					d.Path = display
+				}
 				allDiags = append(allDiags, d)
 			}
 		}
@@ -481,6 +493,11 @@ func runLint(opts *RunOptions, parsed *parsedCLI, p *printer, state *runState) i
 		}
 	}
 
+	for k, v := range typeState.contents {
+		if _, ok := contentsByDisplay[k]; !ok {
+			contentsByDisplay[k] = v
+		}
+	}
 	switch lint.Format {
 	case "json":
 		out, rerr := diag.RenderJSON(filtered, summary)

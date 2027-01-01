@@ -1,0 +1,858 @@
+// Package rbstypes implements Zilant's immutable pure-Go RBS type model,
+// conservative compatibility rules, and deterministic rendering (F15).
+package rbstypes
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+
+	"github.com/asimmons91/zilant/internal/rbssyntax"
+)
+
+type Kind string
+
+const (
+	Unknown      Kind = "unknown"
+	Class        Kind = "class"
+	Interface    Kind = "interface"
+	Alias        Kind = "alias"
+	Variable     Kind = "variable"
+	Singleton    Kind = "singleton"
+	Literal      Kind = "literal"
+	Union        Kind = "union"
+	Intersection Kind = "intersection"
+	Optional     Kind = "optional"
+	Tuple        Kind = "tuple"
+	Record       Kind = "record"
+	Proc         Kind = "proc"
+	Base         Kind = "base"
+)
+
+type RecordField struct {
+	Name     string
+	Optional bool
+	Type     Type
+}
+
+type Param struct {
+	Kind    string // req | opt | rest | trailing | key | keyrest
+	Name    string
+	Keyword string
+	Type    Type
+}
+
+type Block struct {
+	Optional bool
+	Params   []Param
+	Return   Type
+}
+
+type Method struct {
+	Params      []Param
+	Block       *Block
+	Return      Type
+	UntypedArgs bool
+}
+
+type Type struct {
+	Kind        Kind
+	Name        string
+	Args        []Type
+	LiteralKind string // string | symbol | integer | boolean
+	Value       string
+	Elements    []Type
+	Fields      []RecordField
+	Left        *Type
+	Right       *Type
+	Inner       *Type
+	Proc        *Method
+	Base        string
+}
+
+func UnknownType() Type      { return Type{Kind: Unknown} }
+func Named(name string) Type { return Type{Kind: Class, Name: name} }
+func NamedArgs(name string, args ...Type) Type {
+	return Type{Kind: Class, Name: name, Args: cloneTypes(args)}
+}
+func BaseType(name string) Type         { return Type{Kind: Base, Base: name} }
+func LiteralType(kind, val string) Type { return Type{Kind: Literal, LiteralKind: kind, Value: val} }
+func VariableType(name string) Type     { return Type{Kind: Variable, Name: name} }
+func UnionType(a, b Type) Type          { return Type{Kind: Union, Left: &a, Right: &b} }
+func OptionalType(inner Type) Type      { return Type{Kind: Optional, Inner: &inner} }
+func cloneTypes(in []Type) []Type       { return append([]Type(nil), in...) }
+
+// FromRBS converts an F13 normalized RBS type into an immutable value type.
+func FromRBS(t *rbssyntax.Type) Type {
+	if t == nil {
+		return UnknownType()
+	}
+	switch t.Kind {
+	case rbssyntax.TypeClass:
+		return Type{Kind: Class, Name: t.Name, Args: fromRBSList(t.Args)}
+	case rbssyntax.TypeInterface:
+		return Type{Kind: Interface, Name: t.Name, Args: fromRBSList(t.Args)}
+	case rbssyntax.TypeAlias:
+		return Type{Kind: Alias, Name: t.Name, Args: fromRBSList(t.Args)}
+	case rbssyntax.TypeVariable:
+		return Type{Kind: Variable, Name: t.Name}
+	case rbssyntax.TypeSingleton:
+		if len(t.Args) > 0 {
+			inner := Type{Kind: Class, Name: t.Name, Args: fromRBSList(t.Args)}
+			return Type{Kind: Singleton, Inner: &inner}
+		}
+		return Type{Kind: Singleton, Name: t.Name}
+	case rbssyntax.TypeLiteral:
+		return Type{Kind: Literal, LiteralKind: t.LiteralKind, Value: t.Value}
+	case rbssyntax.TypeUnion:
+		l, r := FromRBS(t.Left), FromRBS(t.Right)
+		return Type{Kind: Union, Left: &l, Right: &r}
+	case rbssyntax.TypeIntersection:
+		l, r := FromRBS(t.Left), FromRBS(t.Right)
+		return Type{Kind: Intersection, Left: &l, Right: &r}
+	case rbssyntax.TypeOptional:
+		in := FromRBS(t.Inner)
+		return Type{Kind: Optional, Inner: &in}
+	case rbssyntax.TypeTuple:
+		return Type{Kind: Tuple, Elements: fromRBSList(t.Elements)}
+	case rbssyntax.TypeRecord:
+		fields := make([]RecordField, 0, len(t.Fields))
+		for _, f := range t.Fields {
+			fields = append(fields, RecordField{Name: f.Name, Optional: f.Optional, Type: FromRBS(f.Type)})
+		}
+		return Type{Kind: Record, Fields: fields}
+	case rbssyntax.TypeBase:
+		return Type{Kind: Base, Base: t.Base}
+	case rbssyntax.TypeProc:
+		if t.Proc == nil {
+			return UnknownType()
+		}
+		in := MethodFromRBS(t.Proc)
+		return Type{Kind: Proc, Proc: &in}
+	default:
+		return UnknownType()
+	}
+}
+
+func fromRBSList(in []*rbssyntax.Type) []Type {
+	out := make([]Type, 0, len(in))
+	for _, t := range in {
+		out = append(out, FromRBS(t))
+	}
+	return out
+}
+
+// MethodFromRBS converts a normalized RBS method/block type.
+func MethodFromRBS(m *rbssyntax.MethodType) Method {
+	if m == nil {
+		return Method{Return: UnknownType(), UntypedArgs: true}
+	}
+	out := Method{UntypedArgs: m.UntypedArgs, Return: FromRBS(m.Return)}
+	if m.UntypedArgs {
+		out.Return = UnknownType()
+	}
+	for _, p := range m.Params {
+		kind := p.Kind
+		if kind == "" {
+			kind = "req"
+		}
+		out.Params = append(out.Params, Param{Kind: kind, Name: p.Name, Keyword: p.Keyword, Type: paramType(p)})
+	}
+	if m.Block != nil {
+		b := &Block{Optional: m.Block.Optional, Return: FromRBS(m.Block.Return)}
+		if m.Block.UntypedArgs {
+			b.Return = UnknownType()
+		}
+		for _, p := range m.Block.Params {
+			kind := p.Kind
+			if kind == "" {
+				kind = "req"
+			}
+			b.Params = append(b.Params, Param{Kind: kind, Name: p.Name, Keyword: p.Keyword, Type: paramType(p)})
+		}
+		out.Block = b
+	}
+	return out
+}
+
+func paramType(p rbssyntax.Param) Type {
+	if p.NoType || p.Type == nil {
+		return UnknownType()
+	}
+	return FromRBS(p.Type)
+}
+
+// Render returns a deterministic bounded human-readable type string.
+func (t Type) Render() string {
+	var b strings.Builder
+	renderInto(&b, t, 0)
+	s := b.String()
+	if len(s) > 160 {
+		s = s[:157] + "..."
+	}
+	return s
+}
+
+func renderInto(b *strings.Builder, t Type, depth int) {
+	if depth > 16 {
+		b.WriteString("...")
+		return
+	}
+	switch t.Kind {
+	case Unknown:
+		b.WriteString("untyped")
+	case Class, Interface, Alias:
+		b.WriteString(t.Name)
+		if len(t.Args) > 0 {
+			b.WriteByte('[')
+			for i, a := range t.Args {
+				if i > 0 {
+					b.WriteString(", ")
+				}
+				renderInto(b, a, depth+1)
+			}
+			b.WriteByte(']')
+		}
+	case Variable:
+		b.WriteString(t.Name)
+	case Singleton:
+		b.WriteString("singleton(")
+		if t.Inner != nil {
+			renderInto(b, *t.Inner, depth+1)
+		} else {
+			b.WriteString(t.Name)
+		}
+		b.WriteByte(')')
+	case Literal:
+		switch t.LiteralKind {
+		case "symbol":
+			b.WriteByte(':')
+			b.WriteString(t.Value)
+		case "boolean":
+			b.WriteString(t.Value)
+		default:
+			b.WriteString(t.Value)
+		}
+	case Union:
+		if t.Left != nil {
+			renderInto(b, *t.Left, depth+1)
+		}
+		b.WriteString(" | ")
+		if t.Right != nil {
+			renderInto(b, *t.Right, depth+1)
+		}
+	case Intersection:
+		if t.Left != nil {
+			renderInto(b, *t.Left, depth+1)
+		}
+		b.WriteString(" & ")
+		if t.Right != nil {
+			renderInto(b, *t.Right, depth+1)
+		}
+	case Optional:
+		if t.Inner != nil {
+			renderInto(b, *t.Inner, depth+1)
+		}
+		b.WriteByte('?')
+	case Tuple:
+		b.WriteByte('[')
+		for i, e := range t.Elements {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			renderInto(b, e, depth+1)
+		}
+		b.WriteByte(']')
+	case Record:
+		b.WriteByte('{')
+		for i, f := range t.Fields {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			b.WriteString(f.Name)
+			if f.Optional {
+				b.WriteByte('?')
+			}
+			b.WriteString(": ")
+			renderInto(b, f.Type, depth+1)
+		}
+		b.WriteByte('}')
+	case Proc:
+		b.WriteString("^(...) -> ...")
+	case Base:
+		if t.Base == "" {
+			b.WriteString("untyped")
+		} else {
+			b.WriteString(t.Base)
+		}
+	default:
+		b.WriteString("untyped")
+	}
+}
+
+// Ancestry supplies resolved class/module relationships. Missing information
+// must return ok=false / nil so compatibility remains conservative.
+type Ancestry interface {
+	Superclass(name string) (string, bool)
+	Includes(name string) []string
+	Declared(name string) bool
+}
+
+// Compatible reports whether actual is conservatively assignable to expected.
+// known=false means compatibility could not be proven; callers must not emit a
+// type diagnostic when known is false.
+func Compatible(expected, actual Type, anc Ancestry) (compatible, known bool) {
+	return compatibleDepth(expected, actual, anc, 0)
+}
+
+func compatibleDepth(expected, actual Type, anc Ancestry, depth int) (bool, bool) {
+	if depth > 48 {
+		return true, false
+	}
+	if expected.Kind == Unknown || actual.Kind == Unknown {
+		return true, false
+	}
+	if expected.Kind == Variable || actual.Kind == Variable {
+		return true, false
+	}
+	if expected.Kind == Base {
+		switch expected.Base {
+		case "top":
+			return true, true
+		case "untyped", "void":
+			return true, false
+		case "bot":
+			return true, true
+		case "bool", "boolish":
+			return compatibleBool(expected.Base, actual, anc, depth)
+		case "nil":
+			return compatibleNil(expected, actual, anc, depth)
+		case "self", "instance", "class":
+			return true, false
+		default:
+			return true, false
+		}
+	}
+	if actual.Kind == Base {
+		switch actual.Base {
+		case "bot":
+			return true, true
+		case "untyped", "top", "void", "self", "instance", "class", "boolish":
+			return true, false
+		case "bool":
+			return compatibleExpectedBool(expected)
+		case "nil":
+			return compatibleExpectedNil(expected, anc, depth)
+		default:
+			return true, false
+		}
+	}
+	// Normalize aliases/singletons/interfaces only when concretely named.
+	switch expected.Kind {
+	case Alias, Interface:
+		// Without expansion, compare by nominal name.
+		if expected.Name == "" {
+			return true, false
+		}
+	case Class:
+		if expected.Name == "" {
+			return true, false
+		}
+	}
+	switch actual.Kind {
+	case Alias, Interface:
+		if actual.Name == "" {
+			return true, false
+		}
+	case Class:
+		if actual.Name == "" {
+			return true, false
+		}
+	}
+	// Optional expected is union with nil; optional actual is union with nil.
+	if expected.Kind == Optional {
+		if actual.Kind == Base && actual.Base == "nil" {
+			return true, true
+		}
+		if actual.Kind == Optional && actual.Inner != nil {
+			return compatibleDepth(expected, *actual.Inner, anc, depth+1)
+		}
+		if expected.Inner == nil {
+			return true, false
+		}
+		if ok, known := compatibleDepth(*expected.Inner, actual, anc, depth+1); known {
+			return ok, true
+		}
+		return true, false
+	}
+	if actual.Kind == Optional {
+		if actual.Inner == nil {
+			return true, false
+		}
+		// nil member must also be compatible with expected.
+		if okN, knownN := compatibleDepth(expected, BaseType("nil"), anc, depth+1); knownN {
+			if okI, knownI := compatibleDepth(expected, *actual.Inner, anc, depth+1); knownI {
+				return okN && okI, true
+			}
+			return true, false
+		}
+		return true, false
+	}
+	if expected.Kind == Union {
+		if expected.Left == nil || expected.Right == nil {
+			return true, false
+		}
+		if actual.Kind == Union && actual.Left != nil && actual.Right != nil {
+			ok1, k1 := compatibleDepth(expected, *actual.Left, anc, depth+1)
+			ok2, k2 := compatibleDepth(expected, *actual.Right, anc, depth+1)
+			if k1 && k2 {
+				return ok1 && ok2, true
+			}
+			return true, false
+		}
+		ok1, k1 := compatibleDepth(*expected.Left, actual, anc, depth+1)
+		if k1 && ok1 {
+			return true, true
+		}
+		ok2, k2 := compatibleDepth(*expected.Right, actual, anc, depth+1)
+		if k2 && ok2 {
+			return true, true
+		}
+		if k1 && k2 {
+			return false, true
+		}
+		return true, false
+	}
+	if actual.Kind == Union {
+		if actual.Left == nil || actual.Right == nil {
+			return true, false
+		}
+		ok1, k1 := compatibleDepth(expected, *actual.Left, anc, depth+1)
+		ok2, k2 := compatibleDepth(expected, *actual.Right, anc, depth+1)
+		if k1 && k2 {
+			return ok1 && ok2, true
+		}
+		return true, false
+	}
+	if expected.Kind == Intersection {
+		if expected.Left == nil || expected.Right == nil {
+			return true, false
+		}
+		ok1, k1 := compatibleDepth(*expected.Left, actual, anc, depth+1)
+		ok2, k2 := compatibleDepth(*expected.Right, actual, anc, depth+1)
+		if k1 && k2 {
+			return ok1 && ok2, true
+		}
+		return true, false
+	}
+	if actual.Kind == Intersection {
+		if actual.Left == nil || actual.Right == nil {
+			return true, false
+		}
+		ok1, k1 := compatibleDepth(expected, *actual.Left, anc, depth+1)
+		if k1 && ok1 {
+			return true, true
+		}
+		ok2, k2 := compatibleDepth(expected, *actual.Right, anc, depth+1)
+		if k2 && ok2 {
+			return true, true
+		}
+		if k1 && k2 {
+			return false, true
+		}
+		return true, false
+	}
+	if expected.Kind == Literal || actual.Kind == Literal {
+		return compatibleLiteral(expected, actual, anc, depth)
+	}
+	if expected.Kind == Tuple || actual.Kind == Tuple {
+		if expected.Kind != actual.Kind {
+			return true, false
+		}
+		if len(expected.Elements) != len(actual.Elements) {
+			return false, true
+		}
+		for i := range expected.Elements {
+			ok, known := compatibleDepth(expected.Elements[i], actual.Elements[i], anc, depth+1)
+			if !known {
+				return true, false
+			}
+			if !ok {
+				return false, true
+			}
+		}
+		return true, true
+	}
+	if expected.Kind == Record || actual.Kind == Record {
+		if expected.Kind != actual.Kind {
+			return true, false
+		}
+		// Records are checked only when fields match structurally.
+		if len(expected.Fields) != len(actual.Fields) {
+			return true, false
+		}
+		for i := range expected.Fields {
+			if expected.Fields[i].Name != actual.Fields[i].Name {
+				return true, false
+			}
+			ok, known := compatibleDepth(expected.Fields[i].Type, actual.Fields[i].Type, anc, depth+1)
+			if !known {
+				return true, false
+			}
+			if !ok {
+				return false, true
+			}
+		}
+		return true, true
+	}
+	if expected.Kind == Proc || actual.Kind == Proc {
+		if expected.Kind != actual.Kind {
+			return true, false
+		}
+		// Proc/method compatibility is conservative (unknown unless clearly equal).
+		if expected.Proc == nil || actual.Proc == nil {
+			return true, false
+		}
+		if ok, known := compatibleDepth(expected.Proc.Return, actual.Proc.Return, anc, depth+1); known && !ok {
+			return false, true
+		}
+		return true, false
+	}
+	if expected.Kind == Singleton || actual.Kind == Singleton {
+		if expected.Kind == Singleton && actual.Kind == Singleton && expected.Name == actual.Name {
+			return true, true
+		}
+		return true, false
+	}
+	if expected.Kind == Class || expected.Kind == Interface || expected.Kind == Alias {
+		if actual.Kind == Class || actual.Kind == Interface || actual.Kind == Alias {
+			if expected.Name == actual.Name {
+				// Generic arguments: only check when both are fully simple/identical
+				// or one side has no arguments. Differing arguments remain unknown
+				// unless variance is resolved (conservative).
+				if len(expected.Args) == 0 || len(actual.Args) == 0 {
+					return true, true
+				}
+				if len(expected.Args) != len(actual.Args) {
+					return true, false
+				}
+				for i := range expected.Args {
+					ok, known := compatibleDepth(expected.Args[i], actual.Args[i], anc, depth+1)
+					if !known {
+						return true, false
+					}
+					if !ok {
+						return false, true
+					}
+				}
+				return true, true
+			}
+			return nominalCompatible(expected.Name, actual.Name, anc)
+		}
+	}
+	return true, false
+}
+
+var builtinSupers = map[string][]string{
+	"Integer": {"Numeric", "Object"}, "Float": {"Numeric", "Object"}, "Numeric": {"Object"},
+	"String": {"Object"}, "Symbol": {"Object"}, "Array": {"Object"}, "Hash": {"Object"},
+	"Range": {"Object"}, "Regexp": {"Object"}, "Proc": {"Object"}, "NilClass": {"Object"},
+	"TrueClass": {"Object"}, "FalseClass": {"Object"}, "Exception": {"Object"},
+	"StandardError": {"Exception", "Object"}, "RuntimeError": {"StandardError", "Exception", "Object"},
+	"ArgumentError": {"StandardError", "Exception", "Object"}, "TypeError": {"StandardError", "Exception", "Object"},
+	"NameError": {"StandardError", "Exception", "Object"}, "NoMethodError": {"NameError", "StandardError", "Exception", "Object"},
+	"Struct": {"Object"},
+}
+
+func builtinKnown(name string) bool {
+	if name == "Object" || name == "BasicObject" {
+		return true
+	}
+	_, ok := builtinSupers[name]
+	return ok
+}
+
+func builtinAssignable(expected, actual string) (bool, bool) {
+	if expected == actual {
+		if builtinKnown(actual) {
+			return true, true
+		}
+		return true, false
+	}
+	if !builtinKnown(expected) || !builtinKnown(actual) {
+		return true, false
+	}
+	if expected == "Object" || expected == "BasicObject" {
+		return true, true
+	}
+	for _, s := range builtinSupers[actual] {
+		if s == expected {
+			return true, true
+		}
+	}
+	return false, true
+}
+
+func nominalCompatible(expected, actual string, anc Ancestry) (bool, bool) {
+	if expected == actual {
+		return true, true
+	}
+	if ok, known := builtinAssignable(expected, actual); known {
+		return ok, true
+	}
+	if anc == nil {
+		return true, false
+	}
+	// Walk actual's superclass chain and mixins when ancestry is known.
+	cur := actual
+	seen := map[string]bool{}
+	chainComplete := true
+	for cur != "" && !seen[cur] {
+		seen[cur] = true
+		if cur == expected {
+			return true, true
+		}
+		for _, inc := range anc.Includes(cur) {
+			if inc == expected {
+				return true, true
+			}
+		}
+		sup, ok := anc.Superclass(cur)
+		if !ok {
+			chainComplete = false
+			break
+		}
+		cur = sup
+	}
+	if chainComplete && anc.Declared(expected) {
+		// If actual's complete superclass chain/mixins do not contain expected,
+		// two declared nominal types are provably disjoint.
+		return false, true
+	}
+	return true, false
+}
+
+func compatibleBool(expected string, actual Type, anc Ancestry, depth int) (bool, bool) {
+	if expected == "boolish" {
+		if actual.Kind == Base && (actual.Base == "bool" || actual.Base == "nil") {
+			return true, true
+		}
+		if actual.Kind == Literal && actual.LiteralKind == "boolean" {
+			return true, true
+		}
+	}
+	if actual.Kind == Base && actual.Base == "bool" {
+		return true, true
+	}
+	if actual.Kind == Literal && actual.LiteralKind == "boolean" {
+		return true, true
+	}
+	if actual.Kind == Class && (actual.Name == "TrueClass" || actual.Name == "FalseClass") {
+		return true, true
+	}
+	if expected == "boolish" {
+		return true, false
+	}
+	// Known non-boolean primitives are not bool; other nominals remain unknown.
+	if actual.Kind == Literal {
+		base := literalBase(actual)
+		if base != "" && base != "bool" {
+			return false, true
+		}
+	}
+	if actual.Kind == Class && builtinKnown(actual.Name) && actual.Name != "TrueClass" && actual.Name != "FalseClass" && actual.Name != "Object" && actual.Name != "BasicObject" {
+		return false, true
+	}
+	return true, false
+}
+
+func compatibleNil(expected Type, actual Type, anc Ancestry, depth int) (bool, bool) {
+	if actual.Kind == Base && actual.Base == "nil" {
+		return true, true
+	}
+	if actual.Kind == Class && actual.Name == "NilClass" {
+		return true, true
+	}
+	if actual.Kind == Base && actual.Base == "bool" {
+		return false, true
+	}
+	if actual.Kind == Literal && actual.LiteralKind != "boolean" {
+		return false, true
+	}
+	if actual.Kind == Class && builtinKnown(actual.Name) && actual.Name != "NilClass" && actual.Name != "Object" && actual.Name != "BasicObject" {
+		return false, true
+	}
+	return true, false
+}
+
+func compatibleExpectedBool(expected Type) (bool, bool) {
+	switch expected.Kind {
+	case Base:
+		if expected.Base == "bool" || expected.Base == "boolish" || expected.Base == "top" {
+			return true, true
+		}
+	case Class:
+		if expected.Name == "Object" || expected.Name == "BasicObject" || expected.Name == "TrueClass" || expected.Name == "FalseClass" {
+			return true, true
+		}
+		if builtinKnown(expected.Name) {
+			return false, true
+		}
+	}
+	return true, false
+}
+
+func compatibleExpectedNil(expected Type, anc Ancestry, depth int) (bool, bool) {
+	switch expected.Kind {
+	case Optional:
+		return true, true
+	case Base:
+		if expected.Base == "nil" || expected.Base == "top" || expected.Base == "untyped" || expected.Base == "boolish" {
+			return true, true
+		}
+		if expected.Base == "bot" {
+			return true, true
+		}
+	case Union:
+		if ok, known := compatibleDepth(expected, BaseType("nil"), anc, depth+1); known {
+			return ok, true
+		}
+		return true, false
+	case Class:
+		if expected.Name == "NilClass" || expected.Name == "Object" || expected.Name == "BasicObject" {
+			return true, true
+		}
+		if builtinKnown(expected.Name) {
+			return false, true
+		}
+		if anc != nil && anc.Declared(expected.Name) {
+			// project classes are not nil unless explicitly NilClass
+			return false, true
+		}
+	}
+	return true, false
+}
+
+func literalBase(t Type) string {
+	switch t.LiteralKind {
+	case "string":
+		return "String"
+	case "symbol":
+		return "Symbol"
+	case "integer":
+		return "Integer"
+	case "float":
+		return "Float"
+	case "boolean":
+		return "bool"
+	default:
+		return ""
+	}
+}
+
+func compatibleLiteral(expected, actual Type, anc Ancestry, depth int) (bool, bool) {
+	if actual.Kind == Literal {
+		if expected.Kind == Literal {
+			if expected.LiteralKind != actual.LiteralKind {
+				return false, true
+			}
+			if expected.LiteralKind == "boolean" {
+				return true, true
+			}
+			if expected.Value == actual.Value {
+				return true, true
+			}
+			// Different literal values are still same base type; treat as known
+			// compatible only when literal narrowing is not required.
+			return true, false
+		}
+		base := literalBase(actual)
+		if actual.LiteralKind == "boolean" {
+			if expected.Kind == Class && (expected.Name == "TrueClass" || expected.Name == "FalseClass") {
+				// Actual value is "true"/"false".
+				name := "TrueClass"
+				if actual.Value == "false" {
+					name = "FalseClass"
+				}
+				return expected.Name == name, true
+			}
+			exp := expected
+			if expected.Kind == Class && expected.Name == "Object" || expected.Kind == Class && expected.Name == "BasicObject" {
+				return true, true
+			}
+			if expected.Kind == Base && (expected.Base == "bool" || expected.Base == "boolish" || expected.Base == "top") {
+				return true, true
+			}
+			if expected.Kind == Class && builtinKnown(expected.Name) {
+				return false, true
+			}
+			_ = exp
+			return true, false
+		}
+		if base != "" {
+			expectedName := ""
+			if expected.Kind == Class || expected.Kind == Alias || expected.Kind == Interface {
+				expectedName = expected.Name
+			} else if expected.Kind == Base && expected.Base == "nil" {
+				expectedName = "NilClass"
+			}
+			if expectedName != "" {
+				if ok, known := builtinAssignable(expectedName, base); known {
+					return ok, true
+				}
+				if ok, known := nominalCompatible(expectedName, base, anc); known {
+					return ok, true
+				}
+			}
+		}
+		return true, false
+	}
+	if expected.Kind == Literal && actual.Kind == Class {
+		if actual.Name == "Object" || actual.Name == "BasicObject" {
+			return true, true
+		}
+		return false, false
+	}
+	// Expected literal, actual non-literal: only known if actual is an unrelated
+	// builtin primitive.
+	if expected.Kind == Literal && actual.Kind == Class && builtinKnown(actual.Name) {
+		base := literalBase(expected)
+		if base != "" && base != "bool" && actual.Name != base && actual.Name != "Object" && actual.Name != "BasicObject" {
+			return false, true
+		}
+	}
+	return true, false
+}
+
+// FormatMethod renders a deterministic concise method type for docs/messages.
+func FormatMethod(m Method) string {
+	var parts []string
+	for _, p := range m.Params {
+		s := p.Type.Render()
+		switch p.Kind {
+		case "opt":
+			s = "?" + s
+		case "rest":
+			s = "*" + s
+		case "key":
+			if p.Keyword != "" {
+				s = p.Keyword + ": " + s
+			}
+		case "keyrest":
+			s = "**" + s
+		}
+		parts = append(parts, s)
+	}
+	if m.UntypedArgs {
+		parts = []string{"?"}
+	}
+	out := "(" + strings.Join(parts, ", ") + ")"
+	if m.Block != nil {
+		out += " { ... }"
+	}
+	out += " -> " + m.Return.Render()
+	return out
+}
+
+var _ = fmt.Sprintf
+var _ = sort.Strings

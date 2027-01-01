@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "profileId": "dragonruby-7.25",
+  "fixtures": [
+    {
+      "id": "F15-ACC-1",
+      "kind": "scope",
+      "ruby": ["accepted/main.rb", "accepted/inline.rb", "accepted/dynamic.rb", "accepted/data_struct.rb"],
+      "rbs": ["accepted/sig/main.rbs"],
+      "typeSeverity": "error",
+      "features": ["project-rbs", "inline-rbs", "dynamic-unknown", "data-struct-gating", "attr-reader"],
+      "expected": []
+    },
+    {
+      "id": "F15-ARG-1",
+      "kind": "scope",
+      "ruby": ["negative/argument.rb"],
+      "rbs": ["negative/argument.rbs"],
+      "typeSeverity": "error",
+      "features": ["argument-mismatch"],
+      "target": "negative/argument.rb",
+      "expected": [{"path": "negative/argument.rb", "provider": "types", "code": "types/argument-type-mismatch", "severity": "error"}]
+    },
+    {
+      "id": "F15-RET-1",
+      "kind": "scope",
+      "ruby": ["negative/return.rb"],
+      "rbs": [],
+      "typeSeverity": "warning",
+      "features": ["return-mismatch", "severity-mapping"],
+      "target": "negative/return.rb",
+      "expected": [{"path": "negative/return.rb", "provider": "types", "code": "types/return-type-mismatch", "severity": "warning"}]
+    },
+    {
+      "id": "F15-ASSIGN-1",
+      "kind": "scope",
+      "ruby": ["negative/assignment.rb"],
+      "rbs": ["negative/assignment.rbs"],
+      "typeSeverity": "error",
+      "features": ["assignment-mismatch"],
+      "target": "negative/assignment.rb",
+      "expected": [{"path": "negative/assignment.rb", "provider": "types", "code": "types/assignment-type-mismatch", "severity": "error"}]
+    },
+    {
+      "id": "F15-BLOCK-1",
+      "kind": "scope",
+      "ruby": ["negative/block.rb"],
+      "rbs": ["negative/block.rbs"],
+      "typeSeverity": "error",
+      "features": ["block-mismatch"],
+      "target": "negative/block.rb",
+      "expected": [{"path": "negative/block.rb", "provider": "types", "code": "types/block-type-mismatch", "severity": "error"}]
+    },
+    {
+      "id": "F15-UNKNOWN-1",
+      "kind": "scope",
+      "ruby": [],
+      "rbs": ["negative/unknown.rbs"],
+      "typeSeverity": "error",
+      "features": ["rbs-unknown-name"],
+      "expected": [{"path": "negative/unknown.rbs", "provider": "rbs", "code": "rbs/unknown-name", "severity": "error"}]
+    },
+    {
+      "id": "F15-CONFLICT-1",
+      "kind": "scope",
+      "ruby": [],
+      "rbs": ["negative/conflict_a.rbs", "negative/conflict_b.rbs"],
+      "typeSeverity": "off",
+      "features": ["rbs-conflicting-declaration"],
+      "expected": [{"path": "negative/conflict_b.rbs", "provider": "rbs", "code": "rbs/conflicting-declaration", "severity": "error"}]
+    },
+    {
+      "id": "F15-DUP-1",
+      "kind": "scope",
+      "ruby": [],
+      "rbs": ["negative/duplicate_a.rbs", "negative/duplicate_b.rbs"],
+      "typeSeverity": "off",
+      "features": ["rbs-duplicate-declaration"],
+      "expected": [{"path": "negative/duplicate_b.rbs", "provider": "rbs", "code": "rbs/duplicate-declaration", "severity": "error"}]
+    }
+  ]
+}

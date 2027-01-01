@@ -94,13 +94,15 @@ Parser/profile/encoding diagnostics always run when analyzing Ruby regardless of
 `preset = "none"` or `[lint.rules]` settings; CLI filters narrow reporting/exit
 only and never affect parsing or formatter refusal (see
 [docs/diagnostics.md](diagnostics.md)). Non-`lint` provider rules (`syntax/*`,
-`rbs/*`, future `types/*`) are never configurable via `[lint.rules]`; F13
-generalized `config/unknown-rule` diagnostics to name the rejecting provider
-(for example `rbs`) while retaining all rules for CLI filter/SARIF validation.
-F14 typed `rbs` metadata (core profile/availability, embedded signature packs,
-joins/coverage) is read-only embedded data: no new config keys, external pack
-paths, SDK scans, or runtime overrides are introduced (F15 adds `[rbs]`
-type-diagnostics behavior only).
+`rbs/*`, `types/*`) are never configurable via `[lint.rules]`; config rejects
+them with `config/unknown-rule` and a provider-appropriate non-configurable
+message while retaining all rules for CLI filter/SARIF validation. F14 typed
+`rbs` metadata is read-only embedded data: no new config keys, external pack
+paths, SDK scans, or runtime overrides are introduced. F15 consumes `[rbs]
+paths` for project `.rbs` discovery (in addition to conventional `sig/**/*.rbs`)
+and `[rbs] type-diagnostics` (`off|error|warning|info|hint`, default `off`) to
+enable/map provider-`types` severity; provider-`rbs` environment diagnostics
+remain fixed errors and inline directives/presets cannot suppress either.
 Engine resolution warnings (unparseable/unbundled target version, SDK mismatch/
 invalid) are non-fatal F07 warnings separate from schema errors.
 

@@ -280,3 +280,30 @@ json`, per-style/rule option CLI flags, `--write`/`--no-write`, interactive UI/
 pagers/spinners, custom CLI framework, network/telemetry, project/SDK execution.
 Feature analyzers/formatters/LSP servers plug into the Milestone 0 shell
 boundaries in later milestones.
+
+
+## F15 RBS and type-diagnostics integration
+
+- Documented providers include `lint`, `syntax`, `rbs`, `types`, `config`,
+  `hlsl`, and `asset`. `.rbs` targets are parsed with the F13 RBS parser and
+  report provider-`rbs` diagnostics through the existing text/JSON/SARIF,
+  `--provider`, `--rule`, `--exclude-rule`, `--fail-on`, and exit-code flows.
+- Ruby `lint` targets always run M1 parsing and Zilant Inline RBS extraction
+  (reporting provider-`rbs` inline diagnostics independent of type settings).
+  When `[rbs] type-diagnostics` is non-`off`, the shipped default analyzer builds
+  one immutable type environment per game/config scope from discovered `.rb`
+  files, conventional `sig/**/*.rbs` plus `[rbs] paths`, inline annotations, and
+  F14 embedded available signatures, reports environment `rbs/*` diagnostics
+  once per scope, and runs the conservative checker on target Ruby files;
+  provider `types/*` diagnostics use the configured severity. Default is `off`
+  (syntax/inline diagnostics only). No new commands, flags, or JSON/SARIF
+  schema versions were added; custom `Analyzer`/`Formatter` overrides remain
+  unchanged.
+- `fmt` validates `.rbs` files with shared UTF-8 plus the F13 parser: valid
+  files are byte-preserving passthrough (BOM/CRLF preserved), malformed `.rbs`
+  refuses with diagnostics on stderr, no writes, and exit `1` for in-place,
+  stdin, `--check`, and `--diff`; malformed inline annotations in Ruby never
+  refuse Ruby formatting, and formatter behavior is independent of config/filters.
+- `doctor` additively reports bundled inline RBS dialect/core-profile
+  availability/signature-pack hash/counts and per-scope effective `[rbs] paths`
+  and `type-diagnostics` values/sources.

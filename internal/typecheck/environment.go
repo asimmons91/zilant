@@ -1,0 +1,1138 @@
+// Package typecheck implements F15's immutable per-scope type environment and
+// conservative local Ruby type checker over Milestone 1 parser results.
+package typecheck
+
+import (
+	"context"
+	"fmt"
+	"sort"
+	"strings"
+
+	"github.com/asimmons91/zilant/internal/diag"
+	"github.com/asimmons91/zilant/internal/encoding"
+	"github.com/asimmons91/zilant/internal/inlinerbs"
+	"github.com/asimmons91/zilant/internal/parser"
+	"github.com/asimmons91/zilant/internal/rbsparser"
+	"github.com/asimmons91/zilant/internal/rbssigs"
+	"github.com/asimmons91/zilant/internal/rbssyntax"
+	"github.com/asimmons91/zilant/internal/rbstypes"
+	"github.com/asimmons91/zilant/internal/syntax"
+)
+
+const (
+	DefaultMaxFiles        = 4096
+	DefaultMaxTotalBytes   = 64 << 20
+	DefaultMaxDeclarations = 200000
+)
+
+type File struct {
+	Path    string
+	Content []byte
+}
+
+type Options struct {
+	ProfileID         string
+	SyntaxProfile     syntax.Profile
+	MaxFiles          int
+	MaxTotalBytes     int
+	MaxDeclarations   int
+	MaxNestingDepth   int
+	MaxDiagnostics    int
+	RBSFiles          []File
+	RubyFiles         []File
+	ProjectRBSRoot    string
+	ConfigRBSPaths    []string
+	SkipEmbeddedPacks bool
+}
+
+type SourceCount struct {
+	Files int      `json:"files"`
+	Bytes int      `json:"bytes"`
+	Paths []string `json:"paths"`
+}
+
+type Coverage struct {
+	ProfileID       string                 `json:"profileId"`
+	PackHash        string                 `json:"packHash,omitempty"`
+	Classes         int                    `json:"classes"`
+	Methods         int                    `json:"methods"`
+	TypeAliases     int                    `json:"typeAliases"`
+	Constants       int                    `json:"constants"`
+	UnresolvedNames int                    `json:"unresolvedNames"`
+	ByLayer         map[string]SourceCount `json:"byLayer"`
+	ByKind          map[string]int         `json:"byKind"`
+	Diagnostics     int                    `json:"diagnostics"`
+	LimitExceeded   bool                   `json:"limitExceeded,omitempty"`
+}
+
+type Method struct {
+	Owner      string
+	Name       string
+	Kind       string // instance-method | singleton-method | module-function
+	Sig        rbstypes.Method
+	SourcePath string
+	Span       rbssyntax.Span
+	Layer      string
+	Order      int
+	Unityped   bool
+}
+
+type ClassInfo struct {
+	Name       string
+	Kind       string // class | module | interface
+	Super      string
+	Mixins     []string
+	Extends    []string
+	Methods    map[string]*Method // key: kind+"|"+name
+	InstVars   map[string]rbstypes.Type
+	Constants  map[string]rbstypes.Type
+	SourcePath string
+	Layer      string
+	Order      int
+	Declared   bool
+}
+
+type Environment struct {
+	profileID   string
+	packHash    string
+	classes     map[string]*ClassInfo
+	typeAliases map[string]rbstypes.Type
+	constants   map[string]rbstypes.Type
+	diagnostics []diag.Diagnostic
+	coverage    Coverage
+	sources     map[string][]byte
+	limitHit    bool
+}
+
+func (e *Environment) ProfileID() string { return e.profileID }
+func (e *Environment) PackHash() string  { return e.packHash }
+func (e *Environment) Diagnostics() []diag.Diagnostic {
+	out := make([]diag.Diagnostic, len(e.diagnostics))
+	copy(out, e.diagnostics)
+	return out
+}
+func (e *Environment) Coverage() Coverage {
+	cp := e.coverage
+	cp.ByLayer = map[string]SourceCount{}
+	for k, v := range e.coverage.ByLayer {
+		v.Paths = append([]string(nil), v.Paths...)
+		cp.ByLayer[k] = v
+	}
+	cp.ByKind = map[string]int{}
+	for k, v := range e.coverage.ByKind {
+		cp.ByKind[k] = v
+	}
+	return cp
+}
+func (e *Environment) LimitExceeded() bool { return e.limitHit }
+
+func (e *Environment) HasClass(name string) bool {
+	if e == nil {
+		return false
+	}
+	_, ok := e.classes[name]
+	return ok
+}
+
+func (e *Environment) HasType(name string) bool {
+	if e == nil {
+		return false
+	}
+	if _, ok := e.classes[name]; ok {
+		return true
+	}
+	_, ok := e.typeAliases[name]
+	return ok
+}
+
+func (e *Environment) ClassNames() []string {
+	out := make([]string, 0, len(e.classes))
+	for k := range e.classes {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// Ancestry implements rbstypes.Ancestry from environment declarations.
+func (e *Environment) Superclass(name string) (string, bool) {
+	c, ok := e.classes[name]
+	if !ok || c.Super == "" {
+		return "", false
+	}
+	return c.Super, true
+}
+func (e *Environment) Includes(name string) []string {
+	c, ok := e.classes[name]
+	if !ok {
+		return nil
+	}
+	out := append([]string(nil), c.Mixins...)
+	return out
+}
+func (e *Environment) Declared(name string) bool {
+	_, ok := e.classes[name]
+	return ok
+}
+
+// LookupMethod finds a method with cross-layer override and explicit class
+// ancestry/mixin resolution. Returns nil when unresolved/unknown.
+func (e *Environment) LookupMethod(owner, name, kind string) *Method {
+	if e == nil {
+		return nil
+	}
+	if kind == "" {
+		kind = "instance-method"
+	}
+	seen := map[string]bool{}
+	var walk func(owner string) *Method
+	walk = func(owner string) *Method {
+		if owner == "" || seen[owner] {
+			return nil
+		}
+		seen[owner] = true
+		if c, ok := e.classes[owner]; ok {
+			if m := lookupClassMethod(c, name, kind); m != nil {
+				return m
+			}
+			// module_function methods are available on both sides.
+			if m := lookupClassMethod(c, name, "instance-method"); m != nil && m.Kind == "module-function" {
+				return m
+			}
+			if m := lookupClassMethod(c, name, "singleton-method"); m != nil && m.Kind == "module-function" {
+				return m
+			}
+			for _, mix := range c.Mixins {
+				if m := walk(mix); m != nil {
+					return m
+				}
+			}
+			if kind == "singleton-method" {
+				for _, mix := range c.Extends {
+					if m := walk(mix); m != nil {
+						return m
+					}
+				}
+			}
+			if c.Super != "" {
+				if m := walk(c.Super); m != nil {
+					return m
+				}
+			}
+		}
+		return nil
+	}
+	return walk(owner)
+}
+
+func lookupClassMethod(c *ClassInfo, name, kind string) *Method {
+	if c == nil {
+		return nil
+	}
+	if m := c.Methods[kind+"|"+name]; m != nil {
+		return m
+	}
+	return nil
+}
+
+func (e *Environment) LookupConstant(owner, name string) (rbstypes.Type, bool) {
+	if e == nil {
+		return rbstypes.Type{}, false
+	}
+	if owner != "" {
+		if c, ok := e.classes[owner]; ok {
+			if t, ok := c.Constants[name]; ok {
+				return t, true
+			}
+		}
+	}
+	if owner != "" {
+		if t, ok := e.constants[owner+"::"+name]; ok {
+			return t, true
+		}
+	}
+	t, ok := e.constants[name]
+	return t, ok
+}
+
+func (e *Environment) LookupIvar(owner, ivar string) (rbstypes.Type, bool) {
+	if e == nil {
+		return rbstypes.Type{}, false
+	}
+	if c, ok := e.classes[owner]; ok {
+		if t, ok := c.InstVars[ivar]; ok {
+			return t, true
+		}
+	}
+	return rbstypes.Type{}, false
+}
+
+// Build constructs one immutable environment per scope/input set.
+func Build(ctx context.Context, opts Options) (*Environment, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if opts.MaxFiles <= 0 {
+		opts.MaxFiles = DefaultMaxFiles
+	}
+	if opts.MaxTotalBytes <= 0 {
+		opts.MaxTotalBytes = DefaultMaxTotalBytes
+	}
+	if opts.MaxDeclarations <= 0 {
+		opts.MaxDeclarations = DefaultMaxDeclarations
+	}
+	if opts.MaxDiagnostics <= 0 {
+		opts.MaxDiagnostics = parser.DefaultMaxDiagnostics
+	}
+	if opts.ProfileID == "" {
+		opts.ProfileID = "dragonruby-7.25"
+	}
+	env := &Environment{
+		profileID:   opts.ProfileID,
+		classes:     map[string]*ClassInfo{},
+		typeAliases: map[string]rbstypes.Type{},
+		constants:   map[string]rbstypes.Type{},
+		sources:     map[string][]byte{},
+		coverage:    Coverage{ProfileID: opts.ProfileID, ByLayer: map[string]SourceCount{}, ByKind: map[string]int{}},
+	}
+	b := &builder{ctx: ctx, opts: opts, env: env, refs: []typeRef{}, seenDiag: map[string]bool{}}
+	// Bundled F14 layers first (core < dragonruby).
+	if !opts.SkipEmbeddedPacks {
+		if err := b.loadEmbedded(); err != nil {
+			return nil, err
+		}
+	}
+	if err := b.loadProjectRBS(); err != nil {
+		return nil, err
+	}
+	if err := b.loadRubySyntaxAndInline(); err != nil {
+		return nil, err
+	}
+	if b.env.limitHit {
+		b.addDiag("", "rbs/limit-exceeded", "rbs", "type environment limit exceeded", diag.Range{Start: diag.Pos{Line: 1, Column: 1}, End: diag.Pos{Line: 1, Column: 1}})
+	}
+	if err := b.resolveUnknownNames(); err != nil {
+		return nil, err
+	}
+	b.finishCoverage()
+	env.diagnostics = diag.Normalize(b.diags)
+	// Trim diagnostics deterministically if needed.
+	if len(env.diagnostics) > opts.MaxDiagnostics {
+		env.diagnostics = env.diagnostics[:opts.MaxDiagnostics]
+	}
+	env.coverage.Diagnostics = len(env.diagnostics)
+	env.coverage.UnresolvedNames = b.unresolved
+	return env, nil
+}
+
+type typeRef struct {
+	Path      string
+	Span      rbssyntax.Span
+	Name      string
+	Layer     string
+	Namespace string
+	TypeVars  map[string]bool
+	Uses      useSet
+}
+
+type useSet struct {
+	Aliases   map[string]string
+	Wildcards []string
+}
+
+type builder struct {
+	ctx          context.Context
+	opts         Options
+	env          *Environment
+	diags        []diag.Diagnostic
+	seenDiag     map[string]bool
+	refs         []typeRef
+	unresolved   int
+	declCount    int
+	totalBytes   int
+	fileCount    int
+	layerSources map[string]map[string]bool
+	// layer merge state: method origin per class/method key
+	methodLayer map[string]string
+	methodOrder map[string]int
+	classLayer  map[string]string
+	aliasLayer  map[string]string
+	constLayer  map[string]string
+	sigProfile  *rbssigs.ProfileView
+}
+
+func (b *builder) addDiag(path, code, provider, msg string, r diag.Range) {
+	if len(b.diags) >= b.opts.MaxDiagnostics && code != "rbs/limit-exceeded" {
+		return
+	}
+	key := path + "|" + code + "|" + msg + fmt.Sprintf("|%d:%d:%d:%d", r.Start.Line, r.Start.Column, r.End.Line, r.End.Column)
+	if b.seenDiag[key] {
+		return
+	}
+	b.seenDiag[key] = true
+	b.diags = append(b.diags, diag.Diagnostic{
+		Path: path, Range: r, Severity: diag.SeverityError,
+		Code: code, Message: msg, Provider: provider,
+	})
+}
+
+func (b *builder) rangeFor(path string, src []byte, span rbssyntax.Span) diag.Range {
+	if len(src) == 0 {
+		src = b.env.sources[path]
+	}
+	if len(src) == 0 {
+		return diag.Range{Start: diag.Pos{Line: 1, Column: 1}, End: diag.Pos{Line: 1, Column: 1}}
+	}
+	li := encoding.NewLineIndex(src)
+	return li.Range(span.Start, span.End)
+}
+
+func (b *builder) checkLimits(files []File, countDecls int) bool {
+	for _, f := range files {
+		b.fileCount++
+		b.totalBytes += len(f.Content)
+		if b.fileCount > b.opts.MaxFiles || b.totalBytes > b.opts.MaxTotalBytes {
+			b.env.limitHit = true
+			return false
+		}
+	}
+	b.declCount += countDecls
+	if b.declCount > b.opts.MaxDeclarations {
+		b.env.limitHit = true
+		return false
+	}
+	return true
+}
+
+func (b *builder) loadEmbedded() error {
+	view, err := rbssigs.Load(b.opts.ProfileID)
+	if err != nil {
+		return fmt.Errorf("load F14 signature profile %q: %w", b.opts.ProfileID, err)
+	}
+	b.sigProfile = view
+	sp := view.SignaturePack()
+	b.env.packHash = sp.CombinedContentSHA256
+	for _, layerID := range []string{"core", "dragonruby"} {
+		lv, ok := view.Layer(layerID)
+		if !ok {
+			return fmt.Errorf("signature profile %q missing %s layer", b.opts.ProfileID, layerID)
+		}
+		order := 0
+		if layerID == "dragonruby" {
+			order = 1
+		}
+		for _, res := range lv.ParsedResults() {
+			if err := b.ctx.Err(); err != nil {
+				return err
+			}
+			path := layerID + ".rbs"
+			b.addRBSResult(res, path, lv.SourceFiles()[0].Path, layerID, order, false, useSet{})
+			b.addCoverage(layerID, path, len(res.Source))
+		}
+	}
+	return nil
+}
+
+func (b *builder) loadProjectRBS() error {
+	files := append([]File(nil), b.opts.RBSFiles...)
+	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
+	if !b.checkLimits(files, 0) {
+		return nil
+	}
+	for _, f := range files {
+		if err := b.ctx.Err(); err != nil {
+			return err
+		}
+		b.env.sources[f.Path] = append([]byte(nil), f.Content...)
+		res, err := rbsparser.Parse(b.ctx, f.Content, rbsparser.Options{Path: f.Path, MaxDiagnostics: b.opts.MaxDiagnostics})
+		if err != nil {
+			return err
+		}
+		for _, d := range res.Diagnostics {
+			if d.Path == "" {
+				d.Path = f.Path
+			}
+			if d.Provider == "" {
+				d.Provider = "rbs"
+			}
+			b.appendDiag(d)
+		}
+		uses := useSet{Aliases: map[string]string{}}
+		if res.File != nil {
+			collectUses(res.File.Uses, &uses)
+		}
+		b.addRBSResult(res, f.Path, f.Path, "project", 2, true, uses)
+		b.addCoverage("project", f.Path, len(f.Content))
+	}
+	return nil
+}
+
+func collectUses(list []*rbssyntax.UseDirective, uses *useSet) {
+	for _, u := range list {
+		if u == nil {
+			continue
+		}
+		for _, c := range u.Clauses {
+			if c.Wildcard {
+				uses.Wildcards = append(uses.Wildcards, c.Path)
+				continue
+			}
+			alias := c.Alias
+			if alias == "" {
+				parts := strings.Split(c.Path, "::")
+				alias = parts[len(parts)-1]
+			}
+			if uses.Aliases == nil {
+				uses.Aliases = map[string]string{}
+			}
+			uses.Aliases[alias] = c.Path
+		}
+	}
+}
+
+func (b *builder) appendDiag(d diag.Diagnostic) {
+	b.diags = append(b.diags, d)
+}
+
+func (b *builder) addCoverage(layer, path string, bytes int) {
+	sc := b.env.coverage.ByLayer[layer]
+	sc.Files++
+	sc.Bytes += bytes
+	sc.Paths = append(sc.Paths, path)
+	b.env.coverage.ByLayer[layer] = sc
+}
+
+func (b *builder) addRBSResult(res *rbsparser.Result, diagPath, sourcePath, layer string, order int, collectRefs bool, uses useSet) {
+	if res == nil {
+		return
+	}
+	// Collect top-level and nested declarations deterministically.
+	var decls []*rbssyntax.Declaration
+	if res.File != nil {
+		decls = append(decls, res.File.Declarations...)
+	} else if len(res.Declarations) > 0 {
+		decls = append(decls, res.Declarations...)
+	}
+	sort.SliceStable(decls, func(i, j int) bool {
+		if decls[i].Name != decls[j].Name {
+			return decls[i].Name < decls[j].Name
+		}
+		if decls[i].Span.Start != decls[j].Span.Start {
+			return decls[i].Span.Start < decls[j].Span.Start
+		}
+		return decls[i].Kind < decls[j].Kind
+	})
+	var src []byte
+	if layer == "project" {
+		src = b.env.sources[diagPath]
+	} else if res.Source != nil {
+		src = res.Source
+	}
+	for _, d := range decls {
+		if d == nil {
+			continue
+		}
+		b.addDeclaration(d, diagPath, sourcePath, layer, order, collectRefs, uses, src, "", false, d.Span, nil)
+	}
+}
+
+func (b *builder) addDeclaration(d *rbssyntax.Declaration, diagPath, sourcePath, layer string, order int, collectRefs bool, uses useSet, src []byte, parent string, singleton bool, spanOverride rbssyntax.Span, inlineDecl *inlinerbs.Declaration) {
+	if d == nil {
+		return
+	}
+	if err := b.ctx.Err(); err != nil {
+		return
+	}
+	span := d.Span
+	if spanOverride.End > spanOverride.Start {
+		span = spanOverride
+	}
+	fullName := d.Name
+	if parent != "" && !strings.HasPrefix(fullName, parent+"::") && !strings.Contains(fullName, "::") {
+		fullName = parent + "::" + fullName
+	}
+	// Span for inline declarations can be absolute Ruby offsets; for project RBS
+	// use declaration span directly.
+	typeSpan := span
+	if layer == "project" && inlineDecl == nil {
+		typeSpan = d.NameSpan
+	}
+	switch d.Kind {
+	case rbssyntax.DeclClass, rbssyntax.DeclModule, rbssyntax.DeclInterface:
+		kind := "class"
+		if d.Kind == rbssyntax.DeclModule {
+			kind = "module"
+		} else if d.Kind == rbssyntax.DeclInterface {
+			kind = "interface"
+		}
+		super := ""
+		if d.Super != nil {
+			super = typeClassName(d.Super)
+		}
+		b.mergeClass(fullName, kind, super, layer, order, sourcePath, typeSpan, diagPath, src)
+		// Member types and references.
+		ns := fullName
+		tvars := map[string]bool{}
+		for _, tp := range d.TypeParams {
+			tvars[tp.Name] = true
+			if collectRefs {
+				b.collectTypeRefs(tp.Upper, diagPath, layer, ns, tvars, uses)
+				b.collectTypeRefs(tp.Lower, diagPath, layer, ns, tvars, uses)
+				b.collectTypeRefs(tp.Default, diagPath, layer, ns, tvars, uses)
+			}
+		}
+		for _, ms := range d.ModuleSelf {
+			if collectRefs {
+				b.collectTypeRefs(ms, diagPath, layer, ns, tvars, uses)
+			}
+		}
+		if kind == "interface" {
+			// Interface methods contribute to lookup like class methods.
+		}
+		members := append([]*rbssyntax.Member(nil), d.Members...)
+		sort.SliceStable(members, func(i, j int) bool {
+			if members[i].Name != members[j].Name {
+				return members[i].Name < members[j].Name
+			}
+			if members[i].Kind != members[j].Kind {
+				return string(members[i].Kind) < string(members[j].Kind)
+			}
+			return members[i].Span.Start < members[j].Span.Start
+		})
+		for _, m := range members {
+			if m == nil {
+				continue
+			}
+			mspan := m.Span
+			if spanOverride.End > spanOverride.Start && inlineDecl != nil {
+				// Inline member spans are source offsets; use member span as given.
+				mspan = m.Span
+			}
+			switch m.Kind {
+			case rbssyntax.MemberMethod:
+				if layer == "inline" && m.Unannotated {
+					// Unannotated inline fallback members are represented by the
+					// lower-precedence syntactic Ruby layer; do not let them
+					// override project RBS signatures.
+					continue
+				}
+				kindName := "instance-method"
+				if m.MethodKind == "singleton" {
+					kindName = "singleton-method"
+				} else if m.MethodKind == "module_function" {
+					kindName = "module-function"
+				}
+				var sig rbstypes.Method
+				if len(m.MethodTypes) > 0 {
+					sig = rbstypes.MethodFromRBS(m.MethodTypes[0])
+					if len(m.MethodTypes) > 1 {
+						same := true
+						first := rbstypes.FormatMethod(sig)
+						for _, mt := range m.MethodTypes[1:] {
+							if rbstypes.FormatMethod(rbstypes.MethodFromRBS(mt)) != first {
+								same = false
+								break
+							}
+						}
+						if !same {
+							// Ambiguous/overloaded signatures are conservative unknown.
+							sig = rbstypes.Method{UntypedArgs: true, Return: rbstypes.UnknownType()}
+						}
+					}
+				} else {
+					sig = rbstypes.Method{UntypedArgs: true, Return: rbstypes.UnknownType()}
+				}
+				if collectRefs {
+					mNS := ns
+					mTvars := copyBoolMap(tvars)
+					if len(m.MethodTypes) > 0 {
+						for _, mt := range m.MethodTypes {
+							for _, tp := range mt.TypeParams {
+								mTvars[tp.Name] = true
+							}
+						}
+						for _, mt := range m.MethodTypes {
+							b.collectMethodRefs(mt, diagPath, layer, mNS, mTvars, uses)
+						}
+					}
+				}
+				b.mergeMethod(fullName, m.Name, kindName, sig, sourcePath, layer, order, mspan, diagPath, src)
+				if kindName == "module-function" {
+					b.mergeMethod(fullName, m.Name, "singleton-method", sig, sourcePath, layer, order, mspan, diagPath, src)
+				}
+			case rbssyntax.MemberAttribute:
+				if layer == "inline" && m.Type == nil {
+					continue
+				}
+				elemType := rbstypes.UnknownType()
+				if m.Type != nil {
+					elemType = rbstypes.FromRBS(m.Type)
+					if collectRefs {
+						b.collectTypeRefs(m.Type, diagPath, layer, ns, tvars, uses)
+					}
+				}
+				if m.AttrKind == "attr_reader" || m.AttrKind == "attr_accessor" {
+					b.mergeMethod(fullName, m.Name, "instance-method", rbstypes.Method{Params: nil, Return: elemType}, sourcePath, layer, order, mspan, diagPath, src)
+				}
+				if m.AttrKind == "attr_writer" || m.AttrKind == "attr_accessor" {
+					b.mergeMethod(fullName, m.Name+"=", "instance-method", rbstypes.Method{Params: []rbstypes.Param{{Kind: "req", Type: elemType}}, Return: elemType}, sourcePath, layer, order, mspan, diagPath, src)
+				}
+			case rbssyntax.MemberIvar, rbssyntax.MemberCvar:
+				if m.Type != nil {
+					if collectRefs {
+						b.collectTypeRefs(m.Type, diagPath, layer, ns, tvars, uses)
+					}
+					if c := b.ensureClass(fullName, "class", layer, order, sourcePath, typeSpan, diagPath, src); c != nil {
+						if c.InstVars == nil {
+							c.InstVars = map[string]rbstypes.Type{}
+						}
+						name := m.Name
+						if m.IvarName != "" {
+							name = m.IvarName
+						}
+						c.InstVars[name] = rbstypes.FromRBS(m.Type)
+					}
+				}
+			case rbssyntax.MemberMixin:
+				if m.Type != nil {
+					if collectRefs {
+						b.collectTypeRefs(m.Type, diagPath, layer, ns, tvars, uses)
+					}
+					target := m.MixinTarget
+					if target == "" && m.Type != nil {
+						target = typeClassName(m.Type)
+					}
+					if target != "" {
+						b.addMixin(fullName, m.MixinKind, target, layer, order, sourcePath, typeSpan, diagPath, src)
+					}
+				}
+			case rbssyntax.MemberAlias:
+				// Alias members resolve to target within class after declarations;
+				// add as untyped alias method if target known, else ignore.
+				targetName := strings.TrimPrefix(m.Target, "self.")
+				kindName := "instance-method"
+				if strings.HasPrefix(m.Target, "self.") {
+					kindName = "singleton-method"
+				}
+				if c := b.env.classes[fullName]; c != nil {
+					if tm := lookupClassMethod(c, targetName, kindName); tm != nil {
+						sig := tm.Sig
+						b.mergeMethod(fullName, m.Name, kindName, sig, sourcePath, layer, order, mspan, diagPath, src)
+					}
+				}
+			}
+		}
+		for _, nested := range d.Nested {
+			b.addDeclaration(nested, diagPath, sourcePath, layer, order, collectRefs, uses, src, fullName, singleton, nested.Span, nil)
+		}
+	case rbssyntax.DeclTypeAlias:
+		if collectRefs {
+			tvars := map[string]bool{}
+			for _, tp := range d.TypeParams {
+				tvars[tp.Name] = true
+				b.collectTypeRefs(tp.Upper, diagPath, layer, parent, tvars, uses)
+				b.collectTypeRefs(tp.Lower, diagPath, layer, parent, tvars, uses)
+				b.collectTypeRefs(tp.Default, diagPath, layer, parent, tvars, uses)
+			}
+			b.collectTypeRefs(d.Type, diagPath, layer, parent, tvars, uses)
+		}
+		t := rbstypes.FromRBS(d.Type)
+		b.mergeTypeAlias(fullName, t, layer, order, diagPath, span, src)
+	case rbssyntax.DeclConstant:
+		if collectRefs {
+			b.collectTypeRefs(d.Type, diagPath, layer, parent, map[string]bool{}, uses)
+		}
+		id := fullName
+		if parent != "" && !strings.Contains(fullName, "::") {
+			id = parent + "::" + fullName
+		}
+		b.mergeConstant(id, rbstypes.FromRBS(d.Type), layer, order, diagPath, span, src)
+		if parent != "" {
+			if c := b.env.classes[parent]; c != nil {
+				if c.Constants == nil {
+					c.Constants = map[string]rbstypes.Type{}
+				}
+				c.Constants[strings.TrimPrefix(id, parent+"::")] = rbstypes.FromRBS(d.Type)
+			}
+		}
+	case rbssyntax.DeclGlobal:
+		if collectRefs {
+			b.collectTypeRefs(d.Type, diagPath, layer, "", map[string]bool{}, uses)
+		}
+		if id := "global:" + d.Name; id != "" {
+			b.mergeConstant(id, rbstypes.FromRBS(d.Type), layer, order, diagPath, span, src)
+		}
+	case rbssyntax.DeclClassAlias, rbssyntax.DeclModuleAlias:
+		// Treat alias as an alias entry to the target; checker can resolve
+		// simple type alias lookups through typeAliases as unknown for nominal.
+		b.mergeTypeAlias(fullName, rbstypes.Type{Kind: rbstypes.Class, Name: d.AliasTarget}, layer, order, diagPath, span, src)
+	}
+}
+
+func (b *builder) collectMethodRefs(mt *rbssyntax.MethodType, path, layer, ns string, tvars map[string]bool, uses useSet) {
+	if mt == nil {
+		return
+	}
+	for _, p := range mt.Params {
+		b.collectTypeRefs(p.Type, path, layer, ns, tvars, uses)
+	}
+	b.collectTypeRefs(mt.Return, path, layer, ns, tvars, uses)
+	if mt.Block != nil {
+		for _, p := range mt.Block.Params {
+			b.collectTypeRefs(p.Type, path, layer, ns, tvars, uses)
+		}
+		b.collectTypeRefs(mt.Block.Return, path, layer, ns, tvars, uses)
+	}
+}
+
+func (b *builder) collectTypeRefs(t *rbssyntax.Type, path, layer, ns string, tvars map[string]bool, uses useSet) {
+	if t == nil {
+		return
+	}
+	switch t.Kind {
+	case rbssyntax.TypeClass, rbssyntax.TypeInterface, rbssyntax.TypeAlias:
+		if t.Name != "" {
+			b.refs = append(b.refs, typeRef{Path: path, Span: t.Span, Name: t.Name, Layer: layer, Namespace: ns, TypeVars: copyBoolMap(tvars), Uses: uses})
+		}
+		for _, a := range t.Args {
+			b.collectTypeRefs(a, path, layer, ns, tvars, uses)
+		}
+	case rbssyntax.TypeVariable:
+		if t.Name != "" && !tvars[t.Name] {
+			b.refs = append(b.refs, typeRef{Path: path, Span: t.Span, Name: t.Name, Layer: layer, Namespace: ns, TypeVars: copyBoolMap(tvars), Uses: uses})
+		}
+	case rbssyntax.TypeSingleton:
+		if t.Name != "" {
+			b.refs = append(b.refs, typeRef{Path: path, Span: t.Span, Name: t.Name, Layer: layer, Namespace: ns, TypeVars: copyBoolMap(tvars), Uses: uses})
+		}
+		for _, a := range t.Args {
+			b.collectTypeRefs(a, path, layer, ns, tvars, uses)
+		}
+	case rbssyntax.TypeUnion, rbssyntax.TypeIntersection:
+		b.collectTypeRefs(t.Left, path, layer, ns, tvars, uses)
+		b.collectTypeRefs(t.Right, path, layer, ns, tvars, uses)
+	case rbssyntax.TypeOptional:
+		b.collectTypeRefs(t.Inner, path, layer, ns, tvars, uses)
+	case rbssyntax.TypeTuple:
+		for _, e := range t.Elements {
+			b.collectTypeRefs(e, path, layer, ns, tvars, uses)
+		}
+	case rbssyntax.TypeRecord:
+		for _, f := range t.Fields {
+			b.collectTypeRefs(f.Type, path, layer, ns, tvars, uses)
+		}
+	case rbssyntax.TypeProc:
+		if t.Proc != nil {
+			b.collectMethodRefs(t.Proc, path, layer, ns, tvars, uses)
+		}
+	}
+}
+
+func typeClassName(t *rbssyntax.Type) string {
+	if t == nil {
+		return ""
+	}
+	switch t.Kind {
+	case rbssyntax.TypeClass, rbssyntax.TypeInterface, rbssyntax.TypeAlias:
+		return strings.TrimPrefix(t.Name, "::")
+	case rbssyntax.TypeSingleton:
+		return strings.TrimPrefix(t.Name, "::")
+	}
+	return ""
+}
+
+func (b *builder) mergeClass(name, kind, super, layer string, order int, sourcePath string, span rbssyntax.Span, diagPath string, src []byte) *ClassInfo {
+	c := b.ensureClass(name, kind, layer, order, sourcePath, span, diagPath, src)
+	if c == nil {
+		return nil
+	}
+	if super != "" {
+		if c.Super != "" && c.Super != super && c.Layer == layer {
+			b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting superclass for %s: %s vs %s", name, c.Super, super), b.spanRange(diagPath, span))
+		} else if c.Layer != layer || c.Super == "" {
+			c.Super = super
+		}
+	}
+	return c
+}
+
+func (b *builder) ensureClass(name, kind, layer string, order int, sourcePath string, span rbssyntax.Span, diagPath string, src []byte) *ClassInfo {
+	if name == "" {
+		return nil
+	}
+	if c, ok := b.env.classes[name]; ok {
+		if c.Kind != kind && c.Kind != "" && c.Kind != "class" && kind != "class" {
+			if c.Layer == layer {
+				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting declaration kind for %s: %s vs %s", name, c.Kind, kind), b.spanRange(diagPath, span))
+			}
+		}
+		if order >= c.Order {
+			c.Order = order
+			c.Layer = layer
+			if sourcePath != "" {
+				c.SourcePath = sourcePath
+			}
+		}
+		if kind != "class" && c.Kind == "class" {
+			// interface is a distinct kind; keep first unless unset
+			if c.Layer == layer && layer != "core" && layer != "dragonruby" {
+				c.Kind = kind
+			}
+		}
+		return c
+	}
+	c := &ClassInfo{Name: name, Kind: kind, Methods: map[string]*Method{}, InstVars: map[string]rbstypes.Type{}, Constants: map[string]rbstypes.Type{}, SourcePath: sourcePath, Layer: layer, Order: order, Declared: true}
+	b.env.classes[name] = c
+	b.env.coverage.ByKind["class"]++
+	if kind == "module" {
+		b.env.coverage.ByKind["module"]++
+	}
+	return c
+}
+
+func (b *builder) addMixin(owner, kind, target, layer string, order int, sourcePath string, span rbssyntax.Span, diagPath string, src []byte) {
+	c := b.ensureClass(owner, "class", layer, order, sourcePath, span, diagPath, src)
+	if c == nil {
+		return
+	}
+	if kind == "extend" {
+		if !containsString(c.Extends, target) {
+			c.Extends = append(c.Extends, target)
+		}
+		return
+	}
+	if !containsString(c.Mixins, target) {
+		c.Mixins = append(c.Mixins, target)
+	}
+	if c.Layer == layer {
+		sort.Strings(c.Mixins)
+		sort.Strings(c.Extends)
+	}
+}
+
+func (b *builder) mergeMethod(owner, name, kind string, sig rbstypes.Method, sourcePath, layer string, order int, span rbssyntax.Span, diagPath string, src []byte) {
+	if owner == "" || name == "" {
+		return
+	}
+	c := b.ensureClass(owner, "class", layer, order, sourcePath, span, diagPath, src)
+	if c == nil {
+		return
+	}
+	key := kind + "|" + name
+	if existing := c.Methods[key]; existing != nil {
+		sameLayer := existing.Layer == layer
+		sameSig := rbstypes.FormatMethod(existing.Sig) == rbstypes.FormatMethod(sig)
+		if sameLayer {
+			if sameSig {
+				return
+			}
+			// Syntactic ruby fallback duplicates are untyped/no diagnostic.
+			if layer == "ruby-fallback" && (existing.Unityped || sig.UntypedArgs) {
+				return
+			}
+			b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs",
+				fmt.Sprintf("conflicting signature for %s %s (%s vs %s)", owner, name, rbstypes.FormatMethod(existing.Sig), rbstypes.FormatMethod(sig)),
+				b.spanRange(diagPath, span))
+			existing.Sig = rbstypes.Method{UntypedArgs: true, Return: rbstypes.UnknownType()}
+			existing.Unityped = true
+			return
+		}
+		if order < existing.Order {
+			return
+		}
+	}
+	m := &Method{Owner: owner, Name: name, Kind: kind, Sig: sig, SourcePath: sourcePath, Span: span, Layer: layer, Order: order}
+	if strings.HasPrefix(layer, "ruby") || layer == "inline" && sig.UntypedArgs {
+		m.Unityped = true
+	}
+	// Syntactic ruby fallback is authoritative only when no explicit layer
+	// method exists; when an explicit method was already overridden by an
+	// equal/higher layer we replaced above.
+	c.Methods[key] = m
+	b.env.coverage.ByKind["method"]++
+}
+
+func (b *builder) mergeTypeAlias(name string, t rbstypes.Type, layer string, order int, diagPath string, span rbssyntax.Span, src []byte) {
+	if name == "" {
+		return
+	}
+	if old, ok := b.env.typeAliases[name]; ok {
+		if oldLayer := b.aliasLayer[name]; oldLayer == layer {
+			if old.Render() == t.Render() {
+				b.addDiag(diagPath, "rbs/duplicate-declaration", "rbs", fmt.Sprintf("duplicate type alias %s", name), b.spanRange(diagPath, span))
+			} else {
+				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting type alias %s", name), b.spanRange(diagPath, span))
+			}
+			return
+		}
+		if oldOrder := aliasOrder(b.aliasLayer[name]); oldOrder > order {
+			return
+		}
+	}
+	if b.aliasLayer == nil {
+		b.aliasLayer = map[string]string{}
+	}
+	b.env.typeAliases[name] = t
+	b.aliasLayer[name] = layer
+	b.env.coverage.ByKind["typeAlias"]++
+}
+
+func aliasOrder(layer string) int {
+	switch layer {
+	case "core":
+		return 0
+	case "dragonruby":
+		return 1
+	case "project":
+		return 2
+	case "ruby-fallback":
+		return -1
+	case "inline":
+		return 4
+	}
+	return 0
+}
+
+func (b *builder) mergeConstant(id string, t rbstypes.Type, layer string, order int, diagPath string, span rbssyntax.Span, src []byte) {
+	if id == "" {
+		return
+	}
+	if old, ok := b.env.constants[id]; ok {
+		if oldLayer := b.constLayer[id]; oldLayer == layer {
+			if old.Render() == t.Render() {
+				b.addDiag(diagPath, "rbs/duplicate-declaration", "rbs", fmt.Sprintf("duplicate constant declaration %s", id), b.spanRange(diagPath, span))
+			} else {
+				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting constant declaration %s", id), b.spanRange(diagPath, span))
+			}
+			return
+		}
+		if aliasOrder(b.constLayer[id]) > order {
+			return
+		}
+	}
+	if b.constLayer == nil {
+		b.constLayer = map[string]string{}
+	}
+	b.env.constants[id] = t
+	b.constLayer[id] = layer
+	b.env.coverage.ByKind["constant"]++
+}
+
+func (b *builder) spanRange(path string, span rbssyntax.Span) diag.Range {
+	return b.rangeFor(path, nil, span)
+}
+
+func (b *builder) resolveUnknownNames() error {
+	sort.SliceStable(b.refs, func(i, j int) bool {
+		a, c := b.refs[i], b.refs[j]
+		if a.Path != c.Path {
+			return a.Path < c.Path
+		}
+		if a.Span.Start != c.Span.Start {
+			return a.Span.Start < c.Span.Start
+		}
+		return a.Name < c.Name
+	})
+	builtin := map[string]bool{
+		"untyped": true, "top": true, "bot": true, "bool": true, "boolish": true,
+		"nil": true, "void": true, "self": true, "instance": true, "class": true,
+	}
+	for _, ref := range b.refs {
+		if err := b.ctx.Err(); err != nil {
+			return err
+		}
+		if ref.Name == "" || builtin[ref.Name] || ref.TypeVars[ref.Name] {
+			continue
+		}
+		if b.resolveTypeName(ref.Name, ref.Namespace, ref.Uses) {
+			continue
+		}
+		// Names with explicit alias/use wildcard only resolve when exact.
+		msg := fmt.Sprintf("unknown type name %q", ref.Name)
+		b.addDiag(ref.Path, "rbs/unknown-name", "rbs", msg, b.spanRange(ref.Path, ref.Span))
+		b.unresolved++
+	}
+	return nil
+}
+
+func (b *builder) resolveTypeName(name, namespace string, uses useSet) bool {
+	n := strings.TrimPrefix(name, "::")
+	if _, ok := b.env.typeAliases[n]; ok {
+		return true
+	}
+	if _, ok := b.env.classes[n]; ok {
+		return true
+	}
+	if namespace != "" {
+		if _, ok := b.env.typeAliases[namespace+"::"+n]; ok {
+			return true
+		}
+		if _, ok := b.env.classes[namespace+"::"+n]; ok {
+			return true
+		}
+	}
+	if uses.Aliases != nil {
+		parts := strings.Split(n, "::")
+		if target, ok := uses.Aliases[parts[0]]; ok {
+			cand := target
+			if len(parts) > 1 {
+				cand += "::" + strings.Join(parts[1:], "::")
+			}
+			if _, ok := b.env.typeAliases[cand]; ok {
+				return true
+			}
+			if _, ok := b.env.classes[cand]; ok {
+				return true
+			}
+		}
+	}
+	for _, prefix := range uses.Wildcards {
+		cand := strings.TrimSuffix(prefix, "::*") + "::" + n
+		if _, ok := b.env.typeAliases[cand]; ok {
+			return true
+		}
+		if _, ok := b.env.classes[cand]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+func (b *builder) finishCoverage() {
+	b.env.coverage.Classes = 0
+	methodCount := 0
+	for _, c := range b.env.classes {
+		b.env.coverage.Classes++
+		methodCount += len(c.Methods)
+	}
+	b.env.coverage.Methods = methodCount
+	b.env.coverage.TypeAliases = len(b.env.typeAliases)
+	b.env.coverage.Constants = len(b.env.constants)
+	for layer := range b.env.coverage.ByLayer {
+		sc := b.env.coverage.ByLayer[layer]
+		sort.Strings(sc.Paths)
+		b.env.coverage.ByLayer[layer] = sc
+	}
+}
+
+func copyBoolMap(m map[string]bool) map[string]bool {
+	out := make(map[string]bool, len(m))
+	for k, v := range m {
+		out[k] = v
+	}
+	return out
+}
+
+func containsString(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
+var _ = inlinerbs.Extract

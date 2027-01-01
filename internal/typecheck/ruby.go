@@ -1,0 +1,357 @@
+package typecheck
+
+import (
+	"regexp"
+	"sort"
+	"strings"
+
+	"github.com/asimmons91/zilant/internal/inlinerbs"
+	"github.com/asimmons91/zilant/internal/parser"
+	"github.com/asimmons91/zilant/internal/rbssyntax"
+	"github.com/asimmons91/zilant/internal/rbstypes"
+	"github.com/asimmons91/zilant/internal/syntax"
+)
+
+type rubyCtx struct {
+	owner     string
+	singleton bool
+}
+
+func (b *builder) loadRubySyntaxAndInline() error {
+	files := append([]File(nil), b.opts.RubyFiles...)
+	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
+	if !b.checkLimits(files, 0) {
+		return nil
+	}
+	for _, f := range files {
+		if err := b.ctx.Err(); err != nil {
+			return err
+		}
+		b.env.sources[f.Path] = append([]byte(nil), f.Content...)
+		res, err := parser.Parse(b.ctx, f.Content, parser.Options{Profile: b.opts.SyntaxProfile})
+		if err != nil {
+			return err
+		}
+		for _, d := range res.Diagnostics {
+			if d.Code == "syntax/invalid-utf8" || d.Code == "syntax/limit-exceeded" {
+				if d.Path == "" {
+					d.Path = f.Path
+				}
+				b.appendDiag(d)
+			}
+		}
+		// Inline RBS extraction (always parse/extract; Data/Struct feature gating below).
+		inlineRes, ierr := inlinerbs.Extract(b.ctx, res, inlinerbs.Options{Path: f.Path, MaxDiagnostics: b.opts.MaxDiagnostics})
+		if ierr != nil {
+			return ierr
+		}
+		uses := useSet{Aliases: map[string]string{}}
+		collectUses(inlineRes.Uses, &uses)
+		for _, d := range inlineRes.Diagnostics {
+			if d.Path == "" {
+				d.Path = f.Path
+			}
+			if d.Provider == "" {
+				d.Provider = "rbs"
+			}
+			b.appendDiag(d)
+		}
+		// Explicit inline annotations layer (order 4).
+		decls := append([]*inlinerbs.Declaration(nil), inlineRes.Declarations...)
+		sort.SliceStable(decls, func(i, j int) bool {
+			if decls[i].Decl == nil || decls[j].Decl == nil {
+				return false
+			}
+			return decls[i].Decl.Name < decls[j].Decl.Name
+		})
+		for _, d := range decls {
+			if d == nil || d.Decl == nil {
+				continue
+			}
+			if d.Feature != "" && !b.featureAvailable(d.Feature) {
+				continue
+			}
+			b.addDeclaration(d.Decl, f.Path, f.Path, "inline", 4, true, uses, f.Content, d.Parent, false, d.Decl.Span, d)
+		}
+		// Embedded @rbs! fragments are top-level inline declarations.
+		for _, emb := range inlineRes.Embedded {
+			for _, d := range emb.Declarations {
+				if d == nil {
+					continue
+				}
+				synthetic := &inlinerbs.Declaration{Decl: d, RubySpan: syntax.Span{Start: emb.Span.Start, End: emb.Span.End}}
+				b.addDeclaration(d, f.Path, f.Path, "inline", 4, true, uses, f.Content, "", false, d.Span, synthetic)
+			}
+		}
+		// Syntactic Ruby fallback declarations (order 3, lower than inline).
+		if res.Program != nil && res.Program.Root != nil && !hasInvalidUTF8(res) {
+			b.addRubySyntax(res, f.Path, f.Content)
+		}
+		b.addCoverage("inline", f.Path, len(f.Content))
+	}
+	return nil
+}
+
+func hasInvalidUTF8(res *parser.Result) bool {
+	for _, d := range res.Diagnostics {
+		if d.Code == "syntax/invalid-utf8" {
+			return true
+		}
+	}
+	return false
+}
+
+func (b *builder) featureAvailable(feature string) bool {
+	if b.sigProfile == nil {
+		return false
+	}
+	name := ""
+	switch strings.ToLower(feature) {
+	case "data":
+		name = "Data"
+	case "struct":
+		name = "Struct"
+	default:
+		return true
+	}
+	e, ok := b.sigProfile.CoreEntity(name)
+	return ok && e.Status == "available"
+}
+
+func (b *builder) addRubySyntax(res *parser.Result, path string, src []byte) {
+	var walk func(n *syntax.Node, ctx rubyCtx)
+	walk = func(n *syntax.Node, c rubyCtx) {
+		if n == nil || n.Kind == syntax.NodeErrorNode || n.HasErrors() {
+			// Still traverse children of recoverable nodes? Skip error subtrees to
+			// avoid inventing declarations from malformed syntax.
+			if n == nil {
+				return
+			}
+		}
+		switch n.Kind {
+		case syntax.NodeProgram, syntax.NodeStatementList, syntax.NodeStatement, syntax.NodeBody,
+			syntax.NodeIfExpression, syntax.NodeUnlessExpression, syntax.NodeWhileLoop,
+			syntax.NodeUntilLoop, syntax.NodeForLoop, syntax.NodeCaseExpression, syntax.NodeWhenClause,
+			syntax.NodeBeginRescue, syntax.NodeRescueClause, syntax.NodeElseClause, syntax.NodeEnsureClause,
+			syntax.NodeParenthesizedExpression, syntax.NodeStatementModifier:
+			for _, ch := range n.Children {
+				walk(ch, c)
+			}
+			return
+		case syntax.NodeClassDefinition:
+			if n.Extra == "singleton" {
+				recv := n.Child("receiver")
+				owner := c.owner
+				if recv != nil {
+					t := strings.TrimSpace(nodeText(src, recv))
+					if t != "" && t != "self" {
+						owner = strings.TrimPrefix(t, "::")
+					}
+				}
+				if body := n.Child("body"); body != nil {
+					walk(body, rubyCtx{owner: owner, singleton: true})
+				}
+				return
+			}
+			name := nodeText(src, n.Child("name"))
+			name = strings.TrimSpace(strings.TrimPrefix(name, "::"))
+			if name == "" || strings.ContainsAny(name, " \t\r\n") {
+				return
+			}
+			full := name
+			if c.owner != "" && !strings.Contains(name, "::") {
+				full = c.owner + "::" + name
+			}
+			super := ""
+			if sn := n.Child("superclass"); sn != nil {
+				super = strings.TrimSpace(strings.TrimPrefix(nodeText(src, sn), "::"))
+			}
+			b.ensureClass(full, "class", "ruby-fallback", -1, path, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src)
+			if c := b.env.classes[full]; c != nil && super != "" && c.Super == "" {
+				c.Super = super
+			}
+			if body := n.Child("body"); body != nil {
+				walk(body, rubyCtx{owner: full})
+			}
+			return
+		case syntax.NodeModuleDefinition:
+			name := strings.TrimSpace(strings.TrimPrefix(nodeText(src, n.Child("name")), "::"))
+			if name == "" || strings.ContainsAny(name, " \t\r\n") {
+				return
+			}
+			full := name
+			if c.owner != "" && !strings.Contains(name, "::") {
+				full = c.owner + "::" + name
+			}
+			b.ensureClass(full, "module", "ruby-fallback", -1, path, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src)
+			if body := n.Child("body"); body != nil {
+				walk(body, rubyCtx{owner: full})
+			}
+			return
+		case syntax.NodeMethodDefinition, syntax.NodeSingletonMethodDefinition:
+			owner := c.owner
+			if owner == "" {
+				owner = "Object"
+			}
+			name := strings.TrimSpace(nodeText(src, n.Child("name")))
+			if name == "" || strings.ContainsAny(name, " \t\r\n") {
+				return
+			}
+			kind := "instance-method"
+			if n.Kind == syntax.NodeSingletonMethodDefinition || c.singleton {
+				kind = "singleton-method"
+			}
+			if n.Child("receiver") != nil && kind != "singleton-method" {
+				kind = "singleton-method"
+			}
+			b.mergeMethod(owner, name, kind, rbstypes.Method{UntypedArgs: true, Return: rbstypes.UnknownType()}, path, "ruby-fallback", -1, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src)
+			// Do not walk method bodies for declarations (nested attr/class in
+			// methods are dynamic/conditional relative to class scope).
+			return
+		case syntax.NodeAliasStatement:
+			owner := c.owner
+			if owner == "" {
+				owner = "Object"
+			}
+			text := strings.TrimSpace(nodeText(src, n))
+			if m := reRubyAliasLine.FindStringSubmatch(text); m != nil {
+				kind := "instance-method"
+				if c.singleton {
+					kind = "singleton-method"
+				}
+				if target := b.env.LookupMethod(owner, m[2], kind); target != nil {
+					b.mergeMethod(owner, m[1], kind, target.Sig, path, "ruby-fallback", -1, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src)
+				}
+			}
+			return
+		case syntax.NodeAssignment:
+			// Simple constant assignment creates a declaration only (untyped).
+			if left := n.Child("left"); left != nil && left.Kind == syntax.NodeConstantReference {
+				name := strings.TrimSpace(nodeText(src, left))
+				if name != "" {
+					id := name
+					if c.owner != "" && !strings.Contains(name, "::") {
+						id = c.owner + "::" + name
+						if cls := b.env.classes[c.owner]; cls != nil && cls.Constants != nil {
+							cls.Constants[name] = rbstypes.UnknownType()
+						}
+					}
+					b.mergeConstant(id, rbstypes.UnknownType(), "ruby-fallback", -1, path, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, src)
+				}
+			}
+			for _, ch := range n.Children {
+				if ch.Field == "left" {
+					continue
+				}
+				walk(ch, c)
+			}
+			return
+		case syntax.NodeCallExpression, syntax.NodeCommandCall:
+			name := callName(src, n)
+			switch name {
+			case "attr_reader", "attr_writer", "attr_accessor":
+				owner := c.owner
+				if owner == "" {
+					break
+				}
+				kind := "instance-method"
+				if c.singleton {
+					kind = "singleton-method"
+				}
+				names := attrNames(src, n.Child("args"))
+				for _, an := range names {
+					if name == "attr_reader" || name == "attr_accessor" {
+						b.mergeMethod(owner, an, kind, rbstypes.Method{UntypedArgs: true, Return: rbstypes.UnknownType()}, path, "ruby-fallback", -1, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src)
+					}
+					if name == "attr_writer" || name == "attr_accessor" {
+						b.mergeMethod(owner, an+"=", kind, rbstypes.Method{UntypedArgs: true, Return: rbstypes.UnknownType()}, path, "ruby-fallback", -1, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src)
+					}
+				}
+				return
+			case "include", "extend", "prepend":
+				if c.owner == "" {
+					break
+				}
+				for _, mix := range constArgNames(src, n.Child("args")) {
+					b.addMixin(c.owner, name, mix, "ruby-fallback", -1, path, rbssyntax.Span{Start: n.Span.Start, End: n.Span.End}, path, src)
+				}
+				return
+			}
+			// Dynamic call arguments/blocks do not open declaration scopes.
+			return
+		default:
+			// Blocks/lambdas do not create class declarations; traverse only
+			// expressions that might contain assignments? Skip to avoid false
+			// declarations in dynamic contexts.
+			return
+		}
+	}
+	walk(res.Program.Root, rubyCtx{})
+}
+
+var reRubyAliasLine = regexp.MustCompile(`^alias\s+([^\s]+)\s+([^\s]+)`)
+
+func nodeText(src []byte, n *syntax.Node) string {
+	if n == nil {
+		return ""
+	}
+	return syntax.RangeText(src, n.Span)
+}
+
+func callName(src []byte, n *syntax.Node) string {
+	if n == nil {
+		return ""
+	}
+	if c := n.Child("callee"); c != nil {
+		t := strings.TrimSpace(nodeText(src, c))
+		if t != "" {
+			return t
+		}
+	}
+	if len(n.Children) > 0 {
+		for _, ch := range n.Children {
+			if ch.Kind == syntax.NodeMethodName {
+				return strings.TrimSpace(nodeText(src, ch))
+			}
+		}
+	}
+	return ""
+}
+
+func attrNames(src []byte, args *syntax.Node) []string {
+	if args == nil {
+		return nil
+	}
+	var out []string
+	for _, ch := range args.Children {
+		if ch.Field != "arg" {
+			continue
+		}
+		t := strings.TrimSpace(nodeText(src, ch))
+		if strings.HasPrefix(t, "*") || strings.HasPrefix(t, "&") {
+			continue
+		}
+		t = strings.TrimSpace(strings.Trim(t, `"':`))
+		if t != "" && !strings.ContainsAny(t, " \t\r\n#") {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+func constArgNames(src []byte, args *syntax.Node) []string {
+	if args == nil {
+		return nil
+	}
+	var out []string
+	for _, ch := range args.Children {
+		if ch.Field != "arg" {
+			continue
+		}
+		t := strings.TrimSpace(strings.TrimPrefix(nodeText(src, ch), "::"))
+		if t != "" && !strings.ContainsAny(t, " \t\r\n") {
+			out = append(out, t)
+		}
+	}
+	return out
+}

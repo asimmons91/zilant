@@ -1,0 +1,291 @@
+package cli
+
+import (
+	"context"
+	"fmt"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"github.com/asimmons91/zilant/internal/diag"
+	"github.com/asimmons91/zilant/internal/inlinerbs"
+	"github.com/asimmons91/zilant/internal/parser"
+	"github.com/asimmons91/zilant/internal/rbsparser"
+	"github.com/asimmons91/zilant/internal/syntax"
+	"github.com/asimmons91/zilant/internal/typecheck"
+	"github.com/asimmons91/zilant/internal/workspace"
+)
+
+type typesAnalysisState struct {
+	rt        *cmdRuntime
+	opts      *RunOptions
+	resolved  *resolvedTargets
+	envByCtx  map[string]*typecheck.Environment
+	reported  map[string]bool
+	contents  map[string][]byte
+	ctxByDisp map[string]*rootContext
+}
+
+func newTypesAnalysisState(rt *cmdRuntime, opts *RunOptions, resolved *resolvedTargets) *typesAnalysisState {
+	st := &typesAnalysisState{
+		rt: rt, opts: opts, resolved: resolved,
+		envByCtx: map[string]*typecheck.Environment{}, reported: map[string]bool{},
+		contents: map[string][]byte{}, ctxByDisp: map[string]*rootContext{},
+	}
+	for _, t := range resolved.targets {
+		ctx, cf, err := rt.ctxForPath(t.Path, t.Virtual || t.Stdin)
+		if err == nil && cf == nil && ctx != nil {
+			display := t.Display
+			if t.Stdin && t.Record != nil {
+				display = t.Record.RawPath
+			}
+			st.ctxByDisp[display] = ctx
+		}
+	}
+	return st
+}
+
+func isRBSPath(path string) bool { return strings.EqualFold(filepath.Ext(path), ".rbs") }
+func isRBPath(path string) bool  { return strings.EqualFold(filepath.Ext(path), ".rb") }
+
+func (st *typesAnalysisState) contextForDisplay(path string) *rootContext {
+	if ctx := st.ctxByDisp[path]; ctx != nil {
+		return ctx
+	}
+	abs := workspace.ResolveOperandPathFor(st.rt.cwd, path, st.rt.opts.Platform)
+	ctx, cf, err := st.rt.ctxForPath(abs, false)
+	if err == nil && cf == nil {
+		return ctx
+	}
+	if len(st.resolved.contexts) == 1 {
+		return st.resolved.contexts[0]
+	}
+	return nil
+}
+
+func typeSeverity(ctx *rootContext) (diag.Severity, bool) {
+	if ctx == nil {
+		return "", false
+	}
+	raw := strings.TrimSpace(ctx.Effective.RBS.TypeDiagnostics.Value)
+	if raw == "" || raw == "off" {
+		return "", false
+	}
+	sev, ok := diag.ValidSeverity(raw)
+	return sev, ok
+}
+
+func analyzeDefaultWithTypes(ctx context.Context, rt *cmdRuntime, opts *RunOptions, resolved *resolvedTargets, st *typesAnalysisState, path string, content []byte, profile syntax.Profile) ([]diag.Diagnostic, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if isRBSPath(path) {
+		res, err := rbsparser.Parse(ctx, content, rbsparser.Options{Path: path})
+		if err != nil {
+			return nil, err
+		}
+		var out []diag.Diagnostic
+		for _, d := range res.Diagnostics {
+			if d.Path == "" {
+				d.Path = path
+			}
+			out = append(out, d)
+		}
+		ctxRoot := st.contextForDisplay(path)
+		sev, enabled := typeSeverity(ctxRoot)
+		if enabled {
+			env, err := st.environment(ctx, ctxRoot, path, content, profile, true)
+			if err != nil {
+				return nil, err
+			}
+			_ = sev
+			out = append(out, st.scopeDiagnostics(ctxRoot, env)...)
+		}
+		return out, nil
+	}
+	if !isRBPath(path) {
+		return validateNonRubyUTF8(path, content), nil
+	}
+	pres, err := parser.Parse(ctx, content, parser.Options{Profile: profile})
+	if err != nil {
+		return nil, err
+	}
+	var out []diag.Diagnostic
+	for _, d := range pres.Diagnostics {
+		if d.Path == "" {
+			d.Path = path
+		}
+		out = append(out, d)
+	}
+	inlineRes, ierr := inlinerbs.Extract(ctx, pres, inlinerbs.Options{Path: path})
+	if ierr != nil {
+		return nil, ierr
+	}
+	for _, d := range inlineRes.Diagnostics {
+		if d.Path == "" {
+			d.Path = path
+		}
+		out = append(out, d)
+	}
+	ctxRoot := st.contextForDisplay(path)
+	sev, enabled := typeSeverity(ctxRoot)
+	if !enabled {
+		return out, nil
+	}
+	env, err := st.environment(ctx, ctxRoot, path, content, profile, false)
+	if err != nil {
+		return nil, err
+	}
+	out = append(out, st.scopeDiagnostics(ctxRoot, env)...)
+	tdiags, err := typecheck.Check(ctx, env, content, typecheck.CheckOptions{
+		Path: path, SyntaxProfile: profile, Severity: sev, MaxDiagnostics: typecheck.DefaultMaxTypeDiagnostics,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out = append(out, tdiags...)
+	return out, nil
+}
+
+func (st *typesAnalysisState) scopeDiagnostics(ctx *rootContext, env *typecheck.Environment) []diag.Diagnostic {
+	if env == nil || ctx == nil {
+		return nil
+	}
+	key := ctx.Key
+	if st.reported[key] {
+		return nil
+	}
+	st.reported[key] = true
+	return env.Diagnostics()
+}
+
+func (st *typesAnalysisState) environment(ctx context.Context, ctxRoot *rootContext, targetPath string, targetContent []byte, profile syntax.Profile, targetRBS bool) (*typecheck.Environment, error) {
+	if ctxRoot == nil {
+		// Best-effort single-file context.
+		files := []typecheck.File{{Path: targetPath, Content: append([]byte(nil), targetContent...)}}
+		opts := typecheck.Options{ProfileID: "dragonruby-7.25", SyntaxProfile: profile}
+		if targetRBS {
+			opts.RBSFiles = files
+		} else {
+			opts.RubyFiles = files
+		}
+		return typecheck.Build(ctx, opts)
+	}
+	if env, ok := st.envByCtx[ctxRoot.Key]; ok {
+		return env, nil
+	}
+	opts, err := st.buildEnvOptions(ctxRoot, profile)
+	if err != nil {
+		return nil, err
+	}
+	// Ensure the current target content (including stdin virtual paths) is in
+	// the corresponding layer.
+	if targetRBS {
+		found := false
+		for i := range opts.RBSFiles {
+			if opts.RBSFiles[i].Path == targetPath {
+				opts.RBSFiles[i].Content = append([]byte(nil), targetContent...)
+				found = true
+				break
+			}
+		}
+		if !found {
+			opts.RBSFiles = append(opts.RBSFiles, typecheck.File{Path: targetPath, Content: append([]byte(nil), targetContent...)})
+		}
+	} else {
+		found := false
+		for i := range opts.RubyFiles {
+			if opts.RubyFiles[i].Path == targetPath {
+				opts.RubyFiles[i].Content = append([]byte(nil), targetContent...)
+				found = true
+				break
+			}
+		}
+		if !found {
+			opts.RubyFiles = append(opts.RubyFiles, typecheck.File{Path: targetPath, Content: append([]byte(nil), targetContent...)})
+		}
+	}
+	st.contents[targetPath] = append([]byte(nil), targetContent...)
+	env, err := typecheck.Build(ctx, opts)
+	if err != nil {
+		return nil, err
+	}
+	st.envByCtx[ctxRoot.Key] = env
+	return env, nil
+}
+
+func (st *typesAnalysisState) buildEnvOptions(ctxRoot *rootContext, profile syntax.Profile) (typecheck.Options, error) {
+	rt := st.rt
+	opts := typecheck.Options{
+		ProfileID: ctxRoot.Engine.ProfileID, SyntaxProfile: profile,
+		ConfigRBSPaths: append([]string(nil), ctxRoot.Effective.RBS.Paths.Value...),
+	}
+	if opts.ProfileID == "" {
+		opts.ProfileID = "dragonruby-7.25"
+	}
+	scopeRoot := ctxRoot.Effective.ScopeRoot
+	if scopeRoot == "" {
+		scopeRoot = ctxRoot.GameRoot
+	}
+	if scopeRoot == "" {
+		scopeRoot = ctxRoot.WorkspaceRoot
+	}
+	if scopeRoot == "" {
+		return opts, nil
+	}
+	disc := rt.discoveryOptions(ctxRoot)
+	recs, _, derr := workspace.Discover(rt.opts.FS, scopeRoot, disc)
+	if derr != nil {
+		return opts, derr
+	}
+	seenRBS := map[string]bool{}
+	for _, r := range recs {
+		if r.Excluded {
+			continue
+		}
+		display := displayRel(rt.cwd, r.AbsPath)
+		switch r.Language {
+		case workspace.LangRuby:
+			if r.Role == workspace.RoleNativeExtension {
+				continue
+			}
+			b, rerr := rt.opts.FS.ReadFile(r.AbsPath)
+			if rerr != nil {
+				return opts, rerr
+			}
+			opts.RubyFiles = append(opts.RubyFiles, typecheck.File{Path: display, Content: b})
+			st.contents[display] = append([]byte(nil), b...)
+		case workspace.LangRBS:
+			rel, ok := workspace.RelUnder(scopeRoot, r.AbsPath)
+			if !ok {
+				continue
+			}
+			rel = workspace.CanonicalizeRelative(rel)
+			matches := strings.HasPrefix(rel, "sig/")
+			if !matches {
+				for _, pat := range ctxRoot.Effective.RBS.Paths.Value {
+					pat = workspace.CanonicalizeRelative(pat)
+					if workspace.MatchGlob(pat, rel) || workspace.MatchRelative(pat, rel, false) {
+						matches = true
+						break
+					}
+				}
+			}
+			if !matches || seenRBS[display] {
+				continue
+			}
+			b, rerr := rt.opts.FS.ReadFile(r.AbsPath)
+			if rerr != nil {
+				return opts, rerr
+			}
+			opts.RBSFiles = append(opts.RBSFiles, typecheck.File{Path: display, Content: b})
+			st.contents[display] = append([]byte(nil), b...)
+			seenRBS[display] = true
+		}
+	}
+	sort.Slice(opts.RubyFiles, func(i, j int) bool { return opts.RubyFiles[i].Path < opts.RubyFiles[j].Path })
+	sort.Slice(opts.RBSFiles, func(i, j int) bool { return opts.RBSFiles[i].Path < opts.RBSFiles[j].Path })
+	return opts, nil
+}
+
+var _ = fmt.Sprintf

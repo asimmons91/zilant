@@ -1,0 +1,43 @@
+# Milestone 2 Implementation Traceability and Sign-Off Support
+
+- **Status:** Implementation complete pending maintainer/user final sign-off.
+- **Decision log:** `docs/requirements/milestone-2-decisions.md` (M2-D1–M2-D22).
+- **Requirement contracts:** F13 (`f13-rbs-parser-and-inline-dialect.md`), F14
+  (`f14-mruby-core-profile-and-signature-packs.md`), F15
+  (`f15-type-checker-and-cli-integration.md`).
+
+## Requirement/evidence map
+
+| Area | Implementation | Offline evidence/gates |
+|---|---|---|
+| F13 RBS parser/inline v1 | `internal/rbsparser`, `internal/rbssyntax`, `internal/inlinerbs`, `internal/rbsconformance` | F13 corpus/manifest/coverage (`docs/research/f13/coverage.json`), `rbs-coverage --check`, parser goldens/fuzz/benchmarks |
+| F14 core profile/packs/joins | `internal/metadata` typed `rbs` schema/validation, `internal/rbssigs`, `internal/rbsprofile`, `internal/rbssigs/overlays`, embedded packs/manifest | `docs/rbs-coverage.json`, `rbs-packs --check`, F14 fixtures/tests, `rbs-profile --check` with local SDK/reference |
+| F15 type model/checker/env | `internal/rbstypes`, `internal/typecheck` | F15 corpus/manifest/coverage (`docs/research/f15/coverage.json`), matrix/unit/corpus tests, `FuzzTypeCheck`, `BenchmarkEnvironmentBuildProjectRBSInline`/`BenchmarkTypeCheck1000LineRuby` |
+| F15 diagnostics/metadata/config | `internal/metadata/overlays/rules.json` + 7.25 pack, `internal/config` non-configurable rule tests | 28 rules (6 lint/8 syntax/10 rbs/4 types), config rejection tests |
+| F15 CLI/fmt/doctor | `internal/cli/lint.go`, `types_analysis.go`, `fmt.go`, `doctor.go` | CLI integration/golden tests, `.rbs` refusal/passthrough, provider/filter/severity tests |
+| F15 fixtures/licenses/docs | `testdata/fixtures/f15`, `NOTICE`, `docs/rbs.md`, `docs/cli.md`, `docs/config.md`, `docs/diagnostics.md`, `docs/metadata.md`, `docs/research/f15` | fixture manifest/license/policy validation, accepted zero-false-positive gate, negative fixtures each code |
+
+## Acceptance evidence
+
+- All F13/F14/F15 gates pass offline with no SDK, Ruby, network, or secrets:
+  `go test ./...`, `go test -race ./...`, `go run ./cmd/zilant-tool verify`,
+  `verify-policy`, `licenses --check`, `rbs-coverage --check`, `rbs-packs --check`.
+- F15 false-positive gate: accepted synthetic corpus emits zero provider-`types`
+  diagnostics and zero unintended `rbs` diagnostics when type diagnostics are
+  enabled; negative fixtures prove each `types/*` code and environment `rbs/*`
+  diagnostic/severity mapping; dynamic/unknown and Data/Struct unavailable
+  fixtures emit no type errors.
+- Performance: 1,000-line synthetic environment build + type check measured
+  ~20.3 ms + ~2.5 ms on linux/amd64 Go 1.27.5 (provisional baselines committed),
+  below the 150 ms DESIGN §1.8 lint envelope.
+- Static/SDK boundary: embedded metadata/packs only at runtime; required CI and
+  tests run offline without SDK/upstream/reference trees; maintainer extraction
+  tooling remains outside required CI and no SDK/upstream content is committed.
+- Review evidence: F13/F14 PR review loops and F15 implementation review tracked
+  in the associated pull request history.
+
+## Sign-off
+
+- F13: approved and merged.
+- F14: approved and merged (PR #7).
+- F15: implemented on feature branch; final user sign-off pending review.

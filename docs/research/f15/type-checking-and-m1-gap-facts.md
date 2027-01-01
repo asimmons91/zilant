@@ -1,7 +1,10 @@
 # F15 — Type Checking and M1 Parser Gap Research Facts
 
 - **Captured:** 2026-12-31
-- **Status:** Milestone 2 fact-pinning research spike; facts only.
+- **Status:** Milestone 2 F15 fact-pinning research spike plus implemented F15
+  type environment/checker/CLI/fixtures. Planning facts in sections 1–5 are
+  retained as the pre-implementation baseline; implementation defaults and
+  measurements are documented in `docs/rbs.md` and `docs/research/f15/coverage.json`.
 - **Machine-readable source pins:** [`source-manifest.yaml`](source-manifest.yaml)
 - **Related:** `docs/parser.md`, `docs/diagnostics.md`,
   `docs/requirements/f10-syntax-schema-parser-trees.md`,
@@ -115,3 +118,29 @@
   or represented in metadata/CLI yet.
 - No `rbs`/`types` metadata rules, RBS packs, core-profile generator, or
   conformance fixture corpus exist in the repository at this commit.
+
+
+## 6. F15 implementation facts (derived)
+
+- `internal/rbstypes`: immutable type model, conservative compatibility with
+  unknown dominance, rendering; unit/property/table tests in `internal/typecheck`.
+- `internal/typecheck`: immutable per-scope environment (`Build`) consuming F14
+  embedded signature layers/project `.rbs`/inline/syntactic Ruby fallback with
+  precedence core < DragonRuby < project `.rbs` < inline; `rbs/unknown-name`,
+  `rbs/duplicate-declaration`, `rbs/conflicting-declaration`, environment caps
+  (4,096 files / 64 MiB / 200,000 declarations) and cancellation; conservative
+  local checker (`Check`) implementing the F15-R4 matrix and four `types/*`
+  codes with unknown/dynamic fallthroughs.
+- CLI integration (`internal/cli/types_analysis.go`, `fmt.go`, `doctor.go`):
+  provider `rbs`; `.rbs` lint/fmt behavior; default analyzer environment cache
+  per context; severity mapping; `types/*`/`rbs/*` rule metadata in the 7.25
+  pack (28 rules total); doctor additive RBS summary/config lines.
+- Corpus/fixtures: `testdata/fixtures/f15/` original MIT synthetic accepted,
+  dynamic/unknown, Data/Struct conditional, and negative fixtures for each
+  F15 diagnostic, validated offline by `TestF15CorpusExpectationsAndFalsePositiveGate`
+  with zero types diagnostics on accepted cases. `FuzzTypeCheck` is discovered
+  by existing fuzz-smoke. Provisional typecheck benchmarks measured on local
+  linux/amd64 Go 1.27.5: environment build ~20.3 ms / 57 MB / 250k allocs for
+  1,000-line Ruby+RBS+inline; type check ~2.5 ms / 4.7 MB / 26k allocs; combined
+  pipeline ~23 ms, under the 150 ms DESIGN §1.8 envelope.
+- M2 traceability: `docs/requirements/milestone-2-traceability.md`.
