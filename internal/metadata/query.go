@@ -70,7 +70,7 @@ type ContractQuery struct {
 // authoritative and has a closed callable shape. A nil max means unbounded
 // via a rest positional parameter.
 func (q ContractQuery) ClosedArity() (min int, max *int, ok bool) {
-	if !q.Authoritative {
+	if !q.Authoritative || len(q.Overloads) > 0 || len(q.Variants) > 0 {
 		return 0, nil, false
 	}
 	if q.Arity != nil {
@@ -100,10 +100,23 @@ func (q ContractQuery) ClosedArity() (min int, max *int, ok bool) {
 	return 0, nil, false
 }
 
+func contractParamAuthoritative(p CallableParameter) bool {
+	if p.Status != "" && !IsAuthoritativeContractStatus(p.Status) {
+		return false
+	}
+	if p.Confidence != "" && !IsAuthoritativeContractStatus(p.Confidence) {
+		return false
+	}
+	return true
+}
+
 func (q ContractQuery) RequiredKeywords() []string {
+	if !q.Authoritative || len(q.Overloads) > 0 || len(q.Variants) > 0 {
+		return nil
+	}
 	out := make([]string, 0, len(q.KeywordRequired))
 	for _, p := range q.KeywordRequired {
-		if p.Name != "" {
+		if p.Name != "" && contractParamAuthoritative(p) {
 			out = append(out, p.Name)
 		}
 	}
@@ -112,9 +125,12 @@ func (q ContractQuery) RequiredKeywords() []string {
 }
 
 func (q ContractQuery) OptionalKeywords() []string {
+	if !q.Authoritative || len(q.Overloads) > 0 || len(q.Variants) > 0 {
+		return nil
+	}
 	out := make([]string, 0, len(q.KeywordOptional))
 	for _, p := range q.KeywordOptional {
-		if p.Name != "" {
+		if p.Name != "" && contractParamAuthoritative(p) {
 			out = append(out, p.Name)
 		}
 	}
@@ -124,7 +140,9 @@ func (q ContractQuery) OptionalKeywords() []string {
 
 // RequiredBlock reports whether an authoritative contract requires a block.
 func (q ContractQuery) RequiredBlock() bool {
-	return q.Authoritative && q.Block != nil && q.Block.Required != nil && *q.Block.Required
+	return q.Authoritative && len(q.Overloads) == 0 && len(q.Variants) == 0 &&
+		q.Block != nil && contractParamAuthoritative(*q.Block) &&
+		q.Block.Required != nil && *q.Block.Required
 }
 
 // SchemaFieldQuery is a field lookup result.
@@ -195,45 +213,47 @@ type HLSLRuleIDResolution struct {
 }
 
 type queryIndex struct {
-	contracts      map[string]ContractQuery
-	contractByID   map[string]string
-	schemas        map[string]*ContractSchema
-	schemaFields   map[string]SchemaFieldQuery
-	enums          map[string]*EnumDomain
-	annotations    []NormalizedAssetAnnotation
-	annotationByID map[string]*NormalizedAssetAnnotation
-	annByEntity    map[string][]NormalizedAssetAnnotation
-	annByField     map[string][]NormalizedAssetAnnotation
-	sourceByEntity map[string][]SourceResolver
-	sourceByID     map[string]*SourceResolver
-	hlslMappings   map[string]HLSLRuleIDMapping
-	gaps           map[string]CurationGap
-	absence        map[string]RBSAbsenceJoin
-	coreByName     map[string]CoreProfileEntity
-	coreAliases    map[string]string
-	tiers          map[string]TierCapability
-	tierByTarget   map[string]TierCapability
+	contracts          map[string]ContractQuery
+	contractByID       map[string]string
+	schemas            map[string]*ContractSchema
+	schemaFields       map[string]SchemaFieldQuery
+	enums              map[string]*EnumDomain
+	annotations        []NormalizedAssetAnnotation
+	annotationByID     map[string]*NormalizedAssetAnnotation
+	annByEntity        map[string][]NormalizedAssetAnnotation
+	annByField         map[string][]NormalizedAssetAnnotation
+	sourceByEntity     map[string][]SourceResolver
+	sourceByID         map[string]*SourceResolver
+	hlslMappings       map[string]HLSLRuleIDMapping
+	gaps               map[string]CurationGap
+	absence            map[string]RBSAbsenceJoin
+	absenceByCandidate map[string]RBSAbsenceJoin
+	coreByName         map[string]CoreProfileEntity
+	coreAliases        map[string]string
+	tiers              map[string]TierCapability
+	tierByTarget       map[string]TierCapability
 }
 
 func buildQueryIndex(p *Pack) (*queryIndex, error) {
 	idx := &queryIndex{
-		contracts:      map[string]ContractQuery{},
-		contractByID:   map[string]string{},
-		schemas:        map[string]*ContractSchema{},
-		schemaFields:   map[string]SchemaFieldQuery{},
-		enums:          map[string]*EnumDomain{},
-		annotationByID: map[string]*NormalizedAssetAnnotation{},
-		annByEntity:    map[string][]NormalizedAssetAnnotation{},
-		annByField:     map[string][]NormalizedAssetAnnotation{},
-		sourceByEntity: map[string][]SourceResolver{},
-		sourceByID:     map[string]*SourceResolver{},
-		hlslMappings:   map[string]HLSLRuleIDMapping{},
-		gaps:           map[string]CurationGap{},
-		absence:        map[string]RBSAbsenceJoin{},
-		coreByName:     map[string]CoreProfileEntity{},
-		coreAliases:    map[string]string{},
-		tiers:          map[string]TierCapability{},
-		tierByTarget:   map[string]TierCapability{},
+		contracts:          map[string]ContractQuery{},
+		contractByID:       map[string]string{},
+		schemas:            map[string]*ContractSchema{},
+		schemaFields:       map[string]SchemaFieldQuery{},
+		enums:              map[string]*EnumDomain{},
+		annotationByID:     map[string]*NormalizedAssetAnnotation{},
+		annByEntity:        map[string][]NormalizedAssetAnnotation{},
+		annByField:         map[string][]NormalizedAssetAnnotation{},
+		sourceByEntity:     map[string][]SourceResolver{},
+		sourceByID:         map[string]*SourceResolver{},
+		hlslMappings:       map[string]HLSLRuleIDMapping{},
+		gaps:               map[string]CurationGap{},
+		absence:            map[string]RBSAbsenceJoin{},
+		absenceByCandidate: map[string]RBSAbsenceJoin{},
+		coreByName:         map[string]CoreProfileEntity{},
+		coreAliases:        map[string]string{},
+		tiers:              map[string]TierCapability{},
+		tierByTarget:       map[string]TierCapability{},
 	}
 	for i := range p.API.Entities {
 		e := &p.API.Entities[i]
@@ -243,6 +263,9 @@ func buildQueryIndex(p *Pack) (*queryIndex, error) {
 				id = canonicalContractID(e.ID)
 			}
 			q := contractQueryFrom(e)
+			if _, dup := idx.contractByID[id]; dup {
+				return nil, fmt.Errorf("duplicate effective contract id %q", id)
+			}
 			idx.contracts[e.ID] = q
 			idx.contractByID[id] = e.ID
 		}
@@ -310,8 +333,11 @@ func buildQueryIndex(p *Pack) (*queryIndex, error) {
 		idx.gaps[g.ID] = cloneCurationGap(g)
 	}
 	for _, a := range p.Curation.AbsenceJoins {
-		idx.absence[a.CandidateID] = cloneAbsenceJoin(a)
-		if a.CoreEntityID != a.CandidateID {
+		cp := cloneAbsenceJoin(a)
+		if a.CandidateID != "" {
+			idx.absenceByCandidate[a.CandidateID] = cp
+		}
+		if a.CoreEntityID != "" {
 			idx.absence[a.CoreEntityID] = cloneAbsenceJoin(a)
 		}
 	}
@@ -818,6 +844,17 @@ func (r *Registry) RBSCoreAvailability(id string) (CoreAvailability, bool) {
 		out.Absence = &cp
 	}
 	return out, true
+}
+
+func (r *Registry) AbsenceJoin(candidateID string) (RBSAbsenceJoin, bool) {
+	if r == nil || r.query == nil {
+		return RBSAbsenceJoin{}, false
+	}
+	aj, ok := r.query.absenceByCandidate[candidateID]
+	if !ok {
+		return RBSAbsenceJoin{}, false
+	}
+	return cloneAbsenceJoin(aj), true
 }
 
 func (r *Registry) AbsenceJoins() []RBSAbsenceJoin {

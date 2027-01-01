@@ -165,6 +165,12 @@ func TestF17CommittedMetadataInventoryAndQueries(t *testing.T) {
 	if a, ok := reg.RBSCoreAvailability("Struct"); !ok || a.Status != "uncertain" {
 		t.Fatalf("Struct availability = %+v %v", a, ok)
 	}
+	if a, ok := reg.RBSCoreAvailability("String"); ok && a.Absence != nil {
+		t.Fatalf("available core entity must not carry absence evidence: %+v", a)
+	}
+	if _, ok := reg.AbsenceJoin("Data"); !ok {
+		t.Fatal("AbsenceJoin(Data) lookup failed")
+	}
 	anns := reg.AssetAnnotations()
 	if len(anns) != 6 {
 		// 4 baseline roles + 2 new canonical roles; source slots are separate.
@@ -260,6 +266,22 @@ func TestF17CommittedMetadataInventoryAndQueries(t *testing.T) {
 	if len(p.Curation.AbsenceJoins) != 1 || len(p.Curation.UnannotatedCandidates) != 1 || len(p.Curation.StaleLeads) != 1 {
 		t.Fatalf("curation ledgers = %+v", p.Curation)
 	}
+	covByArea := map[string]CoverageReport{}
+	for _, c := range p.Coverage {
+		covByArea[c.Area] = c
+	}
+	if covByArea["api"].Counts["canonicalAssetAnnotations"] != 6 || covByArea["api"].Counts["legacyAnnotationForms"] != 9 ||
+		covByArea["api"].Counts["rawAnnotationForms"] != 11 || covByArea["api"].Counts["canonicalAnnotationForms"] != 2 {
+		t.Fatalf("annotation coverage counts = %+v", covByArea["api"].Counts)
+	}
+	if covByArea["assetAnnotations"].Counts["legacyForms"] != 9 || covByArea["assetAnnotations"].Counts["canonicalForms"] != 2 ||
+		covByArea["assetAnnotations"].Counts["rawForms"] != 11 {
+		t.Fatalf("assetAnnotations coverage counts = %+v", covByArea["assetAnnotations"].Counts)
+	}
+	if covByArea["rules"].Counts["total"] != 73 || covByArea["hlsl"].Counts["canonicalRules"] != 19 ||
+		covByArea["configSchemas"].Counts["descriptions"] != 46 || covByArea["assets"].Counts["suffixes"] != 2 {
+		t.Fatalf("dimension coverage counts = %+v", covByArea)
+	}
 
 	// Query returns deep copies: mutating results must not affect the registry.
 	schemas := reg.Schemas()
@@ -335,9 +357,11 @@ func TestF17ValidOverlayFixturePackAndQueries(t *testing.T) {
 	if !ok || !cq.Authoritative || cq.ContractID != "contract.GTK.calcstringbox" {
 		t.Fatalf("fixture contract = %+v %v", cq, ok)
 	}
-	min, max, closed := cq.ClosedArity()
-	if !closed || min != 1 || max == nil || *max != 2 {
-		t.Fatalf("fixture closed arity = %d/%v/%v", min, max, closed)
+	if _, _, closed := cq.ClosedArity(); closed {
+		t.Fatalf("overloaded fixture contract must not return closed arity: %+v", cq)
+	}
+	if got := cq.RequiredKeywords(); len(got) != 0 {
+		t.Fatalf("overloaded fixture keyword shape must be non-authoritative, got %v", got)
 	}
 	if gate := fixtureReg.EnumValueGate("enum.fixture.font_mode", "mono"); !gate.Authoritative || !gate.Allowed {
 		t.Fatalf("closed enum allow gate = %+v", gate)
@@ -352,11 +376,11 @@ func TestF17ValidOverlayFixturePackAndQueries(t *testing.T) {
 		t.Fatalf("fixture schema = %+v %v", sc, ok)
 	}
 	anns := fixtureReg.AssetAnnotationsForEntity("GTK#calcstringbox")
-	if len(anns) != 3 {
+	if len(anns) != 7 {
 		t.Fatalf("fixture annotations = %+v", anns)
 	}
 	for _, ann := range anns {
-		if ann.AssetKind != "font" || ann.Resolver != "loader" || !ann.Authoritative {
+		if (ann.AssetKind != "font" && ann.AssetKind != "any-file") || ann.Resolver == "" || !ann.Authoritative {
 			t.Fatalf("fixture annotation invalid: %+v", ann)
 		}
 	}
@@ -366,8 +390,17 @@ func TestF17ValidOverlayFixturePackAndQueries(t *testing.T) {
 	if got := fixtureReg.AssetAnnotationsForField("field.GTK.calcstringbox.tuple.font"); len(got) != 1 || got[0].Target != "tuple[0]" {
 		t.Fatalf("tuple annotation lookup = %+v", got)
 	}
-	if got := cq.RequiredKeywords(); len(got) != 1 || got[0] != "font" {
-		t.Fatalf("fixture required keywords = %v", got)
+	if got := fixtureReg.AssetAnnotationsForField("field.GTK.calcstringbox.overload.text"); len(got) != 1 || got[0].Target != "overload[0].param.text" {
+		t.Fatalf("overload annotation lookup = %+v", got)
+	}
+	if got := fixtureReg.AssetAnnotationsForField("field.GTK.calcstringbox.keywordrest.opts"); len(got) != 1 || got[0].Target != "keyword-rest.options" {
+		t.Fatalf("keyword-rest annotation lookup = %+v", got)
+	}
+	if got := fixtureReg.AssetAnnotationsForField("field.GTK.calcstringbox.block.callback"); len(got) != 1 || got[0].Target != "block.callback" {
+		t.Fatalf("block annotation lookup = %+v", got)
+	}
+	if got := fixtureReg.AssetAnnotationsForField("field.GTK.calcstringbox.variant.text"); len(got) != 1 || got[0].Target != "variant[0].param.text" {
+		t.Fatalf("variant annotation lookup = %+v", got)
 	}
 	if len(cq.Overloads) != 1 || len(cq.Overloads[0].PositionalRequired) != 1 || cq.Overloads[0].PositionalRequired[0].ID != "field.GTK.calcstringbox.overload.text" {
 		t.Fatalf("fixture overload = %+v", cq.Overloads)
@@ -498,6 +531,63 @@ func TestF17LegacyAnnotationMigrationFixtures(t *testing.T) {
 	if err := ValidatePack(&kindConflict); err == nil || !strings.Contains(err.Error(), "conflicting asset role definitions") {
 		t.Fatalf("role conflict error = %v", err)
 	}
+	// Duplicate top-level canonical representation (same rank) is rejected
+	// rather than resolving by annotation ID order.
+	duplicate := cloneF17Pack(t, p)
+	for _, ann := range duplicate.API.AssetAnnotations {
+		if ann.EntityID == "GTK::Outputs#sounds" && ann.Status == "curated" {
+			dup := ann
+			dup.ID = "annotation.duplicate.sounds"
+			duplicate.API.AssetAnnotations = append(duplicate.API.AssetAnnotations, dup)
+			break
+		}
+	}
+	if err := SealPack(&duplicate); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidatePack(&duplicate); err == nil || !strings.Contains(err.Error(), "duplicate annotation representations") {
+		t.Fatalf("duplicate annotation representation error = %v", err)
+	}
+	// Conflicting field IDs for the same owner/target role are rejected.
+	fieldConflict := cloneF17Pack(t, p)
+	for i := range fieldConflict.API.Entities {
+		if fieldConflict.API.Entities[i].ID == "GTK::Outputs#sounds" {
+			fieldConflict.API.Entities[i].Annotations = append(fieldConflict.API.Entities[i].Annotations, AssetAnnotation{
+				ID: "annotation.conflict.field", FieldID: "field.GTK.Outputs.audio.hash.input",
+				Target: "element.path", AssetKind: "audio", Direction: "input", Resolver: "loader",
+				ValuePolicy: "static-literal", ProfileID: fieldConflict.ProfileID, Version: fieldConflict.ReleaseVersion,
+				Status: "confirmed", Confidence: "confirmed",
+				Provenance: []string{"synthetic field conflict fixture"}, Reviewer: "zilant-f17-fixture",
+				Notes: "synthetic conflicting field ID fixture",
+			})
+		}
+	}
+	if err := SealPack(&fieldConflict); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidatePack(&fieldConflict); err == nil || !strings.Contains(err.Error(), "conflicting fieldId") {
+		t.Fatalf("fieldId conflict error = %v", err)
+	}
+	// Conflicting confidence across precedence ranks is rejected.
+	confidenceConflict := cloneF17Pack(t, p)
+	for i := range confidenceConflict.API.Entities {
+		if confidenceConflict.API.Entities[i].ID == "GTK::Outputs#sounds" {
+			confidenceConflict.API.Entities[i].Annotations = append(confidenceConflict.API.Entities[i].Annotations, AssetAnnotation{
+				ID: "annotation.conflict.confidence", FieldID: "field.GTK.Outputs.sounds.element.path",
+				Target: "element.path", AssetKind: "audio", Direction: "input", Resolver: "loader",
+				ValuePolicy: "static-literal", ProfileID: confidenceConflict.ProfileID, Version: confidenceConflict.ReleaseVersion,
+				Status: "confirmed", Confidence: "partial",
+				Provenance: []string{"synthetic confidence conflict fixture"}, Reviewer: "zilant-f17-fixture",
+				Notes: "synthetic conflicting confidence fixture",
+			})
+		}
+	}
+	if err := SealPack(&confidenceConflict); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidatePack(&confidenceConflict); err == nil || !strings.Contains(err.Error(), "conflicting confidence") {
+		t.Fatalf("confidence conflict error = %v", err)
+	}
 }
 
 func TestF17ConsumerGatingFixture(t *testing.T) {
@@ -600,6 +690,10 @@ func TestF17ConsumerGatingFixture(t *testing.T) {
 
 func TestF17ValidationRejectsMalformedNewFields(t *testing.T) {
 	_, baseProfile := mustF17Profile(t)
+	baseRaw, err := baseProfile.MarshalCanonical()
+	if err != nil {
+		t.Fatal(err)
+	}
 	mutations := []struct {
 		name string
 		want string
@@ -720,6 +814,32 @@ func TestF17ValidationRejectsMalformedNewFields(t *testing.T) {
 				Status: "confirmed", Confidence: "confirmed", Provenance: []string{"fixture"}, Reviewer: "fixture", Notes: "fixture",
 			})
 		}},
+		{"canonical baseline role missing fields", "missing/invalid canonical id", func(t *testing.T, p *Pack) {
+			for i := range p.API.AssetAnnotations {
+				if p.API.AssetAnnotations[i].EntityID == "DR.read_file" {
+					p.API.AssetAnnotations[i].Status = "confirmed"
+				}
+			}
+		}},
+		{"absence available candidate", "contradicts core availability", func(t *testing.T, p *Pack) {
+			p.Curation.AbsenceJoins = append(p.Curation.AbsenceJoins, RBSAbsenceJoin{
+				ID: "absence.bad", CandidateID: "String", CoreEntityID: "Data", Availability: "absent",
+				Provenance: []string{"fixture"}, Reviewer: "fixture",
+			})
+		}},
+		{"absence duplicate candidate", "duplicate candidate", func(t *testing.T, p *Pack) {
+			p.Curation.AbsenceJoins = append(p.Curation.AbsenceJoins, RBSAbsenceJoin{
+				ID: "absence.dup", CandidateID: "Data", CoreEntityID: "Data", Availability: "absent",
+				Provenance: []string{"fixture"}, Reviewer: "fixture",
+			})
+		}},
+		{"contract parameter fenced notes", "fenced code", func(t *testing.T, p *Pack) {
+			for i := range p.API.Entities {
+				if p.API.Entities[i].ID == "DR.read_file" && p.API.Entities[i].Contract != nil {
+					p.API.Entities[i].Contract.PositionalRequired[0].Notes = "```ruby\nputs 1\n```"
+				}
+			}
+		}},
 		{"annotation dangling field", "dangling field", func(t *testing.T, p *Pack) {
 			for i := range p.API.AssetAnnotations {
 				if p.API.AssetAnnotations[i].ID == "annotation.GTK.Outputs.audio.hash.input" {
@@ -811,7 +931,10 @@ func TestF17ValidationRejectsMalformedNewFields(t *testing.T) {
 			p.Curation.AbsenceJoins[0].Availability = "uncertain"
 		}},
 		{"absence join dangling core", "dangling core entity", func(t *testing.T, p *Pack) {
-			p.Curation.AbsenceJoins[0].CoreEntityID = "Missing"
+			p.Curation.AbsenceJoins = append(p.Curation.AbsenceJoins, RBSAbsenceJoin{
+				ID: "absence.external", CandidateID: "External.stdlib", CoreEntityID: "Missing",
+				Availability: "absent", Provenance: []string{"fixture"}, Reviewer: "fixture",
+			})
 		}},
 		{"tier map inconsistent", "tier map inconsistent", func(t *testing.T, p *Pack) {
 			for i := range p.API.Entities {
@@ -822,12 +945,16 @@ func TestF17ValidationRejectsMalformedNewFields(t *testing.T) {
 		}},
 	}
 	for _, tc := range mutations {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
-			p := cloneF17Pack(t, baseProfile)
-			tc.mut(t, &p)
-			if err := SealPack(&p); err != nil {
+			t.Parallel()
+			var p Pack
+			if err := DecodeStrict(baseRaw, &p, false); err != nil {
 				t.Fatal(err)
 			}
+			tc.mut(t, &p)
+			// Negative mutations return during validation before the final
+			// content-hash check; avoid recomputing the whole pack hash.
 			err := ValidatePack(&p)
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("ValidatePack error = %v, want substring %q", err, tc.want)
@@ -1051,27 +1178,60 @@ func TestF17ConcurrentQueries(t *testing.T) {
 func TestF17OfflineVerificationRejectsDrift(t *testing.T) {
 	repo := filepath.Join("..", "..")
 	root := t.TempDir()
-	copyFile := func(rel string) {
+	copyPath := func(rel string) {
 		t.Helper()
-		data, err := os.ReadFile(filepath.Join(repo, filepath.FromSlash(rel)))
+		src := filepath.Join(repo, filepath.FromSlash(rel))
+		info, err := os.Stat(src)
 		if err != nil {
 			t.Fatal(err)
 		}
-		full := filepath.Join(root, filepath.FromSlash(rel))
-		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		dst := filepath.Join(root, filepath.FromSlash(rel))
+		if info.IsDir() {
+			if err := os.MkdirAll(dst, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			entries, err := os.ReadDir(src)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, e := range entries {
+				if !e.IsDir() {
+					data, err := os.ReadFile(filepath.Join(src, e.Name()))
+					if err != nil {
+						t.Fatal(err)
+					}
+					if err := os.WriteFile(filepath.Join(dst, e.Name()), data, 0o644); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			return
+		}
+		data, err := os.ReadFile(src)
+		if err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(full, data, 0o644); err != nil {
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(dst, data, 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	copyFile("internal/metadata/packs/dragonruby-7.25.json")
-	copyFile("docs/metadata-coverage.json")
-	copyFile("testdata/goldens/f17/preserved-ids.json")
+	for _, rel := range []string{
+		"internal/metadata/packs/dragonruby-7.25.json",
+		"internal/metadata/overlays",
+		"docs/metadata-coverage.json",
+		"docs/diagnostics.md",
+		"docs/lint-rules.md",
+		"testdata/goldens/f17/preserved-ids.json",
+	} {
+		copyPath(rel)
+	}
 	if err := VerifyCommittedOffline(root); err != nil {
 		t.Fatalf("baseline offline verification failed: %v", err)
 	}
-	// Coverage drift must fail.
+	// Coverage doc drift must fail.
 	covPath := filepath.Join(root, "docs", "metadata-coverage.json")
 	origCov, _ := os.ReadFile(covPath)
 	if err := os.WriteFile(covPath, append(append([]byte{}, origCov...), ' '), 0o644); err != nil {
@@ -1092,7 +1252,72 @@ func TestF17OfflineVerificationRejectsDrift(t *testing.T) {
 	if err := VerifyCommittedOffline(root); err == nil {
 		t.Fatal("non-canonical pack drift should fail")
 	}
+	// Embedded coverage stale after valid pack reseal must fail.
+	var p Pack
+	if err := DecodeStrict(origPack, &p, false); err != nil {
+		t.Fatal(err)
+	}
+	for i := range p.Coverage {
+		if p.Coverage[i].Area == "api" {
+			p.Coverage[i].Counts["entities"]++
+		}
+	}
+	if err := SealPack(&p); err != nil {
+		t.Fatal(err)
+	}
+	stalePack, _ := p.MarshalCanonical()
+	if err := os.WriteFile(packPath, append(stalePack, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := VerifyCommittedOffline(root); err == nil || !strings.Contains(err.Error(), "embedded coverage report is stale") {
+		t.Fatalf("embedded coverage drift error = %v", err)
+	}
+	// API coverage stale after valid pack reseal must fail.
+	var p2 Pack
+	if err := DecodeStrict(origPack, &p2, false); err != nil {
+		t.Fatal(err)
+	}
+	if cov, ok := p2.API.Coverage["entityCount"]; ok {
+		if _, ok := numberAsInt(cov); !ok {
+			t.Fatal("api coverage entityCount not numeric")
+		}
+	}
+	p2.API.Coverage["entityCount"] = 1
+	if err := SealPack(&p2); err != nil {
+		t.Fatal(err)
+	}
+	apiStale, _ := p2.MarshalCanonical()
+	if err := os.WriteFile(packPath, append(apiStale, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := VerifyCommittedOffline(root); err == nil || !strings.Contains(err.Error(), "entityCount is stale") {
+		t.Fatalf("api coverage drift error = %v", err)
+	}
 	if err := os.WriteFile(packPath, origPack, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// Overlay-only drift must fail.
+	tiersPath := filepath.Join(root, "internal", "metadata", "overlays", "tiers.json")
+	origTiers, _ := os.ReadFile(tiersPath)
+	if err := os.WriteFile(tiersPath, replaceFirst(origTiers, []byte(`"F01-TIER-04/08; template/docs conflict"`), []byte(`"drifted provenance"`)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := VerifyCommittedOffline(root); err == nil || !strings.Contains(err.Error(), "overlay drift") {
+		t.Fatalf("overlay drift error = %v", err)
+	}
+	if err := os.WriteFile(tiersPath, origTiers, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// Missing docsPath file/anchor must fail.
+	lintDocsPath := filepath.Join(root, "docs", "lint-rules.md")
+	origLintDocs, _ := os.ReadFile(lintDocsPath)
+	if err := os.WriteFile(lintDocsPath, bytes.Replace(origLintDocs, []byte("## correctness/unused-local"), []byte("## changed-heading"), 1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := VerifyCommittedOffline(root); err == nil || !strings.Contains(err.Error(), "docsPath anchor") {
+		t.Fatalf("docsPath anchor drift error = %v", err)
+	}
+	if err := os.WriteFile(lintDocsPath, origLintDocs, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	// Preserved-ID regression must fail.
@@ -1121,4 +1346,229 @@ func replaceFirst(data, old, new []byte) []byte {
 	out = append(out, new...)
 	out = append(out, data[idx+len(old):]...)
 	return out
+}
+
+func TestF17CanonicalIDsInjectiveAndProfileIsolation(t *testing.T) {
+	reg, p := mustF17Profile(t)
+	if safeIDPart("GTK#tick") == safeIDPart("GTK.tick") ||
+		safeIDPart("GTK::Grid#letterbox=") == safeIDPart("GTK::Grid#letterbox?") ||
+		safeIDPart("a_b") == safeIDPart("a-23-_b") {
+		t.Fatal("safeIDPart is not injective")
+	}
+	for _, id := range []string{"GTK#tick", "GTK.tick", "GTK::Grid#letterbox=", "GTK::Grid#letterbox?"} {
+		q, ok := reg.Contract(id)
+		if !ok {
+			t.Fatalf("partial contract lookup failed for %s", id)
+		}
+		resolved, ok := reg.ContractByID(canonicalContractID(id))
+		if !ok || resolved.EntityID != id || resolved.ContractID != q.ContractID {
+			t.Fatalf("ContractByID(%s) = %+v %v, want entity %s", canonicalContractID(id), resolved, ok, id)
+		}
+	}
+
+	// Multi-profile isolation: build a synthetic 7.26 clone with a distinct
+	// F17 contract note and ensure ForProfile returns exact-profile views while
+	// default Registry lookups consistently use the newest profile.
+	next := cloneF17Pack(t, p)
+	next.ProfileID = "dragonruby-7.26"
+	next.ReleaseVersion = "7.26"
+	next.Build.ReleaseVersion = "7.26"
+	next.Build.Provenance = "synthetic F17 multi-profile test"
+	next.Language.ProfileID = "dragonruby-7.26"
+	next.Language.ReleaseVersion = "7.26"
+	next.RBS.CoreProfile.EngineProfileID = "dragonruby-7.26"
+	next.RBS.CoreProfile.ReleaseVersion = "7.26"
+	for i := range next.RBS.SignaturePacks {
+		next.RBS.SignaturePacks[i].EngineProfileID = "dragonruby-7.26"
+		next.RBS.SignaturePacks[i].ReleaseVersion = "7.26"
+	}
+	for i := range next.API.AssetAnnotations {
+		if next.API.AssetAnnotations[i].ProfileID != "" {
+			next.API.AssetAnnotations[i].ProfileID = "dragonruby-7.26"
+			next.API.AssetAnnotations[i].Version = "7.26"
+		}
+	}
+	for i := range next.API.SourceResolvers {
+		next.API.SourceResolvers[i].ProfileID = "dragonruby-7.26"
+		next.API.SourceResolvers[i].Version = "7.26"
+	}
+	for i := range next.API.Entities {
+		if next.API.Entities[i].ID == "DR.read_file" && next.API.Entities[i].Contract != nil {
+			next.API.Entities[i].Contract.Notes = "synthetic 7.26 contract note"
+		}
+	}
+	if err := SealPack(&next); err != nil {
+		t.Fatal(err)
+	}
+	raw25, _ := p.MarshalCanonical()
+	raw26, _ := next.MarshalCanonical()
+	reg2, err := LoadPacks([][]byte{raw25, raw26})
+	if err != nil {
+		t.Fatal(err)
+	}
+	q26, ok := reg2.Contract("DR.read_file")
+	if !ok || q26.Notes != "synthetic 7.26 contract note" {
+		t.Fatalf("default newest contract = %+v %v", q26, ok)
+	}
+	e26, ok := reg2.Entity("DR.read_file")
+	if !ok || e26.Contract == nil || e26.Contract.Notes != "synthetic 7.26 contract note" {
+		t.Fatalf("default newest entity = %+v %v", e26, ok)
+	}
+	v25, ok := reg2.ForProfile("dragonruby-7.25")
+	if !ok {
+		t.Fatal("ForProfile(7.25) missing")
+	}
+	q25, ok := v25.Contract("DR.read_file")
+	if !ok || q25.Notes == "synthetic 7.26 contract note" {
+		t.Fatalf("7.25 view contract = %+v %v", q25, ok)
+	}
+	if _, ok := v25.ProfileByID("dragonruby-7.26"); ok {
+		t.Fatal("7.25 view leaked 7.26 profile")
+	}
+	v26, ok := reg2.ForProfile("dragonruby-7.26")
+	if !ok {
+		t.Fatal("ForProfile(7.26) missing")
+	}
+	q26View, _ := v26.Contract("DR.read_file")
+	if q26View.Notes != "synthetic 7.26 contract note" {
+		t.Fatalf("7.26 view contract = %+v", q26View)
+	}
+	if _, ok := v26.ProfileByID("dragonruby-7.25"); ok {
+		t.Fatal("7.26 view leaked 7.25 profile")
+	}
+	if _, ok := reg2.QueriesFor("dragonruby-7.25"); !ok {
+		t.Fatal("QueriesFor alias failed")
+	}
+}
+
+func TestF17EmbeddedCanonicalAssetRoleStatuses(t *testing.T) {
+	p := &Pack{ProfileID: ProfileID725, ReleaseVersion: "7.25"}
+	for _, status := range []string{"confirmed", "curated", "partial", "unverified"} {
+		base := true
+		param := CallableParameter{
+			ID: "field.Synthetic#call.param.x", Name: "x", Type: "string", Required: &base,
+			Status: status, Confidence: status, AssetKind: "any-file", Direction: "input",
+			Resolver: "file-read", ValuePolicy: "static-literal", ProfileID: p.ProfileID,
+			Version: p.ReleaseVersion, Provenance: []string{"fixture"}, Reviewer: "fixture", Notes: "fixture",
+		}
+		if err := validateCallableParameter("Synthetic#call", param, p, true); err != nil {
+			t.Fatalf("canonical embedded status %s rejected: %v", status, err)
+		}
+	}
+	// Legacy DR.read_file statusless embedded baseline role remains accepted.
+	legacy := CallableParameter{Name: "path", AssetKind: "any-file", Direction: "input", Resolver: "file-read"}
+	if err := validateCallableParameter("DR.read_file", legacy, p, true); err != nil {
+		t.Fatalf("legacy embedded baseline rejected: %v", err)
+	}
+	// New statusless non-baseline embedded role is rejected.
+	bad := CallableParameter{Name: "x", AssetKind: "any-file", Direction: "input", Resolver: "file-read"}
+	if err := validateCallableParameter("Synthetic#call", bad, p, true); err == nil {
+		t.Fatal("new statusless embedded role accepted")
+	}
+	// Baseline role with explicit canonical status still requires canonical fields.
+	badCanonical := CallableParameter{Name: "path", Status: "confirmed", Confidence: "confirmed", AssetKind: "any-file", Direction: "input", Resolver: "file-read"}
+	if err := validateCallableParameter("DR.read_file", badCanonical, p, true); err == nil {
+		t.Fatal("incomplete canonical baseline embedded role accepted")
+	}
+}
+
+func TestF17QueryGatingHelpersAndIDOnlyTargets(t *testing.T) {
+	req := true
+	overloaded := ContractQuery{
+		Authoritative: true, Arity: &AritySpec{Min: testIntPtr(1), Max: testIntPtr(1)},
+		Overloads:       []CallableSignature{{Arity: &AritySpec{Min: testIntPtr(2), Max: testIntPtr(2)}}},
+		KeywordRequired: []CallableParameter{{Name: "font", Status: "curated", Confidence: "curated"}},
+		Block:           &CallableParameter{Required: &req, Status: "curated", Confidence: "curated"},
+	}
+	if _, _, ok := overloaded.ClosedArity(); ok {
+		t.Fatal("overloaded contract returned closed arity")
+	}
+	if len(overloaded.RequiredKeywords()) != 0 || len(overloaded.OptionalKeywords()) != 0 || overloaded.RequiredBlock() {
+		t.Fatalf("overloaded contract returned authoritative shape: %+v", overloaded)
+	}
+	partial := ContractQuery{
+		Authoritative:   false,
+		KeywordRequired: []CallableParameter{{Name: "font", Status: "curated", Confidence: "curated"}},
+		KeywordOptional: []CallableParameter{{Name: "mode"}},
+	}
+	if len(partial.RequiredKeywords()) != 0 || len(partial.OptionalKeywords()) != 0 || partial.RequiredBlock() {
+		t.Fatal("non-authoritative contract returned keyword/block shape")
+	}
+	closed := ContractQuery{
+		Authoritative: true, Arity: &AritySpec{Min: testIntPtr(1), Max: testIntPtr(2)},
+		PositionalRequired: []CallableParameter{{Name: "a", Status: "curated", Confidence: "curated"}},
+		PositionalOptional: []CallableParameter{{Name: "b", Status: "curated", Confidence: "curated"}},
+		KeywordRequired: []CallableParameter{
+			{Name: "font", Status: "curated", Confidence: "curated"},
+			{Name: "hidden", Status: "partial", Confidence: "partial"},
+		},
+		KeywordOptional: []CallableParameter{{Name: "mode", Status: "curated", Confidence: "curated"}},
+	}
+	if min, max, ok := closed.ClosedArity(); !ok || min != 1 || max == nil || *max != 2 {
+		t.Fatalf("closed arity = %d/%v/%v", min, max, ok)
+	}
+	if got := closed.RequiredKeywords(); len(got) != 1 || got[0] != "font" {
+		t.Fatalf("authoritative required keywords = %v", got)
+	}
+	if got := closed.OptionalKeywords(); len(got) != 1 || got[0] != "mode" {
+		t.Fatalf("authoritative optional keywords = %v", got)
+	}
+	// ID-only rest-positional/block targets must remain distinct.
+	roleParam := func(id string) *CallableParameter {
+		return &CallableParameter{
+			ID: id, Status: "confirmed", Confidence: "confirmed", AssetKind: "any-file",
+			Direction: "input", Resolver: "file-read", ValuePolicy: "static-literal",
+			ProfileID: ProfileID725, Version: "7.25", Provenance: []string{"fixture"},
+			Reviewer: "fixture", Notes: "fixture",
+		}
+	}
+	entity := &APIEntity{
+		ID: "Synthetic#idonly", Contract: &CallableContract{
+			ID: "contract.Synthetic.idonly",
+			CallableSignature: CallableSignature{
+				Status: "curated", Confidence: "curated", Provenance: []string{"fixture"}, Reviewer: "fixture",
+				RestPositional: roleParam("field.Synthetic.idonly.rest"),
+				Block:          roleParam("field.Synthetic.idonly.block"),
+			},
+		},
+	}
+	p := &Pack{ProfileID: ProfileID725, ReleaseVersion: "7.25"}
+	cands := appendContractEmbeddedCandidates(nil, entity, p)
+	if len(cands) != 2 || cands[0].target == cands[1].target ||
+		cands[0].target != "rest-positional.field.Synthetic.idonly.rest" ||
+		cands[1].target != "block.field.Synthetic.idonly.block" {
+		t.Fatalf("ID-only embedded targets = %+v", cands)
+	}
+}
+
+func testIntPtr(v int) *int { return &v }
+
+func TestF17UnnamedContractEffectiveIDReference(t *testing.T) {
+	_, p := mustF17Profile(t)
+	base := cloneF17Pack(t, p)
+	soundsID := canonicalContractID("GTK::Outputs#sounds")
+	for i := range base.API.Entities {
+		if base.API.Entities[i].ID == "GTK::Outputs#sounds" && base.API.Entities[i].Contract != nil && base.API.Entities[i].Contract.ID == "" {
+			for j := range base.API.AssetAnnotations {
+				if base.API.AssetAnnotations[j].EntityID == "GTK::Outputs#sounds" && base.API.AssetAnnotations[j].Status == "curated" {
+					base.API.AssetAnnotations[j].ContractID = soundsID
+				}
+			}
+		}
+	}
+	if err := SealPack(&base); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidatePack(&base); err != nil {
+		t.Fatalf("effective unnamed contract ID reference rejected: %v", err)
+	}
+	canonical, _ := base.MarshalCanonical()
+	reg2, err := LoadPacks([][]byte{canonical})
+	if err != nil {
+		t.Fatal(err)
+	}
+	anns := reg2.AssetAnnotationsForEntity("GTK::Outputs#sounds")
+	if len(anns) != 1 || anns[0].ContractID != soundsID {
+		t.Fatalf("normalized unnamed contract ID = %+v, want %q", anns, soundsID)
+	}
 }

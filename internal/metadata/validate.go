@@ -985,6 +985,94 @@ func ValidateContent(p *Pack) error {
 			return err
 		}
 	}
+	// F17 callable contract/parameter and curation free-text/provenance scans.
+	for i := range p.API.Entities {
+		e := &p.API.Entities[i]
+		if e.LifecycleInfo != nil {
+			if err := check("lifecycle notes", e.LifecycleInfo.Notes, 280); err != nil {
+				return err
+			}
+			if err := check("lifecycle replacement notes", e.LifecycleInfo.ReplacementNotes, 280); err != nil {
+				return err
+			}
+			if err := checkProvenance("lifecycle provenance", e.LifecycleInfo.Provenance, 400); err != nil {
+				return err
+			}
+		}
+		if e.Contract == nil {
+			continue
+		}
+		checkParam := func(label string, param *CallableParameter) error {
+			if param == nil {
+				return nil
+			}
+			if err := check("contract "+label+" parameter notes", param.Notes, 280); err != nil {
+				return err
+			}
+			return checkProvenance("contract "+label+" parameter provenance", param.Provenance, 400)
+		}
+		checkSig := func(label string, sig *CallableSignature) error {
+			if sig == nil {
+				return nil
+			}
+			if err := check("contract "+label+" notes", sig.Notes, 280); err != nil {
+				return err
+			}
+			if err := checkProvenance("contract "+label+" provenance", sig.Provenance, 400); err != nil {
+				return err
+			}
+			for _, list := range [][]CallableParameter{sig.Parameters, sig.PositionalRequired, sig.PositionalOptional, sig.KeywordRequired, sig.KeywordOptional} {
+				for j := range list {
+					if err := checkParam(label, &list[j]); err != nil {
+						return err
+					}
+				}
+			}
+			for _, param := range []*CallableParameter{sig.RestPositional, sig.RestKeyword, sig.Block} {
+				if err := checkParam(label, param); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+		if err := checkSig("contract", &e.Contract.CallableSignature); err != nil {
+			return err
+		}
+		for j := range e.Contract.Overloads {
+			if err := checkSig("overload", &e.Contract.Overloads[j]); err != nil {
+				return err
+			}
+		}
+		for j := range e.Contract.Variants {
+			if err := checkSig("variant", &e.Contract.Variants[j]); err != nil {
+				return err
+			}
+		}
+	}
+	for _, aj := range p.Curation.AbsenceJoins {
+		if err := check("absence join rationale", aj.Rationale, 400); err != nil {
+			return err
+		}
+		if err := checkProvenance("absence join provenance", aj.Provenance, 400); err != nil {
+			return err
+		}
+	}
+	for _, lc := range p.Curation.UnannotatedCandidates {
+		if err := check("unannotated candidate notes", lc.Notes, 280); err != nil {
+			return err
+		}
+		if err := checkProvenance("unannotated candidate provenance", lc.Provenance, 400); err != nil {
+			return err
+		}
+	}
+	for _, sl := range p.Curation.StaleLeads {
+		if err := check("stale lead reason", sl.Reason, 280); err != nil {
+			return err
+		}
+		if err := checkProvenance("stale lead provenance", sl.Provenance, 400); err != nil {
+			return err
+		}
+	}
 	// Ensure deterministic sorted iteration for map-ish checks.
 	var labels []string
 	for area := range p.API.Coverage {

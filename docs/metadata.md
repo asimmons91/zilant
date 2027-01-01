@@ -196,8 +196,9 @@ concurrent readers.
   authoritative shape information; `partial`/`unknown` contracts and overload
   ambiguity remain non-authoritative. Three baseline contracts are explicitly
   curated closed contracts (`DR.read_file` 1..1 positional, `Kernel#tick_count`
-  0..0, `Kernel#version_pro?` 0..0); the remaining 1,847 generated contracts stay
-  `partial` and silent until curated.
+  0..0, `Kernel#version_pro?` 0..0); the remaining 1,849 partial contracts and 4
+  entities without contracts stay silent until curated. Contracts with
+  overloads/variants return non-authoritative arity/keyword/block shape helpers.
 - **Schemas/enums/ranges:** `Schemas`, `Schema`, `SchemasForOwner`,
   `SchemaField`, `EnumDomain`, `EnumValueGate`, and `FieldValueGate` expose
   stable IDs/fields/status/confidence/provenance. Only `additionalKeys =
@@ -323,7 +324,9 @@ network.
 
 Query APIs include `Profiles`, `SupportedVersions`, `ProfileByID`,
 `ProfileByVersion`, `Newest`, `Oldest`, `Floor` (floor/oldest-edge/newest-edge),
-`Entity`, `ResolveAlias`, `Rule`, `HasRule`, `RuleIDs`, `TierCapability`,
+`ForProfile`/`QueriesFor` (immutable single-profile Registry views for
+exact-profile consumers; convenience lookups on the main Registry consistently
+use the newest bundled profile), `Entity`, `ResolveAlias`, `Rule`, `HasRule`, `RuleIDs`, `TierCapability`,
 `ConfigSchema`, `AssetKindForExtension`, `Layout`, `HLSLProfile`, `TierSignals`,
 plus the F17 typed APIs `Contract`, `ContractByID`, `Schemas`, `Schema`,
 `SchemasForOwner`, `SchemaField`, `EnumDomain`, `EnumValueGate`,
@@ -331,19 +334,21 @@ plus the F17 typed APIs `Contract`, `ContractByID`, `Schemas`, `Schema`,
 `AssetClassification`, `AssetSuffixes`, `AssetAnnotations`, `AssetAnnotation`,
 `AssetAnnotationsForEntity`, `AssetAnnotationsForField`, `SourceResolvers`,
 `SourceResolverForExtension`, `TierAvailability`, `Lifecycle`,
-`LifecycleForProfile`, `RBSCoreAvailability`, `AbsenceJoins`,
+`LifecycleForProfile`, `RBSCoreAvailability`, `AbsenceJoins`, `AbsenceJoin`,
 `ResolveHLSLRuleID`, `HLSLRenderTargetOverflowRuleID`, `CurationGaps`, and
-`CurationGap`. New query results are deep-copied for concurrent safety; tests
+`CurationGap`. Offline verification (`VerifyCommittedOffline`) recomputes and
+checks embedded/committed coverage, `api.coverage` counts, preserved IDs,
+curated-overlay-vs-pack drift, and rule docsPath files/anchors. New query results are deep-copied for concurrent safety; tests
 cover race/immutability, strict JSON/fixture validation, legacy migration and
 conflict errors, canonical hashes/goldens, ID preservation, coverage drift,
 absence joins, no hand-coded provider tables, and fuzz seeds.
 
 ### Size and performance baseline (recorded 2026-12-31, Linux amd64, Go 1.27.5)
 
-- Committed `dragonruby-7.25` pack: ~3.46 MiB / 3,629,856 bytes (1,856 API
+- Committed `dragonruby-7.25` pack: ~3.46 MiB / 3,630,107 bytes (1,856 API
   entities including generated OSS structural methods and 3 curated closed
-  contracts, 5 schemas/1 enum, 6 normalized asset annotations, 6 source
-  resolvers, 9 docs mappings, 4 config schemas/46 keys with descriptions and
+  contracts, 5 schemas/1 enum, 6 normalized asset annotations (9 legacy raw
+  forms + 2 new canonical forms), 4 source resolvers, 9 docs mappings, 4 config schemas/46 keys with descriptions and
   reviewed metadata, 10 extension rules + 2 shader suffixes, 10 tiers, 73 rules
   including 12 configurable lint rules, 2 lint infrastructure, 8 syntax, 10 rbs,
   4 types, 7 config, 11 asset, and 19 hlsl rules, 10 language patch hashes, 12

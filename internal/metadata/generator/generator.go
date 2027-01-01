@@ -86,6 +86,7 @@ func Generate(opts Options) (Result, error) {
 	}
 	merged.API.Entities = mergeEntities(merged.API.Entities, ossEntities)
 	merged.API.Mappings = mergeMappings(merged.API.Mappings, extractDocsMappings(sdkAbs, merged.API.Entities))
+	merged.API.Coverage = reconcileAPICoverage(merged.API)
 
 	build := metadata.BuildProvenance{
 		ReleaseVersion: rel.String(),
@@ -788,4 +789,28 @@ func writeAtomic(path string, data []byte) error {
 	}
 	cleanup = false
 	return nil
+}
+
+func reconcileAPICoverage(api metadata.APICatalog) map[string]any {
+	cov := map[string]any{}
+	for k, v := range api.Coverage {
+		cov[k] = v
+	}
+	cov["entityCount"] = len(api.Entities)
+	cov["mappingCount"] = len(api.Mappings)
+	counts := map[string]int{"exact": 0, "curated": 0, "partial": 0, "unknown": 0}
+	for _, e := range api.Entities {
+		if e.Contract == nil {
+			counts["unknown"]++
+			continue
+		}
+		switch e.Contract.Status {
+		case "exact", "curated", "partial", "unknown":
+			counts[e.Contract.Status]++
+		default:
+			counts["unknown"]++
+		}
+	}
+	cov["contractStatusCounts"] = counts
+	return cov
 }

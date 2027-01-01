@@ -81,12 +81,90 @@
                   "name": "text",
                   "type": "string",
                   "required": true,
-                  "status": "curated",
-                  "confidence": "curated",
+                  "status": "confirmed",
+                  "confidence": "confirmed",
                   "provenance": [
                     "synthetic F17 fixture"
                   ],
-                  "reviewer": "zilant-f17-fixture"
+                  "reviewer": "zilant-f17-fixture",
+                  "assetKind": "any-file",
+                  "direction": "input",
+                  "resolver": "file-read",
+                  "valuePolicy": "static-literal",
+                  "profileId": "dragonruby-7.25",
+                  "version": "7.25",
+                  "notes": "Synthetic embedded canonical asset role fixture only."
+                }
+              ],
+              "provenance": [
+                "synthetic F17 fixture"
+              ],
+              "reviewer": "zilant-f17-fixture"
+            }
+          ],
+          "restKeyword": {
+            "id": "field.GTK.calcstringbox.keywordrest.opts",
+            "name": "options",
+            "type": "any",
+            "status": "confirmed",
+            "confidence": "confirmed",
+            "assetKind": "any-file",
+            "direction": "input",
+            "resolver": "file-read",
+            "valuePolicy": "static-literal",
+            "profileId": "dragonruby-7.25",
+            "version": "7.25",
+            "provenance": [
+              "synthetic F17 fixture"
+            ],
+            "reviewer": "zilant-f17-fixture",
+            "notes": "Synthetic embedded canonical asset role fixture only."
+          },
+          "block": {
+            "id": "field.GTK.calcstringbox.block.callback",
+            "name": "callback",
+            "type": "any",
+            "status": "confirmed",
+            "confidence": "confirmed",
+            "assetKind": "any-file",
+            "direction": "input",
+            "resolver": "file-read",
+            "valuePolicy": "static-literal",
+            "profileId": "dragonruby-7.25",
+            "version": "7.25",
+            "provenance": [
+              "synthetic F17 fixture"
+            ],
+            "reviewer": "zilant-f17-fixture",
+            "notes": "Synthetic embedded canonical asset role fixture only."
+          },
+          "variants": [
+            {
+              "status": "curated",
+              "confidence": "curated",
+              "arity": {
+                "min": 1,
+                "max": 1
+              },
+              "positionalRequired": [
+                {
+                  "id": "field.GTK.calcstringbox.variant.text",
+                  "name": "text",
+                  "type": "string",
+                  "required": true,
+                  "status": "confirmed",
+                  "confidence": "confirmed",
+                  "assetKind": "any-file",
+                  "direction": "input",
+                  "resolver": "file-read",
+                  "valuePolicy": "static-literal",
+                  "profileId": "dragonruby-7.25",
+                  "version": "7.25",
+                  "provenance": [
+                    "synthetic F17 fixture"
+                  ],
+                  "reviewer": "zilant-f17-fixture",
+                  "notes": "Synthetic embedded canonical asset role fixture only."
                 }
               ],
               "provenance": [

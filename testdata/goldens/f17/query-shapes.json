@@ -20,8 +20,8 @@
       "Confidence": "confirmed",
       "ContractID": "contract.DR.read_file",
       "Direction": "input",
-      "FieldID": "field.DR.read_file.param.path",
-      "ID": "annotation.DR.read_file.param.path",
+      "FieldID": "field.DR_2e_read_5f_file.param_2e_path",
+      "ID": "annotation.DR_2e_read_5f_file.param_2e_path",
       "LegacySources": [
         "contract-parameters",
         "entity",
@@ -38,7 +38,7 @@
       "Reviewers": [
         "zilant-f01-curation"
       ],
-      "RoleKey": "DR.read_file|contract.DR.read_file|field.DR.read_file.param.path|param.path|any-file|input|file-read|static-literal",
+      "RoleKey": "DR.read_file|contract.DR.read_file|field.DR_2e_read_5f_file.param_2e_path|param.path|any-file|input|file-read|static-literal",
       "Status": "confirmed",
       "SymbolsAllowed": false,
       "Target": "param.path",
@@ -51,8 +51,8 @@
       "Confidence": "confirmed",
       "ContractID": "",
       "Direction": "output",
-      "FieldID": "field.DR.write_file.param.path",
-      "ID": "annotation.DR.write_file.param.path",
+      "FieldID": "field.DR_2e_write_5f_file.param_2e_path",
+      "ID": "annotation.DR_2e_write_5f_file.param_2e_path",
       "LegacySources": [
         "entity",
         "top-level"
@@ -68,7 +68,7 @@
       "Reviewers": [
         "zilant-f01-curation"
       ],
-      "RoleKey": "DR.write_file||field.DR.write_file.param.path|param.path|any-file|output|file-write|static-literal",
+      "RoleKey": "DR.write_file||field.DR_2e_write_5f_file.param_2e_path|param.path|any-file|output|file-write|static-literal",
       "Status": "confirmed",
       "SymbolsAllowed": false,
       "Target": "param.path",
@@ -79,7 +79,7 @@
       "AssetKind": "audio",
       "Authoritative": true,
       "Confidence": "curated",
-      "ContractID": "contract.GTK.Outputs.audio",
+      "ContractID": "contract.GTK_3a__3a_Outputs_23_audio",
       "Direction": "input",
       "FieldID": "field.GTK.Outputs.audio.hash.input",
       "ID": "annotation.GTK.Outputs.audio.hash.input",
@@ -97,7 +97,7 @@
       "Reviewers": [
         "zilant-f17-curation"
       ],
-      "RoleKey": "GTK::Outputs#audio|contract.GTK.Outputs.audio|field.GTK.Outputs.audio.hash.input|hash.input|audio|input|loader|static-literal",
+      "RoleKey": "GTK::Outputs#audio|contract.GTK_3a__3a_Outputs_23_audio|field.GTK.Outputs.audio.hash.input|hash.input|audio|input|loader|static-literal",
       "Status": "curated",
       "SymbolsAllowed": false,
       "Target": "hash.input",
@@ -110,8 +110,8 @@
       "Confidence": "confirmed",
       "ContractID": "",
       "Direction": "input",
-      "FieldID": "field.GTK.Outputs.shader.hash.path",
-      "ID": "annotation.GTK.Outputs.shader.hash.path",
+      "FieldID": "field.GTK_3a__3a_Outputs_23_shader.hash_2e_path",
+      "ID": "annotation.GTK_3a__3a_Outputs_23_shader.hash_2e_path",
       "LegacySources": [
         "entity",
         "top-level"
@@ -127,7 +127,7 @@
       "Reviewers": [
         "zilant-f01-curation"
       ],
-      "RoleKey": "GTK::Outputs#shader||field.GTK.Outputs.shader.hash.path|hash.path|shader|input|shader-loader|static-literal",
+      "RoleKey": "GTK::Outputs#shader||field.GTK_3a__3a_Outputs_23_shader.hash_2e_path|hash.path|shader|input|shader-loader|static-literal",
       "Status": "confirmed",
       "SymbolsAllowed": false,
       "Target": "hash.path",
@@ -138,7 +138,7 @@
       "AssetKind": "audio",
       "Authoritative": true,
       "Confidence": "curated",
-      "ContractID": "contract.GTK.Outputs.sounds",
+      "ContractID": "contract.GTK_3a__3a_Outputs_23_sounds",
       "Direction": "input",
       "FieldID": "field.GTK.Outputs.sounds.element.path",
       "ID": "annotation.GTK.Outputs.sounds.element.path",
@@ -156,7 +156,7 @@
       "Reviewers": [
         "zilant-f17-curation"
       ],
-      "RoleKey": "GTK::Outputs#sounds|contract.GTK.Outputs.sounds|field.GTK.Outputs.sounds.element.path|element.path|audio|input|loader|static-literal",
+      "RoleKey": "GTK::Outputs#sounds|contract.GTK_3a__3a_Outputs_23_sounds|field.GTK.Outputs.sounds.element.path|element.path|audio|input|loader|static-literal",
       "Status": "curated",
       "SymbolsAllowed": false,
       "Target": "element.path",
@@ -169,8 +169,8 @@
       "Confidence": "confirmed",
       "ContractID": "",
       "Direction": "input",
-      "FieldID": "field.GTK.Outputs.sprites.element.path",
-      "ID": "annotation.GTK.Outputs.sprites.element.path",
+      "FieldID": "field.GTK_3a__3a_Outputs_23_sprites.element_2e_path",
+      "ID": "annotation.GTK_3a__3a_Outputs_23_sprites.element_2e_path",
       "LegacySources": [
         "entity",
         "top-level"
@@ -186,7 +186,7 @@
       "Reviewers": [
         "zilant-f01-curation"
       ],
-      "RoleKey": "GTK::Outputs#sprites||field.GTK.Outputs.sprites.element.path|element.path|sprite|input|loader|static-literal",
+      "RoleKey": "GTK::Outputs#sprites||field.GTK_3a__3a_Outputs_23_sprites.element_2e_path|element.path|sprite|input|loader|static-literal",
       "Status": "confirmed",
       "SymbolsAllowed": true,
       "Target": "element.path",

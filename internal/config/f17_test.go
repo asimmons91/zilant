@@ -31,6 +31,9 @@ func TestF17ProviderAndInfrastructureRulesNonConfigurable(t *testing.T) {
 		if len(diags) != 1 || diags[0].Code != "config/unknown-rule" || !strings.Contains(diags[0].Message, "cannot be configured") {
 			t.Fatalf("%s config rejection = %+v", id, diags)
 		}
+		if strings.HasPrefix(id, "lint/") && !strings.Contains(diags[0].Message, "lint infrastructure diagnostic") {
+			t.Fatalf("%s infrastructure message = %+v", id, diags)
+		}
 	}
 	// New configurable starter rules and options/defaults are accepted.
 	content := "schema-version = 1\n[lint.rules]\n" +

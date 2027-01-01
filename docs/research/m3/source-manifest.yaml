@@ -41,8 +41,8 @@ sdk_file_hashes:
 repo_file_hashes:
   docs/DESIGN.md: 1a5ecb7f261ed843660ab6fbec8e9a4d9054836e45f00d91e3aa645236afacaf
   docs/inline-rbs-v1.md: bfec46be69e4e6e4dc754ee8fefcac1d4d1e6a9b48e748868d4d79154f8239c7
-  docs/metadata-coverage.json: 88642b0b8dcf7124883b788f9417868e7201c4ea061d9b7286040d93376a95bd
-  docs/metadata.md: fc634346a736893af7ddb97db12db9aafab51a437a521613821f60847bf2753b
+  docs/metadata-coverage.json: 9f8acb86a2cbd33b811c586a0e6d74738d36c327141ed2b6343ef6b0c42aed5f
+  docs/metadata.md: 96e2093fdbb23fa9d01414860ebc28880bddc3c36d1c082d91b948d8c203d9f0
   docs/parser.md: 46b313bec6c6c022c0ccdb183f479f97b146fe8198fcba73e402dae0517481eb
   docs/rbs-coverage.json: 2c7373cfd7c9ce731e4325bb7e99ad6aae6ad4323a9862e3980cb1ec24392e35
   docs/rbs.md: cb876cba7d834f6ef5318f8d16f94ca4d746af1c059a4271174a18f6d6002d77
@@ -77,8 +77,8 @@ repo_file_hashes:
   docs/research/f14/source-manifest.yaml: 42da5a3608cd14702c761409fde41028a2fd0742ae688bfe28994ab086be1440
   docs/research/f15/source-manifest.yaml: 730a9c8219d3a30ebf5eea7c20c0f0646d71ea0a6cc7e827859c3775a4134f63
   docs/research/f15/type-checking-and-m1-gap-facts.md: d04f93cd1bfbd59be5947fb9715b4c37eee92e86e8937da1ccfdc0c8dd723f4a
-  internal/metadata/generator/generator.go: 403ddcc1ae29671ad4df29947860bd4a29741300d32930057c6c6e1503ad9d90
-  internal/metadata/overlays/api.json: 4ae59db1eab687e0ea3eaf9044d32a41b22ddc503e150dc5c6c49e6b6fa02fdc
+  internal/metadata/generator/generator.go: 83edb0e50e6a5d3767ab6b48b6a86deec103415c84df04c4104adbcf17ce34c8
+  internal/metadata/overlays/api.json: 6df39bbc23128c151948efefee5d64f8bda5b0fabd6f550b7a7e1ca5aada91dc
   internal/metadata/overlays/assets.json: 70939ac57dcf81b70c39c895144c6eb46b2c874b92838e5adb644ad91992ac92
   internal/metadata/overlays/config-schemas.json: d3d793cb5443e4d735bff6edc9804d81293ece6d3bfe684dd99342df286bdea5
   internal/metadata/overlays/hlsl.json: 69b0190310fcd36cc83c820e3006a88d58b3a39060fc68eb2ffe9156219c613d
@@ -88,11 +88,11 @@ repo_file_hashes:
   internal/metadata/overlays/rules.json: df90b96813648e0a31c081e4fca3564971bbcb228181e7d6145b7a318e5afd26
   internal/metadata/overlays/tier-signals.json: f1153f79830d99ff6b77b04a415c33c0a327b9e417f3a448bbb1cb647948caea
   internal/metadata/overlays/tiers.json: 90fd96912a017d2bfceb4794239568f79ab4c5fc93c9a95ee6f07eb708d3f55e
-  internal/metadata/packs/dragonruby-7.25.json: 76bd3a103bfd78a4b4dd61c80a2ede7c75f5592acf4a1ecb38c3d2d8f10fe99d
+  internal/metadata/packs/dragonruby-7.25.json: 6c58835242972271008afd206a1c7c95fe4a3a8681e0faf11d3cb73ba9ecf1ca
   internal/metadata/rbs_validate.go: 0dfbcffb40f9d9f08d33596aa5430b2f2fe51f36ae5694b92ae1b58670e35e8a
-  internal/metadata/registry.go: 34b8d6d86991907a98d1621ea73abb0ebc05b379507d02339f5b5e2710af6e69
+  internal/metadata/registry.go: 3f18bbc8cf6357e685180abc47d83f86e3403fb2bf18a3fe210893550202068e
   internal/metadata/types.go: 00a0472900c3c74957d62e91b1b1ddd3c27ae298f5f78ee565a994e3713553cc
-  internal/metadata/validate.go: a3dffaf26a2dc9585be26b38b91eb12b1bd9122e9011eb00500421a32093d486
+  internal/metadata/validate.go: 8748284532f9051ed729f228b25ef86dcc619d5393e3797fd7ebe96faf9799a2
   internal/parser/expr.go: 109fcc633832921de05c87e54003babf542d1efe2f1615af6d84d5aa5b5b4ca1
   internal/parser/parser.go: 24189b89dbbb93439df2842fdd0542c61453099641271d62e8b285d033f83a9e
   internal/rbssigs/packs/dragonruby-7.25/manifest.json: 35e6e9e8b2d2558babd0b7ffd01e99d079d90f924239a5ee0744a65113041cf7

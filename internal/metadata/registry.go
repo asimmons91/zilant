@@ -18,6 +18,7 @@ type Registry struct {
 	packs     []Pack
 	byID      map[string]*Pack
 	byNumeric map[string]*Pack
+	byProfile map[string]*Registry
 	entities  map[string]*APIEntity
 	aliases   map[string]string
 	rules     map[string]*RuleMetadata
@@ -66,20 +67,14 @@ func LoadEmbedded() (*Registry, error) {
 }
 
 // LoadPacks strictly decodes, validates, verifies hashes, and indexes packs.
+// Convenience lookups on the returned Registry use the newest bundled profile;
+// ForProfile returns an immutable single-profile view for exact-profile
+// consumers (F07/F17/F19/F27–F36).
 func LoadPacks(raw [][]byte) (*Registry, error) {
 	if len(raw) == 0 {
 		return nil, fmt.Errorf("no metadata packs supplied")
 	}
-	reg := &Registry{
-		byID:      map[string]*Pack{},
-		byNumeric: map[string]*Pack{},
-		entities:  map[string]*APIEntity{},
-		aliases:   map[string]string{},
-		rules:     map[string]*RuleMetadata{},
-		tiers:     map[string]*TierCapability{},
-		configs:   map[string]*ConfigSchema{},
-		assetExt:  map[string][]AssetKindRule{},
-	}
+	var packs []Pack
 	numericSeen := map[string]string{}
 	for i, b := range raw {
 		var p Pack
@@ -89,60 +84,116 @@ func LoadPacks(raw [][]byte) (*Registry, error) {
 		if err := ValidatePack(&p); err != nil {
 			return nil, fmt.Errorf("validate metadata pack %q: %w", p.ProfileID, err)
 		}
-		if _, dup := reg.byID[p.ProfileID]; dup {
-			return nil, fmt.Errorf("duplicate profile ID %q", p.ProfileID)
-		}
 		v, _ := version.Parse(p.ReleaseVersion)
 		key := NumericKey(v)
 		if prev, dup := numericSeen[key]; dup {
 			return nil, fmt.Errorf("duplicate numeric profile version %q (%s and %s)", p.ReleaseVersion, prev, p.ProfileID)
 		}
 		numericSeen[key] = p.ProfileID
-		reg.packs = append(reg.packs, p)
+		packs = append(packs, p)
 	}
-	sort.Slice(reg.packs, func(i, j int) bool {
-		vi, _ := version.Parse(reg.packs[i].ReleaseVersion)
-		vj, _ := version.Parse(reg.packs[j].ReleaseVersion)
+	sort.Slice(packs, func(i, j int) bool {
+		vi, _ := version.Parse(packs[i].ReleaseVersion)
+		vj, _ := version.Parse(packs[j].ReleaseVersion)
 		return vi.Compare(vj) < 0
 	})
-	for i := range reg.packs {
-		p := &reg.packs[i]
-		reg.byID[p.ProfileID] = p
+	byID := map[string]*Pack{}
+	byNumeric := map[string]*Pack{}
+	for i := range packs {
+		p := &packs[i]
+		if _, dup := byID[p.ProfileID]; dup {
+			return nil, fmt.Errorf("duplicate profile ID %q", p.ProfileID)
+		}
+		byID[p.ProfileID] = p
 		v, _ := version.Parse(p.ReleaseVersion)
-		reg.byNumeric[NumericKey(v)] = p
-		for _, e := range p.API.Entities {
-			entity := e
-			if _, exists := reg.entities[entity.ID]; !exists {
-				reg.entities[entity.ID] = &entity
-			}
-			for _, alias := range entity.Aliases {
-				if _, exists := reg.aliases[alias]; !exists {
-					reg.aliases[alias] = entity.ID
-				}
+		byNumeric[NumericKey(v)] = p
+	}
+	latest := packs[len(packs)-1]
+	reg := &Registry{
+		packs:     packs,
+		byID:      byID,
+		byNumeric: byNumeric,
+		byProfile: map[string]*Registry{},
+	}
+	if err := indexRegistryPack(reg, &latest); err != nil {
+		return nil, fmt.Errorf("index newest metadata profile %q: %w", latest.ProfileID, err)
+	}
+	for i := range packs {
+		p := packs[i]
+		view := &Registry{
+			packs:     []Pack{p},
+			byID:      map[string]*Pack{},
+			byNumeric: map[string]*Pack{},
+			byProfile: map[string]*Registry{},
+		}
+		view.byID[p.ProfileID] = &view.packs[0]
+		v, _ := version.Parse(p.ReleaseVersion)
+		view.byNumeric[NumericKey(v)] = &view.packs[0]
+		if err := indexRegistryPack(view, &view.packs[0]); err != nil {
+			return nil, fmt.Errorf("index metadata profile %q: %w", p.ProfileID, err)
+		}
+		view.byProfile[p.ProfileID] = view
+		reg.byProfile[p.ProfileID] = view
+	}
+	return reg, nil
+}
+
+// ForProfile returns an immutable single-profile Registry view for exact
+// profile-scoped queries.
+func (r *Registry) ForProfile(profileID string) (*Registry, bool) {
+	if r == nil {
+		return nil, false
+	}
+	if view, ok := r.byProfile[profileID]; ok {
+		return view, true
+	}
+	return nil, false
+}
+
+// QueriesFor is an alias for ForProfile kept for consumer discoverability.
+func (r *Registry) QueriesFor(profileID string) (*Registry, bool) {
+	return r.ForProfile(profileID)
+}
+
+func indexRegistryPack(reg *Registry, p *Pack) error {
+	reg.entities = map[string]*APIEntity{}
+	reg.aliases = map[string]string{}
+	reg.rules = map[string]*RuleMetadata{}
+	reg.tiers = map[string]*TierCapability{}
+	reg.configs = map[string]*ConfigSchema{}
+	reg.assetExt = map[string][]AssetKindRule{}
+	for i := range p.API.Entities {
+		entity := p.API.Entities[i]
+		if _, exists := reg.entities[entity.ID]; !exists {
+			reg.entities[entity.ID] = &entity
+		}
+		for _, alias := range entity.Aliases {
+			if _, exists := reg.aliases[alias]; !exists {
+				reg.aliases[alias] = entity.ID
 			}
 		}
-		for _, r := range p.Rules {
-			rule := r
-			if _, exists := reg.rules[rule.ID]; !exists {
-				reg.rules[rule.ID] = &rule
-			}
+	}
+	for i := range p.Rules {
+		rule := p.Rules[i]
+		if _, exists := reg.rules[rule.ID]; !exists {
+			reg.rules[rule.ID] = &rule
 		}
-		for _, t := range p.Tiers {
-			tier := t
-			if _, exists := reg.tiers[tier.ID]; !exists {
-				reg.tiers[tier.ID] = &tier
-			}
+	}
+	for i := range p.Tiers {
+		tier := p.Tiers[i]
+		if _, exists := reg.tiers[tier.ID]; !exists {
+			reg.tiers[tier.ID] = &tier
 		}
-		for _, cs := range p.ConfigSchemas {
-			schema := cs
-			if _, exists := reg.configs[schema.ID]; !exists {
-				reg.configs[schema.ID] = &schema
-			}
+	}
+	for i := range p.ConfigSchemas {
+		schema := p.ConfigSchemas[i]
+		if _, exists := reg.configs[schema.ID]; !exists {
+			reg.configs[schema.ID] = &schema
 		}
-		for _, k := range p.AssetRegistry.Kinds {
-			for _, ext := range k.Extensions {
-				reg.assetExt[ext] = append(reg.assetExt[ext], k)
-			}
+	}
+	for _, k := range p.AssetRegistry.Kinds {
+		for _, ext := range k.Extensions {
+			reg.assetExt[ext] = append(reg.assetExt[ext], k)
 		}
 	}
 	for ext := range reg.assetExt {
@@ -154,12 +205,12 @@ func LoadPacks(raw [][]byte) (*Registry, error) {
 			return a.Status < b.Status
 		})
 	}
-	idx, err := buildQueryIndex(&reg.packs[len(reg.packs)-1])
+	idx, err := buildQueryIndex(p)
 	if err != nil {
-		return nil, fmt.Errorf("build metadata query index: %w", err)
+		return err
 	}
 	reg.query = idx
-	return reg, nil
+	return nil
 }
 
 // NumericKey returns a canonical numeric ordering key independent of trailing

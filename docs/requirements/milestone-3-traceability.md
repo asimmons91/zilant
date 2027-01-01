@@ -139,7 +139,7 @@
 
 | Gap | F17 status | Evidence/fields/overlays | Tests/coverage/gating |
 |---|---|---|---|
-| M3-GAP-007 | `silent-deferred` (3 curated closed contracts added; 1,847 partial) | typed `CallableContract` schema/query; `api.json` DR.read_file/Kernel.tick_count/Kernel.version_pro? | `TestF17CommittedMetadataInventoryAndQueries`, `TestF17ValidOverlayFixturePackAndQueries`, `TestF17ConsumerGatingFixture`; coverage `contracts*`; partial/unknown non-authoritative |
+| M3-GAP-007 | `silent-deferred` (3 curated closed contracts added; 1,849 partial / 4 without contracts) | typed `CallableContract` schema/query; `api.json` DR.read_file/Kernel.tick_count/Kernel.version_pro? | `TestF17CommittedMetadataInventoryAndQueries`, `TestF17ValidOverlayFixturePackAndQueries`, `TestF17ConsumerGatingFixture`; coverage `contracts*`; partial/unknown non-authoritative |
 | M3-GAP-008 | `silent-deferred` (schema/enum/range support + 5 reviewed schemas/1 unknown enum; no production closed forbidden-key/closed-enum domain) | `schema.outputs.shader.hash`, `schema.shader.uniform.descriptor`, `schema.outputs.sounds.element`, `schema.outputs.audio.hash`, `schema.outputs.sprites.hash`; `enum.shader.uniform_type` unknown | valid fixture closed schema/enum/range gates; negative schema/enum/range/dangling tests; coverage `schemas/enums/additionalKeys/ranges`; open domains silent |
 | M3-GAP-009 | `covered` (initial authoritative API subset) | API tier maps + `api.gtk_outputs_shader`/`api.gtk_dlopen`/`api.gtk_get_dlopen_path` tier capabilities | tier/entity cross-check validation, `TierAvailability` tests, `consumer-gating-mock.json`; coverage `apiCapabilities/definitiveCells`; uncertain remains non-authoritative |
 | M3-GAP-010 | `silent-deferred` (schema/query complete; no authoritative lifecycle entries) | `LifecycleInfo`/`lifecycleInfo` exact-profile validation; `LifecycleForProfile` query | invalid lifecycle/replacement tests; `consumer-gating-mock.json`; coverage `deprecatedEntities/removedEntities=0` |
@@ -163,7 +163,18 @@
 
 ### F17 review/sign-off status
 
-- Implementation captured 2027-01-01; PR review and user implementation sign-off pending.
+- Implementation captured 2027-01-01; PR #12 open; review/fix loop in progress.
+- Round 1: 16 findings (injective generated IDs/effective contract-ID registration;
+  embedded contract annotation status/confidence; overload/variant/rest/block
+  embedded role collection; overload-safe query shape helpers and authoritative
+  keyword gating; profile-keyed Registry views; offline embedded-coverage and
+  overlay drift checks; annotation coverage/API-coverage reconciliation;
+  effective unnamed contract-ID references; absence-join contradiction/duplicate
+  validation; canonical-status baseline-role fields; migration conflict
+  rejection; ValidateContent contract/curation scans; docsPath file/anchor
+  validation + lint-rules placeholder; config infrastructure message; docs
+  counts; parallel/fast validation tests) — all fixed and pushed to PR #12.
+- Round 2: pending.
 - Offline gates above to be recorded green after PR CI.
 - No M3-D1–M3-D22 decision changed; F18+ implementation not started.
 

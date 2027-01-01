@@ -89,20 +89,21 @@
       }
     ],
     "coverage": {
-      "baseline": "initial-core",
+      "baseline": "F17-curated-baseline",
       "contractStatusCounts": {
-        "curated": 0,
+        "curated": 3,
         "exact": 0,
-        "partial": 5,
-        "unknown": 2
+        "partial": 1849,
+        "unknown": 4
       },
-      "entityCount": 7,
+      "entityCount": 1856,
       "knownGaps": [
         "most documented APIs not yet curated",
         "native/FFI overlay baseline pending",
-        "docs mapping curation incremental"
+        "docs mapping curation incremental",
+        "F17 adds typed contracts/schemas/annotations incrementally; partial/unknown rows remain explicit gaps"
       ],
-      "mappingCount": 2
+      "mappingCount": 9
     },
     "entities": [
       {
@@ -25731,7 +25732,7 @@
       }
     }
   ],
-  "contentSha256": "c4eaf0207645aa1fa4f77a65e311950b0dd64ad85387bdbe9b78142f176bd7bd",
+  "contentSha256": "d858dc1928d385137004edd0e5f59c229f0987c7ff663f4d6609128d3bc86ac0",
   "coverage": [
     {
       "area": "api",
@@ -25741,6 +25742,7 @@
         "additionalKeysUnknown": 5,
         "arraySchemas": 1,
         "assetAnnotations": 6,
+        "canonicalAnnotationForms": 2,
         "canonicalAssetAnnotations": 6,
         "closedEnums": 0,
         "contractsCurated": 3,
@@ -25754,10 +25756,11 @@
         "enums": 1,
         "gaps": 4,
         "hashSchemas": 4,
-        "legacyAnnotationForms": 10,
+        "legacyAnnotationForms": 9,
         "mappings": 9,
         "nativeOverlays": 0,
         "ranges": 0,
+        "rawAnnotationForms": 11,
         "removedEntities": 0,
         "schemaFields": 8,
         "schemas": 5,
@@ -25774,6 +25777,7 @@
       "area": "assetAnnotations",
       "counts": {
         "authoritative": 6,
+        "canonicalForms": 2,
         "direction.input": 5,
         "direction.output": 1,
         "entity.DR.read_file": 1,
@@ -25787,7 +25791,8 @@
         "kind.audio": 2,
         "kind.shader": 1,
         "kind.sprite": 1,
-        "legacyForms": 10,
+        "legacyForms": 9,
+        "rawForms": 11,
         "resolver.file-read": 1,
         "resolver.file-write": 1,
         "resolver.loader": 3,

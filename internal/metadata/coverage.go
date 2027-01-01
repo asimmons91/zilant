@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
+	"sort"
 	"strings"
 )
 
@@ -125,7 +127,7 @@ func ComputeCoverage(p Pack) []CoverageReport {
 	for _, en := range p.API.Enums {
 		enumStatusCounts[en.Status]++
 	}
-	normalized, _ := NormalizeAssetAnnotations(&p)
+	normalized, annStats, _ := normalizeAssetAnnotationsDetailed(&p)
 	annotationStatusCounts := map[string]int{}
 	annotationKindCounts := map[string]int{}
 	annotationDirectionCounts := map[string]int{}
@@ -144,10 +146,7 @@ func ComputeCoverage(p Pack) []CoverageReport {
 			annotationInformational++
 		}
 	}
-	legacyForms := len(p.API.AssetAnnotations)
-	for _, e := range p.API.Entities {
-		legacyForms += len(e.Annotations)
-	}
+	legacyForms := annStats.LegacyForms
 	ruleProviders := map[string]int{}
 	lintKinds := map[string]int{}
 	rulesWithOptions, rulesWithDocs, rulesWithProvenance := 0, 0, 0
@@ -194,6 +193,7 @@ func ComputeCoverage(p Pack) []CoverageReport {
 		"ranges": ranges, "sourceResolvers": len(p.API.SourceResolvers),
 		"tieredEntities": tieredEntities, "deprecatedEntities": lifecycleCounts["deprecated"], "removedEntities": lifecycleCounts["removed"],
 		"canonicalAssetAnnotations": len(normalized), "legacyAnnotationForms": legacyForms,
+		"rawAnnotationForms": annStats.RawForms, "canonicalAnnotationForms": annStats.CanonicalRawForms,
 	}
 	assetCounts := map[string]int{
 		"rules": len(p.AssetRegistry.Kinds), "kinds": len(assetKinds), "extensions": extensionCount,
@@ -232,7 +232,8 @@ func ComputeCoverage(p Pack) []CoverageReport {
 	}
 	annotationsCounts := map[string]int{
 		"total": len(normalized), "authoritative": annotationAuthoritative,
-		"informational": annotationInformational, "legacyForms": legacyForms,
+		"informational": annotationInformational, "rawForms": annStats.RawForms,
+		"legacyForms": legacyForms, "canonicalForms": annStats.CanonicalRawForms,
 		"unannotatedCandidates": len(p.Curation.UnannotatedCandidates), "staleLeads": len(p.Curation.StaleLeads),
 	}
 	for k, v := range annotationKindCounts {
@@ -267,7 +268,7 @@ func ComputeCoverage(p Pack) []CoverageReport {
 		"ambiguities": configAmbiguityCount,
 	}
 
-	return []CoverageReport{
+	reports := []CoverageReport{
 		{Area: "api", Counts: apiCounts, Notes: []string{"curated F05/F17 API contracts, schemas, annotations, and explicit gaps"}},
 		{Area: "assets", Counts: assetCounts, Notes: []string{"extension/suffix registry and asset-role annotation coverage; data/files remain open-set"}},
 		{Area: "assetAnnotations", Counts: annotationsCounts, Notes: []string{"canonical normalized annotations (legacy forms accepted and merged); advisory leads only"}},
@@ -280,6 +281,8 @@ func ComputeCoverage(p Pack) []CoverageReport {
 		{Area: "rules", Counts: rulesCounts, Notes: []string{"provider-prefixed rule registry metadata and fixed provider catalogs"}},
 		{Area: "tiers", Counts: tierCounts},
 	}
+	sort.Slice(reports, func(i, j int) bool { return reports[i].Area < reports[j].Area })
+	return reports
 }
 
 func rbsSignatureMethodCount(packs []RBSSignaturePack) int {
@@ -333,6 +336,13 @@ func VerifyCommittedOffline(repoRoot string) error {
 	if string(canonical) != string(raw) {
 		return fmt.Errorf("F17 metadata pack is not canonical/up-to-date: %s", packPath)
 	}
+	expectedCoverage := ComputeCoverage(*p)
+	if !reflect.DeepEqual(p.Coverage, expectedCoverage) {
+		return fmt.Errorf("F17 embedded coverage report is stale/out-of-date; regenerate the metadata pack")
+	}
+	if err := verifyAPICoverageOffline(*p); err != nil {
+		return err
+	}
 	cov, err := MarshalCoverageSummary(*p)
 	if err != nil {
 		return err
@@ -349,6 +359,12 @@ func VerifyCommittedOffline(repoRoot string) error {
 		return err
 	}
 	if err := checkPreservedIDs(*p, preserved); err != nil {
+		return err
+	}
+	if err := verifyDocsPathsOffline(repoRoot, *p); err != nil {
+		return err
+	}
+	if err := verifyOverlaysOffline(repoRoot, *p); err != nil {
 		return err
 	}
 	return nil

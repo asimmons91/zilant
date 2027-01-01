@@ -292,19 +292,20 @@
       }
     ],
     "coverage": {
-      "entityCount": 7,
-      "mappingCount": 2,
+      "entityCount": 1856,
+      "mappingCount": 9,
       "contractStatusCounts": {
         "exact": 0,
-        "curated": 0,
-        "partial": 5,
-        "unknown": 2
+        "curated": 3,
+        "partial": 1849,
+        "unknown": 4
       },
-      "baseline": "initial-core",
+      "baseline": "F17-curated-baseline",
       "knownGaps": [
         "most documented APIs not yet curated",
         "native/FFI overlay baseline pending",
-        "docs mapping curation incremental"
+        "docs mapping curation incremental",
+        "F17 adds typed contracts/schemas/annotations incrementally; partial/unknown rows remain explicit gaps"
       ]
     },
     "assetAnnotations": [

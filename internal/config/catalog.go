@@ -101,6 +101,17 @@ func (c metadataCatalog) RuleProvider(id string) string {
 	return rule.Provider
 }
 
+func (c metadataCatalog) RuleKind(id string) string {
+	if c.reg == nil {
+		return ""
+	}
+	rule, ok := c.reg.Rule(id)
+	if !ok {
+		return ""
+	}
+	return rule.Kind
+}
+
 func (c metadataCatalog) RuleIDs() []string {
 	if c.reg == nil {
 		return nil

@@ -138,7 +138,7 @@ func validateAssetAnnotation(ownerID string, ann AssetAnnotation, assets AssetRe
 	if ann.Version != "" && ann.Version != p.ReleaseVersion {
 		return fmt.Errorf("asset annotation %q version %q does not match release %q", ownerID, ann.Version, p.ReleaseVersion)
 	}
-	isCanonicalNew := status != "" && status != "authoritative" && !legacyBaseline
+	isCanonicalNew := annotationStatuses[status]
 	if isCanonicalNew {
 		if strings.TrimSpace(ann.ID) == "" || !contractIDRe.MatchString(ann.ID) {
 			return fmt.Errorf("asset annotation %q missing/invalid canonical id", ownerID)
@@ -182,12 +182,6 @@ func validateCallableParameter(entityID string, param CallableParameter, p *Pack
 	if param.ID != "" && !contractIDRe.MatchString(param.ID) {
 		return fmt.Errorf("API entity %q contract parameter invalid id %q", entityID, param.ID)
 	}
-	if param.Status != "" && !contractStatuses[param.Status] {
-		return fmt.Errorf("API entity %q contract parameter invalid status %q", entityID, param.Status)
-	}
-	if param.Confidence != "" && !contractStatuses[param.Confidence] {
-		return fmt.Errorf("API entity %q contract parameter invalid confidence %q", entityID, param.Confidence)
-	}
 	if len(param.Provenance) > 0 {
 		for _, pr := range param.Provenance {
 			if strings.TrimSpace(pr) == "" {
@@ -202,6 +196,12 @@ func validateCallableParameter(entityID string, param CallableParameter, p *Pack
 		param.ValuePolicy != "" || param.SymbolsAllowed != nil || param.ProfileID != "" || param.Version != ""
 	legacyEmbedded := false
 	if hasAssetRole {
+		if param.Status != "" && param.Status != "authoritative" && !annotationStatuses[param.Status] {
+			return fmt.Errorf("API entity %q contract parameter invalid status %q", entityID, param.Status)
+		}
+		if param.Confidence != "" && !annotationStatuses[param.Confidence] {
+			return fmt.Errorf("API entity %q contract parameter invalid confidence %q", entityID, param.Confidence)
+		}
 		target := "param." + param.Name
 		if param.Name == "" {
 			target = "param." + param.ID
@@ -231,11 +231,18 @@ func validateCallableParameter(entityID string, param CallableParameter, p *Pack
 			}
 			legacyEmbedded = true
 		} else {
-			if !legacyBaseline && (strings.TrimSpace(param.ValuePolicy) == "" || strings.TrimSpace(param.ProfileID) == "" ||
+			if strings.TrimSpace(param.ID) == "" || strings.TrimSpace(param.ValuePolicy) == "" || strings.TrimSpace(param.ProfileID) == "" ||
 				strings.TrimSpace(param.Version) == "" || strings.TrimSpace(param.Confidence) == "" ||
-				len(param.Provenance) == 0 || strings.TrimSpace(param.Reviewer) == "") {
+				len(param.Provenance) == 0 || strings.TrimSpace(param.Reviewer) == "" || strings.TrimSpace(param.Notes) == "" {
 				return fmt.Errorf("API entity %q embedded asset annotation missing required canonical fields", entityID)
 			}
+		}
+	} else {
+		if param.Status != "" && !contractStatuses[param.Status] {
+			return fmt.Errorf("API entity %q contract parameter invalid status %q", entityID, param.Status)
+		}
+		if param.Confidence != "" && !contractStatuses[param.Confidence] {
+			return fmt.Errorf("API entity %q contract parameter invalid confidence %q", entityID, param.Confidence)
 		}
 	}
 	if !legacyEmbedded {
@@ -512,11 +519,15 @@ func validateAPIExtensions(a *APICatalog, p *Pack) error {
 		return nil
 	}
 	for _, e := range a.Entities {
-		if e.Contract != nil && e.Contract.ID != "" {
-			if contractIDs[e.Contract.ID] {
-				return fmt.Errorf("duplicate contract id %q", e.Contract.ID)
+		if e.Contract != nil {
+			effectiveID := e.Contract.ID
+			if effectiveID == "" {
+				effectiveID = canonicalContractID(e.ID)
 			}
-			contractIDs[e.Contract.ID] = true
+			if contractIDs[effectiveID] {
+				return fmt.Errorf("duplicate contract id %q", effectiveID)
+			}
+			contractIDs[effectiveID] = true
 		}
 		if e.Contract != nil {
 			if err := registerParamIDs(&e.Contract.CallableSignature); err != nil {
@@ -825,7 +836,17 @@ func validateCuration(p *Pack) error {
 			coreEntities[e.ID] = e
 		}
 	}
+	coreAliases := map[string]string{}
+	for id, e := range coreEntities {
+		for _, alias := range e.Aliases {
+			if _, exists := coreAliases[alias]; !exists {
+				coreAliases[alias] = id
+			}
+		}
+	}
 	absenceIDs := map[string]bool{}
+	absenceCandidates := map[string]bool{}
+	absenceCores := map[string]bool{}
 	for _, aj := range c.AbsenceJoins {
 		if !contractIDRe.MatchString(aj.ID) || absenceIDs[aj.ID] {
 			return fmt.Errorf("invalid/duplicate absence join id %q", aj.ID)
@@ -834,15 +855,37 @@ func validateCuration(p *Pack) error {
 		if aj.Availability != "absent" {
 			return fmt.Errorf("absence join %q availability must be absent", aj.ID)
 		}
-		e, ok := coreEntities[aj.CoreEntityID]
-		if !ok {
-			return fmt.Errorf("absence join %q dangling core entity %q", aj.ID, aj.CoreEntityID)
-		}
-		if e.Status != "absent" {
-			return fmt.Errorf("absence join %q core entity %q is not absent", aj.ID, aj.CoreEntityID)
-		}
 		if strings.TrimSpace(aj.CandidateID) == "" || len(aj.Provenance) == 0 || strings.TrimSpace(aj.Reviewer) == "" {
 			return fmt.Errorf("absence join %q missing candidate/provenance/reviewer", aj.ID)
+		}
+		if absenceCandidates[aj.CandidateID] {
+			return fmt.Errorf("absence join %q duplicate candidate %q", aj.ID, aj.CandidateID)
+		}
+		absenceCandidates[aj.CandidateID] = true
+		candidateCoreID := aj.CandidateID
+		if canonical, ok := coreAliases[aj.CandidateID]; ok {
+			candidateCoreID = canonical
+		}
+		if coreEntity, candidateIsCore := coreEntities[candidateCoreID]; candidateIsCore {
+			if coreEntity.Status != "absent" {
+				return fmt.Errorf("absence join %q candidate %q contradicts core availability %q", aj.ID, aj.CandidateID, coreEntity.Status)
+			}
+			if aj.CoreEntityID == "" || aj.CoreEntityID != candidateCoreID {
+				return fmt.Errorf("absence join %q candidate %q coreEntityId mismatch %q", aj.ID, aj.CandidateID, aj.CoreEntityID)
+			}
+		}
+		if aj.CoreEntityID != "" {
+			e, ok := coreEntities[aj.CoreEntityID]
+			if !ok {
+				return fmt.Errorf("absence join %q dangling core entity %q", aj.ID, aj.CoreEntityID)
+			}
+			if e.Status != "absent" {
+				return fmt.Errorf("absence join %q core entity %q is not absent", aj.ID, aj.CoreEntityID)
+			}
+			if absenceCores[aj.CoreEntityID] {
+				return fmt.Errorf("absence join %q duplicate core entity %q", aj.ID, aj.CoreEntityID)
+			}
+			absenceCores[aj.CoreEntityID] = true
 		}
 	}
 	entityIDs := map[string]bool{}
