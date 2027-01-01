@@ -2,6 +2,7 @@ package policy
 
 import (
 	"bufio"
+	"crypto/sha256"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -24,15 +25,20 @@ var (
 		"gap-register.md",
 		"source-manifest.yaml",
 	}
-	f16AllowedResearchExt = map[string]bool{".md": true, ".yaml": true}
-	f16DateRe             = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
-	f16CommitRe           = regexp.MustCompile(`^[0-9a-f]{40}$`)
-	f16GitValueRe         = regexp.MustCompile(`^[0-9a-f]{7,64}$`)
-	f16HashRe             = regexp.MustCompile(`^[0-9a-f]{64}$`)
-	f16SDKPathRe          = regexp.MustCompile(`[A-Za-z0-9_./-]+`)
-	f16SDKCitationRe      = regexp.MustCompile(`\$SDK/([A-Za-z0-9_./-]+)`)
-	f16GapIDRe            = regexp.MustCompile(`M3-GAP-\d{3}`)
-	f16LoadFactIDRe       = regexp.MustCompile(`M3-LG-\d{3}`)
+	f16AllowedResearchExt     = map[string]bool{".md": true, ".yaml": true}
+	f16DateRe                 = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+	f16CommitRe               = regexp.MustCompile(`^[0-9a-f]{40}$`)
+	f16GitValueRe             = regexp.MustCompile(`^[0-9a-f]{7,64}$`)
+	f16HashRe                 = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	f16SDKPathRe              = regexp.MustCompile(`^[A-Za-z0-9_./-]+$`)
+	f16SDKCitationRe          = regexp.MustCompile(`\$SDK/([A-Za-z0-9_./-]+)`)
+	f16GapIDRe                = regexp.MustCompile(`\bM3-GAP-\d{3}\b`)
+	f16LoadFactIDRe           = regexp.MustCompile(`\bM3-LG-\d{3}\b`)
+	f16AllowedFixtureLicenses = map[string]bool{
+		"MIT": true, "BSD-2-Clause": true, "BSD-3-Clause": true, "ISC": true,
+		"0BSD": true, "Zlib": true, "BSL-1.0": true, "Apache-2.0": true,
+		"Unlicense": true, "CC0-1.0": true,
+	}
 )
 
 type f16SourceManifest struct {
@@ -442,11 +448,19 @@ func validateF16SourceManifest(repoRoot string, m f16SourceManifest) error {
 	if err := checkHashes("repo_file_hashes", m.RepoFileHashes); err != nil {
 		return err
 	}
-	for p := range m.RepoFileHashes {
+	for p, want := range m.RepoFileHashes {
 		full := filepath.Join(repoRoot, filepath.FromSlash(p))
-		info, err := os.Stat(full)
-		if err != nil || info.IsDir() {
-			return fmt.Errorf("repo_file_hashes path %q missing or not regular", p)
+		info, err := os.Lstat(full)
+		if err != nil || !info.Mode().IsRegular() {
+			return fmt.Errorf("repo_file_hashes path %q missing or not a regular file", p)
+		}
+		data, err := os.ReadFile(full)
+		if err != nil {
+			return fmt.Errorf("repo_file_hashes path %q: %w", p, err)
+		}
+		got := fmt.Sprintf("%x", sha256.Sum256(data))
+		if got != want {
+			return fmt.Errorf("repo_file_hashes path %q hash mismatch: manifest %s, actual %s", p, want, got)
 		}
 	}
 	for i, src := range m.ExternalSources {
@@ -475,12 +489,19 @@ func validateF16SourceManifest(repoRoot string, m f16SourceManifest) error {
 				return fmt.Errorf("fixture_provenance[%d] missing %s", i, key)
 			}
 		}
+		if !f16AllowedFixtureLicenses[fx["license"]] {
+			return fmt.Errorf("fixture_provenance[%d] license %q is not an approved permissive license", i, fx["license"])
+		}
 		if err := cleanF16RelativePath(fx["path"]); err != nil {
 			return fmt.Errorf("fixture_provenance[%d] path: %w", i, err)
 		}
+		if !strings.HasPrefix(fx["path"], "docs/research/m3/") && !strings.HasPrefix(fx["path"], "testdata/fixtures/") {
+			return fmt.Errorf("fixture_provenance[%d] path %q is outside allowed research/fixture locations", i, fx["path"])
+		}
 		full := filepath.Join(repoRoot, filepath.FromSlash(fx["path"]))
-		if info, err := os.Stat(full); err != nil || info.IsDir() {
-			return fmt.Errorf("fixture_provenance[%d] path %q missing or not regular", i, fx["path"])
+		info, err := os.Lstat(full)
+		if err != nil || !info.Mode().IsRegular() {
+			return fmt.Errorf("fixture_provenance[%d] path %q missing or not a regular file", i, fx["path"])
 		}
 	}
 	return nil

@@ -46,20 +46,22 @@ repo_file_hashes:
   docs/parser.md: 46b313bec6c6c022c0ccdb183f479f97b146fe8198fcba73e402dae0517481eb
   docs/rbs-coverage.json: 2c7373cfd7c9ce731e4325bb7e99ad6aae6ad4323a9862e3980cb1ec24392e35
   docs/rbs.md: d493cf7005709d782172b07950c250a44767fbcf47cd3ccce6e8f53cc5d8bec0
+  docs/requirements/f04-config-subsystem.md: 36b7a09fb8457e0171bb2b09f402ef151cdff6a82eacb77966f416061ab52472
+  docs/requirements/f06-project-workspace-discovery.md: 56cacbdfbe984965fa89b8d87ba27e898ecad6d81abd65a2628f39dbac1ab26e
   docs/requirements/f16-m3-fact-pin-research.md: a456e6adc741ac1f5e6f0985be8c84db6cfcc0b7579a63aef9d1a118816d6fa7
-  docs/requirements/f17-metadata-contract-curation.md: 592d4281d1f7fe52a9f8cb2c75f8a09be6279b94c51ac82397548f4bd82d944c
-  docs/requirements/f18-file-roles-load-graph.md: 55f996ba4a37c0c1851793e84d8bff401294219f2df915172c6dc14045e4ed19
-  docs/requirements/f19-workspace-semantic-index.md: cfac4cb73efbee47cfd05fd61f376199491ed7c175ce4945cf2a6bab3a59297a
-  docs/requirements/f27-lint-engine-catalog-and-fixes.md: 82b06d0c18592500a93c01a37a2f3adf6414bf08657097b1227bab393bc6d59a
-  docs/requirements/f28-starter-lint-rules.md: 432e53b1140b70d0f3a32b4215ecfd101a35e0295d25f162f7076dabb30d52c7
-  docs/requirements/f29-formatter-core-and-style.md: 688ca4f2dfa42169ff99a8fbda1f6b59fddbe2690331c8711ce7d963da518aee
-  docs/requirements/f30-ruby-formatter.md: 1e247cb04d61485a0b71fe82de43d3878a82ffe2d77d9cf22a7d308d689acaf4
-  docs/requirements/f31-rbs-formatter.md: 817a4a771494b73ebf9c6c7198489516aa66989ba799304a47b578316a43d131
-  docs/requirements/f32-runtime-config-provider.md: 9f7588bc24c646a7a98f4c60a88278022f4229a197a58f9478c927f241d026d1
-  docs/requirements/f33-asset-path-provider.md: cba5b494dd0047567d1d5665b82d0ad31533ab8f9e5d2a6544f2ca1de0a6a4f2
-  docs/requirements/f34-hlsl-parser-and-profile.md: e2b048eee064b93416f4b7dd8a84e6842d9cfd4d770dd47908e8e271babacd7b
-  docs/requirements/f35-hlsl-analyzer-and-contracts.md: 3326bdf972fad1e0504230f65cfec2d727da8355cd4106c9d4f5bf26162671ca
-  docs/requirements/f36-hlsl-formatter-and-integration.md: 0960c8578ad5987cc28632f378ac1b47113943365dc00971c08878e0e3a36ff6
+  docs/requirements/f17-metadata-contract-curation.md: 717e9d93c87e0a515d876461d6f6e5710deea6659a9e06addb84834c60aebaa6
+  docs/requirements/f18-file-roles-load-graph.md: 91eb52bb01ac94656178d535cc8140b22c8936f929ceaf0fc64a014dcc75014b
+  docs/requirements/f19-workspace-semantic-index.md: 2641f5c13b501b307baa01261ac44a04502887bae38dae34a011ad864bcd116d
+  docs/requirements/f27-lint-engine-catalog-and-fixes.md: b9387c004281db4c909a0fbc8bad8b34791103d6495f7621445759b5478f7f81
+  docs/requirements/f28-starter-lint-rules.md: 491feccb30f693ce5d98870cffa1ac772ac69bd114678c5c15a1b34312ae1b73
+  docs/requirements/f29-formatter-core-and-style.md: 6e7504cbbdc45bf7e3f6180789dd6677268ea94d2a04d7b3d9bfcb442e6fc532
+  docs/requirements/f30-ruby-formatter.md: 89ac2fa812f44bf33d094afab2777b6a85bf88fef1182987024e62b3a4e66aa5
+  docs/requirements/f31-rbs-formatter.md: 24780c9a28abf0c74f014de15c7b220edc8796f7d0c4850f1066aa1ab5862f91
+  docs/requirements/f32-runtime-config-provider.md: 2dec8733cfb25f17ea9bd989c56b5f9bf75ebab4d9b48faf8431e1442e59d967
+  docs/requirements/f33-asset-path-provider.md: b814ae2672ea0385aa02ef99a5c5dacdc544c4a6badc93aec3db6d85c4147762
+  docs/requirements/f34-hlsl-parser-and-profile.md: ae24f21549a3b584b6f23ab7172fbc5baac396018df0a646e1842c55a865ef7d
+  docs/requirements/f35-hlsl-analyzer-and-contracts.md: 681b2d066c83c1884fd8dc950d8cbcef360f7102a955b5cdf71a66d57600465c
+  docs/requirements/f36-hlsl-formatter-and-integration.md: 0e138b0c1d1d1c1309ca4056de99b99f6158eec4e8148a7a47f75f745be88026
   docs/requirements/milestone-3-decisions.md: 4f115482429676f21ecd458d01de10bb92cea549aa6a7df9533d22a7bb5f8fc8
   docs/research/f01/00-summary.md: ece9f325651a0a1415e421a165bf7a243129fa7f78ef4ccfdd86669cf8ed2742
   docs/research/f01/03-language-and-parser.md: 514903bb21fd9b8b55efb55247a0acbeadb1d7f998eda183b7e0a6328b9d0d8c
@@ -67,6 +69,7 @@ repo_file_hashes:
   docs/research/f01/05-config-schemas.md: 12f478ea1b0519cdef22833d3e6e169b84637f725198480a84340e67ca9d18da
   docs/research/f01/06-assets.md: 9d515e8a8bcbdcff23cea94b2d8bce8f387ee7645e3928cedfe6fa7cf0b92762
   docs/research/f01/07-hlsl.md: c33c835c16b93717d716d3145585b2af402d69457af172f9c87f661252b67cf6
+  docs/research/f01/09-fixtures-and-licensing.md: 160a5908482ee2633b5d4a24f8dc3220cffdbb512715a63f48d9fc93d2f0b794
   docs/research/f01/source-manifest.yaml: 02715d66a4347a8f493389dfdcaa101183d8025e5bc1800d144c8c9a7725d7b5
   docs/research/f08/source-manifest.yaml: 2461cee87d5cc08fd4e2048f0f364e971dc2c36bd61a0f30147ed2c90b90780c
   docs/research/f13/source-manifest.yaml: 2d04b5526a1d889c2eef70f431aa6803ebbf6062a9e1b091ff10e7a263e0254a
@@ -92,6 +95,7 @@ repo_file_hashes:
   internal/metadata/validate.go: 8c4fc4c64a50ee019b4e2608ab878e74b1a18f50a14f6213077cb6fab6a62cb5
   internal/parser/expr.go: 109fcc633832921de05c87e54003babf542d1efe2f1615af6d84d5aa5b5b4ca1
   internal/parser/parser.go: 24189b89dbbb93439df2842fdd0542c61453099641271d62e8b285d033f83a9e
+  internal/rbssigs/packs/dragonruby-7.25/manifest.json: 35e6e9e8b2d2558babd0b7ffd01e99d079d90f924239a5ee0744a65113041cf7
 external_sources:
   - url: "https://github.com/DragonRuby/SDL"
     revision: "main @ 67097705a79bf411cec03667f6d41dffbe699d12"

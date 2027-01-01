@@ -1,6 +1,7 @@
 package policy
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -91,11 +92,37 @@ func TestF16GapRegisterValidation(t *testing.T) {
 	if _, err := validateF16GapRegister(valid + "| M3-GAP-040 | x | open | F18 | F18 | deferred-conservative | x |\n"); err == nil {
 		t.Fatal("out-of-range gap ID should fail")
 	}
+	if _, err := validateF16GapRegister(valid + "| M3-GAP-0010 | x | open | F18 | F18 | deferred-conservative | x |\n"); err == nil {
+		t.Fatal("four-digit gap ID should fail")
+	}
 	if _, err := validateF16GapRegister(strings.Replace(valid, "| M3-GAP-039 | topic 39 | open | F18-R1 | F18 | deferred-conservative | conservative |\n", "", 1)); err == nil {
 		t.Fatal("missing gap row should fail")
 	}
 	if _, err := validateF16GapRegister(strings.Replace(valid, "| deferred-conservative | conservative |", "| unknown | conservative |", 1)); err == nil {
 		t.Fatal("gap without blocking/deferred classification should fail")
+	}
+	if f16GapIDRe.MatchString("M3-GAP-0010") {
+		t.Fatal("gap regex matched a four-digit suffix")
+	}
+	if !f16GapIDRe.MatchString("M3-GAP-001") {
+		t.Fatal("gap regex failed to match a valid ID")
+	}
+	if f16LoadFactIDRe.MatchString("M3-LG-0010") {
+		t.Fatal("load-fact regex matched a four-digit suffix")
+	}
+}
+
+func TestF16CleanRelativePathRejectsMalformedPaths(t *testing.T) {
+	for _, p := range []string{
+		"", "/abs/path", "../escape", "docs//double", "docs/./dot",
+		"docs/a b.rb", "docs/a:b.rb", "docs/a\nb.rb", "docs\\backslash.rb",
+	} {
+		if err := cleanF16RelativePath(p); err == nil {
+			t.Errorf("cleanF16RelativePath(%q) should fail", p)
+		}
+	}
+	if err := cleanF16RelativePath("docs/research/m3/source-manifest.yaml"); err != nil {
+		t.Fatalf("valid relative path rejected: %v", err)
 	}
 }
 
@@ -129,7 +156,8 @@ func syntheticF16Repo(t *testing.T) string {
 	write("docs/research/m3/formatter-edge-cases.md", "# Formatter\n\ndocs/parser.md\n\n"+gapRefs.String())
 	write("docs/research/m3/gap-register.md", "# Gap register\n\n"+syntheticF16GapRows())
 	write("docs/research/m3/README.md", "load-graph-facts.md metadata-contract-inventory.md provider-facts.md formatter-edge-cases.md gap-register.md source-manifest.yaml F16-R1 F16-R8 M3-GAP-001 M3-GAP-039\n")
-	write("docs/research/m3/source-manifest.yaml", `schema-version: 1
+	versionHash := fmt.Sprintf("%x", sha256.Sum256([]byte("test\n")))
+	write("docs/research/m3/source-manifest.yaml", fmt.Sprintf(`schema-version: 1
 captured: 2027-01-01
 scope: "test"
 branch: docs/test
@@ -143,16 +171,16 @@ sdk_git_sha: "3b429fe123106ef067a09ff7823ce346ef2061f7a"
 sdk_platform: linux-amd64
 sdk_license_tier_observed: pro
 sdk_file_hashes:
-  docs/version.txt: d9d26f1e432945d33e0fc2d9fe6f4e14661555869c5a4c3ffb9a0b32e172896f
+  docs/version.txt: %s
 repo_file_hashes:
-  docs/version.txt: d9d26f1e432945d33e0fc2d9fe6f4e14661555869c5a4c3ffb9a0b32e172896f
+  docs/version.txt: %s
 external_sources: []
 approved_probes: []
 fixture_provenance:
   - path: docs/research/m3/formatter-edge-cases.md
     license: MIT
     provenance: "synthetic test"
-`)
+`, versionHash, versionHash))
 	write("docs/requirements/milestone-3-traceability.md", "F16-R1 F16-R2 F16-R3 F16-R4 F16-R5 F16-R6 F16-R7 F16-R8 M3-D22 M3-GAP-001 M3-GAP-039\n")
 	write("docs/requirements/f18-synthetic.md", "M3-GAP-001\n")
 	return root
@@ -204,6 +232,18 @@ func TestF16VerifyRejectsResearchViolations(t *testing.T) {
 		}},
 		{"fixture provenance path missing", func(t *testing.T, root string) {
 			edit(t, root, "docs/research/m3/source-manifest.yaml", "path: docs/research/m3/formatter-edge-cases.md", "path: docs/research/m3/missing.md")
+		}},
+		{"fixture provenance proprietary license", func(t *testing.T, root string) {
+			edit(t, root, "docs/research/m3/source-manifest.yaml", "license: MIT", "license: Proprietary")
+		}},
+		{"fixture provenance outside allowed locations", func(t *testing.T, root string) {
+			edit(t, root, "docs/research/m3/source-manifest.yaml", "path: docs/research/m3/formatter-edge-cases.md", "path: docs/version.txt")
+		}},
+		{"repository hash mismatch", func(t *testing.T, root string) {
+			edit(t, root, "docs/version.txt", "test\n", "tampered\n")
+		}},
+		{"malformed manifest path", func(t *testing.T, root string) {
+			edit(t, root, "docs/research/m3/source-manifest.yaml", "docs/version.txt: ", "docs/bad path.txt: ")
 		}},
 	}
 	for _, tc := range cases {

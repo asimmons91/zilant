@@ -73,6 +73,9 @@ go run ./cmd/zilant-tool verify
   allowed text documentation/manifest files are present there;
 - `source-manifest.yaml` schema version/capture/branch/base commit/SDK identity/
   hashes/reused external provenance shape and deterministic syntax;
+- `repo_file_hashes` SHA-256 values match the current regular repository input
+  files, and fixture provenance uses approved permissive licenses in
+  `docs/research/m3/` or `testdata/fixtures/`;
 - every `$SDK` citation path referenced by the research Markdown has a
   corresponding SHA-256 entry in the manifest (no unhashed SDK source claim);
 - all `M3-GAP-NNN` references resolve uniquely to populated rows in
@@ -87,7 +90,7 @@ go run ./cmd/zilant-tool verify
 
 | Requirement | Evidence |
 |---|---|
-| F16-R1 scope/non-shipped boundary | Only `docs/research/m3/` artifacts, requirement fold-in notes, and `internal/policy` offline check/tests changed; no runtime/metadata pack/CLI/formatter/LSP logic. |
+| F16-R1 scope/non-shipped boundary | Only `docs/research/m3/` artifacts, requirement fold-in notes, `docs/ci.md`/`AGENTS.md`/traceability docs sync, and `internal/policy` offline check/tests changed; no runtime/metadata pack/CLI/formatter/LSP logic. |
 | F16-R2 sources/citations/manifest | `source-manifest.yaml`; every fact sheet cites pinned SDK/repo sources or marks open/gap; no SDK content copied; no probes executed (`approved_probes: []`). |
 | F16-R3 load-graph facts | `load-graph-facts.md` M3-LG-001..040 + fact/citation index + F18 pins + open gaps M3-GAP-001..006. |
 | F16-R4 metadata inventory | `metadata-contract-inventory.md` quantitative snapshot, 12-rule/provider matrix, ID preservation, M3-GAP-007..019. |

@@ -22,7 +22,7 @@
 | Req | Implementation | Evidence/gates |
 |---|---|---|
 | F16-R1 | Research/enabler artifacts only; no runtime/CLI/metadata pack/formatter/LSP behavior; fold-in sequencing recorded | `docs/research/m3/` diff; `docs/research/m3/README.md`; `internal/policy/f16_research.go`; F18/F17/F19/F27–F36 fold-in notes |
-| F16-R2 | Read-only source access, citations, source manifest/provenance, licensing/probe rules | `source-manifest.yaml` (SDK identity, SHA-256 for 26 cited SDK files and 53 repository inputs, external source, fixture provenance, empty approved probes); `internal/policy` manifest/citation validation |
+| F16-R2 | Read-only source access, citations, source manifest/provenance, licensing/probe rules | `source-manifest.yaml` (SDK identity, SHA-256 for 26 cited SDK files and 57 repository inputs, external source, fixture provenance, empty approved probes); `internal/policy` manifest/citation/hash/fixture validation |
 | F16-R3 | Complete load-graph/require fact sheet M3-LG-001..040 with F18 pins and open gaps M3-GAP-001..006 | `load-graph-facts.md`; F18 fold-in in `f18-file-roles-load-graph.md`; policy fact-index validation |
 | F16-R4 | Quantitative metadata contract inventory and gap analysis M3-GAP-007..019, ID preservation, consumer matrix | `metadata-contract-inventory.md`; reproduction queries in §6; policy coverage checks |
 | F16-R5 | Provider facts for config/assets/HLSL (settled vs open) with M3-GAP-020..029 | `provider-facts.md`; F32–F36 fold-in notes; no status promoted |
@@ -75,10 +75,14 @@
 
 ### Review/fix loop record
 
-- F16 implementation PR: pending creation.
-- Automated repo code-review skill rounds (max 5): to be recorded from PR
-  review history/findings and fixes; final status must be clean or reported for
-  manual review per workflow rules.
+- F16 implementation PR: #11 (open).
+- Round 1: 8 findings (anchored path/ID validation, live repository hash
+  verification, fixture license/location enforcement, missing cited-input
+  hashes, HLSL reserved-slot typo, `decided-reused` status corrections, stale
+  status wording, README evidence sync) — all fixed and pushed to PR #11.
+- Round 2: pending.
+- Automated repo code-review skill rounds (max 5): final status must be clean
+  or reported for manual review per workflow rules.
 
 ### Sign-off checklist
 

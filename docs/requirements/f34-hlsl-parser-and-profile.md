@@ -198,6 +198,6 @@ F34 owns parsing, recovery, preprocessor/include modeling, profile/query data, a
 
 - **Approved by user:** 2027-01-01
 - **Review decisions resolved:** 2027-01-01 (no additional F34 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
-- **Status:** F34 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.
+- **Status:** F34 detailed requirements approved; all review questions resolved and recorded. F16 fact-pin implementation is captured and folded in; this requirement's implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.
 - **Baseline/fold-in:** Approved requirements remain the implementation baseline; F16 fact-pin implementation records any fact-driven amendments before dependent implementation (M3-D2/M3-D3).
 - **F16 fold-in (2027-01-01):** F16 provider/metadata facts captured 2027-01-01; wrapper/toolchain/preprocessor/advanced-feature gaps M3-GAP-020..024 and rule-ID metadata M3-GAP-016/025 remain conservative/deferred; canonical hlsl/* IDs/fixed severities and M3-D16/17 boundaries unchanged.
