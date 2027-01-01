@@ -2,6 +2,7 @@ package metadata
 
 import (
 	"fmt"
+	"reflect"
 	"regexp"
 	"sort"
 	"strings"
@@ -1479,6 +1480,71 @@ func ValidateContent(p *Pack) error {
 				return err
 			}
 		}
+	}
+	// Recursively scan every remaining string/default/map-key value in the
+	// pack so new F17 fields cannot bypass the content boundary.
+	var scanPackStrings func(reflect.Value, string) error
+	scanPackStrings = func(v reflect.Value, path string) error {
+		if !v.IsValid() {
+			return nil
+		}
+		switch v.Kind() {
+		case reflect.Pointer, reflect.Interface:
+			if v.IsNil() {
+				return nil
+			}
+			return scanPackStrings(v.Elem(), path)
+		case reflect.Struct:
+			typ := v.Type()
+			for i := 0; i < v.NumField(); i++ {
+				field := typ.Field(i)
+				if field.PkgPath != "" {
+					continue
+				}
+				child := field.Name
+				if path != "" {
+					child = path + "." + field.Name
+				}
+				if err := scanPackStrings(v.Field(i), child); err != nil {
+					return err
+				}
+			}
+		case reflect.Slice, reflect.Array:
+			for i := 0; i < v.Len(); i++ {
+				if err := scanPackStrings(v.Index(i), fmt.Sprintf("%s[%d]", path, i)); err != nil {
+					return err
+				}
+			}
+		case reflect.Map:
+			keys := v.MapKeys()
+			sort.Slice(keys, func(i, j int) bool {
+				return fmt.Sprint(keys[i].Interface()) < fmt.Sprint(keys[j].Interface())
+			})
+			for _, key := range keys {
+				keyLabel := "pack content " + path + " key"
+				if key.Kind() != reflect.String {
+					if err := scanPackStrings(key, path+"[key]"); err != nil {
+						return err
+					}
+				} else if err := check(keyLabel, key.String(), 400); err != nil {
+					return err
+				}
+				child := path + "[" + fmt.Sprint(key.Interface()) + "]"
+				if err := scanPackStrings(v.MapIndex(key), child); err != nil {
+					return err
+				}
+			}
+		case reflect.String:
+			label := "pack content " + path
+			if path == "Build.Provenance" {
+				label = "build.provenance"
+			}
+			return check(label, v.String(), 400)
+		}
+		return nil
+	}
+	if err := scanPackStrings(reflect.ValueOf(p), ""); err != nil {
+		return err
 	}
 	// Ensure deterministic sorted iteration for map-ish checks.
 	var labels []string

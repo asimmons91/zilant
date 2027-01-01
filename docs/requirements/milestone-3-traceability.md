@@ -185,7 +185,12 @@
   ValidateContent coverage for config tier notes, HLSL rule-mapping/toolchain/
   render-target/preprocessor fields, asset suffix metadata, reviewer fields, and
   curation ledger fields) — all fixed and pushed to PR #12.
-- Round 4: pending.
+- Round 4: 1 finding (remaining F17 free-text/default fields such as
+  annotation target, callable/signature/schema/config defaults, entity reviewer,
+  and legacy lifecycle strings could bypass ValidateContent) — fixed with a
+  recursive whole-pack string/default/map-key content scan plus negative tests,
+  and pushed to PR #12.
+- Round 5: pending.
 - Offline gates above to be recorded green after PR CI.
 - No M3-D1–M3-D22 decision changed; F18+ implementation not started.
 

@@ -856,6 +856,44 @@ func TestF17ValidationRejectsMalformedNewFields(t *testing.T) {
 				}
 			}
 		}},
+		{"annotation target content", "fenced code", func(t *testing.T, p *Pack) {
+			for i := range p.API.AssetAnnotations {
+				if p.API.AssetAnnotations[i].ID == "annotation.GTK.Outputs.audio.hash.input" {
+					p.API.AssetAnnotations[i].Target = "hash.input```"
+				}
+			}
+		}},
+		{"callable parameter default content", "fenced code", func(t *testing.T, p *Pack) {
+			for i := range p.API.Entities {
+				if p.API.Entities[i].ID == "DR.read_file" && p.API.Entities[i].Contract != nil {
+					p.API.Entities[i].Contract.PositionalRequired[0].Default = "```ruby\nputs 1\n```"
+				}
+			}
+		}},
+		{"contract defaults map content", "fenced code", func(t *testing.T, p *Pack) {
+			for i := range p.API.Entities {
+				if p.API.Entities[i].ID == "DR.read_file" && p.API.Entities[i].Contract != nil {
+					p.API.Entities[i].Contract.Defaults = map[string]any{"path": "```text\nforbidden\n```"}
+				}
+			}
+		}},
+		{"schema field default content", "fenced code", func(t *testing.T, p *Pack) {
+			p.API.Schemas[0].Fields[0].Default = "```text\nforbidden\n```"
+		}},
+		{"config key default content", "fenced code", func(t *testing.T, p *Pack) {
+			for i := range p.ConfigSchemas {
+				for j := range p.ConfigSchemas[i].Keys {
+					if p.ConfigSchemas[i].Keys[j].Type == "string" {
+						p.ConfigSchemas[i].Keys[j].Default = "```text\nforbidden\n```"
+						return
+					}
+				}
+			}
+			t.Fatal("no string config key found")
+		}},
+		{"entity reviewer content", "fenced code", func(t *testing.T, p *Pack) {
+			p.API.Entities[0].Reviewer = "```text\nforbidden\n```"
+		}},
 		{"statusless embedded keyword role", "new embedded asset annotations require canonical status", func(t *testing.T, p *Pack) {
 			for i := range p.API.Entities {
 				if p.API.Entities[i].ID == "DR.read_file" && p.API.Entities[i].Contract != nil {
