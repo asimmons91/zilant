@@ -44,7 +44,7 @@ diagnostics. Consumers emit only from authoritative metadata and remain silent o
   - tiers: `allowed`/`denied`/`uncertain` per capability/API/config key; only definitive `denied` for known tier produces tier diagnostics;
   - lifecycle: separate deprecated/removed status with exact profile/version and evidence; exact-profile gating only (no guessed version ranges);
   - mRuby availability: `available`/`absent`/`uncertain` with source/evidence provenance; only definitively `absent` supports missing-stdlib diagnostics;
-  - asset annotations: `confirmed`/`curated`/`partial`/`unverified`; only `confirmed`/`curated` activate missing-asset diagnostics/authoritative completion; `partial`/`unverified` are informational hints only;
+  - asset annotations: `confirmed`/`curated`/`partial`/`unverified`; only `confirmed`/`curated` activate missing-asset diagnostics/authoritative completion; `partial`/`unverified` are informational hints only. Existing committed F05 baseline forms remain compatible and are never rejected/dropped: top-level `api.assetAnnotations` legacy `status: "authoritative"` is accepted as a compatibility alias normalized to canonical `confirmed`; existing statusless entity-level `api.entities[].annotations` baseline entries are migrated/projected through a reviewed F17 overlay/migration record to canonical status (`confirmed` for the four committed baseline annotations unless evidence requires otherwise) preserving their provenance/reviewer, while new statusless annotations must supply an explicit canonical status; generated/read models normalize both legacy forms to canonical statuses with compatibility tests, and F33 consumes normalized annotations only;
   - HLSL/config: existing `confirmed`/`observed`/`uncertain`/`denied`, `complete`/`partial` coverage, key statuses/defaults/provenance preserved; no promotion without evidence.
 - **No breaking change to existing IDs:** explicitly preserve all existing metadata rule IDs (including the six pre-M3 lint IDs and syntax/rbs/types entries), existing contract/schema/field IDs,
   config/asset/HLSL/layout IDs, aliases, and profile IDs. Additive updates to packs/overlays/hashes/coverage/goldens are permitted and expected; new rule entries owned by F27–F36 are added additively
@@ -115,16 +115,18 @@ diagnostics. Consumers emit only from authoritative metadata and remain silent o
 - Extend asset-role annotations on existing contract/field shapes per DESIGN §4.3/M3-D15: attach to method positional/keyword/rest params, overloads, hash-schema fields, tuple/array primitive slots,
   collection/element schemas (`args.outputs.sounds`, `args.outputs.sprites`/`static_*`, `args.audio[...]`), and attr-macro properties (`attr_sprite`, `attr_line`, `attr_label`, `attr_dr`) without
   altering callable structure; required fields include `assetKind`, `direction`, `resolver`, `valuePolicy`, profile/version, owner IDs, status/confidence
-  (`confirmed`/`curated`/`partial`/`unverified`), citation, reviewer, notes. Model `require`/`require_relative` source resolvers and `outputs.shader` shader-loader annotations as metadata facts. Only
-  `confirmed`/`curated` entries may activate F33 missing diagnostics/filtered behavior; `partial`/`unverified` remain informational; low coverage never changes unannotated behavior; no name/content
-  heuristics or invented callable shapes. Curate only F16-identified gaps needed by locked F33 requirements.
+  (`confirmed`/`curated`/`partial`/`unverified`), citation, reviewer, notes after compatibility normalization of the legacy F05 baseline forms above. Model `require`/`require_relative` source resolvers
+  and `outputs.shader` shader-loader annotations as metadata facts. Only `confirmed`/`curated` entries may activate F33 missing diagnostics/filtered behavior; `partial`/`unverified` remain informational;
+  low coverage never changes unannotated behavior; no name/content heuristics or invented callable shapes. Curate only F16-identified gaps needed by locked F33 requirements.
 - Curate/represent HLSL and config facts required by F32/F34–F36 while preserving existing F01/F05/F14 statuses/provenance: HLSL stage/entry/fixed
   interface/language/builtin/preprocessor/include/uniform/texture/toolchain/parity/wrapper facts with explicit `confirmed`/`observed`/`uncertain`/`denied` and known-unknown fields; config schema
   completeness (`complete`/`partial`), known keys/types/enums/defaults/tier/status/provenance, `ambiguous/verify` limitations, partial permissive Steam schema, platform metadata boundaries. Do not
   promote unverified facts or add `[hlsl]`/new config schema keys; F17 records facts, F32/F34–F36 own behavior.
 - **Acceptance:** annotation schema/validation tests cover all attachment shapes, gating statuses, legal kind/direction/resolver/valuePolicy enums, missing/stale owning IDs, stale docs rejection,
-  provenance/reviewer, no duplicate/dangling IDs; coverage reports counts by kind/direction/resolver/status/entity plus unannotated path-like candidates/sample leads (advisory only); HLSL/config
-  tests assert locked statuses/known unknowns preserved and query APIs expose them; no invented annotations/facts.
+  provenance/reviewer, no duplicate/dangling IDs; compatibility/migration tests read the committed F05 pack/overlays (including legacy `authoritative` and statusless entity annotations) and prove
+  canonical normalization to `confirmed`/`curated` with preserved provenance, no strict-validation rejection, and authoritative F33 gating; coverage reports counts by
+  kind/direction/resolver/status/entity plus unannotated path-like candidates/sample leads (advisory only); HLSL/config tests assert locked statuses/known unknowns preserved and query APIs expose them;
+  no invented annotations/facts.
 
 ### F17-R5 Strict schema validation, canonical pack generation, loader, and query integrity
 
@@ -177,7 +179,8 @@ diagnostics. Consumers emit only from authoritative metadata and remain silent o
 
 ## 5. Dependencies and interfaces
 
-- **F16:** required inventory/gap register/fact sheets and fold-in; F17 finalization depends on reviewed F16 artifacts; F17 must not claim facts before F16 capture.
+- **F16:** required inventory/gap register/fact sheets and fold-in; F17 implementation depends on reviewed F16 artifacts; approved F17 requirements remain the baseline and fact-driven changes are
+  recorded as reviewed amendments before implementation; F17 must not claim facts before F16 capture.
 - **F01/F02:** source facts/decisions, licensing/provenance/fixture/CI/offline policy, existing metadata/tooling conventions and stdlib-only boundary.
 - **F05/F14:** metadata schema-v1 strict JSON/canonical pack/overlay/generator/embedded loader/query/validation/coverage/content-hash mechanics; F14 typed `rbs`/availability/evidence/joins/signature
   packs. F17 extends additively and preserves IDs/goldens; no duplicate metadata mechanism.
@@ -232,3 +235,4 @@ diagnostics. Consumers emit only from authoritative metadata and remain silent o
 - **Approved by user:** 2027-01-01
 - **Review decisions resolved:** 2027-01-01 (no additional F17 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
 - **Status:** F17 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.
+- **Baseline/fold-in:** Approved requirements remain the implementation baseline; F16 fact-pin implementation records any fact-driven amendments before dependent implementation (M3-D2/M3-D3).

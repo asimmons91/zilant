@@ -5,11 +5,11 @@
 - **Type:** Analysis foundation (file-role classification per DESIGN §3.6, static `require`/`require_relative` extraction/resolution, confirmed/conditional-candidate load graph and reachability APIs,
   snapshots/events integration, synthetic fixtures/fuzz/goldens/benchmarks)
 - **Design references:** `docs/DESIGN.md` §§1.8, 2.4, 3.6, 5.5, 7.2, 7.6–7.7
-- **Inputs:** M3 planning decisions M3-D1–M3-D22; F16 fact-pinned `docs/research/m3/load-graph-facts.md`, provider/context facts, and `gap-register.md` folded into decisions/requirements before
-  finalization/implementation (not claimed to exist before F16); F01 layout/loading facts/decisions (`docs/research/f01/04-layout-and-loading.md`, `03-language-and-parser.md`, F01-LAY-11..13,
-  F01-LANG-10/11); F05/F17 layout/file-role/language metadata and query contracts; F06 discovery, FileRecords/roles, canonical `ScopeID`/`FileID`, workspace snapshots, change events, layout
-  exclusions, symlink/case/path safety, shared matchers; F07 resolved engine profile/version-sensitive context; F08–F12 M1 parser AST/CST/comments/spans/limits/cancellation/quality gates; F04 config
-  scope inputs via F06/F07; F13–F15 relevant models for consumers.
+- **Inputs:** M3 planning decisions M3-D1–M3-D22; F16 fact-pinned `docs/research/m3/load-graph-facts.md`, provider/context facts, and `gap-register.md` folded into decisions/approved requirements as
+  reviewed amendments before implementation (not claimed to exist before F16); F01 layout/loading facts/decisions (`docs/research/f01/04-layout-and-loading.md`, `03-language-and-parser.md`,
+  F01-LAY-11..13, F01-LANG-10/11); F05/F17 layout/file-role/language metadata and query contracts; F06 discovery, FileRecords/roles, canonical `ScopeID`/`FileID`, workspace snapshots, change events,
+  layout exclusions, symlink/case/path safety, shared matchers; F07 resolved engine profile/version-sensitive context; F08–F12 M1 parser AST/CST/comments/spans/limits/cancellation/quality gates;
+  F04 config scope inputs via F06/F07; F13–F15 relevant models for consumers.
 - **Consumers:** F19 workspace semantic index/snapshots (roles, load graph, reachability joins), F27–F28 lint engine/rules requiring file roles/reachability, F32/F33/F35 where source/role/workspace
   facts apply, F20+ future LSP (through F19/query APIs), M3 traceability/release docs.
 
@@ -36,13 +36,14 @@ project code, curate metadata (F17), or implement config/asset/HLSL/formatter/LS
   by F16. Static calls inside conditionals/methods/loops/blocks (or other non-boot-unconditional contexts pinned by F16) are recorded as conditional candidate edges, not guaranteed boot edges.
   Interpolated/unknown strings, variables that cannot fold safely, splats, computed paths, dynamic calls, and unresolved folded constants are unknown: produce no edge and no diagnostic (coverage
   counters may record skipped-unknown counts for audit, never per-call diagnostics). Never evaluate arbitrary Ruby/constants at runtime or guess a target.
-- **Confirmed boot edges:** confirmed boot edges are created only for statically resolved calls in boot-unconditional positions from a source already confirmed reachable through boot-unconditional
-  edges from the boot entry, exactly as pinned by F16/DESIGN §3.6. Static calls inside conditions/methods/loops/blocks or reached only through conditional/explicit-test/non-boot contexts are
-  conditional candidate edges (or root-context-specific confirmations) and never contribute to guaranteed boot reachability.
+- **Confirmed edges and root contexts:** confirmed boot edges are created only for statically resolved calls in boot-unconditional positions from a source already confirmed reachable through
+  boot-unconditional confirmed edges from the boot entry, exactly as pinned by F16/DESIGN §3.6. Explicit-test entries are independent roots: statically resolved calls in test-root-unconditional
+  positions from a source confirmed reachable from an explicit-test entry through that root context produce confirmed explicit-test edges, which never contribute to boot reachability. Static calls
+  inside conditions/methods/loops/blocks or from sources not confirmed reachable from the applicable active root context are conditional candidate edges.
 - **F16 pins search/load semantics; no invented runtime rules:** exact `require`/`require_relative` search paths/roots, containing-file vs game-root bases, extension appending/suffix behavior,
   `.rb`/`.rbc` preference/collision rules, require-stack/current-file semantics, duplicate/reload behavior, path/case/separator/out-of-root handling, and exact recognized call shapes/foldable
-  expressions are pinned by F16 `load-graph-facts.md` and folded into F18 before F18 requirements finalize/implementation. Until then F18 uses only approved F01/DESIGN constraints and records open
-  details as gaps; F18 must not import generic CRuby/MRI load-path behavior or samples as authority.
+  expressions are pinned by F16 `load-graph-facts.md` and folded into F18 as reviewed amendments before implementation; approved F18 requirements remain the baseline. Until fold-in F18 uses only
+  approved F01/DESIGN constraints and records open details as gaps; F18 must not import generic CRuby/MRI load-path behavior or samples as authority.
 - **Resolution basis/canonical IDs:** `require` resolves per F16-pinned game-root search semantics; `require_relative` resolves relative to the containing file per DESIGN §7.2/F16, then canonicalizes
   against the F06 game root. All nodes/edges/results use F06 canonical `ScopeID`/`FileID` exact-case `/` paths; raw source/display paths preserved for diagnostics/edits; no host case folding, symlink
   resolution/traversal outside F06 rules, or `..`/absolute escape from scope. Out-of-root/absolute/unsupported/`.rbc` compiled targets get explicit statuses per F16; never read outside F06-validated
@@ -78,8 +79,8 @@ project code, curate metadata (F17), or implement config/asset/HLSL/formatter/LS
   symbol/reference index (F19), lint rules/diagnostics/fixes (F27–F28), formatter/style (F29–F31/F36), runtime config/asset/HLSL providers (F32–F36), engine/SDK discovery/resolution (F07), or LSP
   protocol (M4).
 - Dependency direction: M1 parser/workspace/metadata/engine types → load graph; F19 and consumers import load-graph read APIs; no CLI/LSP/UI imports in the package; no global mutable state/cache; no
-  duplicated F06 path/discovery logic. F18 requirements finalization/implementation consumes folded F16 `load-graph-facts.md`; exact search/suffix/extension/call-form details are not invented before
-  that fold-in.
+  duplicated F06 path/discovery logic. F18 implementation consumes folded F16 `load-graph-facts.md`; approved F18 requirements remain the baseline and fact-driven changes are recorded as reviewed
+  amendments. Exact search/suffix/extension/call-form details are not invented before that fold-in.
 - **Acceptance:** boundary/API/docs tests prove F06/F07/M1/meta/F17 consumption and F19/rule consumer hooks; no symbol/index/lint/diagnostic/CLI/LSP feature code in F18; no M1/F13–F15
   schema/golden/API regressions; F16 fold-in is recorded as prerequisite evidence before implementation sign-off.
 
@@ -127,21 +128,25 @@ project code, curate metadata (F17), or implement config/asset/HLSL/formatter/LS
 
 - Represent static call outcomes as graph edges/records with source/target canonical F06 IDs (where resolved), call-site span, path expression/status, and classification:
   - **confirmed boot edge:** statically resolved call in a boot-unconditional position from a source confirmed reachable from the boot entry through boot-unconditional confirmed edges; traversal
-    yields guaranteed boot reachable files.
-  - **conditional candidate edge:** statically resolved call inside a conditional/method/loop/block/rescue/ensure/other conditional context per F16, or from a source not confirmed
-    boot-reachable (including conditional-special/explicit-test/ordinary-only contexts), or otherwise not qualifying as boot-confirmed. Never counted as guaranteed boot reachability; expose
+    yields guaranteed boot-reachable files only.
+  - **confirmed explicit-test edge:** statically resolved call in an explicit-test-root-unconditional position from a source confirmed reachable from a caller-supplied explicit-test entry through
+    that root context; traversal yields explicit-test-reachable files for that root only and never contributes to boot reachability.
+  - **conditional candidate edge:** statically resolved call inside a conditional/method/loop/block/rescue/ensure/other conditional context per F16, or from a source not confirmed reachable from the
+    applicable active root context (boot or explicit-test), or otherwise not qualifying as a root-confirmed edge. Never counted as guaranteed boot or explicit-test reachability; expose
     reason/context and source-root context.
-  - **explicit-test root:** caller-supplied explicit-test targets/entries are independent reachability roots per DESIGN §3.6 (never inferred boot entries); reachability queries can include
-    explicit test entries alongside the boot entry (edge classification follows the same confirmed/conditional rules pinned by F16) while keeping boot reachability separate. Conditional
-    candidates never become confirmed via cycles/back-edges or heuristic ordering.
+  - **explicit-test root:** caller-supplied explicit-test targets/entries are independent reachability roots per DESIGN §3.6 (never inferred boot entries); reachability queries compute boot and
+    explicit-test root contexts separately and may optionally union them for test-oriented consumers while keeping boot reachability separate. Conditional candidates never become confirmed via
+    cycles/back-edges or heuristic ordering.
   - Unknown/dynamic calls produce no edge; unresolved/missing-target calls expose status records without edges/diagnostics. Duplicate/load-order semantics are not simulated; graph records reflect
     static calls only per F16.
-- Provide deterministic query APIs: by file ID/role, by call site, confirmed reachable set from boot/explicit roots, conditional candidates with reasons, unresolved/missing statuses, role/root status;
-  distinguish `not reachable` from `unknown/conditional/unindexed`. Reachability-dependent rules can query only boot entry + confirmed boot edges + explicit test entries; conditional/special/test
-  files are still fully available for per-file analysis.
-- **Acceptance:** fixture tests cover boot-unconditional chains, nested conditional/method/loop/block calls, conditional-special/ordinary/test roots, cycles/duplicates, explicit-test roots,
-  missing/unresolved/unknown calls, multiple boot candidates/missing entry; property tests prove confirmed edges only satisfy boot-unconditional rule, conditional candidates never guaranteed, unknown
-  calls create no edge/diagnostic, reachability deterministic/order-independent; no runtime load simulation/execution.
+- Provide deterministic query APIs: by file ID/role, by call site, confirmed reachable set per boot root and per explicit-test root (plus optional combined boot+explicit-test query), conditional
+  candidates with reasons, unresolved/missing statuses, role/root status; distinguish `not reachable` from `unknown/conditional/unindexed`. Reachability-dependent rules can query only boot entry
+  + confirmed boot edges + explicit test entries with their explicit-test-root confirmed edges; boot reachability never includes explicit-test roots. Conditional/special/test files are still fully
+  available for per-file analysis.
+- **Acceptance:** fixture tests cover boot-unconditional chains, nested conditional/method/loop/block calls, conditional-special/ordinary/test roots, cycles/duplicates, explicit-test roots with
+  unconditional helper requires and conditional/nested calls, missing/unresolved/unknown calls, multiple boot candidates/missing entry; property tests prove confirmed boot edges only satisfy the
+  boot-unconditional rule, confirmed explicit-test edges never affect boot reachability, conditional candidates are never guaranteed, unknown calls create no edge/diagnostic, and reachability is
+  deterministic/order-independent; no runtime load simulation/execution.
 
 ### F18-R6 Immutable snapshots, F06 event integration, limits, and cancellation
 
@@ -186,8 +191,8 @@ project code, curate metadata (F17), or implement config/asset/HLSL/formatter/LS
 
 ## 5. Dependencies and interfaces
 
-- **F16:** hard prerequisite fact-pin `docs/research/m3/load-graph-facts.md`/gap register folded into F18 requirements/decisions before finalization/implementation; no F18 search/extension/call-shape
-  claims precede capture/fold-in.
+- **F16:** hard prerequisite fact-pin `docs/research/m3/load-graph-facts.md`/gap register folded into F18 requirements/decisions as reviewed amendments before implementation; approved F18 requirements
+  remain the baseline; no F18 search/extension/call-shape claims precede capture/fold-in.
 - **F01/F02:** layout/loading/require/special-file facts/decisions (F01-LANG-10/11, F01-LAY-11..13), fixture/licensing/CI/offline/fuzz/benchmark policy and tooling conventions.
 - **F03/F04:** target/scope/config discovery inputs via F06/F07; F04 effective config/excludes/symlink rules honored by F06 inventory; F18 adds no CLI/config behavior. F04 config-scope/profile context
   informs per-root isolation.
@@ -251,3 +256,4 @@ project code, curate metadata (F17), or implement config/asset/HLSL/formatter/LS
 - **Approved by user:** 2027-01-01
 - **Review decisions resolved:** 2027-01-01 (no additional F18 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
 - **Status:** F18 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.
+- **Baseline/fold-in:** Approved requirements remain the implementation baseline; F16 fact-pin implementation records any fact-driven amendments before dependent implementation (M3-D2/M3-D3).

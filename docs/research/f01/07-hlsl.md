@@ -400,7 +400,9 @@ reserved + up to 15 additional; current samples map `textures:` order to `t1..`/
   SDL sampler/storage controls. Provider max 16 samplers/stage with slot 0 occupied
   plus legacy docs gives maximum 15 additional entries (`t1..t15`/`s1..s15`); a
   static-literal `textures` array longer than 15 yields `texture-binding-limit`
-  diagnostic (severity configurable); dynamic/unknown-length arrays skipped.
+  diagnostic (original F01 wording: severity configurable; approved M3-D16
+  2027-01-01 fixes warning severity in v1 and defers configurability until a
+  deliberate config-schema extension); dynamic/unknown-length arrays skipped.
   Metadata/profile/version allows limit adjustment if wrapper behavior differs; no
   claim beyond observed API for sampler/storage capabilities.
 - **F01-HLSL-36 (`decided`, render-target resolution/consumers):** Index render

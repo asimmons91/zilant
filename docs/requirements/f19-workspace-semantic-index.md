@@ -2,8 +2,8 @@
 
 - **Status:** Approved (user sign-off 2027-01-01; Milestone 3 planning decisions M3-D1–M3-D22 recorded in `docs/requirements/milestone-3-decisions.md`)
 - **Milestone:** 3 — Headless analysis/formatting layer (workspace semantic index foundation)
-- **Type:** Analysis/index foundation (shared immutable per-game-root semantic index/snapshot model, canonical qualified entity IDs, declarations/locations/references, load-graph/role and
-  metadata/RBS/type joins, stable query contracts, in-memory incremental update interfaces, quality gates)
+- **Type:** Analysis/index foundation (shared immutable per-game-root semantic index/snapshot model, canonical qualified entity IDs, declarations/locations/references, static render-target symbol
+  declarations/occurrences, load-graph/role and metadata/RBS/type joins, stable query contracts, in-memory incremental update interfaces, quality gates)
 - **Design references:** `docs/DESIGN.md` §§1.8, 3.4–3.6, 4.1–4.2, 4.4–4.5, 4.8, 5.5, 7.2, 7.5–7.7
 - **Inputs:** M3 planning decisions M3-D1–M3-D22; F16 fact-pin artifacts/fold-in as applicable (not claimed to exist before F16); F01 facts/decisions; F04 effective config/scope inputs through
   F06/F07; F05/F17 metadata schema/pack/overlay/query/gating APIs; F06 workspace discovery/FileRecords/canonical `ScopeID`/`FileID`/immutable snapshots/change events/isolation; F07 resolved engine
@@ -16,12 +16,14 @@
 
 ## 1. Purpose
 
-Define and implement Zilant’s shared **immutable per-game-root semantic index and snapshot model** for Milestone 3: symbols for classes, modules, methods, constants, and RBS declarations; canonical
-qualified entity IDs; declaration locations/references; joins to F17/F05 metadata, F13/F14 RBS/availability/signature data, F15 type environment/types, and F18 file roles/load graph; and stable
-internal query contracts consumed by lint providers and reusable directly by M4 LSP without redesign.
+Define and implement Zilant’s shared **immutable per-game-root semantic index and snapshot model** for Milestone 3: symbols for classes, modules, methods, constants, RBS declarations, and static
+render-target symbols created via `outputs[:name]`/`args.outputs[:name]`; canonical qualified entity IDs; declaration locations/references; joins to F17/F05 metadata, F13/F14
+RBS/availability/signature data, F15 type environment/types, and F18 file roles/load graph; and stable internal query contracts consumed by lint providers and reusable directly by M4 LSP without
+redesign.
 
-F19 owns the semantic index/snapshot/query/incremental-update interfaces. It does not own parsing/RBS/type checking (M1/F13–F15), metadata curation (F17), file roles/require resolution/load graph
-(F18), workspace discovery/events (F06), lint rules/diagnostics (F27+), formatter/HLSL/config/asset behavior (F29–F36), CLI commands/output, or LSP transport/protocol/capabilities (M4).
+F19 owns the semantic index/snapshot/query/incremental-update interfaces, including static render-target symbol extraction/indexing/query data consumed by F35/M4. It does not own parsing/RBS/type
+checking (M1/F13–F15), metadata curation (F17), file roles/require resolution/load graph (F18), workspace discovery/events (F06), lint rules/diagnostics (F27+), formatter/HLSL/config/asset behavior
+(F29–F36), CLI commands/output, or LSP transport/protocol/capabilities (M4).
 
 ## 2. Locked inputs and constraints
 
@@ -37,10 +39,13 @@ F19 owns the semantic index/snapshot/query/incremental-update interfaces. It doe
   aggregate declarations with multiple locations (never overwrite/choose one). Ambiguous/dynamic definitions that cannot be resolved statically (e.g.,
   `define_method`/`class_eval`/`const_get`/metaprogramming/conditional dynamic names/unresolved namespaces) remain explicitly **unknown/ambiguous** and fall back to global API/core intelligence
   through joins—never guess a winner, fabricate a definition, or silently merge distinct entities. Exact declaration semantics/IDs align with F13/F14/F15/M1 models; F19 does not duplicate their
-  parsers/checkers.
+  parsers/checkers. Static DragonRuby render-target symbol declarations/occurrences from `outputs[:name]`/`args.outputs[:name]` are indexed as canonical per-game-root symbols with F06
+  FileID/spans/provenance; dynamic/interpolated/non-symbol keys are skipped/unknown and never fabricated, duplicate symbols/occurrences are retained, and no engine built-in render-target symbols
+  are invented. F19 owns this extraction/index/query surface; F35 consumes it for texture/render-target contracts and slot mapping.
 - **All `.rb`/RBS indexed; reachability strict:** all in-scope `.rb` files are indexed for symbols/types/references regardless of F18 role; project `.rbs` files discovered by F04
-  conventional/configured paths and inline extraction from M1/F13 participate. Reachability-dependent queries/rules use only F18 boot entry + confirmed boot edges + explicit test entries; conditional/
-  special/test files are not assumed boot-loaded and conditional candidate edges never imply guaranteed reachability. F19 consumes F18 roles/edges/statuses rather than recomputing them.
+  conventional/configured paths and inline extraction from M1/F13 participate. Reachability-dependent queries/rules use only F18 boot entry + confirmed boot edges + explicit test entries with
+  explicit-test-root confirmed edges; boot reachability never includes explicit-test roots. Conditional/special/test files are not assumed boot-loaded and conditional candidate edges never imply
+  guaranteed reachability. F19 consumes F18 roles/edges/statuses rather than recomputing them.
 - **Metadata/RBS/type joins (no duplicated facts):** consume F17/F05 metadata read/query APIs for API entities/contracts/availability/tier/lifecycle/asset annotations/HLSL-config facts, F13/F14 RBS
   declaration/signature-pack/join/availability models (only `available` profile/signature declarations are semantically present; `absent`/`uncertain` remain unknown), and F15 immutable type
   environment/type model/joins for declared types and API/core intelligence. Never hardcode API facts, reparse RBS/Ruby, re-run type inference, or fabricate metadata/signature/availability results;
@@ -65,10 +70,10 @@ F19 owns the semantic index/snapshot/query/incremental-update interfaces. It doe
 
 | Deliverable | Contents |
 |---|---|
-| Semantic model and canonical IDs | Pure-Go internal index package (e.g. `internal/index`) with immutable snapshot/file/symbol/declaration/location/reference/relation/join/query-result types; canonical qualified entity ID grammar/aliases (namespaces, `Owner#method`/`Owner.method`/module-function/constant/class/module/RBS declaration/alias handling), canonical F06 `ScopeID`/`FileID` locations, shared ranges, provenance/profile/root/role/status fields |
-| Symbol/declaration/reference index | Indexed classes/modules/methods/constants/aliases/attributes and project/inline/bundled profile RBS declarations; reopened declarations aggregate multiple locations; references/definitions/usages/symbols-per-file/enclosing-scope lookups; ambiguous/dynamic/unknown statuses with explicit fallback global/API/core intelligence, no guessed winner/fabricated definition |
+| Semantic model and canonical IDs | Pure-Go internal index package (e.g. `internal/index`) with immutable snapshot/file/symbol/declaration/location/reference/relation/join/query-result and render-target-symbol types; canonical qualified entity ID grammar/aliases (namespaces, `Owner#method`/`Owner.method`/module-function/constant/class/module/RBS declaration/alias/render-target handling), canonical F06 `ScopeID`/`FileID` locations, shared ranges, provenance/profile/root/role/status fields |
+| Symbol/declaration/reference index | Indexed classes/modules/methods/constants/aliases/attributes, project/inline/bundled profile RBS declarations, and static render-target symbols created via `outputs[:name]`/`args.outputs[:name]`; reopened declarations aggregate multiple locations; references/definitions/usages/symbols-per-file/enclosing-scope/render-target lookups; ambiguous/dynamic/unknown statuses with explicit fallback global/API/core intelligence, no guessed winner/fabricated definition |
 | Index builder/snapshots | Immutable per-game-root `IndexSnapshot` builder consuming F06 inventory/FileRecords/canonical IDs/F04 scope/config/F07 engine profile/F19 inputs + M1 parse results + F13 extraction/RBS + F14 profiles/signatures/joins + F15 environment/types + F17 metadata queries + F18 roles/load graph; deterministic fresh CLI build/discard; immediate single-file syntax summaries; partial/background indexing status/coverage/fingerprint/limits; isolation/multi-root/fallback/single-file handling; no persistent cache/disk/global state |
-| Query contracts | Stable typed read-only query APIs for symbols/entity lookup by canonical ID/alias/name, definitions/declarations/locations, references, document/workspace symbols, enclosing scopes at range/position, file summaries/roles/load-graph/reachability status, metadata/RBS/type/API-core joins, fallback intelligence, snapshot metadata/coverage/revision; result shapes include canonical IDs, locations (FileID + raw/display path + range), status/confidence/provenance, multiple locations, partial/unknown/not-yet-indexed distinctions; documented for F27/F28/F32/F33/F35 and M4 F20+ |
+| Query contracts | Stable typed read-only query APIs for symbols/entity lookup by canonical ID/alias/name, definitions/declarations/locations, references, document/workspace symbols, enclosing scopes at range/position, render-target symbols by canonical name/declarations/occurrences/completion candidates, file summaries/roles/load-graph/reachability status, metadata/RBS/type/API-core joins, fallback intelligence, snapshot metadata/coverage/revision; result shapes include canonical IDs, locations (FileID + raw/display path + range), status/confidence/provenance, multiple locations, partial/unknown/not-yet-indexed distinctions; documented for F27/F28/F32/F33/F35 and M4 F20+ |
 | Incremental update interfaces | Same snapshot/query contracts updated in memory from F06 file/root/config/workspace change events: cancellation tokens, revision/generation counters, stale-result rejection, atomic coherent snapshot swap, immediate single-file syntax updates, background project reindex, partial knowledge, affected-scope invalidation/rebuild hooks; no LSP protocol/transport/scheduling/watcher reimplementation and no persistent cache |
 | Joins to metadata/RBS/types/load graph | Typed join/query projections linking indexed declarations/entities/references to F17/F05 API/contract/tier/lifecycle/availability/asset/HLSL/config IDs, F13/F14 RBS declarations/signature packs/availability/joins, F15 type environment/type references, and F18 roles/edges/reachability; source statuses/provenance preserved; available-only signature semantics; explicit fallback marker for global API/core intelligence |
 | Tests/fixtures/goldens/fuzz/benchmarks/coverage | Synthetic MIT `testdata/fixtures/f19/` corpus + manifest/expectations/coverage; deterministic snapshot/query goldens (stable summaries/queries, no brittle internal dumps), property tests; `FuzzIndex`; race/determinism/cancellation/limits/stale-result/multi-root/encoding/malformed tests; benchmarks/baselines under M3-D20 including build/incremental/query/LSP-readiness evidence; docs/consumer guide/traceability support |
@@ -77,10 +82,10 @@ F19 owns the semantic index/snapshot/query/incremental-update interfaces. It doe
 
 ### F19-R1 Scope, ownership, package layering, and non-goals boundary
 
-- F19 owns the semantic index/snapshot model, canonical qualified entity IDs, declaration/location/reference storage, joins to F05/F17/F13–F15/F18 read models, query contracts, and in-memory
-  incremental update interfaces. It does not implement discovery/watchers (F06), Ruby/RBS/HLSL parsing (M1/F13/F34), type inference/checking (F15/F35), metadata curation/generation (F17), file
-  roles/require resolution/load graph (F18), lint rules/diagnostics/fixes (F27–F36 providers), formatters (F29–F31/F36), CLI commands/flags/output, LSP protocol/capabilities/request scheduling (M4),
-  or persistence/cache.
+- F19 owns the semantic index/snapshot model, canonical qualified entity IDs, declaration/location/reference storage, static render-target symbol extraction/indexing/query data, joins to
+  F05/F17/F13–F15/F18 read models, query contracts, and in-memory incremental update interfaces. It does not implement discovery/watchers (F06), Ruby/RBS/HLSL parsing (M1/F13/F34), type
+  inference/checking (F15/F35), metadata curation/generation (F17), file roles/require resolution/load graph (F18), lint rules/diagnostics/fixes (F27–F36 providers), formatters (F29–F31/F36), CLI
+  commands/flags/output, LSP protocol/capabilities/request scheduling (M4), or persistence/cache.
 - Package layering: shared syntax/diag/encoding/parser + RBS/inline/type environment/metadata/workspace/loadgraph read APIs → index package → rule/provider/M4 query consumers. Index packages must not
   import CLI/UI or LSP transport/protocol packages; consumers depend on published internal query interfaces/immutable result types; no import cycles/global state/caches; no parser/type-checker
   duplication. Internal API names/structs are documented and additive; exact package names reviewed in implementation PRs.
@@ -101,9 +106,14 @@ F19 owns the semantic index/snapshot/query/incremental-update interfaces. It doe
 - References index deterministic definition/reference occurrences where statically identifiable from M1/F13/F15 models (usages, declarations, alias/mixin/require/type references as documented), with
   reference kind/span/enclosing scope/provenance; unresolved/dynamic references remain unknown and are not force-matched to guessed entities. Duplicate/reopened entities, aliases, and
   namespace/shadowing rules produce stable canonical results independent of file traversal order.
-- **Acceptance:** fixtures/tests cover every entity kind/nesting/singleton/module-function/alias/attribute/reopening/multi-location/conflict/unknown/dynamic/fallback case, canonical ID
-  determinism/uniqueness/alias resolution, duplicate/ambiguous definitions never guessed, unavailable signatures excluded, references/spans/FileIDs exact, and order-independence; property tests verify
-  round-trip/deterministic ID/location ordering and no mutation.
+- Index static DragonRuby render-target symbol declarations/occurrences from M1 AST expressions `outputs[:name]` and `args.outputs[:name]` where the target key is a static symbol literal and the
+  receiver shape is statically identifiable per F01/F16 facts (no name/content heuristics, execution, or runtime evaluation). Canonicalize per-game-root render-target symbols by symbol name; retain
+  every static declaration/creation/access location with F06 FileID, shared range, and provenance; duplicate symbols/occurrences are allowed. Dynamic/interpolated/non-symbol keys are skipped/unknown
+  and never fabricated; no engine built-in render-target symbols or implicit platform targets are invented. Expose definitions/locations/occurrences/completion candidates/status for F35 and M4;
+  F35 owns texture/render-target contract diagnostics and shader-slot mapping consuming these queries.
+- **Acceptance:** fixtures/tests cover every entity kind/nesting/singleton/module-function/alias/attribute/reopening/multi-location/conflict/unknown/dynamic/fallback case, static render-target
+  declarations/occurrences/duplicate symbols/dynamic-skipped/non-symbol-skipped/no-builtins, canonical ID determinism/uniqueness/alias resolution, duplicate/ambiguous definitions never guessed,
+  unavailable signatures excluded, references/spans/FileIDs exact, and order-independence; property tests verify round-trip/deterministic ID/location ordering and no mutation.
 
 ### F19-R3 Immutable per-game-root snapshots and deterministic fresh CLI build
 
@@ -132,6 +142,8 @@ F19 owns the semantic index/snapshot/query/incremental-update interfaces. It doe
   - file summary/role/load-graph/reachability/boot/test-root status; enclosing scope/symbol resolution at a source position/range; local lexically scoped symbols/bindings metadata as exposed by M1/F15 models;
   - metadata/API/contract/availability/tier/lifecycle/asset/HLSL-config joins and RBS declaration/signature/availability/join lookups; F15 type environment/type reference lookups; explicit
     global/API/core fallback results for unknown/dynamic definitions;
+  - render-target symbol queries: known static render-target names, declarations/creation/access locations, occurrences, completion candidates, static/dynamic-skipped/ambiguous status; never asset-path
+    interpretation or shader-slot contract mapping (F35 owns those);
   - snapshot metadata/revision/coverage/limit status and capability/status flags for consumers/tests.
 - Query results distinguish definitive local declarations, multiple reopenings, alias targets, `ambiguous`, `dynamic`/`unknown`, `unavailable/absent`, `not-indexed/partial`, `conditional/unreachable`,
   and `fallback-global` outcomes with status/confidence/provenance; never collapse unknown into absent or fabricate a single winner. Queries are side-effect-free, deterministic, read-only, safe on
@@ -171,8 +183,9 @@ F19 owns the semantic index/snapshot/query/incremental-update interfaces. It doe
   - **F15 type environment/types:** expose immutable environment/type reference lookups/declared-type and symbol-to-type joins where F15 provides them; support conservative unknown/untyped fallback;
     do not re-run inference/typing or emit type diagnostics in F19; type-checker environment ownership/lifecycle remains F15, and M4/LSP consumers can query/reuse compatible immutable env/type
     data or rebuild through F15 APIs.
-  - **F18 load graph/roles:** roles for every file, boot/explicit-test roots, confirmed-reachable/conditional-candidate/unresolved/missing-target statuses and reachability-filtered queries;
-    reachability-dependent rules use only boot entry + confirmed boot edges + explicit test entries; all `.rb` remain available for symbol/reference queries regardless of reachability.
+  - **F18 load graph/roles:** roles for every file, boot/explicit-test roots, root-context confirmed-reachable/conditional-candidate/unresolved/missing-target statuses and reachability-filtered queries;
+    reachability-dependent rules use only boot entry + confirmed boot edges + explicit test entries with explicit-test-root confirmed edges; all `.rb` remain available for symbol/reference queries
+    regardless of reachability.
 - Join results are immutable/deterministic/provenance-bearing; unknown/missing join targets return explicit statuses (not guessed mappings); joins are cross-validated in tests against F17/F14 join IDs
   and F18 canonical FileIDs.
 - **Acceptance:** integration tests with committed F17 metadata queries/F14 packs/F13/F15 fixtures and F18 graphs prove canonical ID/alias joins, multiple locations, available-only filtering,
@@ -198,10 +211,11 @@ F19 owns the semantic index/snapshot/query/incremental-update interfaces. It doe
 ### F19-R8 Fixtures, `FuzzIndex`, goldens, benchmarks, docs, and sign-off support
 
 - Commit original MIT synthetic fixtures under `testdata/fixtures/f19/` with flat `manifest.yaml`, covering multi-file/multi-root/nested games; classes/modules/methods/constants/aliases/attrs;
-  reopened declarations/multiple locations; namespaces/mixins/inheritance/visibility/module_function; project `.rbs`/inline RBS/bundled available-only signatures; metadata/type joins; F18
-  roles/boot/conditional/explicit-test/ordinary/missing-target graphs; ambiguous/dynamic/metaprogramming/fallback-global cases; malformed/partial parse; invalid UTF-8/BOM/CRLF;
-  single-file/fallback/stdin contexts; limits/cancellation; incremental event sequences/rename/delete/config/profile/root changes. Separate manifested JSON expectations/coverage map fixture IDs/paths
-  to feature tags/expected symbols/locations/references/joins/statuses/queries; coverage fails on unmapped required features/unknown fixtures; all files manifested/licensed, no SDK content.
+  reopened declarations/multiple locations; namespaces/mixins/inheritance/visibility/module_function; project `.rbs`/inline RBS/bundled available-only signatures; metadata/type joins; static
+  render-target declarations/occurrences at `outputs[:name]`/`args.outputs[:name]` with duplicate/dynamic/non-symbol cases; F18 roles/boot/conditional/explicit-test/ordinary/missing-target graphs;
+  ambiguous/dynamic/metaprogramming/fallback-global cases; malformed/partial parse; invalid UTF-8/BOM/CRLF; single-file/fallback/stdin contexts; limits/cancellation; incremental
+  event sequences/rename/delete/config/profile/root changes. Separate manifested JSON expectations/coverage map fixture IDs/paths to feature tags/expected
+  symbols/locations/references/render-targets/joins/statuses/queries; coverage fails on unmapped required features/unknown fixtures; all files manifested/licensed, no SDK content.
 - Goldens/testing: deterministic versioned snapshot summaries/serialized query results/coverage under existing golden/update mechanism (stable shapes/IDs/spans, no brittle internal AST/snapshot
   dumps, no host paths); unit/property/integration/race/cancellation/limits/stale-result/cross-platform tests; seed regression all platforms; no new PR OS jobs/SDK/network/Ruby. Required fuzz target
   `FuzzIndex` (discovered by existing fuzz-smoke) drives M1/F13 parser + index build/update/query on arbitrary small multi-file inputs: invariants no panic/hang, deterministic/canonical
@@ -226,8 +240,9 @@ F19 owns the semantic index/snapshot/query/incremental-update interfaces. It doe
   resolution.
 - **F08–F12:** M1 parser AST/CST/comments/declarations/spans/encoding/positions/diagnostics/recovery/limits/quality gates consumed without M1 contract regression.
 - **F27–F28/F32–F33/F35/M4 F20+:** consumers of stable query/snapshot APIs and incremental update primitives. F27/F28 use declared analysis contexts/rules over snapshot queries; F32/F33/F35 consume
-  canonical roots/files/symbols/metadata joins as needed; M4 LSP builds completion/hover/signature/go-to-def/references/rename/document-symbols/diagnostics scheduling/protocol on top of F19
-  snapshots/updates/queries without redesigning them. F19 does not implement LSP transport/protocol/request handlers.
+  canonical roots/files/symbols/render-target symbol queries/metadata joins as needed (F35 owns texture/render-target contract diagnostics/slot mapping, not render-target symbol indexing); M4 LSP builds
+  completion/hover/signature/go-to-def/references/rename/document-symbols/diagnostics scheduling/protocol on top of F19 snapshots/updates/queries without redesigning them. F19 does not implement LSP
+  transport/protocol/request handlers.
 - **F19 does not preempt:** metadata curation (F17), load graph/require resolution (F18), parsing/RBS/type checking (M1/F13–F15), lint rules/engine/diagnostics/fixes (F27–F28), style/formatters
   (F29–F31/F36), runtime config/asset/HLSL providers (F32–F36), LSP protocol/capabilities (M4), persistent cache/daemon/cross-process service, or engine/SDK/project execution.
 
@@ -235,8 +250,10 @@ F19 owns the semantic index/snapshot/query/incremental-update interfaces. It doe
 
 - Scope/ownership/package layering/non-goals boundary implemented and tested; F19 consumes F06/F07/M1/F13–F15/F17/F18 read APIs without duplicated parsing/metadata/load-graph/type-checking; no lint
   rules/diagnostics/formatter/CLI/LSP protocol/persistent cache/new dependencies; M0–M2 contracts/goldens green.
-- Symbol/declaration/reference model covers classes/modules/methods/constants/aliases/attributes/RBS declarations with canonical qualified IDs/locations/references; reopened declarations aggregate
-  multiple locations; ambiguous/dynamic definitions remain unknown with fallback global/API/core intelligence, never guessed/fabricated; available-only profile signatures enforced.
+- Symbol/declaration/reference model covers classes/modules/methods/constants/aliases/attributes/RBS declarations and static render-target symbols with canonical qualified IDs/locations/references;
+  render-target extraction covers static `outputs[:name]`/`args.outputs[:name]` declarations/occurrences, duplicate/dynamic/non-symbol/status cases, and query APIs for F35/M4 without inventing
+  built-ins; reopened declarations aggregate multiple locations; ambiguous/dynamic definitions remain unknown with fallback global/API/core intelligence, never guessed/fabricated; available-only
+  profile signatures enforced.
 - Immutable per-game-root `IndexSnapshot` builds deterministically from all in-scope `.rb`/RBS inputs with canonical F06 IDs/ranges/provenance/limits/coverage; CLI builds fresh per invocation and
   discards; multi-root/nested/fallback/single-file isolation verified; immediate single-file syntax data available; partial/not-indexed states explicit; no disk cache/global state.
 - Stable read-only query contracts cover lookup/definitions/references/symbols/enclosing scope/file roles/graph/reachability/metadata/RBS/type/fallback/snapshot metadata with correct status
@@ -266,7 +283,7 @@ F19 owns the semantic index/snapshot/query/incremental-update interfaces. It doe
 | M3-D1/D3 | F19 is the final M3 foundation after F16→F17→F18; headless reusable snapshots/queries/incremental primitives are designed for M4 LSP without protocol scope or redesign. |
 | M3-D2 | F19 consumes folded F16 facts/gap records where applicable; no uncaptured research facts assumed. |
 | M3-D4 | F19 consumes F17 metadata contracts/tier/lifecycle/availability/asset/HLSL-config query data/provenance through join APIs; no hand-coded facts/duplication. |
-| M3-D9 | F19 consumes F18 roles/load graph/reachability; all `.rb` indexed, reachability queries/rules use boot entry + confirmed boot edges + explicit test entries only; no conditional-file assumptions. |
+| M3-D9 | F19 consumes F18 roles/load graph/reachability; all `.rb` indexed, reachability queries/rules use boot entry + confirmed boot edges + explicit test entries with explicit-test-root confirmed edges only (boot reachability excludes explicit tests); no conditional-file assumptions. |
 | M3-D10 | Primary decision: immutable per-game-root snapshots, canonical qualified entity IDs, reopened multi-location declarations, unknown/dynamic fallback global API/core intelligence, same queries for CLI fresh build and M4 in-memory incremental updates, no persistent disk cache v1, cancellation/stale-result rejection/partial knowledge/immediate single-file syntax, stable internal APIs. |
 | M3-D12 | F27+ rules consume declared contexts/snapshot queries (AST/syntax, project symbols/load graph, RBS/type, metadata/profile) without duplicating F19 indexing; no rule engine/diagnostics in F19. |
 | M3-D14–D18 | F32/F33/F35 consumers query canonical workspace/index joins; F19 provides data/query primitives only, not provider diagnostics or formatter/HLSL logic. |
@@ -280,3 +297,4 @@ F19 owns the semantic index/snapshot/query/incremental-update interfaces. It doe
 - **Approved by user:** 2027-01-01
 - **Review decisions resolved:** 2027-01-01 (no additional F19 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
 - **Status:** F19 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.
+- **Baseline/fold-in:** Approved requirements remain the implementation baseline; F16 fact-pin implementation records any fact-driven amendments before dependent implementation (M3-D2/M3-D3).

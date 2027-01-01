@@ -155,7 +155,8 @@ F35 owns HLSL semantics, stage/uniform/texture contract diagnostics, cross-file 
 
 - **F34:** lexer/CST/AST/preprocessor include/macro/profile/safety/query APIs; F35 consumes without duplicate lexing/parsing/preprocessing/profile lookup.
 - **F01/F16/F17/F05:** HLSL facts F01-HLSL-18..38, additive metadata contract curation, HLSL/uniform/texture/stage/profile sections/statuses/provenance and rule registry; F35 consumes through immutable metadata APIs, adds no schema breaking changes or hand-coded profile/contract facts.
-- **F06/F18/F19:** canonical file IDs, discovered roots/targets, file roles/load graph/index, render-target symbols/declarations/references, immutable snapshot/query interfaces; F35 does not implement indexing.
+- **F06/F18/F19:** canonical file IDs, discovered roots/targets, file roles/load graph/index, immutable snapshot/query interfaces; F19 owns static render-target symbol extraction/indexing/query for
+  `outputs[:name]`/`args.outputs[:name]` (declarations/occurrences/completion candidates/status), which F35 consumes for texture/render-target contracts and slot mapping; F35 does not implement indexing.
 - **F33/F32/F27/F04/F03:** shader path/asset annotation resolution and workspace render-target discovery (F33 interfaces; render targets not asset paths); runtime config provider separation (F32); unified diagnostics pipeline/engine host/filters/suppression boundary (F27/F03/F04); config schema boundary (no `[hlsl]`, fixed non-configurable provider).
 - **F29/F36:** F29 shared formatter contract; F36 may consume F35 diagnostics for refusal but F35 emits no formatting behavior/protocol.
 - **M4 LSP:** consumes F35 immutable query data/diagnostics; F35 adds no LSP protocol/transport/capabilities.
@@ -197,3 +198,4 @@ F35 owns HLSL semantics, stage/uniform/texture contract diagnostics, cross-file 
 - **Approved by user:** 2027-01-01
 - **Review decisions resolved:** 2027-01-01 (no additional F35 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
 - **Status:** F35 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.
+- **Baseline/fold-in:** Approved requirements remain the implementation baseline; F16 fact-pin implementation records any fact-driven amendments before dependent implementation (M3-D2/M3-D3).

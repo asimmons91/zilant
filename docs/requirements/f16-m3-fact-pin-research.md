@@ -13,8 +13,9 @@
 
 ## 1. Purpose
 
-Define the focused, timeboxed Milestone 3 **fact-pin research addendum** required by M3-D2 before dependent M3 implementation requirements are finalized and implemented. F16 produces source-cited fact
-sheets, a metadata/provider contract inventory and gap analysis, a consolidated gap register, and a source manifest under `docs/research/m3/`.
+Define the focused, timeboxed Milestone 3 **fact-pin research addendum** required by M3-D2 as the fact-pin baseline for dependent M3 implementation. F16 produces source-cited fact
+sheets, a metadata/provider contract inventory and gap analysis, a consolidated gap register, and a source manifest under `docs/research/m3/`. The approved F17–F36 requirement documents remain the
+baseline; F16 results are folded into them as reviewed amendments before dependent implementation.
 
 F16 is an enabler only: it ships no runtime logic, parser, metadata pack, diagnostics, CLI behavior, formatter, or LSP behavior. It only resolves unresolved behavioral facts needed by F17–F19 and
 F27–F36, reuses F01/F08/F13–F15 research, and records remaining unknowns as explicit gaps with conservative consumer behavior.
@@ -91,7 +92,8 @@ F16 may include a short `docs/research/m3/README.md` index, but the six artifact
 - For every fact, record evidence status/confidence, exact citations, what remains unknown, and the F18 behavior it pins (or why it must stay unknown/silent). Explicitly identify what can be proven
   boot-unconditional versus conditional-candidate vs unknown; never infer from generic CRuby load path semantics or sample usage alone.
 - **Acceptance:** each F18 resolution/edge rule has a source-cited fact or an explicit open gap with conservative behavior; `search path/suffix/extension/load path` questions requested by M3-D9 are
-  answered or explicitly recorded as unresolved with constraints; no unsupported speculation is presented as confirmed; fact sheet is sufficient for F18 requirements to finalize without re-research.
+  answered or explicitly recorded as unresolved with constraints; no unsupported speculation is presented as confirmed; fact sheet is sufficient for F18 fact-dependent details to be folded into the
+  approved requirements without re-research.
 
 ### F16-R4 Metadata contract inventory and gap analysis
 
@@ -172,7 +174,8 @@ F16 may include a short `docs/research/m3/README.md` index, but the six artifact
 - Every fact/claim has status/confidence and valid `$SDK/...` path/line or public URL+revision/access date citations; no unverifiable claims presented as confirmed; open/uncertain items explicit.
 - Source access is read-only; no engine/DXC/runtime/project execution or network in required work; any optional probe has explicit recorded approval, isolated inputs, sanitized output, and cleanup; no
   SDK content copied/committed/embedded.
-- Load-graph facts cover all M3-D9 resolution/search/extension/load-path and boot/conditional/unknown classification questions sufficiently for F18 to finalize requirements without re-research.
+- Load-graph facts cover all M3-D9 resolution/search/extension/load-path and boot/conditional/unknown classification questions sufficiently for F18 fact-dependent details to be folded into approved
+  requirements without re-research.
 - Metadata inventory covers all locked M3 rules/providers and existing rule/contract ID preservation; additive schema/overlay recommendations reuse F05/F14 patterns; missing-evidence items have
   silent/deferred guidance.
 - Provider facts preserve locked HLSL/config/asset statuses and list known unknowns with conservative behavior; formatter edge cases cover M3-D6/M3-D7 and map to F29–F31/F36 topics without asserting
@@ -197,7 +200,7 @@ F16 may include a short `docs/research/m3/README.md` index, but the six artifact
 | M3-D2 | F16 is the focused, timeboxed fact-pin addendum with the four research domains, `docs/research/m3/` artifacts, citations, read-only/no-execution, no SDK copying, synthetic/verified-permissive examples only. |
 | M3-D4 | Metadata inventory/gap analysis covers callable/hash/enum/tier/lifecycle/mRuby/asset/HLSL/config facts needed for F17 consumer-driven curation and silent-unknown policy. |
 | M3-D6/D7 | Formatter and HLSL fact sheets support style-spec/HLSL sequencing without asserting normative style or DXC parity; M3-D6 line-ending/BOM/strict-refusal choices are inputs. |
-| M3-D9 | `load-graph-facts.md` pins static load/search/extension/load-path facts and boot-unconditional/conditional/unknown boundaries before F18 finalization. |
+| M3-D9 | `load-graph-facts.md` pins static load/search/extension/load-path facts and boot-unconditional/conditional/unknown boundaries before F18 implementation/fold-in. |
 | M3-D14–D18 | Config/asset/HLSL/provider known unknowns and conservative statuses are inventoried for F32–F36; optional probes remain maintainer-only/approved/sanitized. |
 | M3-D19 | Research/checks use existing stdlib/tooling, no new dependencies/cgo/WASM/vendoring; no runtime logic. |
 | M3-D20/D21 | Sources/manifests deterministic and reproducible; additive compatibility; no invented facts or breaking metadata changes. |
@@ -208,3 +211,4 @@ F16 may include a short `docs/research/m3/README.md` index, but the six artifact
 - **Approved by user:** 2027-01-01
 - **Review decisions resolved:** 2027-01-01 (no additional F16 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
 - **Status:** F16 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.
+- **Baseline/fold-in:** Approved requirements remain the implementation baseline; F16 fact-pin implementation records any fact-driven amendments before dependent implementation (M3-D2/M3-D3).

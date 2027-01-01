@@ -101,10 +101,11 @@ protocol/capabilities (M4/F20–F26).
   (`loader`/`file-read`/`file-write`/`shader-loader`/`shader-source`/`ruby-source`), `valuePolicy` (static literal, `symbolsAllowed`, dynamic skipped), profile/version, owning IDs,
   status/confidence, provenance/reviewer, notes.
 - Status gating: only authoritative `confirmed`/`curated` annotations activate completion filtering, go-to-definition/document link, hover, and missing-asset diagnostics;
-  `partial`/`unverified` annotations yield informational hints/status only and never missing diagnostics. Select annotations by resolved profile/version via F07/F19; never use
+  `partial`/`unverified` annotations yield informational hints/status only and never missing diagnostics. F33 consumes only F17-normalized canonical annotations/statuses (including migrated
+  committed F05 baseline annotations; never raw legacy `authoritative`/statusless entries). Select annotations by resolved profile/version via F07/F19; never use
   stale/conflicting docs/annotations or invent annotations for unannotated contracts; unknown arity/shape is never guessed. Validate/consume metadata schema coverage (legal
   kinds/directions/resolvers, unique non-conflicting roles, owner IDs, provenance) and F16-pinned facts; F33 adds no facts to metadata. Tests cover every attachment shape,
-  status/profile gating, unannotated contexts, stale-doc rejection, and coverage consumption.
+  status/profile gating, baseline migration consumption, unannotated contexts, stale-doc rejection, and coverage consumption.
 
 ### F33-R3 Asset index, exclusions, extension registry, and snapshot lifecycle
 
@@ -302,3 +303,4 @@ protocol/capabilities (M4/F20–F26).
 - **Approved by user:** 2027-01-01
 - **Review decisions resolved:** 2027-01-01 (no additional F33 review questions raised; Milestone 3 planning decisions M3-D1–M3-D22 applied).
 - **Status:** F33 detailed requirements approved; all review questions resolved and recorded. Milestone 3 implementation has not started; implementation sign-off and acceptance evidence will be recorded in `docs/requirements/milestone-3-traceability.md` when implementation lands.
+- **Baseline/fold-in:** Approved requirements remain the implementation baseline; F16 fact-pin implementation records any fact-driven amendments before dependent implementation (M3-D2/M3-D3).
