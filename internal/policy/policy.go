@@ -15,6 +15,7 @@ import (
 
 	"github.com/asimmons91/zilant/internal/conformance"
 	"github.com/asimmons91/zilant/internal/fixtures"
+	"github.com/asimmons91/zilant/internal/metadata"
 	"github.com/asimmons91/zilant/internal/rbsconformance"
 	"github.com/asimmons91/zilant/internal/rbssigs"
 	"github.com/asimmons91/zilant/internal/tooling"
@@ -53,6 +54,9 @@ func VerifyRepository(repoRoot string) error {
 		return err
 	}
 	if err := VerifyF16Research(repoRoot); err != nil {
+		return err
+	}
+	if err := metadata.VerifyCommittedOffline(repoRoot); err != nil {
 		return err
 	}
 	if err := verifyTrackedSDKFree(repoRoot); err != nil {

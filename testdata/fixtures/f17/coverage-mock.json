@@ -1,0 +1,11 @@
+{
+  "requiredAreas": ["api", "assets", "assetAnnotations", "configSchemas", "curation", "hlsl", "language", "layout", "rbs", "rules", "tiers"],
+  "requiredCounts": {
+    "api": ["entities", "contractsExact", "contractsCurated", "contractsPartial", "schemas", "enums", "canonicalAssetAnnotations", "sourceResolvers"],
+    "assets": ["kinds", "extensions", "suffixes", "annotations"],
+    "configSchemas": ["schemas", "keys", "descriptions", "ranges", "suggestions", "derivedKeys", "sensitiveKeys", "tierNotes"],
+    "hlsl": ["stages", "features", "builtins", "ruleIdMappings", "canonicalRules", "uniformTypes", "preprocessorDirectives"],
+    "rules": ["total", "lintRules", "lintInfrastructure", "config", "asset", "hlsl"],
+    "curation": ["gaps", "gapsCovered", "gapsSilentDeferred", "absenceJoins", "unannotatedCandidates", "staleLeads"]
+  }
+}

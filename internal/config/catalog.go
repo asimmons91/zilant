@@ -60,12 +60,20 @@ func CatalogFromMetadata(reg *metadata.Registry) RuleCatalog {
 	return metadataCatalog{reg: reg}
 }
 
-func (c metadataCatalog) HasRule(id string) bool {
+func (c metadataCatalog) configurableRule(id string) (metadata.RuleMetadata, bool) {
 	if c.reg == nil {
-		return false
+		return metadata.RuleMetadata{}, false
 	}
 	rule, ok := c.reg.Rule(id)
-	return ok && rule.Provider == "lint"
+	if !ok || rule.Provider != "lint" || rule.Kind == "infrastructure" {
+		return metadata.RuleMetadata{}, false
+	}
+	return rule, true
+}
+
+func (c metadataCatalog) HasRule(id string) bool {
+	_, ok := c.configurableRule(id)
+	return ok
 }
 
 // NonConfigurableRule reports metadata rules that exist for CLI filters/SARIF
@@ -75,7 +83,10 @@ func (c metadataCatalog) NonConfigurableRule(id string) bool {
 		return false
 	}
 	rule, ok := c.reg.Rule(id)
-	return ok && rule.Provider != "lint"
+	if !ok {
+		return false
+	}
+	return rule.Provider != "lint" || rule.Kind == "infrastructure"
 }
 
 // RuleProvider returns the metadata provider for a known rule ID.
@@ -90,13 +101,24 @@ func (c metadataCatalog) RuleProvider(id string) string {
 	return rule.Provider
 }
 
+func (c metadataCatalog) RuleKind(id string) string {
+	if c.reg == nil {
+		return ""
+	}
+	rule, ok := c.reg.Rule(id)
+	if !ok {
+		return ""
+	}
+	return rule.Kind
+}
+
 func (c metadataCatalog) RuleIDs() []string {
 	if c.reg == nil {
 		return nil
 	}
 	var out []string
 	for _, id := range c.reg.RuleIDs() {
-		if rule, ok := c.reg.Rule(id); ok && rule.Provider == "lint" {
+		if _, ok := c.configurableRule(id); ok {
 			out = append(out, id)
 		}
 	}
@@ -107,8 +129,8 @@ func (c metadataCatalog) RuleOptionSchema(id string) (map[string]OptionSchema, b
 	if c.reg == nil {
 		return nil, false
 	}
-	rule, ok := c.reg.Rule(id)
-	if !ok || rule.Provider != "lint" {
+	rule, ok := c.configurableRule(id)
+	if !ok {
 		return nil, false
 	}
 	out := map[string]OptionSchema{}

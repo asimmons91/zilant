@@ -142,8 +142,22 @@ func NormalizePack(p *Pack) {
 		})
 		for j := range p.ConfigSchemas[i].Keys {
 			k := &p.ConfigSchemas[i].Keys[j]
+			sort.Strings(k.Allowed)
 			sort.Strings(k.Provenance)
 		}
+		sort.Slice(p.ConfigSchemas[i].Suggestions, func(a, b int) bool {
+			return p.ConfigSchemas[i].Suggestions[a].From < p.ConfigSchemas[i].Suggestions[b].From
+		})
+		for j := range p.ConfigSchemas[i].Suggestions {
+			sort.Strings(p.ConfigSchemas[i].Suggestions[j].Provenance)
+		}
+		sort.Slice(p.ConfigSchemas[i].DerivedKeys, func(a, b int) bool {
+			return p.ConfigSchemas[i].DerivedKeys[a].Name < p.ConfigSchemas[i].DerivedKeys[b].Name
+		})
+		for j := range p.ConfigSchemas[i].DerivedKeys {
+			sort.Strings(p.ConfigSchemas[i].DerivedKeys[j].Provenance)
+		}
+		sort.Strings(p.ConfigSchemas[i].Ambiguities)
 		sort.Strings(p.ConfigSchemas[i].Provenance)
 	}
 	sort.Slice(p.AssetRegistry.Kinds, func(i, j int) bool {
@@ -154,6 +168,14 @@ func NormalizePack(p *Pack) {
 	})
 	for i := range p.AssetRegistry.Kinds {
 		sort.Strings(p.AssetRegistry.Kinds[i].Extensions)
+		sort.Strings(p.AssetRegistry.Kinds[i].Capabilities)
+		sort.Slice(p.AssetRegistry.Kinds[i].Suffixes, func(a, b int) bool {
+			return p.AssetRegistry.Kinds[i].Suffixes[a].Suffix < p.AssetRegistry.Kinds[i].Suffixes[b].Suffix
+		})
+		for j := range p.AssetRegistry.Kinds[i].Suffixes {
+			sort.Strings(p.AssetRegistry.Kinds[i].Suffixes[j].Capabilities)
+			sort.Strings(p.AssetRegistry.Kinds[i].Suffixes[j].Provenance)
+		}
 		sort.Strings(p.AssetRegistry.Kinds[i].Provenance)
 	}
 	sort.Strings(p.AssetRegistry.Provenance)
@@ -162,7 +184,25 @@ func NormalizePack(p *Pack) {
 	sortFeatureStatuses(p.HLSL.Features)
 	sortFeatureStatuses(p.HLSL.Builtins)
 	sortFeatureStatuses(p.HLSL.Parity)
+	sort.Strings(p.HLSL.EntryPointProvenance)
+	sort.Strings(p.HLSL.WrapperProvenance)
 	sort.Strings(p.HLSL.Provenance)
+	sort.Strings(p.HLSL.Textures.Provenance)
+	sort.Strings(p.HLSL.RenderTargets.Provenance)
+	sort.Strings(p.HLSL.Preprocessor.Directives)
+	sort.Strings(p.HLSL.Preprocessor.SystemIncludeRoots)
+	sort.Strings(p.HLSL.Preprocessor.Provenance)
+	sort.Strings(p.HLSL.Toolchain.UnknownFields)
+	sort.Slice(p.HLSL.RuleIDMappings, func(i, j int) bool {
+		return p.HLSL.RuleIDMappings[i].Legacy < p.HLSL.RuleIDMappings[j].Legacy
+	})
+	for i := range p.HLSL.RuleIDMappings {
+		sort.Strings(p.HLSL.RuleIDMappings[i].Provenance)
+	}
+	if p.HLSL.Uniforms.Contract != nil {
+		sort.Strings(p.HLSL.Uniforms.Contract.ExcludedLegacyFields)
+		sort.Strings(p.HLSL.Uniforms.Contract.Provenance)
+	}
 
 	sort.Strings(p.Layout.Layouts)
 	sort.Strings(p.Layout.GameRootMarkers)
@@ -180,6 +220,34 @@ func NormalizePack(p *Pack) {
 		e := &p.API.Entities[i]
 		sort.Strings(e.Aliases)
 		sort.Strings(e.Provenance)
+		sort.Slice(e.Annotations, func(a, b int) bool {
+			x, y := e.Annotations[a], e.Annotations[b]
+			if x.Target != y.Target {
+				return x.Target < y.Target
+			}
+			if x.AssetKind != y.AssetKind {
+				return x.AssetKind < y.AssetKind
+			}
+			if x.Direction != y.Direction {
+				return x.Direction < y.Direction
+			}
+			if x.Resolver != y.Resolver {
+				return x.Resolver < y.Resolver
+			}
+			return x.ID < y.ID
+		})
+		for j := range e.Annotations {
+			sort.Strings(e.Annotations[j].Provenance)
+		}
+		if e.Contract != nil {
+			normalizeCallableSignature(&e.Contract.CallableSignature)
+			for j := range e.Contract.Overloads {
+				normalizeCallableSignature(&e.Contract.Overloads[j])
+			}
+			for j := range e.Contract.Variants {
+				normalizeCallableSignature(&e.Contract.Variants[j])
+			}
+		}
 	}
 	sort.Slice(p.API.Mappings, func(i, j int) bool {
 		if p.API.Mappings[i].Ref != p.API.Mappings[j].Ref {
@@ -198,8 +266,71 @@ func NormalizePack(p *Pack) {
 		if a.EntityID != b.EntityID {
 			return a.EntityID < b.EntityID
 		}
-		return a.Target < b.Target
+		if a.Target != b.Target {
+			return a.Target < b.Target
+		}
+		if a.AssetKind != b.AssetKind {
+			return a.AssetKind < b.AssetKind
+		}
+		if a.Direction != b.Direction {
+			return a.Direction < b.Direction
+		}
+		if a.Resolver != b.Resolver {
+			return a.Resolver < b.Resolver
+		}
+		return a.ID < b.ID
 	})
+	for i := range p.API.AssetAnnotations {
+		sort.Strings(p.API.AssetAnnotations[i].Provenance)
+	}
+	sort.Slice(p.API.Schemas, func(i, j int) bool { return p.API.Schemas[i].ID < p.API.Schemas[j].ID })
+	for i := range p.API.Schemas {
+		sc := &p.API.Schemas[i]
+		if sc.Kind == "hash" {
+			sort.Slice(sc.Fields, func(a, b int) bool {
+				if sc.Fields[a].Name != sc.Fields[b].Name {
+					return sc.Fields[a].Name < sc.Fields[b].Name
+				}
+				return sc.Fields[a].ID < sc.Fields[b].ID
+			})
+			for j := range sc.Fields {
+				normalizeSchemaField(&sc.Fields[j])
+			}
+		} else if sc.Kind == "tuple" {
+			sort.Slice(sc.Tuple, func(a, b int) bool {
+				ai, bi := 0, 0
+				if sc.Tuple[a].Index != nil {
+					ai = *sc.Tuple[a].Index
+				}
+				if sc.Tuple[b].Index != nil {
+					bi = *sc.Tuple[b].Index
+				}
+				if ai != bi {
+					return ai < bi
+				}
+				return sc.Tuple[a].ID < sc.Tuple[b].ID
+			})
+			for j := range sc.Tuple {
+				normalizeSchemaField(&sc.Tuple[j])
+			}
+		} else if sc.Items != nil {
+			normalizeSchemaField(sc.Items)
+		}
+		if sc.AdditionalKeys == "" && sc.Kind == "hash" {
+			sc.AdditionalKeys = "unknown"
+		}
+		sort.Strings(sc.Provenance)
+	}
+	sort.Slice(p.API.Enums, func(i, j int) bool { return p.API.Enums[i].ID < p.API.Enums[j].ID })
+	for i := range p.API.Enums {
+		sort.Slice(p.API.Enums[i].Values, func(a, b int) bool { return p.API.Enums[i].Values[a].Value < p.API.Enums[i].Values[b].Value })
+		sort.Strings(p.API.Enums[i].Provenance)
+	}
+	sort.Slice(p.API.SourceResolvers, func(i, j int) bool { return p.API.SourceResolvers[i].ID < p.API.SourceResolvers[j].ID })
+	for i := range p.API.SourceResolvers {
+		sort.Strings(p.API.SourceResolvers[i].Extensions)
+		sort.Strings(p.API.SourceResolvers[i].Provenance)
+	}
 	sort.Slice(p.API.Gaps, func(i, j int) bool { return p.API.Gaps[i].ID < p.API.Gaps[j].ID })
 	normalizeRBS(&p.RBS)
 	sort.Slice(p.Language.PatchSeries, func(i, j int) bool {
@@ -222,8 +353,10 @@ func NormalizePack(p *Pack) {
 	sort.Strings(p.Language.Provenance)
 	sort.Slice(p.Rules, func(i, j int) bool { return p.Rules[i].ID < p.Rules[j].ID })
 	for i := range p.Rules {
+		sort.Strings(p.Rules[i].Capabilities)
 		sort.Strings(p.Rules[i].Provenance)
 	}
+	sortCuration(&p.Curation)
 	sort.Slice(p.TierSignals, func(i, j int) bool { return p.TierSignals[i].ID < p.TierSignals[j].ID })
 	sort.Slice(p.Coverage, func(i, j int) bool { return p.Coverage[i].Area < p.Coverage[j].Area })
 	for i := range p.Coverage {
@@ -364,4 +497,56 @@ func languagePatchOrder(name string) int {
 		return 1 << 30
 	}
 	return n
+}
+
+func normalizeCallableSignature(sig *CallableSignature) {
+	if sig == nil {
+		return
+	}
+	sort.Strings(sig.Provenance)
+	for _, list := range [][]CallableParameter{sig.Parameters, sig.PositionalRequired, sig.PositionalOptional, sig.KeywordRequired, sig.KeywordOptional} {
+		for i := range list {
+			sort.Strings(list[i].Provenance)
+		}
+	}
+	for _, param := range []*CallableParameter{sig.RestPositional, sig.RestKeyword, sig.Block} {
+		if param != nil {
+			sort.Strings(param.Provenance)
+		}
+	}
+}
+
+func normalizeSchemaField(f *SchemaField) {
+	if f == nil {
+		return
+	}
+	sort.Strings(f.Aliases)
+	sort.Strings(f.Provenance)
+}
+
+func sortCuration(c *CurationMetadata) {
+	sort.Slice(c.Gaps, func(i, j int) bool { return c.Gaps[i].ID < c.Gaps[j].ID })
+	for i := range c.Gaps {
+		sort.Strings(c.Gaps[i].Consumers)
+		sort.Strings(c.Gaps[i].Provenance)
+	}
+	sort.Slice(c.AbsenceJoins, func(i, j int) bool { return c.AbsenceJoins[i].ID < c.AbsenceJoins[j].ID })
+	for i := range c.AbsenceJoins {
+		sort.Strings(c.AbsenceJoins[i].Provenance)
+	}
+	sort.Slice(c.UnannotatedCandidates, func(i, j int) bool {
+		if c.UnannotatedCandidates[i].EntityID != c.UnannotatedCandidates[j].EntityID {
+			return c.UnannotatedCandidates[i].EntityID < c.UnannotatedCandidates[j].EntityID
+		}
+		return c.UnannotatedCandidates[i].Target < c.UnannotatedCandidates[j].Target
+	})
+	for i := range c.UnannotatedCandidates {
+		sort.Strings(c.UnannotatedCandidates[i].Provenance)
+	}
+	sort.Slice(c.StaleLeads, func(i, j int) bool { return c.StaleLeads[i].Ref < c.StaleLeads[j].Ref })
+	for i := range c.StaleLeads {
+		sort.Strings(c.StaleLeads[i].Provenance)
+	}
+	sort.Strings(c.Notes)
+	sort.Strings(c.Provenance)
 }

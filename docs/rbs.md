@@ -342,6 +342,16 @@ never shared mutably. Unknown profiles or corrupted/mismatched packs fail with
 clear errors; there is no filesystem/env/config override, network, disk read,
 or external pack loading, and the total pack size is capped at 2 MiB.
 
+F17 curation keeps F14 available signature/join layers unchanged and records
+mRuby absence evidence separately under `metadata.Curation.AbsenceJoins`
+(`Data` absent with provenance; no broader CRuby stdlib absence candidates were
+evidenced). `Registry.RBSCoreAvailability` returns the preserved
+`available`/`absent`/`uncertain` status plus absence-join evidence; uncertain
+and available entities are never promoted to absent and absent entries are
+never added to available signature layers. See [docs/metadata.md](metadata.md)
+for F17 query/gating details and `docs/metadata-coverage.json` for absence-join
+coverage counts.
+
 ### Canonical IDs, aliases, joins, and coverage
 
 - Class/module/constant IDs use canonical qualified names; instance methods use

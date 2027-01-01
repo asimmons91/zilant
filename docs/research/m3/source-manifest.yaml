@@ -41,15 +41,15 @@ sdk_file_hashes:
 repo_file_hashes:
   docs/DESIGN.md: 1a5ecb7f261ed843660ab6fbec8e9a4d9054836e45f00d91e3aa645236afacaf
   docs/inline-rbs-v1.md: bfec46be69e4e6e4dc754ee8fefcac1d4d1e6a9b48e748868d4d79154f8239c7
-  docs/metadata-coverage.json: 51b8e205df949e3aac77afd5218fd141580c618f11b90b038d5ebee11e2d22f4
-  docs/metadata.md: 40cbc09d6cb56c6b3dd3da48d11853ac10eb1095138d3e181ad45cfcdd599f22
+  docs/metadata-coverage.json: 9f8acb86a2cbd33b811c586a0e6d74738d36c327141ed2b6343ef6b0c42aed5f
+  docs/metadata.md: 6c2950df561cbf817793b5380a481e4e55a1197679e624f6d0778891e9f86b4d
   docs/parser.md: 46b313bec6c6c022c0ccdb183f479f97b146fe8198fcba73e402dae0517481eb
   docs/rbs-coverage.json: 2c7373cfd7c9ce731e4325bb7e99ad6aae6ad4323a9862e3980cb1ec24392e35
-  docs/rbs.md: d493cf7005709d782172b07950c250a44767fbcf47cd3ccce6e8f53cc5d8bec0
+  docs/rbs.md: cb876cba7d834f6ef5318f8d16f94ca4d746af1c059a4271174a18f6d6002d77
   docs/requirements/f04-config-subsystem.md: 36b7a09fb8457e0171bb2b09f402ef151cdff6a82eacb77966f416061ab52472
   docs/requirements/f06-project-workspace-discovery.md: 56cacbdfbe984965fa89b8d87ba27e898ecad6d81abd65a2628f39dbac1ab26e
   docs/requirements/f16-m3-fact-pin-research.md: 710631ed25bbdeb3a2013808de4435641773bf75e3591ef765a59c4d6a92ab98
-  docs/requirements/f17-metadata-contract-curation.md: 717e9d93c87e0a515d876461d6f6e5710deea6659a9e06addb84834c60aebaa6
+  docs/requirements/f17-metadata-contract-curation.md: 127f1309ad8fefabdf5747393b05bf3bdf491095c58e5ac519cff137e85e13ff
   docs/requirements/f18-file-roles-load-graph.md: 91eb52bb01ac94656178d535cc8140b22c8936f929ceaf0fc64a014dcc75014b
   docs/requirements/f19-workspace-semantic-index.md: 2641f5c13b501b307baa01261ac44a04502887bae38dae34a011ad864bcd116d
   docs/requirements/f27-lint-engine-catalog-and-fixes.md: b9387c004281db4c909a0fbc8bad8b34791103d6495f7621445759b5478f7f81
@@ -62,7 +62,7 @@ repo_file_hashes:
   docs/requirements/f34-hlsl-parser-and-profile.md: ae24f21549a3b584b6f23ab7172fbc5baac396018df0a646e1842c55a865ef7d
   docs/requirements/f35-hlsl-analyzer-and-contracts.md: 681b2d066c83c1884fd8dc950d8cbcef360f7102a955b5cdf71a66d57600465c
   docs/requirements/f36-hlsl-formatter-and-integration.md: 0e138b0c1d1d1c1309ca4056de99b99f6158eec4e8148a7a47f75f745be88026
-  docs/requirements/milestone-3-decisions.md: 03445cf9c210e951a62bbc9606a4a744e3366fae5a9b4e33de058a25fa12619b
+  docs/requirements/milestone-3-decisions.md: d1f5fb5cf160cfb0b4f047e058780b793a98ed7f8ea01d37c1f9d2e3c697b23f
   docs/research/f01/00-summary.md: ece9f325651a0a1415e421a165bf7a243129fa7f78ef4ccfdd86669cf8ed2742
   docs/research/f01/03-language-and-parser.md: 514903bb21fd9b8b55efb55247a0acbeadb1d7f998eda183b7e0a6328b9d0d8c
   docs/research/f01/04-layout-and-loading.md: bb23c63754203a0ab15e1521f123f5b266dad4b552b20fa3059216621553d025
@@ -77,22 +77,22 @@ repo_file_hashes:
   docs/research/f14/source-manifest.yaml: 42da5a3608cd14702c761409fde41028a2fd0742ae688bfe28994ab086be1440
   docs/research/f15/source-manifest.yaml: 730a9c8219d3a30ebf5eea7c20c0f0646d71ea0a6cc7e827859c3775a4134f63
   docs/research/f15/type-checking-and-m1-gap-facts.md: d04f93cd1bfbd59be5947fb9715b4c37eee92e86e8937da1ccfdc0c8dd723f4a
-  internal/metadata/generator/generator.go: fa09332876ca49701df9aa42932b691d91b1d00e035ca780f34e89bfe6517877
-  internal/metadata/overlays/api.json: 857ddf35bebb27e3370cf2d7bc75a51d6d37151c3889518b0c33f3dc19bf2bb3
-  internal/metadata/overlays/assets.json: 120d2da2058ed1e72cf4851dd2d3b8685ea93aa51dbe8c7f70e6174766a931a4
-  internal/metadata/overlays/config-schemas.json: b9ca8dedb7e53994074a871f95c252b547039a0e3ef994afc07b967eae5b3d53
-  internal/metadata/overlays/hlsl.json: 1e4cad04f10eb60125a92cef07509e3973c99a0b02c9ef3baa8716c970dd425d
+  internal/metadata/generator/generator.go: 83edb0e50e6a5d3767ab6b48b6a86deec103415c84df04c4104adbcf17ce34c8
+  internal/metadata/overlays/api.json: 6df39bbc23128c151948efefee5d64f8bda5b0fabd6f550b7a7e1ca5aada91dc
+  internal/metadata/overlays/assets.json: 70939ac57dcf81b70c39c895144c6eb46b2c874b92838e5adb644ad91992ac92
+  internal/metadata/overlays/config-schemas.json: d3d793cb5443e4d735bff6edc9804d81293ece6d3bfe684dd99342df286bdea5
+  internal/metadata/overlays/hlsl.json: 69b0190310fcd36cc83c820e3006a88d58b3a39060fc68eb2ffe9156219c613d
   internal/metadata/overlays/language.json: 862a0ca9531430a5d65f93b3a8dd7e8c91d56392e7e27752902b323f26da1db0
   internal/metadata/overlays/layout.json: 7fc75207506f831345277e6ad11ffac37d49c36f508983a865f475c80ba5ffd2
   internal/metadata/overlays/rbs.json: dd52dc4bae8209a8030a897bd34cf3e9c98b8f50981cb8707eb1ce08a2a30949
-  internal/metadata/overlays/rules.json: 6c639594a0134d15d66db5127b7364030fba4f3929fd97fefce385520fe1ad8a
+  internal/metadata/overlays/rules.json: df90b96813648e0a31c081e4fca3564971bbcb228181e7d6145b7a318e5afd26
   internal/metadata/overlays/tier-signals.json: f1153f79830d99ff6b77b04a415c33c0a327b9e417f3a448bbb1cb647948caea
-  internal/metadata/overlays/tiers.json: 23255e8ddb15077481f51fd4935296c00e71161e47f3d00cc7a85203668e1574
-  internal/metadata/packs/dragonruby-7.25.json: 5e5b0c4464e5eb553b43840f590852ae7596925f91a00e33cab7581cbe4daa09
+  internal/metadata/overlays/tiers.json: 90fd96912a017d2bfceb4794239568f79ab4c5fc93c9a95ee6f07eb708d3f55e
+  internal/metadata/packs/dragonruby-7.25.json: 6c58835242972271008afd206a1c7c95fe4a3a8681e0faf11d3cb73ba9ecf1ca
   internal/metadata/rbs_validate.go: 0dfbcffb40f9d9f08d33596aa5430b2f2fe51f36ae5694b92ae1b58670e35e8a
-  internal/metadata/registry.go: e2e0dd725069c3bb8cfe259308fe50e06be8f2ce3e337b3b73833db3317425e2
-  internal/metadata/types.go: f741c2031165c14762bf95f74412a24ea8832ff1682d61d0d3c518f82221ca78
-  internal/metadata/validate.go: 8c4fc4c64a50ee019b4e2608ab878e74b1a18f50a14f6213077cb6fab6a62cb5
+  internal/metadata/registry.go: 3f18bbc8cf6357e685180abc47d83f86e3403fb2bf18a3fe210893550202068e
+  internal/metadata/types.go: 00a0472900c3c74957d62e91b1b1ddd3c27ae298f5f78ee565a994e3713553cc
+  internal/metadata/validate.go: d3040e7a979f438269970f6f338e813f4f57d43f38435854cf248a1cfe5aa2c8
   internal/parser/expr.go: 109fcc633832921de05c87e54003babf542d1efe2f1615af6d84d5aa5b5b4ca1
   internal/parser/parser.go: 24189b89dbbb93439df2842fdd0542c61453099641271d62e8b285d033f83a9e
   internal/rbssigs/packs/dragonruby-7.25/manifest.json: 35e6e9e8b2d2558babd0b7ffd01e99d079d90f924239a5ee0744a65113041cf7

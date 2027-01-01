@@ -459,11 +459,19 @@ func validateLint(eff *Effective, v any, catalog RuleCatalog, doc *document, add
 							provider = p
 						}
 					}
+					kind := ""
+					if rk, ok := catalog.(interface{ RuleKind(string) string }); ok {
+						kind = rk.RuleKind(id)
+					}
 					article := "a"
 					if provider == "rbs" || provider == "asset" {
 						article = "an"
 					}
-					msg := fmt.Sprintf("rule %q is %s %s diagnostic and cannot be configured in [lint.rules]", sanitizeKey(id), article, provider)
+					kindLabel := provider
+					if provider == "lint" && kind == "infrastructure" {
+						kindLabel = "lint infrastructure"
+					}
+					msg := fmt.Sprintf("rule %q is %s %s diagnostic and cannot be configured in [lint.rules]", sanitizeKey(id), article, kindLabel)
 					add("config/unknown-rule", "", keyRange(rpath), rpath, "", msg)
 					continue
 				}

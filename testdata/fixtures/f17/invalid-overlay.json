@@ -1,0 +1,21 @@
+{
+  "layer": "f17-invalid-fixture",
+  "reviewer": "zilant-f17-fixture",
+  "source": "Synthetic MIT invalid overlay fixture for zilant F17 negative validation tests.",
+  "api": {
+    "entities": [
+      {
+        "id": "GTK#calcstringbox",
+        "kind": "method",
+        "provider": "dragonruby",
+        "confidence": "oss-verified",
+        "provenance": ["synthetic F17 invalid fixture"],
+        "contract": {
+          "id": "contract.GTK.calcstringbox.bad",
+          "status": "maybe",
+          "confidence": "curated"
+        }
+      }
+    ]
+  }
+}

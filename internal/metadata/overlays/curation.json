@@ -1,0 +1,198 @@
+{
+  "layer": "curation",
+  "reviewer": "zilant-f17-curation",
+  "source": "docs/research/m3/metadata-contract-inventory.md + provider-facts.md + F17 metadata curation (reviewed synthetic/derived facts only)",
+  "curation": {
+    "gaps": [
+      {
+        "id": "M3-GAP-007",
+        "area": "metadata-contracts",
+        "status": "silent-deferred",
+        "summary": "Callable contracts beyond sparse partial arity",
+        "conservativeBehavior": "F17 adds typed contract schema and three curated closed contracts; remaining API rows stay partial/unknown and invalid-arity stays silent for them.",
+        "provenance": [
+          "F16 gap-register M3-GAP-007; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "id": "M3-GAP-008",
+        "area": "metadata-contracts",
+        "status": "silent-deferred",
+        "summary": "Closed hash/options schemas and enum/range domains",
+        "conservativeBehavior": "F17 adds typed schema/enum/range support and reviewed schemas for shader/sprite/audio slots; production closed forbidden-key or closed-enum domains remain uncurated, so unknown-key/enum rules stay silent.",
+        "provenance": [
+          "F16 gap-register M3-GAP-008; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "id": "M3-GAP-009",
+        "area": "metadata-contracts",
+        "status": "covered",
+        "summary": "API-level tier availability and evidence",
+        "conservativeBehavior": "F17 curates API tier maps/capabilities for shader output and dlopen/get_dlopen_path with preserved standard/indie/pro uncertainty; unknown APIs stay silent.",
+        "provenance": [
+          "F16 gap-register M3-GAP-009; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "id": "M3-GAP-010",
+        "area": "metadata-contracts",
+        "status": "silent-deferred",
+        "summary": "Deprecated/removed lifecycle and replacement pointers",
+        "conservativeBehavior": "F17 adds typed exact-profile lifecycle schema; no authoritative deprecated/removed API entries exist in F01/F16, so lifecycle rules remain silent.",
+        "provenance": [
+          "F16 gap-register M3-GAP-010; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "id": "M3-GAP-011",
+        "area": "metadata-contracts",
+        "status": "silent-deferred",
+        "summary": "mRuby absent-stdlib evidence and absence joins",
+        "conservativeBehavior": "F17 adds curated absence-join representation for the existing absent Data entity with provenance; no broader CRuby stdlib absence candidates were evidenced, so missing-stdlib diagnostics beyond definitive absent joins remain silent.",
+        "provenance": [
+          "F16 gap-register M3-GAP-011; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "id": "M3-GAP-012",
+        "area": "metadata-contracts",
+        "status": "covered",
+        "summary": "F17 implements compatibility normalization/dedup with precedence, symbolsAllowed preservation, default migration, conflict validation, and canonical annotations for baseline/sounds/audio roles; remaining unannotated contexts stay advisory leads only.",
+        "conservativeBehavior": "F17 implements compatibility normalization/dedup with precedence, symbolsAllowed preservation, default migration, conflict validation, and canonical annotations for sounds/audio.",
+        "provenance": [
+          "F16 gap-register M3-GAP-012; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "id": "M3-GAP-013",
+        "area": "metadata-contracts",
+        "status": "covered",
+        "summary": "Asset shader suffix metadata",
+        "conservativeBehavior": "F17 adds observed .frag.hlsl/.fragment.hlsl suffix metadata with status/capabilities/provenance while preserving all 10 extension rows and .glsl formatting exclusion.",
+        "provenance": [
+          "F16 gap-register M3-GAP-013; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "id": "M3-GAP-014",
+        "area": "metadata-contracts",
+        "status": "covered",
+        "summary": "Config schema fields and tier notes",
+        "conservativeBehavior": "F17 adds reviewed suggestions, derived orientation_both metadata, background_sleep range, sensitivity flags, original per-key descriptions, tier notes, and ambiguity notes; uncurated bounds (for example webserver.port/aspect_size) remain type-only with no invented range diagnostics.",
+        "provenance": [
+          "F16 gap-register M3-GAP-014; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "id": "M3-GAP-015",
+        "area": "metadata-contracts",
+        "status": "covered",
+        "summary": "M3 provider rule registry metadata",
+        "conservativeBehavior": "F17 registers all lint/config/asset/infrastructure rule entries with F27 catalog fields, options/defaults, provenance/reviewer, docs paths, and duplicate-method severity correction.",
+        "provenance": [
+          "F16 gap-register M3-GAP-015; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "id": "M3-GAP-016",
+        "area": "metadata-contracts",
+        "status": "covered",
+        "summary": "HLSL provider rule entries and legacy bare-ID normalization",
+        "conservativeBehavior": "F17 registers all 19 hlsl/* rules with fixed severities and deterministic legacy bare-name mappings preserving raw overflowDiagnostic values.",
+        "provenance": [
+          "F16 gap-register M3-GAP-016; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "id": "M3-GAP-017",
+        "area": "metadata-contracts",
+        "status": "covered",
+        "summary": "HLSL profile/entry/wrapper/toolchain/preprocessor/contract facts",
+        "conservativeBehavior": "F17 adds structured additive fields with observed/uncertain statuses and provenance while preserving all known unknowns and no-DXC boundary.",
+        "provenance": [
+          "F16 gap-register M3-GAP-017; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "id": "M3-GAP-018",
+        "area": "metadata-contracts",
+        "status": "covered",
+        "summary": "Typed metadata query/join/gating projections",
+        "conservativeBehavior": "F17 adds immutable registry query models and gating predicates for contracts, schemas, enums/ranges, tiers, lifecycle, availability, annotations, source resolvers, HLSL/rule mappings, config fields, and gaps.",
+        "provenance": [
+          "F16 gap-register M3-GAP-018; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "id": "M3-GAP-019",
+        "area": "metadata-contracts",
+        "status": "covered",
+        "summary": "Coverage report field mismatches and missing dimensions",
+        "conservativeBehavior": "F17 reconciles coverage with deterministic additive dimensions across API, assets, annotations, config, HLSL, rules, tiers, RBS absence, and curation gaps while preserving existing area keys.",
+        "provenance": [
+          "F16 gap-register M3-GAP-019; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+        ],
+        "reviewer": "zilant-f17-curation"
+      }
+    ],
+    "absenceJoins": [
+      {
+        "id": "absence.Data",
+        "candidateId": "Data",
+        "coreEntityId": "Data",
+        "kind": "class",
+        "availability": "absent",
+        "rationale": "No Ruby-level Data class or Data.define in mruby 3.0.0, upstream mrbgems, DragonRuby patches 1-10, or OSS runtime usage; no broader CRuby stdlib absence candidates were evidenced in F16.",
+        "provenance": [
+          "docs/research/f14/mruby-core-profile-facts.md#2; docs/research/m3/metadata-contract-inventory.md M3-GAP-011; F17-R3"
+        ],
+        "reviewer": "zilant-f17-curation"
+      }
+    ],
+    "unannotatedCandidates": [
+      {
+        "entityId": "GTK::Args#outputs",
+        "target": "outputs",
+        "assetKind": "directory",
+        "status": "advisory-lead",
+        "provenance": [
+          "F01-AST-28; F16 M3-GAP-029; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "notes": "Advisory coverage lead only: GTK::Args#outputs; child roles are annotated separately; no heuristic checks or implied missing diagnostics."
+      }
+    ],
+    "staleLeads": [
+      {
+        "ref": "docs/api/outputs.md#legacy-shader-api",
+        "status": "stale",
+        "reason": "Legacy GLSL shader API documentation is stale and never annotation authority.",
+        "provenance": [
+          "F01-HLSL-04; F01-AST-29; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      }
+    ],
+    "notes": [
+      "F16 gap states are explicitly covered or silent-deferred; no unproven facts are promoted.",
+      "Only confirmed/curated normalized asset annotations authorize F33 behavior; partial/unverified remain informational."
+    ],
+    "provenance": [
+      "docs/research/m3/gap-register.md M3-GAP-007..019; F17-R1..R8"
+    ],
+    "reviewer": "zilant-f17-curation"
+  }
+}

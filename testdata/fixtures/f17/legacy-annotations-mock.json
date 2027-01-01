@@ -1,0 +1,60 @@
+{
+  "expectedNormalized": [
+    {
+      "ownerId": "DR.read_file",
+      "target": "param.path",
+      "assetKind": "any-file",
+      "direction": "input",
+      "resolver": "file-read",
+      "valuePolicy": "static-literal",
+      "symbolsAllowed": false,
+      "status": "confirmed",
+      "authoritative": true,
+      "legacySources": ["contract-parameters", "entity", "top-level"]
+    },
+    {
+      "ownerId": "DR.write_file",
+      "target": "param.path",
+      "assetKind": "any-file",
+      "direction": "output",
+      "resolver": "file-write",
+      "valuePolicy": "static-literal",
+      "symbolsAllowed": false,
+      "status": "confirmed",
+      "authoritative": true,
+      "legacySources": ["entity", "top-level"]
+    },
+    {
+      "ownerId": "GTK::Outputs#shader",
+      "target": "hash.path",
+      "assetKind": "shader",
+      "direction": "input",
+      "resolver": "shader-loader",
+      "valuePolicy": "static-literal",
+      "symbolsAllowed": false,
+      "status": "confirmed",
+      "authoritative": true,
+      "legacySources": ["entity", "top-level"]
+    },
+    {
+      "ownerId": "GTK::Outputs#sprites",
+      "target": "element.path",
+      "assetKind": "sprite",
+      "direction": "input",
+      "resolver": "loader",
+      "valuePolicy": "static-literal",
+      "symbolsAllowed": true,
+      "status": "confirmed",
+      "authoritative": true,
+      "legacySources": ["entity", "top-level"]
+    }
+  ],
+  "newCanonicalAuthoritative": [
+    {"ownerId": "GTK::Outputs#sounds", "target": "element.path", "status": "curated", "authoritative": true},
+    {"ownerId": "GTK::Outputs#audio", "target": "hash.input", "status": "curated", "authoritative": true}
+  ],
+  "conflictCases": [
+    {"name": "symbolsAllowed conflict", "expectedError": "conflicting symbolsAllowed"},
+    {"name": "kind conflict", "expectedError": "conflicting asset role definitions"}
+  ]
+}

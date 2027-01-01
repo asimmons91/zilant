@@ -47,12 +47,36 @@
       "types": {
         "int": "confirmed",
         "float": "confirmed"
+      },
+      "contract": {
+        "descriptorSchemaId": "schema.shader.uniform.descriptor",
+        "requiredFields": [
+          "type",
+          "value"
+        ],
+        "additionalKeys": "unknown",
+        "excludedLegacyFields": [
+          "name",
+          "shader_uniforms"
+        ],
+        "cbufferBinding": "b0 space3",
+        "positionalMappingStatus": "observed",
+        "provenance": [
+          "F01-HLSL-27..30; M3-GAP-024"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "notes": "Fragment uniform cbuffer binding is name-agnostic; descriptor-to-member order mapping remains observed-only."
       }
     },
     "textures": {
       "reservedSlot": "t0/s0 space2",
       "additionalMax": 15,
-      "order": "array-order-t1-plus"
+      "order": "array-order-t1-plus",
+      "status": "confirmed",
+      "provenance": [
+        "F01-HLSL-35..38; F17-R4"
+      ],
+      "reviewer": "zilant-f17-curation"
     },
     "features": [
       {
@@ -73,9 +97,20 @@
     ],
     "toolchain": {
       "shadercrossVersion": "3.0.0",
+      "shadercrossStatus": "observed",
       "dxcVersion": "unknown",
+      "dxcStatus": "uncertain",
       "spirvCross": "unknown version; bundled headers Apache-2.0 OR MIT",
-      "provenance": "F01-HLSL-11..13; F01-HLSL-32"
+      "spirvCrossStatus": "uncertain",
+      "spirvCrossPkgconfigVersion": "0.68.0",
+      "knownHashes": {},
+      "verificationStatus": "observed",
+      "unknownFields": [
+        "dxcVersion",
+        "spirvCrossBinaryHashes"
+      ],
+      "provenance": "F01-HLSL-11..13; M3-GAP-020; F17-R4",
+      "reviewer": "zilant-f17-curation"
     },
     "provenance": [
       "F01-HLSL-17..38; docs/research/f01/07-hlsl.md"
@@ -100,7 +135,15 @@
       ],
       "preserveDirectives": true,
       "includeResolution": "quoted include relative to including file then project roots; angle includes configured roots; scope escapes unresolved",
-      "macroExpansion": "simple object/function-like macros with depth/size limits; unknown branches suppress diagnostics"
+      "macroExpansion": "simple object/function-like macros with depth/size limits; unknown branches suppress diagnostics",
+      "policyStatus": "observed",
+      "systemIncludeRoots": [],
+      "systemIncludeRootsStatus": "uncertain",
+      "provenance": [
+        "F01-HLSL-24..25; M3-GAP-022; F17-R4"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "notes": "Directive preservation and simple condition policy locked; user-visible system roots remain uncurated/empty and conservative."
     },
     "builtins": [
       {
@@ -129,7 +172,12 @@
       "additionalTextures": "ordered array entries map t1/s1..t15/s15 in space2",
       "maxAdditional": 15,
       "overflowDiagnostic": "texture-binding-limit",
-      "resolution": "static paths indexed for completion/hover; dynamic/unresolved advisory and skipped"
+      "resolution": "static paths indexed for completion/hover; dynamic/unresolved advisory and skipped",
+      "status": "confirmed",
+      "provenance": [
+        "F01-HLSL-35..38; F17-R4"
+      ],
+      "reviewer": "zilant-f17-curation"
     },
     "parity": [
       {
@@ -141,6 +189,168 @@
         "name": "dxc-output-parity",
         "status": "uncertain",
         "provenance": "F01-HLSL-31..34"
+      }
+    ],
+    "entryPointStatus": "observed",
+    "entryPointProvenance": [
+      "F01-HLSL-08; F01-HLSL-19"
+    ],
+    "wrapperStatus": "uncertain",
+    "wrapperProvenance": [
+      "M3-GAP-021; F01-HLSL-14/19/32"
+    ],
+    "ruleIdMappings": [
+      {
+        "legacy": "unexpected-token",
+        "canonical": "hlsl/unexpected-token",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "expected-token",
+        "canonical": "hlsl/expected-token",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "unterminated-construct",
+        "canonical": "hlsl/unterminated-construct",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "invalid-literal",
+        "canonical": "hlsl/invalid-literal",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "invalid-directive",
+        "canonical": "hlsl/invalid-directive",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "limit-exceeded",
+        "canonical": "hlsl/limit-exceeded",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "include-unresolved",
+        "canonical": "hlsl/include-unresolved",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "include-cycle",
+        "canonical": "hlsl/include-cycle",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "unsupported-stage",
+        "canonical": "hlsl/unsupported-stage",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "unknown-identifier",
+        "canonical": "hlsl/unknown-identifier",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "unknown-function",
+        "canonical": "hlsl/unknown-function",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "invalid-member",
+        "canonical": "hlsl/invalid-member",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "invalid-argument",
+        "canonical": "hlsl/invalid-argument",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "invalid-interface",
+        "canonical": "hlsl/invalid-interface",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "invalid-uniform-descriptor",
+        "canonical": "hlsl/invalid-uniform-descriptor",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "unverified-uniform-type",
+        "canonical": "hlsl/unverified-uniform-type",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "invalid-texture-entry",
+        "canonical": "hlsl/invalid-texture-entry",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "texture-binding-limit",
+        "canonical": "hlsl/texture-binding-limit",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "legacy": "render-target-unresolved",
+        "canonical": "hlsl/render-target-unresolved",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
       }
     ]
   }

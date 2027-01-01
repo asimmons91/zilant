@@ -12,6 +12,10 @@
         "status": "confirmed",
         "provenance": [
           "F01-AST-12"
+        ],
+        "capabilities": [
+          "classification",
+          "completion"
         ]
       },
       {
@@ -22,6 +26,10 @@
         "status": "observed",
         "provenance": [
           "F01-AST-12"
+        ],
+        "capabilities": [
+          "classification",
+          "completion"
         ]
       },
       {
@@ -32,6 +40,10 @@
         "status": "documented-unverified",
         "provenance": [
           "F01-AST-12"
+        ],
+        "capabilities": [
+          "classification",
+          "completion"
         ]
       },
       {
@@ -42,6 +54,10 @@
         "status": "confirmed",
         "provenance": [
           "F01-AST-12"
+        ],
+        "capabilities": [
+          "classification",
+          "completion"
         ]
       },
       {
@@ -52,6 +68,10 @@
         "status": "confirmed",
         "provenance": [
           "F01-AST-12"
+        ],
+        "capabilities": [
+          "classification",
+          "completion"
         ]
       },
       {
@@ -62,6 +82,10 @@
         "status": "observed",
         "provenance": [
           "F01-AST-12"
+        ],
+        "capabilities": [
+          "classification",
+          "completion"
         ]
       },
       {
@@ -72,6 +96,10 @@
         "status": "confirmed",
         "provenance": [
           "F01-AST-12"
+        ],
+        "capabilities": [
+          "classification",
+          "completion"
         ]
       },
       {
@@ -82,6 +110,10 @@
         "status": "documented-unverified",
         "provenance": [
           "F01-AST-12"
+        ],
+        "capabilities": [
+          "classification",
+          "completion"
         ]
       },
       {
@@ -92,6 +124,40 @@
         "status": "confirmed",
         "provenance": [
           "F01-AST-12"
+        ],
+        "capabilities": [
+          "classification",
+          "completion",
+          "formatting"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "suffixes": [
+          {
+            "suffix": ".frag.hlsl",
+            "status": "observed",
+            "capabilities": [
+              "classification",
+              "completion",
+              "formatting"
+            ],
+            "provenance": [
+              "F01-HLSL-01; F01-AST-12; F17-R4"
+            ],
+            "reviewer": "zilant-f17-curation"
+          },
+          {
+            "suffix": ".fragment.hlsl",
+            "status": "observed",
+            "capabilities": [
+              "classification",
+              "completion",
+              "formatting"
+            ],
+            "provenance": [
+              "F01-HLSL-01; F01-AST-12; F17-R4"
+            ],
+            "reviewer": "zilant-f17-curation"
+          }
         ]
       },
       {
@@ -102,7 +168,11 @@
         "status": "documented-unverified",
         "provenance": [
           "F01-AST-12"
-        ]
+        ],
+        "capabilities": [
+          "classification"
+        ],
+        "reviewer": "zilant-f17-curation"
       }
     ],
     "dataPolicy": "open-set",

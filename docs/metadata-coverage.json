@@ -3,41 +3,142 @@
     {
       "area": "api",
       "counts": {
-        "assetAnnotations": 4,
+        "additionalKeysAllowed": 0,
+        "additionalKeysForbidden": 0,
+        "additionalKeysUnknown": 5,
+        "arraySchemas": 1,
+        "assetAnnotations": 6,
+        "canonicalAnnotationForms": 2,
+        "canonicalAssetAnnotations": 6,
+        "closedEnums": 0,
+        "contractsCurated": 3,
+        "contractsExact": 0,
+        "contractsMissing": 4,
+        "contractsMissingStatus": 0,
+        "contractsPartial": 1849,
+        "contractsUnknown": 0,
+        "deprecatedEntities": 0,
         "entities": 1856,
+        "enums": 1,
         "gaps": 4,
+        "hashSchemas": 4,
+        "legacyAnnotationForms": 9,
         "mappings": 9,
-        "nativeOverlays": 0
+        "nativeOverlays": 0,
+        "ranges": 0,
+        "rawAnnotationForms": 11,
+        "removedEntities": 0,
+        "schemaFields": 8,
+        "schemas": 5,
+        "sourceResolvers": 4,
+        "tieredEntities": 3,
+        "tupleSchemas": 0,
+        "unknownEnums": 1
       },
       "notes": [
-        "initial curated baseline; gaps are explicit and incremental"
+        "curated F05/F17 API contracts, schemas, annotations, and explicit gaps"
+      ]
+    },
+    {
+      "area": "assetAnnotations",
+      "counts": {
+        "authoritative": 6,
+        "canonicalForms": 2,
+        "direction.input": 5,
+        "direction.output": 1,
+        "entity.DR.read_file": 1,
+        "entity.DR.write_file": 1,
+        "entity.GTK::Outputs#audio": 1,
+        "entity.GTK::Outputs#shader": 1,
+        "entity.GTK::Outputs#sounds": 1,
+        "entity.GTK::Outputs#sprites": 1,
+        "informational": 0,
+        "kind.any-file": 2,
+        "kind.audio": 2,
+        "kind.shader": 1,
+        "kind.sprite": 1,
+        "legacyForms": 9,
+        "rawForms": 11,
+        "resolver.file-read": 1,
+        "resolver.file-write": 1,
+        "resolver.loader": 3,
+        "resolver.shader-loader": 1,
+        "staleLeads": 1,
+        "status.confirmed": 4,
+        "status.curated": 2,
+        "total": 6,
+        "unannotatedCandidates": 1
+      },
+      "notes": [
+        "canonical normalized annotations (legacy forms accepted and merged); advisory leads only"
       ]
     },
     {
       "area": "assets",
       "counts": {
+        "annotationAuthoritative": 6,
+        "annotationInformational": 0,
+        "annotations": 6,
+        "confirmedExtensions": 5,
+        "extensions": 10,
         "kinds": 4,
-        "rules": 10
+        "observedExtensions": 4,
+        "rules": 10,
+        "suffixes": 2,
+        "unverifiedExtensions": 3
       },
       "notes": [
-        "data/files remain open-set"
+        "extension/suffix registry and asset-role annotation coverage; data/files remain open-set"
       ]
     },
     {
       "area": "configSchemas",
       "counts": {
+        "ambiguities": 4,
         "complete": 3,
+        "derivedKeys": 1,
+        "descriptions": 46,
         "keys": 46,
         "partial": 1,
-        "schemas": 4
+        "ranges": 1,
+        "schemas": 4,
+        "sensitiveKeys": 5,
+        "suggestions": 1,
+        "tierNotes": 7
       }
+    },
+    {
+      "area": "curation",
+      "counts": {
+        "absenceJoins": 1,
+        "gaps": 13,
+        "gapsCovered": 9,
+        "gapsSilentDeferred": 4,
+        "ruleIdMappings": 19,
+        "sourceResolvers": 4,
+        "staleLeads": 1,
+        "unannotatedCandidates": 1
+      },
+      "notes": [
+        "F16 gap resolution state and reviewed compatibility ledgers"
+      ]
     },
     {
       "area": "hlsl",
       "counts": {
         "builtins": 4,
+        "canonicalRules": 19,
         "features": 3,
-        "stages": 7
+        "fixedInputs": 2,
+        "parity": 2,
+        "preprocessorDirectives": 10,
+        "renderTargetsMax": 15,
+        "ruleIdMappings": 19,
+        "stages": 7,
+        "systemIncludeRoots": 0,
+        "texturesMax": 15,
+        "toolchainKnownHashes": 0,
+        "uniformTypes": 2
       }
     },
     {
@@ -63,6 +164,7 @@
     {
       "area": "rbs",
       "counts": {
+        "absenceJoins": 1,
         "coreAbsent": 1,
         "coreAvailable": 395,
         "coreProfileEntities": 1351,
@@ -77,11 +179,34 @@
       ]
     },
     {
+      "area": "rules",
+      "counts": {
+        "asset": 11,
+        "config": 7,
+        "hlsl": 19,
+        "lint": 14,
+        "lintInfrastructure": 2,
+        "lintRules": 12,
+        "rbs": 10,
+        "syntax": 8,
+        "total": 73,
+        "types": 4,
+        "withDocsPath": 51,
+        "withOptions": 2,
+        "withProvenance": 73
+      },
+      "notes": [
+        "provider-prefixed rule registry metadata and fixed provider catalogs"
+      ]
+    },
+    {
       "area": "tiers",
       "counts": {
-        "capabilities": 7,
+        "apiCapabilities": 3,
+        "capabilities": 10,
+        "definitiveCells": 26,
         "tierSignals": 0,
-        "uncertainCells": 2
+        "uncertainCells": 4
       }
     }
   ],

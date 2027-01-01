@@ -1,0 +1,1624 @@
+{
+  "absenceJoins": [
+    {
+      "availability": "absent",
+      "candidateId": "Data",
+      "coreEntityId": "Data",
+      "id": "absence.Data",
+      "kind": "class",
+      "provenance": [
+        "docs/research/f14/mruby-core-profile-facts.md#2; docs/research/m3/metadata-contract-inventory.md M3-GAP-011; F17-R3"
+      ],
+      "rationale": "No Ruby-level Data class or Data.define in mruby 3.0.0, upstream mrbgems, DragonRuby patches 1-10, or OSS runtime usage; no broader CRuby stdlib absence candidates were evidenced in F16.",
+      "reviewer": "zilant-f17-curation"
+    }
+  ],
+  "annotations": [
+    {
+      "AssetKind": "any-file",
+      "Authoritative": true,
+      "Confidence": "confirmed",
+      "ContractID": "contract.DR.read_file",
+      "Direction": "input",
+      "FieldID": "field.DR.read_file.param.path",
+      "ID": "annotation.DR_2e_read_5f_file.param_2e_path",
+      "LegacySources": [
+        "contract-parameters",
+        "entity",
+        "top-level"
+      ],
+      "Notes": "",
+      "OwnerID": "DR.read_file",
+      "ProfileID": "dragonruby-7.25",
+      "Provenance": [
+        "docs/api/runtime.md:file-apis; F01-AST-27..32"
+      ],
+      "Resolver": "file-read",
+      "Reviewer": "zilant-f01-curation",
+      "Reviewers": [
+        "zilant-f01-curation"
+      ],
+      "RoleKey": "DR.read_file|contract.DR.read_file|field.DR.read_file.param.path|param.path|any-file|input|file-read|static-literal",
+      "Status": "confirmed",
+      "SymbolsAllowed": false,
+      "Target": "param.path",
+      "ValuePolicy": "static-literal",
+      "Version": "7.25"
+    },
+    {
+      "AssetKind": "any-file",
+      "Authoritative": true,
+      "Confidence": "confirmed",
+      "ContractID": "",
+      "Direction": "output",
+      "FieldID": "field.DR_2e_write_5f_file.param_2e_path",
+      "ID": "annotation.DR_2e_write_5f_file.param_2e_path",
+      "LegacySources": [
+        "entity",
+        "top-level"
+      ],
+      "Notes": "",
+      "OwnerID": "DR.write_file",
+      "ProfileID": "dragonruby-7.25",
+      "Provenance": [
+        "docs/api/runtime.md:file-apis; F01-AST-27..32"
+      ],
+      "Resolver": "file-write",
+      "Reviewer": "zilant-f01-curation",
+      "Reviewers": [
+        "zilant-f01-curation"
+      ],
+      "RoleKey": "DR.write_file||field.DR_2e_write_5f_file.param_2e_path|param.path|any-file|output|file-write|static-literal",
+      "Status": "confirmed",
+      "SymbolsAllowed": false,
+      "Target": "param.path",
+      "ValuePolicy": "static-literal",
+      "Version": "7.25"
+    },
+    {
+      "AssetKind": "audio",
+      "Authoritative": true,
+      "Confidence": "curated",
+      "ContractID": "contract.GTK_3a__3a_Outputs_23_audio",
+      "Direction": "input",
+      "FieldID": "field.GTK.Outputs.audio.hash.input",
+      "ID": "annotation.GTK.Outputs.audio.hash.input",
+      "LegacySources": [
+        "top-level"
+      ],
+      "Notes": "Audio hash input strings are game-root-primary audio loader inputs.",
+      "OwnerID": "GTK::Outputs#audio",
+      "ProfileID": "dragonruby-7.25",
+      "Provenance": [
+        "F01-AST-28; F33-R2"
+      ],
+      "Resolver": "loader",
+      "Reviewer": "zilant-f17-curation",
+      "Reviewers": [
+        "zilant-f17-curation"
+      ],
+      "RoleKey": "GTK::Outputs#audio|contract.GTK_3a__3a_Outputs_23_audio|field.GTK.Outputs.audio.hash.input|hash.input|audio|input|loader|static-literal",
+      "Status": "curated",
+      "SymbolsAllowed": false,
+      "Target": "hash.input",
+      "ValuePolicy": "static-literal",
+      "Version": "7.25"
+    },
+    {
+      "AssetKind": "shader",
+      "Authoritative": true,
+      "Confidence": "confirmed",
+      "ContractID": "",
+      "Direction": "input",
+      "FieldID": "field.GTK.Outputs.shader.hash.path",
+      "ID": "annotation.GTK_3a__3a_Outputs_23_shader.hash_2e_path",
+      "LegacySources": [
+        "entity",
+        "top-level"
+      ],
+      "Notes": "",
+      "OwnerID": "GTK::Outputs#shader",
+      "ProfileID": "dragonruby-7.25",
+      "Provenance": [
+        "docs/oss/dragon/outputs.rb; F01-AST-27..32"
+      ],
+      "Resolver": "shader-loader",
+      "Reviewer": "zilant-f01-curation",
+      "Reviewers": [
+        "zilant-f01-curation"
+      ],
+      "RoleKey": "GTK::Outputs#shader||field.GTK.Outputs.shader.hash.path|hash.path|shader|input|shader-loader|static-literal",
+      "Status": "confirmed",
+      "SymbolsAllowed": false,
+      "Target": "hash.path",
+      "ValuePolicy": "static-literal",
+      "Version": "7.25"
+    },
+    {
+      "AssetKind": "audio",
+      "Authoritative": true,
+      "Confidence": "curated",
+      "ContractID": "contract.GTK_3a__3a_Outputs_23_sounds",
+      "Direction": "input",
+      "FieldID": "field.GTK.Outputs.sounds.element.path",
+      "ID": "annotation.GTK.Outputs.sounds.element.path",
+      "LegacySources": [
+        "top-level"
+      ],
+      "Notes": "String entries queued through outputs.sounds are game-root-primary audio loader inputs.",
+      "OwnerID": "GTK::Outputs#sounds",
+      "ProfileID": "dragonruby-7.25",
+      "Provenance": [
+        "F01-AST-28; F33-R2"
+      ],
+      "Resolver": "loader",
+      "Reviewer": "zilant-f17-curation",
+      "Reviewers": [
+        "zilant-f17-curation"
+      ],
+      "RoleKey": "GTK::Outputs#sounds|contract.GTK_3a__3a_Outputs_23_sounds|field.GTK.Outputs.sounds.element.path|element.path|audio|input|loader|static-literal",
+      "Status": "curated",
+      "SymbolsAllowed": false,
+      "Target": "element.path",
+      "ValuePolicy": "static-literal",
+      "Version": "7.25"
+    },
+    {
+      "AssetKind": "sprite",
+      "Authoritative": true,
+      "Confidence": "confirmed",
+      "ContractID": "",
+      "Direction": "input",
+      "FieldID": "field.GTK.Outputs.sprites.element.path",
+      "ID": "annotation.GTK_3a__3a_Outputs_23_sprites.element_2e_path",
+      "LegacySources": [
+        "entity",
+        "top-level"
+      ],
+      "Notes": "",
+      "OwnerID": "GTK::Outputs#sprites",
+      "ProfileID": "dragonruby-7.25",
+      "Provenance": [
+        "docs/oss/dragon/outputs.rb; F01-AST-27..32"
+      ],
+      "Resolver": "loader",
+      "Reviewer": "zilant-f01-curation",
+      "Reviewers": [
+        "zilant-f01-curation"
+      ],
+      "RoleKey": "GTK::Outputs#sprites||field.GTK.Outputs.sprites.element.path|element.path|sprite|input|loader|static-literal",
+      "Status": "confirmed",
+      "SymbolsAllowed": true,
+      "Target": "element.path",
+      "ValuePolicy": "static-literal",
+      "Version": "7.25"
+    }
+  ],
+  "assetSuffixes": [
+    {
+      "capabilities": [
+        "classification",
+        "completion",
+        "formatting"
+      ],
+      "provenance": [
+        "F01-HLSL-01; F01-AST-12; F17-R4"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "status": "observed",
+      "suffix": ".frag.hlsl"
+    },
+    {
+      "capabilities": [
+        "classification",
+        "completion",
+        "formatting"
+      ],
+      "provenance": [
+        "F01-HLSL-01; F01-AST-12; F17-R4"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "status": "observed",
+      "suffix": ".fragment.hlsl"
+    }
+  ],
+  "configGame": {
+    "derivedKeys": [
+      {
+        "explanation": "Runtime-derived orientation state; not a settable metadata/game_metadata.txt key.",
+        "name": "orientation_both",
+        "provenance": [
+          "F01-CFG-15; F01-CFG-07"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "settable": false,
+        "status": "derived-internal-excluded"
+      }
+    ],
+    "descriptions": {
+      "aspect_mode": "Aspect ratio mode (0 for 16:9, 1 for 1:1).",
+      "aspect_size": "Aspect ratio scale seed; the engine may choose a supported nearby seed.",
+      "compile_ruby": "Compile Ruby sources for distribution (Pro only).",
+      "devid": "Developer or studio identifier used for publishing.",
+      "devtitle": "Developer or studio display name.",
+      "gameid": "Game identifier used for publishing.",
+      "gametitle": "Game title.",
+      "hd": "Enable HD mode (Pro allowed; Standard/Indie availability uncertain).",
+      "hd_letterbox": "Use letterboxing for HD scaling (Pro only).",
+      "hd_max_scale": "Maximum HD scale factor (Pro only).",
+      "highdpi": "Enable HighDPI rendering (Pro only).",
+      "icon": "Game icon path relative to the game directory.",
+      "ignore_directories": "Comma-separated directories ignored by packaging.",
+      "ignore_directories_recursively": "Apply directory exclusions recursively.",
+      "orientation": "Allowed screen orientations; combined values set initial preference order.",
+      "orientation_android": "Android screen orientation override (Pro only).",
+      "orientation_ios": "iOS screen orientation override (Pro only).",
+      "origin": "Screen coordinate origin (documented; runtime verification pending).",
+      "packageid": "Reverse-domain package identifier (Pro only).",
+      "scale_quality": "Rendering scale filter quality (0 nearest, 1 linear, 2 antialiased, 3 pixel-art).",
+      "shaders": "Enable HLSL shader support (Indie and Pro; Standard denied).",
+      "sprites_directory": "Directory searched for sprite assets (Pro only).",
+      "version": "Game version string (MAJOR.MINOR convention per docs)."
+    },
+    "keys": [
+      {
+        "allowed": [
+          "0",
+          "1"
+        ],
+        "default": "0",
+        "description": "Aspect ratio mode (0 for 16:9, 1 for 1:1).",
+        "name": "aspect_mode",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "type": "enum"
+      },
+      {
+        "default": 720,
+        "description": "Aspect ratio scale seed; the engine may choose a supported nearby seed.",
+        "name": "aspect_size",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "type": "int"
+      },
+      {
+        "default": false,
+        "description": "Compile Ruby sources for distribution (Pro only).",
+        "name": "compile_ruby",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "tier": {
+          "indie": "denied",
+          "pro": "allowed",
+          "standard": "denied"
+        },
+        "type": "bool"
+      },
+      {
+        "description": "Developer or studio identifier used for publishing.",
+        "name": "devid",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "type": "string"
+      },
+      {
+        "description": "Developer or studio display name.",
+        "name": "devtitle",
+        "provenance": [
+          "F01-CFG-10 canonical devtitle"
+        ],
+        "type": "string"
+      },
+      {
+        "description": "Game identifier used for publishing.",
+        "name": "gameid",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "type": "string"
+      },
+      {
+        "description": "Game title.",
+        "name": "gametitle",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "type": "string"
+      },
+      {
+        "default": false,
+        "description": "Enable HD mode (Pro allowed; Standard/Indie availability uncertain).",
+        "name": "hd",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "tier": {
+          "indie": "uncertain",
+          "pro": "allowed",
+          "standard": "uncertain"
+        },
+        "type": "bool"
+      },
+      {
+        "default": true,
+        "description": "Use letterboxing for HD scaling (Pro only).",
+        "name": "hd_letterbox",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "tier": {
+          "indie": "denied",
+          "pro": "allowed",
+          "standard": "denied"
+        },
+        "type": "bool"
+      },
+      {
+        "allowed": [
+          "0",
+          "100",
+          "125",
+          "150",
+          "175",
+          "200",
+          "250",
+          "300",
+          "400"
+        ],
+        "default": "0",
+        "description": "Maximum HD scale factor (Pro only).",
+        "name": "hd_max_scale",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "tier": {
+          "indie": "denied",
+          "pro": "allowed",
+          "standard": "denied"
+        },
+        "type": "enum"
+      },
+      {
+        "default": false,
+        "description": "Enable HighDPI rendering (Pro only).",
+        "name": "highdpi",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "tier": {
+          "indie": "denied",
+          "pro": "allowed",
+          "standard": "denied"
+        },
+        "type": "bool"
+      },
+      {
+        "description": "Game icon path relative to the game directory.",
+        "name": "icon",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "type": "path"
+      },
+      {
+        "description": "Comma-separated directories ignored by packaging.",
+        "name": "ignore_directories",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "type": "comma-list"
+      },
+      {
+        "default": false,
+        "description": "Apply directory exclusions recursively.",
+        "name": "ignore_directories_recursively",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "type": "bool"
+      },
+      {
+        "allowed": [
+          "landscape",
+          "landscape,portrait",
+          "portrait",
+          "portrait,landscape"
+        ],
+        "default": "landscape",
+        "description": "Allowed screen orientations; combined values set initial preference order.",
+        "name": "orientation",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "type": "enum"
+      },
+      {
+        "allowed": [
+          "inherit",
+          "landscape",
+          "portrait"
+        ],
+        "default": "inherit",
+        "description": "Android screen orientation override (Pro only).",
+        "name": "orientation_android",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "tier": {
+          "indie": "denied",
+          "pro": "allowed",
+          "standard": "denied"
+        },
+        "type": "enum"
+      },
+      {
+        "allowed": [
+          "inherit",
+          "landscape",
+          "portrait"
+        ],
+        "default": "inherit",
+        "description": "iOS screen orientation override (Pro only).",
+        "name": "orientation_ios",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "tier": {
+          "indie": "denied",
+          "pro": "allowed",
+          "standard": "denied"
+        },
+        "type": "enum"
+      },
+      {
+        "allowed": [
+          "bottom_left",
+          "center"
+        ],
+        "default": "bottom_left",
+        "description": "Screen coordinate origin (documented; runtime verification pending).",
+        "name": "origin",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "status": "documented-only-verification-needed",
+        "type": "enum"
+      },
+      {
+        "description": "Reverse-domain package identifier (Pro only).",
+        "name": "packageid",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "tier": {
+          "indie": "denied",
+          "pro": "allowed",
+          "standard": "denied"
+        },
+        "type": "string"
+      },
+      {
+        "allowed": [
+          "0",
+          "1",
+          "2",
+          "3"
+        ],
+        "default": "0",
+        "description": "Rendering scale filter quality (0 nearest, 1 linear, 2 antialiased, 3 pixel-art).",
+        "name": "scale_quality",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "type": "enum"
+      },
+      {
+        "default": false,
+        "description": "Enable HLSL shader support (Indie and Pro; Standard denied).",
+        "name": "shaders",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "tier": {
+          "indie": "allowed",
+          "pro": "allowed",
+          "standard": "denied"
+        },
+        "type": "bool"
+      },
+      {
+        "description": "Directory searched for sprite assets (Pro only).",
+        "name": "sprites_directory",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "tier": {
+          "indie": "denied",
+          "pro": "allowed",
+          "standard": "denied"
+        },
+        "type": "path"
+      },
+      {
+        "description": "Game version string (MAJOR.MINOR convention per docs).",
+        "name": "version",
+        "provenance": [
+          "F01-CFG-09..19; docs/oss/dragon/metadata.rb; metadata/game_metadata.example-lowres.txt"
+        ],
+        "type": "string"
+      }
+    ],
+    "suggestions": [
+      {
+        "from": "devname",
+        "notes": "devname is a documentation typo; suggest canonical devtitle and do not accept devname.",
+        "provenance": [
+          "F01-CFG-10; F01-CFG-08"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "status": "curated",
+        "to": "devtitle"
+      }
+    ]
+  },
+  "configSteam": {
+    "ambiguities": [
+      "Steam schema is partial and permissive; unknown keys and absent keys are not diagnosed."
+    ],
+    "keys": [
+      {
+        "description": "Steam application identifier.",
+        "name": "steam.appid",
+        "provenance": [
+          "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
+        ],
+        "type": "string"
+      },
+      {
+        "description": "Optional Steam branch name; public publishes to the default branch.",
+        "name": "steam.branch",
+        "provenance": [
+          "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
+        ],
+        "type": "string"
+      },
+      {
+        "description": "Steam Linux depot identifier.",
+        "name": "steam.linux_depotid",
+        "provenance": [
+          "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
+        ],
+        "type": "string"
+      },
+      {
+        "description": "Steam macOS depot identifier.",
+        "name": "steam.mac_depotid",
+        "provenance": [
+          "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
+        ],
+        "type": "string"
+      },
+      {
+        "default": false,
+        "description": "Enable Steam publishing workflow.",
+        "name": "steam.publish",
+        "provenance": [
+          "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
+        ],
+        "type": "bool"
+      },
+      {
+        "description": "Steamworks partner account login name.",
+        "name": "steam.username",
+        "provenance": [
+          "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
+        ],
+        "sensitive": true,
+        "type": "string"
+      },
+      {
+        "description": "Steam Windows depot identifier.",
+        "name": "steam.windows_depotid",
+        "provenance": [
+          "F01-CFG-22..26; docs/guides/deploying-to-steam.md"
+        ],
+        "type": "string"
+      }
+    ],
+    "tierNotes": {
+      "indie": "Steam publishing is available on Indie and Pro.",
+      "pro": "Steam publishing is available on Indie and Pro; metadata file is filtered from published games."
+    }
+  },
+  "contracts": {
+    "dr": {
+      "Arity": {
+        "max": 1,
+        "min": 1
+      },
+      "Authoritative": true,
+      "Block": null,
+      "Confidence": "curated",
+      "ContractID": "contract.DR.read_file",
+      "Defaults": null,
+      "EntityID": "DR.read_file",
+      "KeywordOptional": null,
+      "KeywordRequired": null,
+      "Notes": "Legacy embedded statusless parameter role retained for F17 compatibility migration.",
+      "Overloads": null,
+      "Parameters": [
+        {
+          "assetKind": "any-file",
+          "direction": "input",
+          "name": "path",
+          "resolver": "file-read"
+        }
+      ],
+      "PositionalOptional": null,
+      "PositionalRequired": [
+        {
+          "confidence": "curated",
+          "id": "field.DR.read_file.param.path",
+          "name": "path",
+          "notes": "Game-root-relative path decoded from static string literal; asset-role annotation carries resolver policy.",
+          "provenance": [
+            "F01-AST-27..32; docs/api/runtime.md:file-apis"
+          ],
+          "required": true,
+          "reviewer": "zilant-f17-curation",
+          "status": "curated",
+          "type": "string"
+        }
+      ],
+      "Provenance": [
+        "F05 curated baseline; F01-AST-27..32; F17 curated closed contract"
+      ],
+      "RestKeyword": null,
+      "RestPositional": null,
+      "Reviewer": "zilant-f17-curation",
+      "Status": "curated",
+      "Variants": null
+    },
+    "sprites": {
+      "Arity": null,
+      "Authoritative": false,
+      "Block": null,
+      "Confidence": "",
+      "ContractID": "",
+      "Defaults": null,
+      "EntityID": "",
+      "KeywordOptional": null,
+      "KeywordRequired": null,
+      "Notes": "",
+      "Overloads": null,
+      "Parameters": null,
+      "PositionalOptional": null,
+      "PositionalRequired": null,
+      "Provenance": null,
+      "RestKeyword": null,
+      "RestPositional": null,
+      "Reviewer": "",
+      "Status": "",
+      "Variants": null
+    },
+    "tick": {
+      "Arity": {
+        "max": 0,
+        "min": 0
+      },
+      "Authoritative": true,
+      "Block": null,
+      "Confidence": "curated",
+      "ContractID": "contract.Kernel.tick_count",
+      "Defaults": null,
+      "EntityID": "Kernel#tick_count",
+      "KeywordOptional": null,
+      "KeywordRequired": null,
+      "Notes": "No arguments; exact zero-positional arity retained from curated F05 baseline.",
+      "Overloads": null,
+      "Parameters": null,
+      "PositionalOptional": null,
+      "PositionalRequired": null,
+      "Provenance": [
+        "F05 baseline arity; F17 curated closed contract"
+      ],
+      "RestKeyword": null,
+      "RestPositional": null,
+      "Reviewer": "zilant-f17-curation",
+      "Status": "curated",
+      "Variants": null
+    }
+  },
+  "curationGaps": [
+    {
+      "area": "metadata-contracts",
+      "conservativeBehavior": "F17 adds typed contract schema and three curated closed contracts; remaining API rows stay partial/unknown and invalid-arity stays silent for them.",
+      "id": "M3-GAP-007",
+      "provenance": [
+        "F16 gap-register M3-GAP-007; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "status": "silent-deferred",
+      "summary": "Callable contracts beyond sparse partial arity"
+    },
+    {
+      "area": "metadata-contracts",
+      "conservativeBehavior": "F17 adds typed schema/enum/range support and reviewed schemas for shader/sprite/audio slots; production closed forbidden-key or closed-enum domains remain uncurated, so unknown-key/enum rules stay silent.",
+      "id": "M3-GAP-008",
+      "provenance": [
+        "F16 gap-register M3-GAP-008; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "status": "silent-deferred",
+      "summary": "Closed hash/options schemas and enum/range domains"
+    },
+    {
+      "area": "metadata-contracts",
+      "conservativeBehavior": "F17 curates API tier maps/capabilities for shader output and dlopen/get_dlopen_path with preserved standard/indie/pro uncertainty; unknown APIs stay silent.",
+      "id": "M3-GAP-009",
+      "provenance": [
+        "F16 gap-register M3-GAP-009; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "status": "covered",
+      "summary": "API-level tier availability and evidence"
+    },
+    {
+      "area": "metadata-contracts",
+      "conservativeBehavior": "F17 adds typed exact-profile lifecycle schema; no authoritative deprecated/removed API entries exist in F01/F16, so lifecycle rules remain silent.",
+      "id": "M3-GAP-010",
+      "provenance": [
+        "F16 gap-register M3-GAP-010; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "status": "silent-deferred",
+      "summary": "Deprecated/removed lifecycle and replacement pointers"
+    },
+    {
+      "area": "metadata-contracts",
+      "conservativeBehavior": "F17 adds curated absence-join representation for the existing absent Data entity with provenance; no broader CRuby stdlib absence candidates were evidenced, so missing-stdlib diagnostics beyond definitive absent joins remain silent.",
+      "id": "M3-GAP-011",
+      "provenance": [
+        "F16 gap-register M3-GAP-011; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "status": "silent-deferred",
+      "summary": "mRuby absent-stdlib evidence and absence joins"
+    },
+    {
+      "area": "metadata-contracts",
+      "conservativeBehavior": "F17 implements compatibility normalization/dedup with precedence, symbolsAllowed preservation, default migration, conflict validation, and canonical annotations for sounds/audio.",
+      "id": "M3-GAP-012",
+      "provenance": [
+        "F16 gap-register M3-GAP-012; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "status": "covered",
+      "summary": "F17 implements compatibility normalization/dedup with precedence, symbolsAllowed preservation, default migration, conflict validation, and canonical annotations for baseline/sounds/audio roles; remaining unannotated contexts stay advisory leads only."
+    },
+    {
+      "area": "metadata-contracts",
+      "conservativeBehavior": "F17 adds observed .frag.hlsl/.fragment.hlsl suffix metadata with status/capabilities/provenance while preserving all 10 extension rows and .glsl formatting exclusion.",
+      "id": "M3-GAP-013",
+      "provenance": [
+        "F16 gap-register M3-GAP-013; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "status": "covered",
+      "summary": "Asset shader suffix metadata"
+    },
+    {
+      "area": "metadata-contracts",
+      "conservativeBehavior": "F17 adds reviewed suggestions, derived orientation_both metadata, background_sleep range, sensitivity flags, original per-key descriptions, tier notes, and ambiguity notes; uncurated bounds (for example webserver.port/aspect_size) remain type-only with no invented range diagnostics.",
+      "id": "M3-GAP-014",
+      "provenance": [
+        "F16 gap-register M3-GAP-014; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "status": "covered",
+      "summary": "Config schema fields and tier notes"
+    },
+    {
+      "area": "metadata-contracts",
+      "conservativeBehavior": "F17 registers all lint/config/asset/infrastructure rule entries with F27 catalog fields, options/defaults, provenance/reviewer, docs paths, and duplicate-method severity correction.",
+      "id": "M3-GAP-015",
+      "provenance": [
+        "F16 gap-register M3-GAP-015; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "status": "covered",
+      "summary": "M3 provider rule registry metadata"
+    },
+    {
+      "area": "metadata-contracts",
+      "conservativeBehavior": "F17 registers all 19 hlsl/* rules with fixed severities and deterministic legacy bare-name mappings preserving raw overflowDiagnostic values.",
+      "id": "M3-GAP-016",
+      "provenance": [
+        "F16 gap-register M3-GAP-016; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "status": "covered",
+      "summary": "HLSL provider rule entries and legacy bare-ID normalization"
+    },
+    {
+      "area": "metadata-contracts",
+      "conservativeBehavior": "F17 adds structured additive fields with observed/uncertain statuses and provenance while preserving all known unknowns and no-DXC boundary.",
+      "id": "M3-GAP-017",
+      "provenance": [
+        "F16 gap-register M3-GAP-017; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "status": "covered",
+      "summary": "HLSL profile/entry/wrapper/toolchain/preprocessor/contract facts"
+    },
+    {
+      "area": "metadata-contracts",
+      "conservativeBehavior": "F17 adds immutable registry query models and gating predicates for contracts, schemas, enums/ranges, tiers, lifecycle, availability, annotations, source resolvers, HLSL/rule mappings, config fields, and gaps.",
+      "id": "M3-GAP-018",
+      "provenance": [
+        "F16 gap-register M3-GAP-018; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "status": "covered",
+      "summary": "Typed metadata query/join/gating projections"
+    },
+    {
+      "area": "metadata-contracts",
+      "conservativeBehavior": "F17 reconciles coverage with deterministic additive dimensions across API, assets, annotations, config, HLSL, rules, tiers, RBS absence, and curation gaps while preserving existing area keys.",
+      "id": "M3-GAP-019",
+      "provenance": [
+        "F16 gap-register M3-GAP-019; docs/research/m3/metadata-contract-inventory.md; F17-R1..R7"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "status": "covered",
+      "summary": "Coverage report field mismatches and missing dimensions"
+    }
+  ],
+  "enums": [
+    {
+      "Authoritative": false,
+      "Closed": false,
+      "Domain": {
+        "id": "enum.shader.uniform_type",
+        "kind": "symbol",
+        "notes": "Closed domain is unknown: int/float are confirmed/observed; other symbol types remain uncertain and must not be invalid-value errors.",
+        "provenance": [
+          "F01-HLSL-27; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "status": "unknown",
+        "values": [
+          {
+            "kind": "symbol",
+            "notes": "Confirmed/observed scalar uniform type.",
+            "value": "float"
+          },
+          {
+            "kind": "symbol",
+            "notes": "Confirmed/observed scalar uniform type.",
+            "value": "int"
+          }
+        ]
+      }
+    }
+  ],
+  "hlsl": {
+    "entryPointStatus": "observed",
+    "preprocessor": {
+      "directives": [
+        "define",
+        "elif",
+        "else",
+        "endif",
+        "if",
+        "ifdef",
+        "ifndef",
+        "include",
+        "pragma",
+        "undef"
+      ],
+      "includeResolution": "quoted include relative to including file then project roots; angle includes configured roots; scope escapes unresolved",
+      "macroExpansion": "simple object/function-like macros with depth/size limits; unknown branches suppress diagnostics",
+      "notes": "Directive preservation and simple condition policy locked; user-visible system roots remain uncurated/empty and conservative.",
+      "policyStatus": "observed",
+      "preserveDirectives": true,
+      "provenance": [
+        "F01-HLSL-24..25; M3-GAP-022; F17-R4"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "systemIncludeRootsStatus": "uncertain"
+    },
+    "renderTargets": {
+      "additionalTextures": "ordered array entries map t1/s1..t15/s15 in space2",
+      "maxAdditional": 15,
+      "overflowDiagnostic": "texture-binding-limit",
+      "primaryTexture": "t0/s0 space2 reserved for scene draw texture",
+      "provenance": [
+        "F01-HLSL-35..38; F17-R4"
+      ],
+      "resolution": "static paths indexed for completion/hover; dynamic/unresolved advisory and skipped",
+      "reviewer": "zilant-f17-curation",
+      "status": "confirmed"
+    },
+    "ruleIdMappings": [
+      {
+        "canonical": "hlsl/expected-token",
+        "legacy": "expected-token",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/include-cycle",
+        "legacy": "include-cycle",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/include-unresolved",
+        "legacy": "include-unresolved",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/invalid-argument",
+        "legacy": "invalid-argument",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/invalid-directive",
+        "legacy": "invalid-directive",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/invalid-interface",
+        "legacy": "invalid-interface",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/invalid-literal",
+        "legacy": "invalid-literal",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/invalid-member",
+        "legacy": "invalid-member",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/invalid-texture-entry",
+        "legacy": "invalid-texture-entry",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/invalid-uniform-descriptor",
+        "legacy": "invalid-uniform-descriptor",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/limit-exceeded",
+        "legacy": "limit-exceeded",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/render-target-unresolved",
+        "legacy": "render-target-unresolved",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/texture-binding-limit",
+        "legacy": "texture-binding-limit",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/unexpected-token",
+        "legacy": "unexpected-token",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/unknown-function",
+        "legacy": "unknown-function",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/unknown-identifier",
+        "legacy": "unknown-identifier",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/unsupported-stage",
+        "legacy": "unsupported-stage",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/unterminated-construct",
+        "legacy": "unterminated-construct",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "canonical": "hlsl/unverified-uniform-type",
+        "legacy": "unverified-uniform-type",
+        "provenance": [
+          "F34-R9/F35-R10; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      }
+    ],
+    "textures": {
+      "additionalMax": 15,
+      "order": "array-order-t1-plus",
+      "provenance": [
+        "F01-HLSL-35..38; F17-R4"
+      ],
+      "reservedSlot": "t0/s0 space2",
+      "reviewer": "zilant-f17-curation",
+      "status": "confirmed"
+    },
+    "toolchain": {
+      "dxcStatus": "uncertain",
+      "dxcVersion": "unknown",
+      "provenance": "F01-HLSL-11..13; M3-GAP-020; F17-R4",
+      "reviewer": "zilant-f17-curation",
+      "shadercrossStatus": "observed",
+      "shadercrossVersion": "3.0.0",
+      "spirvCross": "unknown version; bundled headers Apache-2.0 OR MIT",
+      "spirvCrossPkgconfigVersion": "0.68.0",
+      "spirvCrossStatus": "uncertain",
+      "unknownFields": [
+        "dxcVersion",
+        "spirvCrossBinaryHashes"
+      ],
+      "verificationStatus": "observed"
+    },
+    "uniformContract": {
+      "additionalKeys": "unknown",
+      "cbufferBinding": "b0 space3",
+      "descriptorSchemaId": "schema.shader.uniform.descriptor",
+      "excludedLegacyFields": [
+        "name",
+        "shader_uniforms"
+      ],
+      "notes": "Fragment uniform cbuffer binding is name-agnostic; descriptor-to-member order mapping remains observed-only.",
+      "positionalMappingStatus": "observed",
+      "provenance": [
+        "F01-HLSL-27..30; M3-GAP-024"
+      ],
+      "requiredFields": [
+        "type",
+        "value"
+      ],
+      "reviewer": "zilant-f17-curation"
+    },
+    "wrapperStatus": "uncertain"
+  },
+  "overflow": {
+    "raw": "texture-binding-limit",
+    "resolution": {
+      "Canonical": "hlsl/texture-binding-limit",
+      "Legacy": true,
+      "Provenance": [
+        "F34-R9/F35-R10; F17-R4"
+      ],
+      "Raw": "texture-binding-limit",
+      "Reviewer": "zilant-f17-curation"
+    }
+  },
+  "profileId": "dragonruby-7.25",
+  "ruleIds": [
+    "asset/absolute-path",
+    "asset/ambiguous-path",
+    "asset/case-mismatch",
+    "asset/limit-exceeded",
+    "asset/missing",
+    "asset/naming-policy",
+    "asset/non-portable-separator",
+    "asset/out-of-root-path",
+    "asset/overlay-unverified",
+    "asset/path-syntax",
+    "asset/unicode-normalization",
+    "config/runtime-appname-length",
+    "config/runtime-derived-key",
+    "config/runtime-duplicate-key",
+    "config/runtime-invalid-value",
+    "config/runtime-limit-exceeded",
+    "config/runtime-malformed-line",
+    "config/runtime-unknown-key",
+    "correctness/duplicate-hash-key",
+    "correctness/duplicate-method-definition",
+    "correctness/unreachable-code",
+    "correctness/unused-local",
+    "correctness/unused-parameter",
+    "dragonruby/deprecated-api",
+    "dragonruby/invalid-arity",
+    "dragonruby/invalid-enum-value",
+    "dragonruby/removed-api",
+    "dragonruby/tier-restricted-api",
+    "dragonruby/unknown-argument-key",
+    "hlsl/expected-token",
+    "hlsl/include-cycle",
+    "hlsl/include-unresolved",
+    "hlsl/invalid-argument",
+    "hlsl/invalid-directive",
+    "hlsl/invalid-interface",
+    "hlsl/invalid-literal",
+    "hlsl/invalid-member",
+    "hlsl/invalid-texture-entry",
+    "hlsl/invalid-uniform-descriptor",
+    "hlsl/limit-exceeded",
+    "hlsl/render-target-unresolved",
+    "hlsl/texture-binding-limit",
+    "hlsl/unexpected-token",
+    "hlsl/unknown-function",
+    "hlsl/unknown-identifier",
+    "hlsl/unsupported-stage",
+    "hlsl/unterminated-construct",
+    "hlsl/unverified-uniform-type",
+    "lint/invalid-suppression",
+    "lint/unknown-suppression-rule",
+    "mruby/missing-stdlib-api",
+    "mruby/unsupported-syntax",
+    "rbs/conflicting-declaration",
+    "rbs/duplicate-declaration",
+    "rbs/expected-token",
+    "rbs/invalid-inline-annotation",
+    "rbs/invalid-inline-directive",
+    "rbs/invalid-literal",
+    "rbs/limit-exceeded",
+    "rbs/unexpected-token",
+    "rbs/unknown-name",
+    "rbs/unterminated-construct",
+    "syntax/expected-token",
+    "syntax/invalid-literal",
+    "syntax/invalid-utf8",
+    "syntax/limit-exceeded",
+    "syntax/non-utf8-encoding-declaration",
+    "syntax/unexpected-token",
+    "syntax/unterminated-construct",
+    "types/argument-type-mismatch",
+    "types/assignment-type-mismatch",
+    "types/block-type-mismatch",
+    "types/return-type-mismatch"
+  ],
+  "schema": {
+    "additionalKeys": "unknown",
+    "confidence": "curated",
+    "fields": [
+      {
+        "confidence": "curated",
+        "enumId": "enum.shader.uniform_type",
+        "id": "field.shader.uniform.descriptor.type",
+        "name": "type",
+        "notes": "Uniform type symbol; int/float are confirmed/observed, other symbols remain uncertain.",
+        "provenance": [
+          "F01-HLSL-27"
+        ],
+        "required": true,
+        "reviewer": "zilant-f17-curation",
+        "status": "curated",
+        "type": "enum"
+      },
+      {
+        "confidence": "curated",
+        "id": "field.shader.uniform.descriptor.value",
+        "name": "value",
+        "notes": "Ruby expression value; dynamic expressions allowed, no coercion or strict static type checks.",
+        "provenance": [
+          "F01-HLSL-27"
+        ],
+        "required": true,
+        "reviewer": "zilant-f17-curation",
+        "status": "curated",
+        "type": "any"
+      }
+    ],
+    "id": "schema.shader.uniform.descriptor",
+    "kind": "hash",
+    "notes": "Ordered descriptor fields type/value are authoritative; name and shader_uniforms are excluded legacy names; additionalKeys unknown.",
+    "ownerId": "GTK::Outputs#shader",
+    "provenance": [
+      "F01-HLSL-27..30; F17-R2/R4"
+    ],
+    "reviewer": "zilant-f17-curation",
+    "slot": "hash.uniforms[]",
+    "status": "curated"
+  },
+  "schemas": [
+    {
+      "additionalKeys": "unknown",
+      "confidence": "curated",
+      "fields": [
+        {
+          "confidence": "curated",
+          "id": "field.GTK.Outputs.audio.hash.input",
+          "name": "input",
+          "notes": "Audio input path string; array forms represent synthesis rather than file input.",
+          "provenance": [
+            "F01-AST-28; F33-R2"
+          ],
+          "reviewer": "zilant-f17-curation",
+          "status": "curated",
+          "type": "path"
+        }
+      ],
+      "id": "schema.outputs.audio.hash",
+      "kind": "hash",
+      "ownerId": "GTK::Outputs#audio",
+      "provenance": [
+        "F01-AST-28; F17-R2/R4"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "slot": "hash",
+      "status": "curated"
+    },
+    {
+      "additionalKeys": "unknown",
+      "confidence": "curated",
+      "fields": [
+        {
+          "confidence": "curated",
+          "id": "field.GTK.Outputs.shader.hash.path",
+          "name": "path",
+          "notes": "Shader path string; shader-loader asset annotation applies.",
+          "provenance": [
+            "F01-HLSL-27; F01-AST-28"
+          ],
+          "required": true,
+          "reviewer": "zilant-f17-curation",
+          "status": "curated",
+          "type": "path"
+        },
+        {
+          "confidence": "curated",
+          "id": "field.GTK.Outputs.shader.hash.textures",
+          "name": "textures",
+          "notes": "Ordered array of render-target symbols, never asset file paths.",
+          "provenance": [
+            "F01-HLSL-35..38"
+          ],
+          "reviewer": "zilant-f17-curation",
+          "status": "curated",
+          "type": "array"
+        },
+        {
+          "confidence": "curated",
+          "id": "field.GTK.Outputs.shader.hash.uniforms",
+          "name": "uniforms",
+          "notes": "Ordered array of {type:, value:} uniform descriptors.",
+          "provenance": [
+            "F01-HLSL-27..30"
+          ],
+          "reviewer": "zilant-f17-curation",
+          "status": "curated",
+          "type": "array"
+        }
+      ],
+      "id": "schema.outputs.shader.hash",
+      "kind": "hash",
+      "notes": "additionalKeys remains unknown for forward compatibility; extra keys are not hard-errored.",
+      "ownerId": "GTK::Outputs#shader",
+      "provenance": [
+        "F01-HLSL-27..38; F17-R2/R4"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "slot": "hash",
+      "status": "curated"
+    },
+    {
+      "additionalKeys": "unknown",
+      "confidence": "curated",
+      "id": "schema.outputs.sounds.element",
+      "items": {
+        "confidence": "curated",
+        "id": "field.GTK.Outputs.sounds.element.path",
+        "name": "element",
+        "notes": "String audio path element.",
+        "provenance": [
+          "F01-AST-28; F33-R2"
+        ],
+        "required": true,
+        "reviewer": "zilant-f17-curation",
+        "status": "curated",
+        "type": "path"
+      },
+      "kind": "array",
+      "ownerId": "GTK::Outputs#sounds",
+      "provenance": [
+        "F01-AST-28; F17-R2/R4"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "slot": "element",
+      "status": "curated"
+    },
+    {
+      "additionalKeys": "unknown",
+      "confidence": "partial",
+      "fields": [
+        {
+          "confidence": "partial",
+          "id": "field.GTK.Outputs.sprites.element.path",
+          "name": "path",
+          "notes": "Static file path string or permitted render-target/primitive symbol; full sprite primitive key schema is not authoritatively closed.",
+          "provenance": [
+            "F01-AST-27..30; F01-AST-06"
+          ],
+          "reviewer": "zilant-f17-curation",
+          "status": "partial",
+          "type": "any"
+        }
+      ],
+      "id": "schema.outputs.sprites.hash",
+      "kind": "hash",
+      "ownerId": "GTK::Outputs#sprites",
+      "provenance": [
+        "F01-AST-27..30; F17-R2/R4"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "slot": "element",
+      "status": "partial"
+    },
+    {
+      "additionalKeys": "unknown",
+      "confidence": "curated",
+      "fields": [
+        {
+          "confidence": "curated",
+          "enumId": "enum.shader.uniform_type",
+          "id": "field.shader.uniform.descriptor.type",
+          "name": "type",
+          "notes": "Uniform type symbol; int/float are confirmed/observed, other symbols remain uncertain.",
+          "provenance": [
+            "F01-HLSL-27"
+          ],
+          "required": true,
+          "reviewer": "zilant-f17-curation",
+          "status": "curated",
+          "type": "enum"
+        },
+        {
+          "confidence": "curated",
+          "id": "field.shader.uniform.descriptor.value",
+          "name": "value",
+          "notes": "Ruby expression value; dynamic expressions allowed, no coercion or strict static type checks.",
+          "provenance": [
+            "F01-HLSL-27"
+          ],
+          "required": true,
+          "reviewer": "zilant-f17-curation",
+          "status": "curated",
+          "type": "any"
+        }
+      ],
+      "id": "schema.shader.uniform.descriptor",
+      "kind": "hash",
+      "notes": "Ordered descriptor fields type/value are authoritative; name and shader_uniforms are excluded legacy names; additionalKeys unknown.",
+      "ownerId": "GTK::Outputs#shader",
+      "provenance": [
+        "F01-HLSL-27..30; F17-R2/R4"
+      ],
+      "reviewer": "zilant-f17-curation",
+      "slot": "hash.uniforms[]",
+      "status": "curated"
+    }
+  ],
+  "sourceResolvers": {
+    "require": [
+      {
+        "base": "game-root",
+        "confidence": "confirmed",
+        "entityId": "Object#require",
+        "extensions": [
+          ".rb",
+          ".rbc"
+        ],
+        "id": "source.Object.require.ruby",
+        "notes": "Ruby source require resolves against game root; .rbc compiled targets are never source-parsed.",
+        "profileId": "dragonruby-7.25",
+        "provenance": [
+          "F16 M3-LG-009..015; F17-R4"
+        ],
+        "resolver": "ruby-source",
+        "reviewer": "zilant-f17-curation",
+        "status": "confirmed",
+        "valuePolicy": "static-literal",
+        "version": "7.25"
+      },
+      {
+        "base": "game-root",
+        "confidence": "confirmed",
+        "entityId": "Object#require",
+        "extensions": [
+          ".hlsl"
+        ],
+        "id": "source.Object.require.shader",
+        "notes": "Raw .hlsl require is a shader compile source edge, not a Ruby load-graph edge.",
+        "profileId": "dragonruby-7.25",
+        "provenance": [
+          "F16 M3-LG-017; F01-HLSL-02..06; F17-R4"
+        ],
+        "resolver": "shader-source",
+        "reviewer": "zilant-f17-curation",
+        "status": "confirmed",
+        "valuePolicy": "static-literal",
+        "version": "7.25"
+      }
+    ],
+    "requireRelative": [
+      {
+        "base": "containing-file",
+        "confidence": "confirmed",
+        "entityId": "Object#require_relative",
+        "extensions": [
+          ".rb",
+          ".rbc"
+        ],
+        "id": "source.Object.require_relative.ruby",
+        "notes": "Ruby require_relative resolves relative to the containing file, then canonicalizes inside game root.",
+        "profileId": "dragonruby-7.25",
+        "provenance": [
+          "F16 M3-LG-011..015; F17-R4"
+        ],
+        "resolver": "ruby-source",
+        "reviewer": "zilant-f17-curation",
+        "status": "confirmed",
+        "valuePolicy": "static-literal",
+        "version": "7.25"
+      },
+      {
+        "base": "containing-file",
+        "confidence": "confirmed",
+        "entityId": "Object#require_relative",
+        "extensions": [
+          ".hlsl"
+        ],
+        "id": "source.Object.require_relative.shader",
+        "notes": "Relative .hlsl require is a shader source edge resolved from the containing file.",
+        "profileId": "dragonruby-7.25",
+        "provenance": [
+          "F16 M3-LG-011..017; F01-HLSL-02..06; F17-R4"
+        ],
+        "resolver": "shader-source",
+        "reviewer": "zilant-f17-curation",
+        "status": "confirmed",
+        "valuePolicy": "static-literal",
+        "version": "7.25"
+      }
+    ]
+  },
+  "tiers": [
+    {
+      "Authoritative": true,
+      "CapabilityID": "api.gtk_outputs_shader",
+      "Provenance": "F01-TIER-03/08; runtime version_pro? gate and shader tier decision",
+      "Reviewer": "zilant-f17-curation",
+      "Status": "denied",
+      "TargetID": "GTK::Outputs#shader",
+      "Tier": "standard"
+    },
+    {
+      "Authoritative": true,
+      "CapabilityID": "api.gtk_outputs_shader",
+      "Provenance": "F01-TIER-03/08; runtime version_pro? gate and shader tier decision",
+      "Reviewer": "zilant-f17-curation",
+      "Status": "allowed",
+      "TargetID": "GTK::Outputs#shader",
+      "Tier": "indie"
+    },
+    {
+      "Authoritative": true,
+      "CapabilityID": "api.gtk_outputs_shader",
+      "Provenance": "F01-TIER-03/08; runtime version_pro? gate and shader tier decision",
+      "Reviewer": "zilant-f17-curation",
+      "Status": "allowed",
+      "TargetID": "GTK::Outputs#shader",
+      "Tier": "pro"
+    },
+    {
+      "Authoritative": false,
+      "CapabilityID": "api.gtk_dlopen",
+      "Provenance": "F01-TIER-10; docs/api/runtime.md:314-335 Standard dev-only nuance",
+      "Reviewer": "zilant-f17-curation",
+      "Status": "uncertain",
+      "TargetID": "GTK#dlopen",
+      "Tier": "standard"
+    },
+    {
+      "Authoritative": true,
+      "CapabilityID": "api.gtk_dlopen",
+      "Provenance": "F01-TIER-10; docs/api/runtime.md:314-335 Standard dev-only nuance",
+      "Reviewer": "zilant-f17-curation",
+      "Status": "allowed",
+      "TargetID": "GTK#dlopen",
+      "Tier": "indie"
+    },
+    {
+      "Authoritative": true,
+      "CapabilityID": "api.gtk_dlopen",
+      "Provenance": "F01-TIER-10; docs/api/runtime.md:314-335 Standard dev-only nuance",
+      "Reviewer": "zilant-f17-curation",
+      "Status": "allowed",
+      "TargetID": "GTK#dlopen",
+      "Tier": "pro"
+    },
+    {
+      "Authoritative": true,
+      "CapabilityID": "feature.shaders",
+      "Provenance": "F01-TIER-03/08; runtime version_pro? gate",
+      "Reviewer": "zilant-f01-curation",
+      "Status": "denied",
+      "TargetID": "",
+      "Tier": "standard"
+    },
+    {
+      "Authoritative": true,
+      "CapabilityID": "feature.shaders",
+      "Provenance": "F01-TIER-03/08; runtime version_pro? gate",
+      "Reviewer": "zilant-f01-curation",
+      "Status": "allowed",
+      "TargetID": "",
+      "Tier": "indie"
+    },
+    {
+      "Authoritative": true,
+      "CapabilityID": "feature.shaders",
+      "Provenance": "F01-TIER-03/08; runtime version_pro? gate",
+      "Reviewer": "zilant-f01-curation",
+      "Status": "allowed",
+      "TargetID": "",
+      "Tier": "pro"
+    }
+  ]
+}

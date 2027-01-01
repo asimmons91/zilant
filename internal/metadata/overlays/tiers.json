@@ -79,6 +79,45 @@
       },
       "provenance": "F01 release/tier research; deploying-to-steam.md",
       "status": "decided"
+    },
+    {
+      "id": "api.gtk_outputs_shader",
+      "kind": "api",
+      "targetId": "GTK::Outputs#shader",
+      "availability": {
+        "standard": "denied",
+        "indie": "allowed",
+        "pro": "allowed"
+      },
+      "status": "decided",
+      "provenance": "F01-TIER-03/08; runtime version_pro? gate and shader tier decision",
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "api.gtk_dlopen",
+      "kind": "api",
+      "targetId": "GTK#dlopen",
+      "availability": {
+        "standard": "uncertain",
+        "indie": "allowed",
+        "pro": "allowed"
+      },
+      "status": "decided",
+      "provenance": "F01-TIER-10; docs/api/runtime.md:314-335 Standard dev-only nuance",
+      "reviewer": "zilant-f17-curation"
+    },
+    {
+      "id": "api.gtk_get_dlopen_path",
+      "kind": "api",
+      "targetId": "GTK#get_dlopen_path",
+      "availability": {
+        "standard": "uncertain",
+        "indie": "allowed",
+        "pro": "allowed"
+      },
+      "status": "decided",
+      "provenance": "F01-TIER-10; docs/api/runtime.md:314-335 Standard dev-only nuance",
+      "reviewer": "zilant-f17-curation"
     }
   ]
 }

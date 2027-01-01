@@ -10,10 +10,18 @@
         "provider": "dragonruby",
         "confidence": "oss-verified",
         "contract": {
+          "id": "contract.Kernel.tick_count",
+          "status": "curated",
+          "confidence": "curated",
           "arity": {
             "min": 0,
             "max": 0
-          }
+          },
+          "provenance": [
+            "F05 baseline arity; F17 curated closed contract"
+          ],
+          "reviewer": "zilant-f17-curation",
+          "notes": "No arguments; exact zero-positional arity retained from curated F05 baseline."
         },
         "provenance": [
           "docs/oss/dragon",
@@ -27,10 +35,18 @@
         "provider": "dragonruby",
         "confidence": "oss-verified",
         "contract": {
+          "id": "contract.Kernel.version_pro_",
+          "status": "curated",
+          "confidence": "curated",
           "arity": {
             "min": 0,
             "max": 0
-          }
+          },
+          "provenance": [
+            "F05 baseline arity; F01-TIER-02; F17 curated closed contract"
+          ],
+          "reviewer": "zilant-f17-curation",
+          "notes": "No arguments; exact zero-positional arity retained from curated F05 baseline."
         },
         "provenance": [
           "docs/oss/dragon/runtime/developer_support.rb"
@@ -43,10 +59,28 @@
         "provider": "dragonruby",
         "confidence": "doc-only-curated",
         "contract": {
+          "id": "contract.DR.read_file",
+          "status": "curated",
+          "confidence": "curated",
           "arity": {
             "min": 1,
             "max": 1
           },
+          "positionalRequired": [
+            {
+              "id": "field.DR.read_file.param.path",
+              "name": "path",
+              "type": "string",
+              "required": true,
+              "status": "curated",
+              "confidence": "curated",
+              "provenance": [
+                "F01-AST-27..32; docs/api/runtime.md:file-apis"
+              ],
+              "reviewer": "zilant-f17-curation",
+              "notes": "Game-root-relative path decoded from static string literal; asset-role annotation carries resolver policy."
+            }
+          ],
           "parameters": [
             {
               "name": "path",
@@ -54,7 +88,12 @@
               "direction": "input",
               "resolver": "file-read"
             }
-          ]
+          ],
+          "provenance": [
+            "F05 curated baseline; F01-AST-27..32; F17 curated closed contract"
+          ],
+          "reviewer": "zilant-f17-curation",
+          "notes": "Legacy embedded statusless parameter role retained for F17 compatibility migration."
         },
         "annotations": [
           {
@@ -131,7 +170,104 @@
         "provenance": [
           "docs/oss/dragon/outputs.rb"
         ],
-        "summary": "Queues a shader primitive for rendering."
+        "summary": "Queues a shader primitive for rendering.",
+        "tier": {
+          "standard": "denied",
+          "indie": "allowed",
+          "pro": "allowed"
+        }
+      },
+      {
+        "id": "GTK#dlopen",
+        "kind": "method",
+        "provider": "dragonruby",
+        "confidence": "oss-verified",
+        "provenance": [
+          "F01-TIER-10; docs/api/runtime.md:314-335"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "tier": {
+          "standard": "uncertain",
+          "indie": "allowed",
+          "pro": "allowed"
+        },
+        "contract": {
+          "status": "partial"
+        }
+      },
+      {
+        "id": "GTK#get_dlopen_path",
+        "kind": "method",
+        "provider": "dragonruby",
+        "confidence": "oss-verified",
+        "provenance": [
+          "F01-TIER-10; docs/api/runtime.md:314-335"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "tier": {
+          "standard": "uncertain",
+          "indie": "allowed",
+          "pro": "allowed"
+        },
+        "contract": {
+          "status": "partial"
+        }
+      },
+      {
+        "id": "GTK::Outputs#sounds",
+        "kind": "method",
+        "provider": "dragonruby",
+        "confidence": "oss-verified",
+        "contract": {
+          "status": "partial"
+        },
+        "provenance": [
+          "docs/oss/dragon/outputs.rb; F01-AST-28"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "summary": "Queues sound objects or audio file paths for playback."
+      },
+      {
+        "id": "GTK::Outputs#audio",
+        "kind": "method",
+        "provider": "dragonruby",
+        "confidence": "oss-verified",
+        "contract": {
+          "status": "partial"
+        },
+        "provenance": [
+          "docs/oss/dragon/outputs.rb; F01-AST-28"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "summary": "Holds active and queued audio channels."
+      },
+      {
+        "id": "Object#require",
+        "kind": "method",
+        "provider": "dragonruby",
+        "confidence": "oss-verified",
+        "contract": {
+          "status": "partial"
+        },
+        "provenance": [
+          "F16 M3-LG-001..018; docs/oss/dragon/runtime/require.rb:384-391; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "summary": "Loads a Ruby source or HLSL shader path through the runtime require entry point."
+      },
+      {
+        "id": "Object#require_relative",
+        "kind": "method",
+        "provider": "dragonruby",
+        "confidence": "oss-verified",
+        "contract": {
+          "status": "partial"
+        },
+        "provenance": [
+          "F16 M3-LG-011..017; docs/oss/dragon/runtime/require.rb:384-391; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "summary": "Loads a Ruby source or HLSL shader path relative to the containing file."
       }
     ],
     "mappings": [
@@ -156,19 +292,20 @@
       }
     ],
     "coverage": {
-      "entityCount": 7,
-      "mappingCount": 2,
+      "entityCount": 1856,
+      "mappingCount": 9,
       "contractStatusCounts": {
         "exact": 0,
-        "curated": 0,
-        "partial": 5,
-        "unknown": 2
+        "curated": 3,
+        "partial": 1849,
+        "unknown": 4
       },
-      "baseline": "initial-core",
+      "baseline": "F17-curated-baseline",
       "knownGaps": [
         "most documented APIs not yet curated",
         "native/FFI overlay baseline pending",
-        "docs mapping curation incremental"
+        "docs mapping curation incremental",
+        "F17 adds typed contracts/schemas/annotations incrementally; partial/unknown rows remain explicit gaps"
       ]
     },
     "assetAnnotations": [
@@ -219,6 +356,44 @@
           "docs/oss/dragon/outputs.rb; F01-AST-27..32"
         ],
         "reviewer": "zilant-f01-curation"
+      },
+      {
+        "id": "annotation.GTK.Outputs.sounds.element.path",
+        "entityId": "GTK::Outputs#sounds",
+        "fieldId": "field.GTK.Outputs.sounds.element.path",
+        "target": "element.path",
+        "assetKind": "audio",
+        "direction": "input",
+        "resolver": "loader",
+        "valuePolicy": "static-literal",
+        "profileId": "dragonruby-7.25",
+        "version": "7.25",
+        "status": "curated",
+        "confidence": "curated",
+        "provenance": [
+          "F01-AST-28; F33-R2"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "notes": "String entries queued through outputs.sounds are game-root-primary audio loader inputs."
+      },
+      {
+        "id": "annotation.GTK.Outputs.audio.hash.input",
+        "entityId": "GTK::Outputs#audio",
+        "fieldId": "field.GTK.Outputs.audio.hash.input",
+        "target": "hash.input",
+        "assetKind": "audio",
+        "direction": "input",
+        "resolver": "loader",
+        "valuePolicy": "static-literal",
+        "profileId": "dragonruby-7.25",
+        "version": "7.25",
+        "status": "curated",
+        "confidence": "curated",
+        "provenance": [
+          "F01-AST-28; F33-R2"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "notes": "Audio hash input strings are game-root-primary audio loader inputs."
       }
     ],
     "gaps": [
@@ -249,6 +424,292 @@
         "status": "reserved",
         "summary": "RBS core-profile signatures and availability inventory are populated by F13-F15 using additive hooks.",
         "provenance": "F05-R1; F01-RBS-10"
+      }
+    ],
+    "enums": [
+      {
+        "id": "enum.shader.uniform_type",
+        "kind": "symbol",
+        "status": "unknown",
+        "values": [
+          {
+            "value": "int",
+            "kind": "symbol",
+            "notes": "Confirmed/observed scalar uniform type."
+          },
+          {
+            "value": "float",
+            "kind": "symbol",
+            "notes": "Confirmed/observed scalar uniform type."
+          }
+        ],
+        "provenance": [
+          "F01-HLSL-27; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "notes": "Closed domain is unknown: int/float are confirmed/observed; other symbol types remain uncertain and must not be invalid-value errors."
+      }
+    ],
+    "schemas": [
+      {
+        "id": "schema.outputs.shader.hash",
+        "kind": "hash",
+        "ownerId": "GTK::Outputs#shader",
+        "slot": "hash",
+        "status": "curated",
+        "confidence": "curated",
+        "additionalKeys": "unknown",
+        "fields": [
+          {
+            "id": "field.GTK.Outputs.shader.hash.path",
+            "name": "path",
+            "type": "path",
+            "required": true,
+            "status": "curated",
+            "confidence": "curated",
+            "provenance": [
+              "F01-HLSL-27; F01-AST-28"
+            ],
+            "reviewer": "zilant-f17-curation",
+            "notes": "Shader path string; shader-loader asset annotation applies."
+          },
+          {
+            "id": "field.GTK.Outputs.shader.hash.textures",
+            "name": "textures",
+            "type": "array",
+            "required": false,
+            "status": "curated",
+            "confidence": "curated",
+            "provenance": [
+              "F01-HLSL-35..38"
+            ],
+            "reviewer": "zilant-f17-curation",
+            "notes": "Ordered array of render-target symbols, never asset file paths."
+          },
+          {
+            "id": "field.GTK.Outputs.shader.hash.uniforms",
+            "name": "uniforms",
+            "type": "array",
+            "required": false,
+            "status": "curated",
+            "confidence": "curated",
+            "provenance": [
+              "F01-HLSL-27..30"
+            ],
+            "reviewer": "zilant-f17-curation",
+            "notes": "Ordered array of {type:, value:} uniform descriptors."
+          }
+        ],
+        "provenance": [
+          "F01-HLSL-27..38; F17-R2/R4"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "notes": "additionalKeys remains unknown for forward compatibility; extra keys are not hard-errored."
+      },
+      {
+        "id": "schema.shader.uniform.descriptor",
+        "kind": "hash",
+        "ownerId": "GTK::Outputs#shader",
+        "slot": "hash.uniforms[]",
+        "status": "curated",
+        "confidence": "curated",
+        "additionalKeys": "unknown",
+        "fields": [
+          {
+            "id": "field.shader.uniform.descriptor.type",
+            "name": "type",
+            "type": "enum",
+            "required": true,
+            "enumId": "enum.shader.uniform_type",
+            "status": "curated",
+            "confidence": "curated",
+            "provenance": [
+              "F01-HLSL-27"
+            ],
+            "reviewer": "zilant-f17-curation",
+            "notes": "Uniform type symbol; int/float are confirmed/observed, other symbols remain uncertain."
+          },
+          {
+            "id": "field.shader.uniform.descriptor.value",
+            "name": "value",
+            "type": "any",
+            "required": true,
+            "status": "curated",
+            "confidence": "curated",
+            "provenance": [
+              "F01-HLSL-27"
+            ],
+            "reviewer": "zilant-f17-curation",
+            "notes": "Ruby expression value; dynamic expressions allowed, no coercion or strict static type checks."
+          }
+        ],
+        "provenance": [
+          "F01-HLSL-27..30; F17-R2/R4"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "notes": "Ordered descriptor fields type/value are authoritative; name and shader_uniforms are excluded legacy names; additionalKeys unknown."
+      },
+      {
+        "id": "schema.outputs.sounds.element",
+        "kind": "array",
+        "ownerId": "GTK::Outputs#sounds",
+        "slot": "element",
+        "status": "curated",
+        "confidence": "curated",
+        "additionalKeys": "unknown",
+        "items": {
+          "id": "field.GTK.Outputs.sounds.element.path",
+          "name": "element",
+          "type": "path",
+          "required": true,
+          "status": "curated",
+          "confidence": "curated",
+          "provenance": [
+            "F01-AST-28; F33-R2"
+          ],
+          "reviewer": "zilant-f17-curation",
+          "notes": "String audio path element."
+        },
+        "provenance": [
+          "F01-AST-28; F17-R2/R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "id": "schema.outputs.audio.hash",
+        "kind": "hash",
+        "ownerId": "GTK::Outputs#audio",
+        "slot": "hash",
+        "status": "curated",
+        "confidence": "curated",
+        "additionalKeys": "unknown",
+        "fields": [
+          {
+            "id": "field.GTK.Outputs.audio.hash.input",
+            "name": "input",
+            "type": "path",
+            "required": false,
+            "status": "curated",
+            "confidence": "curated",
+            "provenance": [
+              "F01-AST-28; F33-R2"
+            ],
+            "reviewer": "zilant-f17-curation",
+            "notes": "Audio input path string; array forms represent synthesis rather than file input."
+          }
+        ],
+        "provenance": [
+          "F01-AST-28; F17-R2/R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      },
+      {
+        "id": "schema.outputs.sprites.hash",
+        "kind": "hash",
+        "ownerId": "GTK::Outputs#sprites",
+        "slot": "element",
+        "status": "partial",
+        "confidence": "partial",
+        "additionalKeys": "unknown",
+        "fields": [
+          {
+            "id": "field.GTK.Outputs.sprites.element.path",
+            "name": "path",
+            "type": "any",
+            "required": false,
+            "status": "partial",
+            "confidence": "partial",
+            "provenance": [
+              "F01-AST-27..30; F01-AST-06"
+            ],
+            "reviewer": "zilant-f17-curation",
+            "notes": "Static file path string or permitted render-target/primitive symbol; full sprite primitive key schema is not authoritatively closed."
+          }
+        ],
+        "provenance": [
+          "F01-AST-27..30; F17-R2/R4"
+        ],
+        "reviewer": "zilant-f17-curation"
+      }
+    ],
+    "sourceResolvers": [
+      {
+        "id": "source.Object.require.ruby",
+        "entityId": "Object#require",
+        "resolver": "ruby-source",
+        "base": "game-root",
+        "extensions": [
+          ".rb",
+          ".rbc"
+        ],
+        "valuePolicy": "static-literal",
+        "profileId": "dragonruby-7.25",
+        "version": "7.25",
+        "status": "confirmed",
+        "confidence": "confirmed",
+        "provenance": [
+          "F16 M3-LG-009..015; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "notes": "Ruby source require resolves against game root; .rbc compiled targets are never source-parsed."
+      },
+      {
+        "id": "source.Object.require.shader",
+        "entityId": "Object#require",
+        "resolver": "shader-source",
+        "base": "game-root",
+        "extensions": [
+          ".hlsl"
+        ],
+        "valuePolicy": "static-literal",
+        "profileId": "dragonruby-7.25",
+        "version": "7.25",
+        "status": "confirmed",
+        "confidence": "confirmed",
+        "provenance": [
+          "F16 M3-LG-017; F01-HLSL-02..06; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "notes": "Raw .hlsl require is a shader compile source edge, not a Ruby load-graph edge."
+      },
+      {
+        "id": "source.Object.require_relative.ruby",
+        "entityId": "Object#require_relative",
+        "resolver": "ruby-source",
+        "base": "containing-file",
+        "extensions": [
+          ".rb",
+          ".rbc"
+        ],
+        "valuePolicy": "static-literal",
+        "profileId": "dragonruby-7.25",
+        "version": "7.25",
+        "status": "confirmed",
+        "confidence": "confirmed",
+        "provenance": [
+          "F16 M3-LG-011..015; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "notes": "Ruby require_relative resolves relative to the containing file, then canonicalizes inside game root."
+      },
+      {
+        "id": "source.Object.require_relative.shader",
+        "entityId": "Object#require_relative",
+        "resolver": "shader-source",
+        "base": "containing-file",
+        "extensions": [
+          ".hlsl"
+        ],
+        "valuePolicy": "static-literal",
+        "profileId": "dragonruby-7.25",
+        "version": "7.25",
+        "status": "confirmed",
+        "confidence": "confirmed",
+        "provenance": [
+          "F16 M3-LG-011..017; F01-HLSL-02..06; F17-R4"
+        ],
+        "reviewer": "zilant-f17-curation",
+        "notes": "Relative .hlsl require is a shader source edge resolved from the containing file."
       }
     ]
   }
