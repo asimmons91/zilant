@@ -92,7 +92,7 @@ repo_file_hashes:
   internal/metadata/rbs_validate.go: 0dfbcffb40f9d9f08d33596aa5430b2f2fe51f36ae5694b92ae1b58670e35e8a
   internal/metadata/registry.go: 3f18bbc8cf6357e685180abc47d83f86e3403fb2bf18a3fe210893550202068e
   internal/metadata/types.go: 00a0472900c3c74957d62e91b1b1ddd3c27ae298f5f78ee565a994e3713553cc
-  internal/metadata/validate.go: f6545658cfd8b7ba8c02ded17fc87a9a109f10abf2a6e8fdaf0ca056cc0eec5d
+  internal/metadata/validate.go: 30f446334914a75e21fb4386683ce906e363f892bccbecec4b32763d4e144e04
   internal/parser/expr.go: 109fcc633832921de05c87e54003babf542d1efe2f1615af6d84d5aa5b5b4ca1
   internal/parser/parser.go: 24189b89dbbb93439df2842fdd0542c61453099641271d62e8b285d033f83a9e
   internal/rbssigs/packs/dragonruby-7.25/manifest.json: 35e6e9e8b2d2558babd0b7ffd01e99d079d90f924239a5ee0744a65113041cf7

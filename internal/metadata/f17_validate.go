@@ -176,6 +176,14 @@ func validateAssetAnnotation(ownerID string, ann AssetAnnotation, assets AssetRe
 }
 
 func validateCallableParameter(entityID string, param CallableParameter, p *Pack, allowLegacyRole bool) error {
+	target := "param." + param.Name
+	if param.Name == "" {
+		target = "param." + param.ID
+	}
+	return validateCallableParameterAt(entityID, param, p, allowLegacyRole, target)
+}
+
+func validateCallableParameterAt(entityID string, param CallableParameter, p *Pack, allowLegacyRole bool, target string) error {
 	if strings.TrimSpace(param.Name) == "" && strings.TrimSpace(param.ID) == "" {
 		return fmt.Errorf("API entity %q contract parameter missing name/id", entityID)
 	}
@@ -201,10 +209,6 @@ func validateCallableParameter(entityID string, param CallableParameter, p *Pack
 		}
 		if param.Confidence != "" && !annotationStatuses[param.Confidence] {
 			return fmt.Errorf("API entity %q contract parameter invalid confidence %q", entityID, param.Confidence)
-		}
-		target := "param." + param.Name
-		if param.Name == "" {
-			target = "param." + param.ID
 		}
 		legacyBaseline := isLegacyAnnotationBaseline(entityID, target, param.AssetKind, param.Direction, param.Resolver)
 		if param.AssetKind != "" && !validAssetKind(param.AssetKind, AssetRegistry{}) {
@@ -253,7 +257,7 @@ func validateCallableParameter(entityID string, param CallableParameter, p *Pack
 	return nil
 }
 
-func validateCallableSignature(entityID string, sig *CallableSignature, p *Pack, allowLegacyRole bool) error {
+func validateCallableSignature(entityID string, sig *CallableSignature, p *Pack, allowLegacyRole bool, targetPrefix string) error {
 	if sig == nil {
 		return nil
 	}
@@ -268,11 +272,12 @@ func validateCallableSignature(entityID string, sig *CallableSignature, p *Pack,
 			return err
 		}
 	}
-	checkParams := func(label string, params []CallableParameter) error {
+	checkParams := func(label, slot string, params []CallableParameter) error {
 		seenName := map[string]bool{}
 		seenID := map[string]bool{}
-		for _, param := range params {
-			if err := validateCallableParameter(entityID, param, p, allowLegacyRole); err != nil {
+		for i, param := range params {
+			target := callableParamTarget(targetPrefix, slot, i, param)
+			if err := validateCallableParameterAt(entityID, param, p, allowLegacyRole, target); err != nil {
 				return err
 			}
 			if param.Name != "" {
@@ -292,21 +297,31 @@ func validateCallableSignature(entityID string, sig *CallableSignature, p *Pack,
 	}
 	for _, set := range []struct {
 		label  string
+		slot   string
 		params []CallableParameter
 	}{
-		{"parameters", sig.Parameters},
-		{"positionalRequired", sig.PositionalRequired},
-		{"positionalOptional", sig.PositionalOptional},
-		{"keywordRequired", sig.KeywordRequired},
-		{"keywordOptional", sig.KeywordOptional},
+		{"parameters", "param", sig.Parameters},
+		{"positionalRequired", "param", sig.PositionalRequired},
+		{"positionalOptional", "param", sig.PositionalOptional},
+		{"keywordRequired", "keyword", sig.KeywordRequired},
+		{"keywordOptional", "keyword", sig.KeywordOptional},
 	} {
-		if err := checkParams(set.label, set.params); err != nil {
+		if err := checkParams(set.label, set.slot, set.params); err != nil {
 			return err
 		}
 	}
-	for _, ptr := range []*CallableParameter{sig.RestPositional, sig.RestKeyword, sig.Block} {
-		if ptr != nil {
-			if err := validateCallableParameter(entityID, *ptr, p, allowLegacyRole); err != nil {
+	for _, single := range []struct {
+		label string
+		slot  string
+		ptr   *CallableParameter
+	}{
+		{"restPositional", "rest-positional", sig.RestPositional},
+		{"restKeyword", "keyword-rest", sig.RestKeyword},
+		{"block", "block", sig.Block},
+	} {
+		if single.ptr != nil {
+			target := callableParamTarget(targetPrefix, single.slot, 0, *single.ptr)
+			if err := validateCallableParameterAt(entityID, *single.ptr, p, allowLegacyRole, target); err != nil {
 				return err
 			}
 		}
@@ -360,16 +375,16 @@ func validateCallableContract(entityID string, c *CallableContract, p *Pack) err
 	if c.ID != "" && !contractIDRe.MatchString(c.ID) {
 		return fmt.Errorf("API entity %q contract invalid id %q", entityID, c.ID)
 	}
-	if err := validateCallableSignature(entityID, &c.CallableSignature, p, true); err != nil {
+	if err := validateCallableSignature(entityID, &c.CallableSignature, p, true, ""); err != nil {
 		return err
 	}
 	for i := range c.Overloads {
-		if err := validateCallableSignature(entityID, &c.Overloads[i], p, false); err != nil {
+		if err := validateCallableSignature(entityID, &c.Overloads[i], p, false, fmt.Sprintf("overload[%d].", i)); err != nil {
 			return fmt.Errorf("API entity %q contract overload %d: %w", entityID, i, err)
 		}
 	}
 	for i := range c.Variants {
-		if err := validateCallableSignature(entityID, &c.Variants[i], p, false); err != nil {
+		if err := validateCallableSignature(entityID, &c.Variants[i], p, false, fmt.Sprintf("variant[%d].", i)); err != nil {
 			return fmt.Errorf("API entity %q contract variant %d: %w", entityID, i, err)
 		}
 	}

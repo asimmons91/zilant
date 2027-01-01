@@ -856,6 +856,67 @@ func TestF17ValidationRejectsMalformedNewFields(t *testing.T) {
 				}
 			}
 		}},
+		{"statusless embedded keyword role", "new embedded asset annotations require canonical status", func(t *testing.T, p *Pack) {
+			for i := range p.API.Entities {
+				if p.API.Entities[i].ID == "DR.read_file" && p.API.Entities[i].Contract != nil {
+					p.API.Entities[i].Contract.KeywordRequired = append(p.API.Entities[i].Contract.KeywordRequired, CallableParameter{
+						Name: "path", AssetKind: "any-file", Direction: "input", Resolver: "file-read",
+					})
+				}
+			}
+		}},
+		{"statusless embedded rest positional role", "new embedded asset annotations require canonical status", func(t *testing.T, p *Pack) {
+			for i := range p.API.Entities {
+				if p.API.Entities[i].ID == "DR.read_file" && p.API.Entities[i].Contract != nil {
+					p.API.Entities[i].Contract.RestPositional = &CallableParameter{
+						Name: "path", AssetKind: "any-file", Direction: "input", Resolver: "file-read",
+					}
+				}
+			}
+		}},
+		{"statusless embedded rest keyword role", "new embedded asset annotations require canonical status", func(t *testing.T, p *Pack) {
+			for i := range p.API.Entities {
+				if p.API.Entities[i].ID == "DR.read_file" && p.API.Entities[i].Contract != nil {
+					p.API.Entities[i].Contract.RestKeyword = &CallableParameter{
+						Name: "path", AssetKind: "any-file", Direction: "input", Resolver: "file-read",
+					}
+				}
+			}
+		}},
+		{"statusless embedded block role", "new embedded asset annotations require canonical status", func(t *testing.T, p *Pack) {
+			for i := range p.API.Entities {
+				if p.API.Entities[i].ID == "DR.read_file" && p.API.Entities[i].Contract != nil {
+					p.API.Entities[i].Contract.Block = &CallableParameter{
+						Name: "path", AssetKind: "any-file", Direction: "input", Resolver: "file-read",
+					}
+				}
+			}
+		}},
+		{"config tier note content", "fenced code", func(t *testing.T, p *Pack) {
+			for i := range p.ConfigSchemas {
+				if len(p.ConfigSchemas[i].TierNotes) > 0 {
+					for tier := range p.ConfigSchemas[i].TierNotes {
+						p.ConfigSchemas[i].TierNotes[tier] = "```text\nforbidden\n```"
+						return
+					}
+				}
+				for j := range p.ConfigSchemas[i].Keys {
+					if len(p.ConfigSchemas[i].Keys[j].TierNotes) > 0 {
+						for tier := range p.ConfigSchemas[i].Keys[j].TierNotes {
+							p.ConfigSchemas[i].Keys[j].TierNotes[tier] = "```text\nforbidden\n```"
+							return
+						}
+					}
+				}
+			}
+			t.Fatal("no config tier notes found")
+		}},
+		{"hlsl rule mapping legacy content", "fenced code", func(t *testing.T, p *Pack) {
+			p.HLSL.RuleIDMappings[0].Legacy = "```text\nforbidden\n```"
+		}},
+		{"curation consumer content", "fenced code", func(t *testing.T, p *Pack) {
+			p.Curation.Gaps[0].Consumers = append(p.Curation.Gaps[0].Consumers, "```text\nforbidden\n```")
+		}},
 		{"hlsl rule mapping provenance content", "concise content limit", func(t *testing.T, p *Pack) {
 			p.HLSL.RuleIDMappings[0].Provenance = []string{strings.Repeat("x", 500)}
 		}},

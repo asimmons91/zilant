@@ -180,7 +180,12 @@
   compatible same-rank legacy+canonical embedded merging; remaining HLSL/curation
   provenance content scans; empty docsPath rejection for new rules) — all fixed
   and pushed to PR #12.
-- Round 3: pending.
+- Round 3: 2 findings (slot-aware legacy embedded baseline validation so
+  statusless keyword/rest/block roles on baseline entities are rejected;
+  ValidateContent coverage for config tier notes, HLSL rule-mapping/toolchain/
+  render-target/preprocessor fields, asset suffix metadata, reviewer fields, and
+  curation ledger fields) — all fixed and pushed to PR #12.
+- Round 4: pending.
 - Offline gates above to be recorded green after PR CI.
 - No M3-D1–M3-D22 decision changed; F18+ implementation not started.
 
