@@ -493,6 +493,9 @@ func (cs *compatState) compatible(expected, actual Type, depth int) (bool, bool)
 		if actual.Kind == Base && actual.Base == "nil" {
 			return true, true
 		}
+		if actual.Kind == Class && actual.Name == "NilClass" {
+			return true, true
+		}
 		if actual.Kind == Optional && actual.Inner != nil {
 			return cs.compatible(expected, *actual.Inner, depth+1)
 		}

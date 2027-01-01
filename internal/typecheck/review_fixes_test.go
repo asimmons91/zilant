@@ -2842,3 +2842,119 @@ end
 		t.Fatalf("union-nil / nil-bool compatibility diagnostics missing: %+v", ds)
 	}
 }
+
+func TestReviewFixOptionalNilClassCompatibility(t *testing.T) {
+	if ok, known := rbstypes.Compatible(rbstypes.OptionalType(rbstypes.Named("String")), rbstypes.Named("NilClass"), nil); !known || !ok {
+		t.Fatalf("String? vs NilClass = ok=%v known=%v", ok, known)
+	}
+	rbs := `class OptNilClass
+  def maybe: () -> NilClass
+  def takes: (String?) -> void
+  def run: () -> void
+end
+`
+	ruby := `class OptNilClass
+  def run
+    takes(maybe())
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	if ds := checkReviewRuby(t, env, ruby, ""); len(ds) != 0 {
+		t.Fatalf("optional/NilClass false diagnostics: %+v", ds)
+	}
+}
+
+func TestReviewFixUnresolvedGenericSuffixAndShadowedMethodTypeParam(t *testing.T) {
+	suffixRBS := `module A
+  class Box[in T]
+  end
+end
+class User
+  def takes: (Box[String]) -> void
+  def make: () -> Box[Integer]
+  def run: () -> void
+end
+`
+	suffixRuby := `class User
+  def run
+    takes(make())
+  end
+end
+`
+	suffixEnv := buildReviewEnv(t, suffixRBS, suffixRuby, nil)
+	if !hasDiag(suffixEnv.Diagnostics(), "rbs/unknown-name", "Box") {
+		t.Fatalf("unresolved Box unknown-name missing: %+v", suffixEnv.Diagnostics())
+	}
+	if ds := checkReviewRuby(t, suffixEnv, suffixRuby, ""); len(ds) != 0 {
+		t.Fatalf("unresolved generic suffix caused false diagnostics: %+v", ds)
+	}
+
+	shadowRBS := `class Box[T]
+  def use: (Integer) -> void
+end
+class User
+  def make: () -> Box[Integer]
+  def run: () -> void
+end
+`
+	shadowRuby := `class User
+  def run
+    make().use("str")
+  end
+end
+`
+	shadowEnv := buildReviewEnv(t, shadowRBS, shadowRuby, nil)
+	shadowDS := checkReviewRuby(t, shadowEnv, shadowRuby, "")
+	if len(shadowDS) != 1 || shadowDS[0].Code != "types/argument-type-mismatch" || !strings.Contains(shadowDS[0].Message, "expected Integer, got String") {
+		t.Fatalf("class generic substitution broken: %+v", shadowDS)
+	}
+	methodRBS := `class Box[T]
+  def map: [T] (T) -> T
+end
+class User
+  def make: () -> Box[Integer]
+  def run: () -> void
+end
+`
+	methodRuby := `class User
+  def run
+    make().map("str")
+  end
+end
+`
+	methodEnv := buildReviewEnv(t, methodRBS, methodRuby, nil)
+	if ds := checkReviewRuby(t, methodEnv, methodRuby, ""); len(ds) != 0 {
+		t.Fatalf("shadowed method type param substituted with class arg: %+v", ds)
+	}
+}
+
+func TestReviewFixSetterAssignmentChecksRHSAndReceiver(t *testing.T) {
+	rbs := `class SetterBox
+  attr_writer x: Integer
+  def takes_int: (Integer) -> void
+  def run: () -> void
+end
+`
+	ruby := `class SetterBox
+  def run
+    self.x = "bad"
+    self.x = 1
+    b = SetterBox.new
+    b.x = "bad2"
+    y = (self.x = "bad3")
+    takes_int(y)
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	ds := checkReviewRuby(t, env, ruby, "")
+	if len(ds) != 3 {
+		t.Fatalf("setter assignment diagnostics = %+v", ds)
+	}
+	for _, d := range ds {
+		if d.Code != "types/argument-type-mismatch" || !strings.Contains(d.Message, "x=") || !strings.Contains(d.Message, "expected Integer, got String") {
+			t.Fatalf("unexpected setter diagnostic: %+v", d)
+		}
+	}
+}

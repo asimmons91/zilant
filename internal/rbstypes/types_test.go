@@ -124,6 +124,7 @@ func TestTypeModelCompatibilityTable(t *testing.T) {
 		{"literal symbol to Symbol", Named("Symbol"), LiteralType("symbol", "a"), true, true},
 		{"literal bool to bool", BaseType("bool"), LiteralType("boolean", "true"), true, true},
 		{"expected optional nil", OptionalType(Named("Integer")), BaseType("nil"), true, true},
+		{"expected optional NilClass", OptionalType(Named("Integer")), Named("NilClass"), true, true},
 		{"expected optional integer", OptionalType(Named("Integer")), Named("Integer"), true, true},
 		{"expected optional vs union nil", OptionalType(Named("Integer")), UnionType(Named("Integer"), BaseType("nil")), true, true},
 		{"expected optional vs bad union", OptionalType(Named("Integer")), UnionType(Named("Integer"), Named("String")), false, true},

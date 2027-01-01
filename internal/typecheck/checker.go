@@ -2011,6 +2011,16 @@ func (c *checker) visitAssignment(n *syntax.Node) rbstypes.Type {
 		return rbstypes.UnknownType()
 	}
 	switch left.Kind {
+	case syntax.NodeMethodCall, syntax.NodeSafeNavigationCall:
+		return c.checkSetterAssignment(left, rhsType, right, n)
+	case syntax.NodeIndexExpression:
+		if recv := left.Child("receiver"); recv != nil {
+			_ = c.visitExpr(recv)
+		}
+		if args := left.Child("args"); args != nil {
+			c.visitArgList(args)
+		}
+		return rhsType
 	case syntax.NodeVariableReference:
 		name := strings.TrimSpace(nodeText(c.src, left))
 		if strings.HasPrefix(name, "@") && !strings.HasPrefix(name, "@@") {
@@ -2063,6 +2073,73 @@ func (c *checker) visitAssignment(n *syntax.Node) rbstypes.Type {
 			}
 		}
 		return rhsType
+	}
+	return rhsType
+}
+
+func receiverOwnerKind(recvType rbstypes.Type) (string, string) {
+	switch recvType.Kind {
+	case rbstypes.Singleton:
+		return recvType.Name, "singleton-method"
+	case rbstypes.Class, rbstypes.Interface, rbstypes.Alias:
+		return recvType.Name, "instance-method"
+	case rbstypes.Literal:
+		return literalBaseName(recvType), "instance-method"
+	case rbstypes.Base:
+		if recvType.Base == "bool" {
+			return "TrueClass", "instance-method"
+		}
+		if recvType.Base == "nil" {
+			return "NilClass", "instance-method"
+		}
+	}
+	return "", ""
+}
+
+func (c *checker) checkSetterAssignment(left *syntax.Node, rhsType rbstypes.Type, right, assign *syntax.Node) rbstypes.Type {
+	if left == nil {
+		return rhsType
+	}
+	name := strings.TrimSpace(nodeText(c.src, left.Child("callee")))
+	recvType := c.selfType
+	if recv := left.Child("receiver"); recv != nil {
+		recvType = c.visitExpr(recv)
+	}
+	if name == "" {
+		return rhsType
+	}
+	if left.Kind == syntax.NodeSafeNavigationCall {
+		if recvType.Kind == rbstypes.Unknown || recvType.Kind == rbstypes.Optional || recvType.Kind == rbstypes.Union ||
+			(recvType.Kind == rbstypes.Base && (recvType.Base == "nil" || recvType.Base == "untyped")) {
+			return rhsType
+		}
+	}
+	recvType = c.resolveReceiverAlias(recvType)
+	if recvType.Kind == rbstypes.Unknown || recvType.Kind == rbstypes.Optional || recvType.Kind == rbstypes.Union {
+		return rhsType
+	}
+	owner, kind := receiverOwnerKind(recvType)
+	if owner == "" {
+		return rhsType
+	}
+	setterName := name
+	if !strings.HasSuffix(setterName, "=") {
+		setterName += "="
+	}
+	sig := c.env.LookupMethod(owner, setterName, kind)
+	if sig == nil {
+		return rhsType
+	}
+	sig = c.substituteReceiverMethod(sig, recvType)
+	if sig.Sig.UntypedArgs {
+		return rhsType
+	}
+	before := len(c.diags)
+	c.checkArgsAgainst(owner+sepFor(kind)+setterName, sig.Sig.Params, sig.Sig.Params,
+		[]actualArg{{typ: rhsType, span: assignmentSpan(right, assign)}}, assign.Span,
+		"types/argument-type-mismatch", "argument type mismatch")
+	if len(c.diags) > before {
+		return rbstypes.UnknownType()
 	}
 	return rhsType
 }

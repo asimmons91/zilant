@@ -270,25 +270,6 @@ func (e *Environment) GenericParams(name string) ([]rbstypes.TypeParamInfo, bool
 			return out, true
 		}
 	}
-	// Unique suffix lookup for class names rendered relative to a namespace.
-	suffix := "::" + n
-	found := ""
-	count := 0
-	for k, c := range e.classes {
-		if len(c.typeParams) == 0 {
-			continue
-		}
-		if strings.HasSuffix(k, suffix) {
-			count++
-			if found == "" || k < found {
-				found = k
-			}
-		}
-	}
-	if count == 1 {
-		c := e.classes[found]
-		return cloneTypeParamInfos(c.typeParams), true
-	}
 	return nil, false
 }
 
@@ -769,31 +750,58 @@ func substituteTypePtr(t *rbstypes.Type, subst map[string]rbstypes.Type, stack m
 	return &cp
 }
 
+func filterMethodTypeSubst(subst map[string]rbstypes.Type, params []rbstypes.TypeParamInfo) map[string]rbstypes.Type {
+	if len(subst) == 0 || len(params) == 0 {
+		return subst
+	}
+	var filtered map[string]rbstypes.Type
+	for _, tp := range params {
+		if tp.Name == "" {
+			continue
+		}
+		if _, shadowed := subst[tp.Name]; !shadowed {
+			continue
+		}
+		if filtered == nil {
+			filtered = make(map[string]rbstypes.Type, len(subst))
+			for name, typ := range subst {
+				filtered[name] = typ
+			}
+		}
+		delete(filtered, tp.Name)
+	}
+	if filtered != nil {
+		return filtered
+	}
+	return subst
+}
+
 func substituteAliasMethod(m rbstypes.Method, subst map[string]rbstypes.Type, stack map[string]bool, depth int) rbstypes.Method {
 	out := m
-	out.TypeParams = substituteTypeParamInfos(m.TypeParams, subst, stack, depth)
-	out.SelfBinding = substituteTypePtr(m.SelfBinding, subst, stack, depth)
+	localSubst := filterMethodTypeSubst(subst, m.TypeParams)
+	out.TypeParams = substituteTypeParamInfos(m.TypeParams, localSubst, stack, depth)
+	out.SelfBinding = substituteTypePtr(m.SelfBinding, localSubst, stack, depth)
 	if len(m.Params) > 0 {
 		out.Params = make([]rbstypes.Param, len(m.Params))
 		for i, p := range m.Params {
-			p.Type = substituteAliasType(p.Type, subst, stack, depth+1)
+			p.Type = substituteAliasType(p.Type, localSubst, stack, depth+1)
 			out.Params[i] = p
 		}
 	}
 	if m.Block != nil {
 		b := *m.Block
-		b.SelfBinding = substituteTypePtr(m.Block.SelfBinding, subst, stack, depth)
+		b.SelfBinding = substituteTypePtr(m.Block.SelfBinding, localSubst, stack, depth)
 		if len(m.Block.Params) > 0 {
 			b.Params = make([]rbstypes.Param, len(m.Block.Params))
 			for i, p := range m.Block.Params {
-				p.Type = substituteAliasType(p.Type, subst, stack, depth+1)
+				p.Type = substituteAliasType(p.Type, localSubst, stack, depth+1)
 				b.Params[i] = p
 			}
 		}
-		b.Return = substituteAliasType(m.Block.Return, subst, stack, depth+1)
+		b.Return = substituteAliasType(m.Block.Return, localSubst, stack, depth+1)
 		out.Block = &b
 	}
-	out.Return = substituteAliasType(m.Return, subst, stack, depth+1)
+	out.Return = substituteAliasType(m.Return, localSubst, stack, depth+1)
 	return out
 }
 

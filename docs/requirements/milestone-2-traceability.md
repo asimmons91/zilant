@@ -126,8 +126,12 @@
   parameters; compatibility union/nil/bool edges; CLI scope diagnostic
   attribution and cancellation; concurrent-reader race coverage; and CLI docs
   synchronization. The authorized review/fix loop cap was reached after round
-  10 with all reported round-10 findings fixed; a final clean manual re-review
-  remains pending before declaring Milestone 2 complete.
+  10 with all reported round-10 findings fixed. Follow-up review fixes then
+  addressed optional/NilClass compatibility, unresolved generic suffix
+  variance lookup, method type-parameter shadowing during receiver generic
+  substitution, and setter-assignment (`self.x = value`) method-call checking;
+  a final clean manual re-review remains pending before declaring Milestone 2
+  complete.
 
 ## Sign-off checklist
 
