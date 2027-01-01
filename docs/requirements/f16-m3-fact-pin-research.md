@@ -170,7 +170,7 @@ F16 may also add offline repository-tooling checks/tests validating manifest str
 
 ## 6. Acceptance criteria
 
-- Scope/non-shipped boundary and sequencing/fold-in gate implemented and documented; only research/manifest/docs/traceability artifacts (and optional synthetic manifest entries) added.
+- Scope/non-shipped boundary and sequencing/fold-in gate implemented and documented; only research/manifest/docs/traceability artifacts, allowed offline repository-tooling checks/tests validating manifest/citations/gap IDs/fixture/license boundaries, and optional synthetic manifest entries are added.
 - All six required artifacts exist under `docs/research/m3/`: fact sheets for load graph, metadata contract inventory, provider facts, formatter edge cases, consolidated gap register, and
   deterministic source manifest.
 - Every fact/claim has status/confidence and valid `$SDK/...` path/line or public URL+revision/access date citations; no unverifiable claims presented as confirmed; open/uncertain items explicit.
