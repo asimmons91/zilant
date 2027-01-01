@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/asimmons91/zilant/internal/diag"
@@ -2232,5 +2233,400 @@ end
 	}
 	if env.Declared("ModSelf") {
 		t.Fatalf("conflicted module retained declared status")
+	}
+}
+
+func TestReviewRound9MultipleForTargetsUnknown(t *testing.T) {
+	rbs := `class MultiForTargets
+  def takes_string: (String) -> void
+  def run: () -> void
+end
+`
+	ruby := `class MultiForTargets
+  def run
+    a = 1
+    b = 1
+    for a, b in [["x", "y"]]
+      takes_string(a)
+      takes_string(b)
+    end
+    takes_string(a)
+    takes_string(b)
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	if ds := checkReviewRuby(t, env, ruby, ""); len(ds) != 0 {
+		t.Fatalf("multiple for targets retained stale types: %+v", ds)
+	}
+}
+
+func TestReviewRound9ModifierAndShortCircuitLocalFlow(t *testing.T) {
+	rbs := `class ModifierLocals
+  def takes_string: (String) -> void
+  def takes_int: (Integer) -> void
+  def run: (bool flag) -> void
+  def maybe: (bool flag) -> void
+  def known: () -> void
+end
+`
+	ruby := `class ModifierLocals
+  def run(flag)
+    x = "ok"
+    x = 1 if false
+    takes_string(x)
+    x = 1 unless true
+    takes_string(x)
+    x = 1 while false
+    takes_string(x)
+    x = 1 until true
+    takes_string(x)
+    false && (x = 1)
+    takes_string(x)
+    true || (x = 1)
+    takes_string(x)
+    nil && (x = 1)
+    takes_string(x)
+    "truthy" || (x = 1)
+    takes_string(x)
+    false || (x = 1)
+    takes_int(x)
+  end
+  def maybe(flag)
+    x = "ok"
+    x = 1 if flag
+    takes_string(x)
+  end
+  def known
+    x = "ok"
+    x = 1 if true
+    takes_int(x)
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	if ds := checkReviewRuby(t, env, ruby, ""); len(ds) != 0 {
+		t.Fatalf("modifier/short-circuit local flow false diagnostics: %+v", ds)
+	}
+}
+
+func TestReviewRound9DestructuredBlockParamsShadowAndStayUnknown(t *testing.T) {
+	rbs := `class DestructuredParams
+  def takes_string: (String) -> void
+  def takes_block: () { (Array[Integer]) -> void } -> void
+  def run: () -> void
+end
+`
+	ruby := `class DestructuredParams
+  def run
+    k = 1
+    v = 1
+    takes_block do |(k, v)|
+      takes_string(k)
+      takes_string(v)
+    end
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	if ds := checkReviewRuby(t, env, ruby, ""); len(ds) != 0 {
+		t.Fatalf("destructured block params left stale outer types: %+v", ds)
+	}
+}
+
+func TestReviewRound9RescueClausesUsePreBodyLocals(t *testing.T) {
+	rbs := `class RescueBodyLocals
+  def takes_string: (String) -> void
+  def run: () -> void
+  def use_block: () -> void
+  def block_taker: () { () -> void } -> void
+end
+`
+	ruby := `class RescueBodyLocals
+  def run
+    x = "old"
+    upstream
+    x = 1
+  rescue
+    takes_string(x)
+  end
+  def use_block
+    x = "old"
+    block_taker do
+      upstream
+      x = 1
+    rescue
+      takes_string(x)
+    end
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	if ds := checkReviewRuby(t, env, ruby, ""); len(ds) != 0 {
+		t.Fatalf("rescue clauses inherited post-body locals: %+v", ds)
+	}
+}
+
+func TestReviewRound9ConflictingClassAliasesInvalidatedAndUnresolvedNoSuffix(t *testing.T) {
+	env := buildReviewEnv(t, "", "", func(o *Options) {
+		o.RBSFiles = []File{
+			{Path: "sig/a.rbs", Content: []byte("class AliasConflict = String\n")},
+			{Path: "sig/b.rbs", Content: []byte("class AliasConflict = Integer\n")},
+			{Path: "sig/c.rbs", Content: []byte("class AliasUser\n  def takes: (AliasConflict) -> void\n  def run: () -> void\nend\n")},
+		}
+	})
+	ds := env.Diagnostics()
+	if !hasDiag(ds, "rbs/conflicting-declaration", "AliasConflict") {
+		t.Fatalf("conflicting class aliases not diagnosed: %+v", ds)
+	}
+	if got, ok := env.ResolveAlias("AliasConflict", nil); ok && got.Kind != rbstypes.Unknown {
+		t.Fatalf("conflicting class alias retained definition: %+v", got)
+	}
+	if _, ok := env.ResolveClassReference("", "AliasConflict"); ok {
+		t.Fatalf("conflicting class alias resolved as class")
+	}
+	ruby := `class AliasUser
+  def run
+    takes(1)
+  end
+end
+`
+	if tds := checkReviewRuby(t, env, ruby, ""); len(tds) != 0 {
+		t.Fatalf("conflicting class alias caused false mismatch: %+v", tds)
+	}
+	// The same collision is order-independent: a dependent declaration between
+	// the two conflicting aliases must not retain the first target.
+	reordered := buildReviewEnv(t, "", "", func(o *Options) {
+		o.RBSFiles = []File{
+			{Path: "sig/a.rbs", Content: []byte("class AliasConflict = String\n")},
+			{Path: "sig/b.rbs", Content: []byte("class AliasUser\n  def takes: (AliasConflict) -> void\n  def run: () -> void\nend\n")},
+			{Path: "sig/c.rbs", Content: []byte("class AliasConflict = Integer\n")},
+		}
+	})
+	if rds := checkReviewRuby(t, reordered, ruby, ""); len(rds) != 0 {
+		t.Fatalf("order-dependent conflicting class alias mismatch: %+v", rds)
+	}
+
+	unresolved := buildReviewEnv(t, `module A
+  type foo = Integer
+end
+class B
+  def takes: (foo) -> void
+end
+`, "", nil)
+	uds := unresolved.Diagnostics()
+	if !hasDiag(uds, "rbs/unknown-name", "foo") {
+		t.Fatalf("unresolved alias unknown-name missing: %+v", uds)
+	}
+	if got, ok := unresolved.ResolveAlias("foo", nil); ok && got.Kind != rbstypes.Unknown {
+		t.Fatalf("unresolved alias expanded by suffix match: %+v", got)
+	}
+	if got, ok := unresolved.ResolveAlias("A::foo", nil); !ok || got.Name != "Integer" {
+		t.Fatalf("explicit qualified alias failed: %+v ok=%v", got, ok)
+	}
+	check := `class B
+  def run
+    takes("str")
+  end
+end
+`
+	if tds := checkReviewRuby(t, unresolved, check, ""); len(tds) != 0 {
+		t.Fatalf("unresolved alias suffix expansion caused false mismatch: %+v", tds)
+	}
+}
+
+func TestReviewRound9MethodBlockElseUnreachableAfterDeflection(t *testing.T) {
+	rbs := `class ElseAfterReturn
+  def g: () -> Integer
+  def block_taker: () { () -> Integer } -> void
+  def use_block: () -> Integer
+end
+`
+	ruby := `class ElseAfterReturn
+  def g
+    return 1
+  rescue
+    return 2
+  else
+    "bad"
+  end
+  def use_block
+    block_taker do
+      return 1
+    rescue
+      return 2
+    else
+      "bad"
+    end
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	if ds := checkReviewRuby(t, env, ruby, ""); len(ds) != 0 {
+		t.Fatalf("unreachable method/block else result checked after return: %+v", ds)
+	}
+}
+
+func TestReviewRound9DefaultParameterExpressionsTraversed(t *testing.T) {
+	rbs := `class DefaultParams
+  def takes_int: (Integer) -> void
+  def run: () -> void
+  def use_lambda: () -> void
+end
+`
+	ruby := `class DefaultParams
+  def run(x = takes_int("bad"))
+    x
+  end
+  def use_lambda
+    f = ->(x = takes_int("bad2")) { x }
+    f.call
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	ds := checkReviewRuby(t, env, ruby, "")
+	if diagCodes(ds)["types/argument-type-mismatch"] != 2 {
+		t.Fatalf("default parameter expressions not traversed: %+v", ds)
+	}
+}
+
+func TestReviewRound9CaseWhenConditionAssignmentsCarryForward(t *testing.T) {
+	rbs := `class CaseWhenFlow
+  def takes_int: (Integer) -> void
+  def run: () -> void
+end
+`
+	ruby := `class CaseWhenFlow
+  def run
+    y = "ok"
+    x = 1
+    case x
+    when (y = 1)
+      1
+    when 2
+      takes_int(y)
+    else
+      takes_int(y)
+    end
+  end
+end
+`
+	env := buildReviewEnv(t, rbs, ruby, nil)
+	if ds := checkReviewRuby(t, env, ruby, ""); len(ds) != 0 {
+		t.Fatalf("case when condition assignments not carried: %+v", ds)
+	}
+}
+
+func TestReviewRound9EnvironmentConcurrentReaders(t *testing.T) {
+	env := buildReviewEnv(t, `type alias_a = String
+class GenericEnv[T < Integer]
+  def apply: (T) -> T
+end
+FOO: Integer
+class BadRef
+  def x: (MissingConcurrentName) -> void
+end
+`, `class GenericEnv
+  def hello
+    "hi"
+  end
+end
+`, nil)
+	if len(env.Diagnostics()) == 0 {
+		t.Fatalf("expected an environment diagnostic for concurrent check")
+	}
+	if env.Coverage().ProfileID == "" {
+		t.Fatalf("missing coverage")
+	}
+	const workers = 8
+	const iterations = 40
+	var wg sync.WaitGroup
+	errCh := make(chan string, workers)
+	for w := 0; w < workers; w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := 0; i < iterations; i++ {
+				alias, ok := env.ResolveAlias("alias_a", nil)
+				if !ok || alias.Kind != rbstypes.Class || alias.Name != "String" {
+					errCh <- fmt.Sprintf("alias = %+v ok=%v", alias, ok)
+					return
+				}
+				alias.Name = "Mutated"
+				again, _ := env.ResolveAlias("alias_a", nil)
+				if again.Name != "String" {
+					errCh <- fmt.Sprintf("alias leaked mutation: %+v", again)
+					return
+				}
+				sig := env.LookupMethod("GenericEnv", "apply", "instance-method")
+				if sig == nil || sig.Sig.Return.Kind != rbstypes.Variable || sig.Sig.Return.Name != "T" {
+					errCh <- fmt.Sprintf("method = %+v", sig)
+					return
+				}
+				sig.Sig.Return.Name = "Mutated"
+				sig.Sig.Params[0].Type.Name = "Mutated"
+				sig2 := env.LookupMethod("GenericEnv", "apply", "instance-method")
+				if sig2 == nil || sig2.Sig.Return.Name != "T" || sig2.Sig.Params[0].Type.Name != "T" {
+					errCh <- fmt.Sprintf("method leaked mutation: %+v", sig2)
+					return
+				}
+				params, ok := env.GenericParams("GenericEnv")
+				if !ok || len(params) != 1 || params[0].Upper == nil || params[0].Upper.Name != "Integer" {
+					errCh <- fmt.Sprintf("params = %+v ok=%v", params, ok)
+					return
+				}
+				params[0].Upper.Name = "Mutated"
+				params[0].Variance = "out"
+				params2, _ := env.GenericParams("GenericEnv")
+				if params2[0].Upper == nil || params2[0].Upper.Name != "Integer" || params2[0].Variance != "" {
+					errCh <- fmt.Sprintf("params leaked mutation: %+v", params2)
+					return
+				}
+				con, ok := env.LookupConstant("", "FOO")
+				if !ok || con.Name != "Integer" {
+					errCh <- fmt.Sprintf("constant = %+v ok=%v", con, ok)
+					return
+				}
+				con.Name = "Mutated"
+				if con2, _ := env.LookupConstant("", "FOO"); con2.Name != "Integer" {
+					errCh <- fmt.Sprintf("constant leaked mutation: %+v", con2)
+					return
+				}
+				cov := env.Coverage()
+				if cov.Methods != cov.ByKind["method"] || cov.ProfileID == "" {
+					errCh <- fmt.Sprintf("coverage mismatch: %+v", cov)
+					return
+				}
+				cov.ByKind["method"] = 999999
+				if cov.ByLayer == nil {
+					cov.ByLayer = map[string]SourceCount{}
+				}
+				cov.ByLayer["project"] = SourceCount{Files: 99}
+				cov2 := env.Coverage()
+				if cov2.ByKind["method"] == 999999 || cov2.ByLayer["project"].Files == 99 {
+					errCh <- fmt.Sprintf("coverage leaked mutation: %+v", cov2)
+					return
+				}
+				diags := env.Diagnostics()
+				if len(diags) == 0 {
+					errCh <- "diagnostics unexpectedly empty"
+					return
+				}
+				wantMsg := diags[0].Message
+				diags[0].Message = "Mutated"
+				diags[0].Path = "mutated.rbs"
+				diags2 := env.Diagnostics()
+				if diags2[0].Message != wantMsg || diags2[0].Path == "mutated.rbs" {
+					errCh <- fmt.Sprintf("diagnostics leaked mutation: %+v", diags2[0])
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	close(errCh)
+	for msg := range errCh {
+		t.Fatal(msg)
 	}
 }

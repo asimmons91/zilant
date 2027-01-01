@@ -328,3 +328,46 @@ func TestF15LintScopeLimitDiagnosticOncePerScope(t *testing.T) {
 		t.Fatalf("scope limit diagnostic count=%d diagnostics=%+v", count, doc.Diagnostics)
 	}
 }
+
+type cancelOnScopeReadFS struct {
+	workspace.FileSystem
+	cancel       context.CancelFunc
+	cancelSuffix string
+	canceled     bool
+	afterCancel  []string
+}
+
+func (f *cancelOnScopeReadFS) ReadFile(name string) ([]byte, error) {
+	if f.canceled {
+		f.afterCancel = append(f.afterCancel, name)
+	}
+	b, err := f.FileSystem.ReadFile(name)
+	if !f.canceled && strings.HasSuffix(name, f.cancelSuffix) {
+		f.canceled = true
+		f.cancel()
+	}
+	return b, err
+}
+
+func TestF15ScopeEnvironmentBuildHonorsCancellationInFileLoop(t *testing.T) {
+	fsys := workspace.NewMapFS()
+	fsys.AddFile("/ws/zilant.toml", "schema-version = 1\n[rbs]\ntype-diagnostics = \"error\"\n")
+	fsys.AddFile("/ws/app/main.rb", "puts 1\n")
+	fsys.AddFile("/ws/app/a.rb", "puts 2\n")
+	fsys.AddFile("/ws/app/b.rb", "puts 3\n")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	wrapped := &cancelOnScopeReadFS{FileSystem: fsys, cancel: cancel, cancelSuffix: "/app/a.rb"}
+	var out, errBuf bytes.Buffer
+	code := Run(RunOptions{
+		Args: []string{"lint", "--format", "json", "app/main.rb"}, Stdin: strings.NewReader(""),
+		Stdout: &out, Stderr: &errBuf, FS: wrapped, Env: map[string]string{}, CWD: "/ws", Platform: "linux",
+		Capabilities: TerminalCapabilities{}, Context: ctx, CancelExit: 143,
+	})
+	if code != 143 || !strings.Contains(errBuf.String(), "canceled") {
+		t.Fatalf("scope env cancellation code=%d stdout=%s stderr=%s", code, out.String(), errBuf.String())
+	}
+	if len(wrapped.afterCancel) != 0 {
+		t.Fatalf("scope environment kept reading after cancellation: %v", wrapped.afterCancel)
+	}
+}

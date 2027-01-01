@@ -189,6 +189,12 @@ func (st *typesAnalysisState) scopeDiagnostics(ctx *rootContext, env *typecheck.
 }
 
 func (st *typesAnalysisState) environment(ctx context.Context, ctxRoot *rootContext, targetPath string, targetContent []byte, profile syntax.Profile, targetRBS bool) (*typecheck.Environment, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if ctxRoot == nil {
 		// Best-effort single-file context.
 		files := []typecheck.File{{Path: targetPath, Content: append([]byte(nil), targetContent...)}}
@@ -203,7 +209,7 @@ func (st *typesAnalysisState) environment(ctx context.Context, ctxRoot *rootCont
 	if env, ok := st.envByCtx[ctxRoot.Key]; ok {
 		return env, nil
 	}
-	opts, err := st.buildEnvOptions(ctxRoot, profile)
+	opts, err := st.buildEnvOptions(ctx, ctxRoot, profile)
 	if err != nil {
 		return nil, err
 	}
@@ -211,13 +217,22 @@ func (st *typesAnalysisState) environment(ctx context.Context, ctxRoot *rootCont
 	// first build so explicit .rbs/.rb targets outside discovery (for example
 	// `lint a.rbs b.rbs`) participate in the same environment cache.
 	for _, tr := range st.targetsByCtx[ctxRoot.Key] {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		var content []byte
 		if tr.Display == targetPath {
 			content = append([]byte(nil), targetContent...)
 		} else if tr.Stdin {
 			continue
 		} else {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
 			b, rerr := st.rt.opts.FS.ReadFile(tr.Path)
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
 			if rerr != nil {
 				return nil, rerr
 			}
@@ -280,7 +295,10 @@ func upsertTypeFile(files []typecheck.File, path string, content []byte) []typec
 	return append(files, typecheck.File{Path: path, Content: content})
 }
 
-func (st *typesAnalysisState) buildEnvOptions(ctxRoot *rootContext, profile syntax.Profile) (typecheck.Options, error) {
+func (st *typesAnalysisState) buildEnvOptions(ctx context.Context, ctxRoot *rootContext, profile syntax.Profile) (typecheck.Options, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	rt := st.rt
 	opts := typecheck.Options{
 		ProfileID: ctxRoot.Engine.ProfileID, SyntaxProfile: profile,
@@ -299,8 +317,14 @@ func (st *typesAnalysisState) buildEnvOptions(ctxRoot *rootContext, profile synt
 	if scopeRoot == "" {
 		return opts, nil
 	}
+	if err := ctx.Err(); err != nil {
+		return opts, err
+	}
 	disc := rt.discoveryOptions(ctxRoot)
 	recs, _, derr := workspace.Discover(rt.opts.FS, scopeRoot, disc)
+	if err := ctx.Err(); err != nil {
+		return opts, err
+	}
 	if derr != nil {
 		return opts, derr
 	}
@@ -309,6 +333,9 @@ func (st *typesAnalysisState) buildEnvOptions(ctxRoot *rootContext, profile synt
 	opts.ConfigRBSPaths = append([]string(nil), configuredPatterns...)
 	seenRBS := map[string]bool{}
 	for _, r := range recs {
+		if err := ctx.Err(); err != nil {
+			return opts, err
+		}
 		if r.Excluded {
 			continue
 		}
@@ -318,7 +345,13 @@ func (st *typesAnalysisState) buildEnvOptions(ctxRoot *rootContext, profile synt
 			if r.Role == workspace.RoleNativeExtension {
 				continue
 			}
+			if err := ctx.Err(); err != nil {
+				return opts, err
+			}
 			b, rerr := rt.opts.FS.ReadFile(r.AbsPath)
+			if err := ctx.Err(); err != nil {
+				return opts, err
+			}
 			if rerr != nil {
 				return opts, rerr
 			}
@@ -342,7 +375,13 @@ func (st *typesAnalysisState) buildEnvOptions(ctxRoot *rootContext, profile synt
 			if !matches || seenRBS[display] {
 				continue
 			}
+			if err := ctx.Err(); err != nil {
+				return opts, err
+			}
 			b, rerr := rt.opts.FS.ReadFile(r.AbsPath)
+			if err := ctx.Err(); err != nil {
+				return opts, err
+			}
 			if rerr != nil {
 				return opts, rerr
 			}

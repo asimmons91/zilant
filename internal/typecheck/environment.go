@@ -679,20 +679,6 @@ func (e *Environment) findAliasKey(n string) string {
 	if _, ok := e.typeAliases[n]; ok {
 		return n
 	}
-	suffix := "::" + n
-	found := ""
-	count := 0
-	for k := range e.typeAliases {
-		if strings.HasSuffix(k, suffix) {
-			count++
-			if found == "" || k < found {
-				found = k
-			}
-		}
-	}
-	if count == 1 {
-		return found
-	}
 	return ""
 }
 
@@ -2088,14 +2074,9 @@ func (b *builder) canonicalClassStoreName(key string) string {
 	if k == "" {
 		return ""
 	}
-	if _, ok := b.env.classes[k]; ok {
-		return k
-	}
-	if meta, ok := b.env.aliasMeta[k]; ok && meta.classAliasTarget != "" {
-		if concrete := b.derefClassKey(k); concrete != "" {
-			return concrete
-		}
-	}
+	// Keep alias names as stored keys; alias targets are resolved after all
+	// declarations are merged so file/declaration order cannot freeze a
+	// stale target before a same-layer conflict invalidates the alias.
 	return k
 }
 
@@ -2940,11 +2921,7 @@ func (b *builder) mergeTypeAlias(name string, t rbstypes.Type, layer string, ord
 				b.addDiag(diagPath, "rbs/duplicate-declaration", "rbs", fmt.Sprintf("duplicate type alias %s", name), b.spanRange(diagPath, span))
 			} else {
 				b.addDiag(diagPath, "rbs/conflicting-declaration", "rbs", fmt.Sprintf("conflicting type alias %s", name), b.spanRange(diagPath, span))
-				b.env.typeAliases[name] = rbstypes.UnknownType()
-				oldMeta.params = nil
-				oldMeta.variances = nil
-				oldMeta.typeParamInfos = nil
-				b.env.aliasMeta[name] = oldMeta
+				b.invalidateAlias(name)
 			}
 			return false
 		}
@@ -3398,6 +3375,9 @@ func (b *builder) resolveClassSupers() error {
 		}
 		meta := b.env.aliasMeta[name]
 		if meta.classAliasTarget == "" {
+			continue
+		}
+		if cur, ok := b.env.typeAliases[name]; !ok || cur.Kind == rbstypes.Unknown {
 			continue
 		}
 		if key, ambiguous, _ := b.resolveRefName(meta.classAliasTarget, meta.classAliasNS, meta.classAliasUses); key != "" && !ambiguous {
