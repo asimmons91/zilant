@@ -262,9 +262,11 @@ is not exposed by the observed API and arbitrary SDL sampler/storage bindings ar
 not claimed. Provider evidence (SDL renderer binds draw texture at slot 0 then
 custom sampler bindings in order; max 16 samplers/stage) plus legacy docs yields a
 maximum of 15 additional entries (`t1..t15`/`s1..s15`); static-literal arrays over
-15 emit `texture-binding-limit` (configurable severity), dynamic/unknown lengths
-skip. Render targets created via `outputs[:name]`/`args.outputs[:name]` are indexed
-as symbols; completion offers known render-target symbols, go-to-definition links
+15 emit `texture-binding-limit` with fixed warning severity in v1 (configurable
+severity deferred until a deliberate config-schema extension), dynamic/unknown
+lengths skip. Render targets created via `outputs[:name]`/`args.outputs[:name]`
+are indexed as symbols; completion offers known render-target symbols,
+go-to-definition links
 declarations, hover shows resolved target and assigned `tN`/`sN` slot. Unresolved
 static target symbols are advisory `render-target-unresolved` warnings/statuses
 (dynamic/external/dependency creation possible); dynamic expressions/interpolations/
@@ -1288,9 +1290,14 @@ contexts without CI/users executing engine code.
 
 ### 4.9 Quality gates and facts to confirm
 
-- Protocol tests for UTF-16 positions, incremental document sync, cancellation, and
-  capability negotiation/fallback paths
-- End-to-end tests against Neovim and VS Code reference clients
+- Required offline protocol tests for real stdio JSON-RPC framing, UTF-16 positions,
+  incremental document sync, cancellation/debounce, capability negotiation/fallback
+  paths, diagnostics, completion/hover/signature resolve, code actions/fixes,
+  formatting/refusal, config reload/workspace isolation, and shutdown/stdout purity
+- Optional maintainer-run smoke harnesses against Neovim and VS Code reference
+  clients outside required public CI/PR/release gates (synthetic projects, pinned
+  editor versions); required CI never installs editors or requires network/runtime
+  integration
 - Latency tests against section 1 budgets, including large documents and many assets
 - No request-path blocking from indexing, linting, or type analysis
 
@@ -1303,7 +1310,8 @@ Facts to confirm (dependencies on earlier sections):
 - DragonRuby API surface and resolution rules for asset-path arguments
 - Project RBS file conventions (`sig/**/*.rbs` default plus config paths) and
   RBS 4.4.1 / Zilant Inline RBS v1 compatibility checks
-- First reference clients for automated testing (proposed: Neovim and VS Code)
+- Reference clients for optional maintainer-run smoke harnesses: Neovim and VS
+  Code (protocol-level offline LSP conformance tests gate required CI)
 
 ## 5. Linter
 
@@ -1438,8 +1446,8 @@ Starter categories:
 ## 6. Formatter
 
 “Prettier-inspired” is a design philosophy: deterministic, opinionated, width-aware
-layout with very few options. Exact style rules live in a written style
-specification with golden tests.
+layout with very few options. Exact style rules live in the written
+`docs/formatter-style-spec.md` specification with golden tests.
 
 ### 6.1 Formatter scope
 
@@ -1815,8 +1823,10 @@ Common conventions:
 - CI matrix covers Linux x86_64, Linux arm64 (required native GitHub-hosted
   `ubuntu-24.04-arm` job, or equivalent native arm64 runner), macOS arm64/x86_64,
   Windows x86_64; runs unit tests, race detector where supported, parser/RBS/HLSL/
-  formatter golden tests, fuzzing smoke, CLI output contract tests, and LSP
-  end-to-end tests with Neovim and VS Code. Pull-request CI runs Linux amd64/arm64
+  formatter golden tests, fuzzing smoke, CLI output contract tests, and offline
+  protocol-level LSP conformance tests. Neovim/VS Code reference-client smoke
+  harnesses are optional maintainer-run checks outside required public CI/PR/release
+  gates. Pull-request CI runs Linux amd64/arm64
   only for speed (the codebase has few OS-specific APIs); the full macOS
   (`macos-15`/`macos-15-intel`) and Windows (`windows-2022`) native matrix runs on
   pushes to `main` and is required by release preflight on release commits.
