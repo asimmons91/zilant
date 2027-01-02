@@ -1,0 +1,250 @@
+{
+  "schemaVersion": 1,
+  "workspaceRoot": "/fixture-workspace",
+  "explicitTests": [
+    "tests/foo_tests.rb"
+  ],
+  "featureTags": [
+    "roles",
+    "boot-entry",
+    "dual-boot",
+    "explicit-test",
+    "ordinary",
+    "conditional-special",
+    "auto-test",
+    "literal-require",
+    "folded-concat",
+    "require-relative",
+    "conditional-context",
+    "method-context",
+    "block-context",
+    "unknown-silent",
+    "missing-target",
+    "out-of-root",
+    "absolute-target",
+    "shader-target",
+    "compiled-target",
+    "cycle",
+    "bom-crlf",
+    "malformed",
+    "invalid-utf8",
+    "nested-isolation",
+    "candidate-missing-boot",
+    "rb-only-boot",
+    "case-mismatch",
+    "backslash-separator",
+    "extension-append"
+  ],
+  "roots": [
+    {
+      "root": "game-a",
+      "tags": [
+        "roles",
+        "boot-entry",
+        "explicit-test",
+        "ordinary",
+        "conditional-special",
+        "auto-test",
+        "literal-require",
+        "folded-concat",
+        "require-relative",
+        "conditional-context",
+        "method-context",
+        "block-context",
+        "unknown-silent",
+        "missing-target",
+        "out-of-root",
+        "absolute-target",
+        "shader-target",
+        "compiled-target",
+        "cycle",
+        "bom-crlf",
+        "malformed",
+        "invalid-utf8",
+        "nested-isolation",
+        "rb-only-boot",
+        "case-mismatch",
+        "backslash-separator",
+        "extension-append"
+      ],
+      "rootStatus": "confirmed",
+      "bootStatus": "confirmed",
+      "bootSelected": "app/main.rb",
+      "bootDual": false,
+      "fileRoles": {
+        "app/main.rb": "boot-entry",
+        "app/a.rb": "ordinary",
+        "app/repl.rb": "conditional-special",
+        "tests/foo_tests.rb": "auto-discovered-test",
+        "sig/game.rbs": "rbs",
+        "shaders/demo.hlsl": "hlsl"
+      },
+      "parseStatuses": {
+        "parsed": 18,
+        "compiled-target": 1,
+        "malformed": 1,
+        "invalid-utf8": 1,
+        "not-applicable": 2
+      },
+      "callStatusCounts": {
+        "extracted": 23,
+        "unknown": 1,
+        "unrecognized-receiver": 1,
+        "invalid-arguments": 0
+      },
+      "targetStatusCounts": {
+        "resolved": 16,
+        "compiled-target": 1,
+        "missing-target": 2,
+        "out-of-root": 1,
+        "absolute": 1,
+        "unsupported-target": 2
+      },
+      "edgeKindCounts": {
+        "confirmed-boot": 10,
+        "confirmed-explicit-test": 1,
+        "conditional-candidate": 6
+      },
+      "bootReachable": [
+        "app/a.rb",
+        "app/b.rb",
+        "app/bom.rb",
+        "app/bom_target.rb",
+        "app/compiled.rbc",
+        "app/helper.rb",
+        "app/main.rb",
+        "lib/data.js.rb",
+        "lib/raw.txt.rb",
+        "lib/util.rb"
+      ],
+      "conditionalCandidateFiles": [
+        "app/a.rb",
+        "app/and_only.rb",
+        "app/block_only.rb",
+        "app/conditional.rb",
+        "app/method_only.rb",
+        "app/repl_only.rb"
+      ],
+      "explicitReachable": {
+        "tests/foo_tests.rb": [
+          "app/test_helper.rb",
+          "tests/foo_tests.rb"
+        ]
+      },
+      "coverage": {
+        "files": 23,
+        "rubyFiles": 20,
+        "calls": 25,
+        "edges": 17,
+        "bootReachable": 10,
+        "explicitTestReachable": 2,
+        "combinedReachable": 12,
+        "conditionalCandidateFiles": 6
+      }
+    },
+    {
+      "root": "game-a/nested",
+      "tags": [
+        "nested-isolation",
+        "boot-entry"
+      ],
+      "rootStatus": "confirmed",
+      "bootStatus": "confirmed",
+      "bootSelected": "app/main.rb",
+      "bootDual": false,
+      "bootReachable": [
+        "app/inner.rb",
+        "app/main.rb"
+      ],
+      "coverage": {
+        "files": 2,
+        "rubyFiles": 2,
+        "calls": 1,
+        "edges": 1,
+        "bootReachable": 2
+      }
+    },
+    {
+      "root": "game-b",
+      "tags": [
+        "dual-boot",
+        "compiled-target"
+      ],
+      "rootStatus": "confirmed",
+      "bootStatus": "confirmed",
+      "bootSelected": "app/main.rbc",
+      "bootDual": true,
+      "parseStatuses": {
+        "parsed": 2,
+        "compiled-target": 1
+      },
+      "bootReachable": [
+        "app/main.rbc"
+      ],
+      "coverage": {
+        "files": 3,
+        "rubyFiles": 2,
+        "calls": 1,
+        "edges": 1,
+        "bootReachable": 1,
+        "conditionalCandidateFiles": 1
+      },
+      "fileRoles": {
+        "app/main.rb": "boot-entry",
+        "app/main.rbc": "boot-entry",
+        "app/extra.rb": "ordinary"
+      },
+      "callStatusCounts": {
+        "extracted": 1,
+        "unknown": 0,
+        "unrecognized-receiver": 0,
+        "invalid-arguments": 0
+      },
+      "targetStatusCounts": {
+        "resolved": 1
+      },
+      "edgeKindCounts": {
+        "confirmed-boot": 0,
+        "confirmed-explicit-test": 0,
+        "conditional-candidate": 1
+      },
+      "conditionalCandidateFiles": [
+        "app/extra.rb"
+      ]
+    },
+    {
+      "root": "game-c",
+      "tags": [
+        "candidate-missing-boot",
+        "missing-target"
+      ],
+      "rootStatus": "candidate-missing-boot-entry",
+      "bootStatus": "candidate-missing-boot-entry",
+      "bootSelected": "",
+      "bootDual": false,
+      "bootReachable": [],
+      "coverage": {
+        "files": 2,
+        "rubyFiles": 1,
+        "calls": 1,
+        "edges": 0,
+        "bootReachable": 0
+      },
+      "callStatusCounts": {
+        "extracted": 1,
+        "unknown": 0,
+        "unrecognized-receiver": 0,
+        "invalid-arguments": 0
+      },
+      "targetStatusCounts": {
+        "missing-target": 1
+      },
+      "edgeKindCounts": {
+        "confirmed-boot": 0,
+        "confirmed-explicit-test": 0,
+        "conditional-candidate": 0
+      },
+      "conditionalCandidateFiles": []
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+puts :method_only

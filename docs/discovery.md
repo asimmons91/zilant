@@ -172,3 +172,17 @@ including read-only errors and symlink loop bounds) for tests. Consumers:
   abstraction for bounded SDK inspection.
 - F13–F36/F20+: snapshots/records/events/matchers without content parsing or
   semantic indexing in F06.
+
+
+## Load graph (F18) consumer note
+
+`internal/loadgraph` consumes F06 snapshots/canonical `FileID`s and layout
+metadata without duplicating discovery/matching/watching. It classifies the
+DESIGN §3.6 Ruby roles (`boot-entry`, `conditional-special`,
+`auto-discovered-test`, contextual `explicit-test`, `ordinary`), preserves
+non-Ruby F06 roles, resolves F16-pinned static `require`/`require_relative`
+paths, builds confirmed boot/explicit-test edges plus conditional candidates,
+and exposes immutable per-root snapshots/update hooks/limits/coverage. See
+[loadgraph.md](loadgraph.md) for the role table, resolution rules, consumer
+guide, and F16 gap fold-in. F06 remains the sole owner of discovery, path
+safety, exclusions, symlinks, and workspace events.

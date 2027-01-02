@@ -47,7 +47,8 @@ func TestCommittedParserBenchmarkBaselinesAndEnvelope(t *testing.T) {
 		isM1Parser := strings.Contains(bl.ID, "/BenchmarkParse")
 		isM2RBS := strings.Contains(bl.ID, "/BenchmarkRBS")
 		isM2Types := strings.Contains(bl.ID, "/internal/typecheck/Benchmark") || strings.Contains(bl.ID, "/internal/cli/Benchmark")
-		if !isM1Parser && !isM2RBS && !isM2Types {
+		isF18LoadGraph := strings.Contains(bl.ID, "/internal/loadgraph/Benchmark")
+		if !isM1Parser && !isM2RBS && !isM2Types && !isF18LoadGraph {
 			t.Errorf("baseline id should be canonical benchmark name: %s", bl.ID)
 		}
 		if strings.HasSuffix(bl.ID, "-16") {
@@ -56,7 +57,7 @@ func TestCommittedParserBenchmarkBaselinesAndEnvelope(t *testing.T) {
 		if isM1Parser && (bl.RunnerClass != "github-actions-linux-amd64" || bl.Provisional) {
 			t.Errorf("M1 baseline platform/gate provenance = %+v", bl)
 		}
-		if isM2RBS || isM2Types {
+		if isM2RBS || isM2Types || isF18LoadGraph {
 			switch bl.RunnerClass {
 			case "local-dev-linux-amd64":
 				if !bl.Provisional {
@@ -94,6 +95,11 @@ func TestCommittedParserBenchmarkBaselinesAndEnvelope(t *testing.T) {
 	}
 	if id := "github.com/asimmons91/zilant/internal/cli/BenchmarkLintWithTypeDiagnostics1000Lines"; !seen[id] {
 		t.Errorf("missing F15 combined lint baseline %s", id)
+	}
+	for _, name := range []string{"BenchmarkLoadGraphBuild1000Line", "BenchmarkLoadGraphUpdate1000Line", "BenchmarkRequireResolve"} {
+		if id := "github.com/asimmons91/zilant/internal/loadgraph/" + name; !seen[id] {
+			t.Errorf("missing F18 loadgraph baseline %s", id)
+		}
 	}
 	for _, name := range []string{"BenchmarkParse1000Line", "BenchmarkParseLargeFlat", "BenchmarkParseMalformedRecovery"} {
 		id := "github.com/asimmons91/zilant/internal/parser/" + name

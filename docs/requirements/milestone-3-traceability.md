@@ -2,10 +2,11 @@
 
 - **Status:** In progress — F16 fact-pin implementation is complete (PR #11,
   user sign-off recorded 2027-01-01). F17 metadata contract curation
-  implementation is complete (PR #12 code review clean after round 5; user
-  implementation sign-off recorded 2027-01-01; ready to merge after green CI).
-  F18–F19 and F27–F36 implementation has not started. Milestone 3 is not
-  complete.
+  implementation is complete (PR #12, merged `0ffef6d`; user sign-off recorded
+  2027-01-01). F18 file-role/static-require/load-graph implementation is
+  complete on PR #13 (code review clean after round 3; user implementation
+  sign-off recorded 2027-01-02; ready to merge after green CI). F19 and
+  F27–F36 implementation has not started. Milestone 3 is not complete.
 - **Decision log:** `docs/requirements/milestone-3-decisions.md` (M3-D1–M3-D22).
 - **Requirement contracts:** F16 (`f16-m3-fact-pin-research.md`), F17
   (`f17-metadata-contract-curation.md`), F18
@@ -21,6 +22,12 @@
   `docs/metadata-coverage.json`; `testdata/fixtures/f17/`,
   `testdata/goldens/f17/`; `docs/metadata.md`/`docs/diagnostics.md`/
   `docs/config.md`/`docs/ci.md`.
+- **F18 artifacts:** `internal/loadgraph/` model/extraction/resolution/graph/
+  snapshot/update/limits/coverage APIs, `docs/loadgraph.md`,
+  `docs/discovery.md` consumer note, `testdata/fixtures/f18/` (manifest,
+  multi-root fixture tree, tagged `expectations.json`), `testdata/goldens/f18/`,
+  `FuzzLoadGraph`/`FuzzRequireResolve` targets, load-graph benchmarks/
+  `benchmarks/baselines.json` entries.
 - **Future reports:** M3 metadata/rule/provider/formatter coverage reports and
   gates will be added with their feature implementations (M3-D20/M3-D22).
 
@@ -166,8 +173,8 @@
 ### F17 review/sign-off status
 
 - Implementation captured 2027-01-01; PR #12 code review clean after round 5;
-  user implementation sign-off recorded 2027-01-01; ready to merge after green
-  CI.
+  user implementation sign-off recorded 2027-01-01; merged as PR #12
+  (`0ffef6d`).
 - Round 1: 16 findings (injective generated IDs/effective contract-ID registration;
   embedded contract annotation status/confidence; overload/variant/rest/block
   embedded role collection; overload-safe query shape helpers and authoritative
@@ -201,8 +208,8 @@
   coverage/license/generator `--check`, and `goreleaser check`; public PR CI
   checks passed on the reviewed commits.
 - Automated repo code-review skill rounds (max 5): clean after round 5.
-- User implementation sign-off: recorded 2027-01-01; PR #12 ready to merge
-  after green CI.
+- User implementation sign-off: recorded 2027-01-01; merged as PR #12
+  (`0ffef6d`).
 - No M3-D1–M3-D22 decision changed; F18+ implementation not started.
 
 ### F17 sign-off checklist
@@ -211,6 +218,97 @@
 - [x] Offline acceptance gates (tests/race, `verify`/`verify-policy`, coverage/license/generator checks) pass.
 - [x] F17 implementation PR code-review loop clean (round 5).
 - [x] User F17 implementation sign-off recorded 2027-01-01.
+
+## F18 — File roles, static require resolution, and load graph
+
+### Requirement traceability (F18-R1–F18-R8)
+
+| Req | Implementation | Evidence/gates |
+|---|---|---|
+| F18-R1 | `internal/loadgraph` pure-Go layer consumes F06/F07/F05/F17/M1 types/hooks; no CLI/LSP/config/rule/provider/parser duplication | `docs/loadgraph.md`; `TestF18BuildWorkspaceAndBoundaryImports` (package import/boundary checks + consumer mock); unchanged M0–M2 parser/RBS/type/metadata/config suites |
+| F18-R2 | DESIGN §3.6 role mapping (`boot-entry`, `conditional-special`, `auto-discovered-test`, contextual `explicit-test`, `ordinary`), preserved non-Ruby roles, boot dual/missing/candidate statuses, `.rbc` never parsed | `roles.go`; `determineBootRoot`/`resolveExplicitTests`; fixture roots `game-a`/`game-a/nested`/`game-b`/`game-c` + `expectations.json`; `TestF18BasicGraphRolesExtractionResolutionAndReachability`, `TestF18DualBootCandidateMissingAndCompiledTarget`, `TestF18ExplicitTestRootsContextAndIsolation`, `TestF18BuildWorkspaceAndBoundaryImports` |
+| F18-R3 | M1-AST `ExtractCalls`: recognized callees/receivers/one static literal or parenthesized deterministic `+` folding; context reasons for conditional/method/loop/block/rescue/ensure; skip records for unknown/dynamic/unrecognized/bad args with no edges/diagnostics; additive `parser.DecodeStringLiteral` helper | `extract.go`; `internal/parser/string_literal.go` + `TestDecodeStringLiteralStaticHelper`; `TestF18ConditionalContextsAndUnknownSilence`, `TestF18ExtractionCallFormsPathFoldingAndClassBodies`; M1 parser goldens/tests unchanged |
+| F18-R4 | `Resolver.Resolve`: game-root/containing-file/fallback bases, exact `.rb`/`.rbc`/candidate-c/gsub algorithm, `.hlsl` separate target, lexical path safety/out-of-root/absolute/backslash/case statuses, provenance/reason, status-only missing targets; profile confidence recorded | `resolve.go`; `TestF18ResolutionMatrixAndStatuses`, `TestF18ProfileLayoutConsumptionAndReachabilityStates`; F16 M3-LG-009..023 citations in `Resolution.Provenance` |
+| F18-R5 | Confirmed boot/explicit-test edges only from root-unconditional resolved calls; conditional candidates with reasons/root contexts; independent explicit-test roots; cycles/duplicates deduped; reachability state distinction; missing/unknown no edges | `graph.go` edge/reachability construction; `TestF18BasicGraphRolesExtractionResolutionAndReachability`, `TestF18CyclesUnreachableAndConditionalGating`, `TestF18ExplicitTestRootsContextAndIsolation`, `TestF18MalformedBOMInvalidUTF8AndReadErrors` |
+| F18-R6 | Immutable per-root `LoadGraph`/`Snapshot` + atomic `Manager` consuming F06 snapshots/events; multi/nested isolation; fallback/single-file no-game-root statuses; limits/cancellation/read-only/symlink/out-of-scope safety | `snapshot.go`; `TestF18MultiRootNestedIsolationAndGraphForPath`, `TestF18ManagerIncrementalUpdatesAndAtomicReaders` (race), `TestF18FallbackAndSingleFileContexts`, `TestF18ConfigExcludesSymlinksAndOutOfScopeRecords`, `TestF18LimitsCancellationAndDeterminism` |
+| F18-R7 | No CLI/config/diagnostic/JSON/SARIF changes; static/read-only/no-exec/network; deterministic ordering across map/readdir; defensive immutable queries; benchmarks/baselines + DESIGN §1.8 readiness evidence | Boundary import test (no os/exec/net/CLI/config/typecheck); `Manager` race tests; `TestCommittedLoadGraphBenchmarkBaselines`, `TestBenchmarkLoadGraphFixtureShape`; `benchmarks/baselines.json` F18 entries (~3.8 ms build / ~4.0 ms update local-dev provisional); `docs/ci.md`/`docs/loadgraph.md` |
+| F18-R8 | MIT fixture tree + manifest + tagged expectations + deterministic golden; `FuzzLoadGraph`/`FuzzRequireResolve` seeds/invariants; docs/consumer guide/F16 gap fold-in/traceability | `testdata/fixtures/f18/` (`fixtures.ValidateAll`); `TestF18FixtureExpectationsCoverageAndGolden`; `testdata/goldens/f18/fixture-graph.json`; `fuzz_test.go` (5s smoke targets); `docs/loadgraph.md`, `docs/discovery.md`, `docs/ci.md`, `AGENTS.md`; this section |
+
+### Decision traceability applied
+
+| Decision | F18 evidence/status |
+|---|---|
+| M3-D1/D3 | F18 follows merged F16/F17 as the headless workspace/load-graph foundation; immutable APIs serve F19/F27+/M4; no redesign |
+| M3-D2/D9 | F16 load-graph facts folded into extraction/resolution/edge/reachability rules with citations; conservative unknown/missing/conditional behavior throughout |
+| M3-D10 | Per-game-root immutable snapshots + F06 event-driven `Manager.Update`/atomic swap; no persistent cache |
+| M3-D12/D13 | Roles/reachability/statuses exposed via typed APIs only; F18 emits no diagnostics/rule/provider behavior |
+| M3-D14–D18 | Layout/source/role context consumed; config/asset/HLSL provider behavior not implemented (`.hlsl` requires exposed as separate target status) |
+| M3-D19 | Pure Go/stdlib-first; no new module deps/cgo/WASM/network/execution; boundaries tested |
+| M3-D20 | MIT fixtures/manifest, deterministic golden, property/fuzz/race/limits tests, provisional benchmark baselines with 5 samples/20% policy |
+| M3-D21 | Additive internal package/API only; no CLI/config/diagnostic/JSON/SARIF schema changes; M0–M2 contracts/goldens green |
+| M3-D22 | Deterministic coverage/golden/docs/consumer guide/traceability/F16 gap fold-in captured; sign-off pending |
+
+### F16 load-graph gap fold-in (M3-GAP-001..006)
+
+| Gap | F18 status | Conservative implementation/evidence |
+|---|---|---|
+| M3-GAP-001 | deferred-conservative (folded) | Static call graph only; cycles/duplicates retained as calls/edges, reachability sets deduped; no reload/load-once/return simulation (`TestF18CyclesUnreachableAndConditionalGating`) |
+| M3-GAP-002 | deferred-conservative (folded) | Exact-case F06 keys; lexical `.`/`..`; backslash/absolute/out-of-root statuses; no host case folding/symlink traversal/out-of-scope reads (`TestF18ResolutionMatrixAndStatuses`, `TestF18ConfigExcludesSymlinksAndOutOfScopeRecords`) |
+| M3-GAP-003 | deferred-conservative (folded) | Only implicit/`self`/literal `$gtk` receivers; all other receivers/delegation skipped with no edge/diagnostic (`TestF18ConditionalContextsAndUnknownSilence`) |
+| M3-GAP-004 | deferred-conservative (folded) | Auto-discovered tests role/indexable only, never boot roots; explicit-test roots caller-supplied only (`TestF18ExplicitTestRootsContextAndIsolation`) |
+| M3-GAP-005 | deferred-conservative (folded) | Conditional-special files indexable, never assumed boot-loaded; no unloaded/unused diagnostics (`TestF18BasicGraphRolesExtractionResolutionAndReachability`) |
+| M3-GAP-006 | deferred-conservative (folded) | `.rbc` preferred dual boot status; `.rbc` never parsed; explicit roots independent; no tick/quit simulation (`TestF18DualBootCandidateMissingAndCompiledTarget`) |
+
+### F18 offline acceptance evidence
+
+- `go test ./internal/loadgraph/...` — roles/extraction/resolution/edges/
+  reachability/snapshots/updates/limits/cancellation/profile/fixture/golden/
+  fuzz-seed/benchmark-baseline tests.
+- `go test ./...` and `go test -race ./...` — full offline repository gates
+  (including M0–M2 and F16/F17 regression suites).
+- `go run ./cmd/zilant-tool verify` / `verify-policy` — repository/fixture/
+  F16/F17 policy plus F18 fixture manifest/license validation.
+- `go run ./cmd/zilant-tool fuzz-smoke --time 5s` — includes `FuzzLoadGraph`
+  and `FuzzRequireResolve` seeds/invariants.
+- `go run ./cmd/zilant-tool bench-smoke` / baseline tests — F18 load-graph
+  benchmarks recorded in `benchmarks/baselines.json`.
+- No SDK/network/process execution/project code runs; fixture tree is original
+  MIT and fully manifested.
+
+### F18 review/sign-off status
+
+- Implementation captured 2027-01-01 on `feat/f18-load-graph`; PR #13 code
+  review clean after round 3; user implementation sign-off recorded 2027-01-02;
+  ready to merge after green CI.
+- Round 1: 5 findings (short-circuit assignment `||=`/`&&=` conditional
+  context; `begin/rescue/else` and class-body `else` conditional context;
+  context cancellation through resolution/reachability/edges/fallback and
+  honoring `Options.Context`; safe-navigation `&.require` conditional context;
+  non-exact `Parser.Profile` VersionSensitive suppression) — all fixed and
+  pushed to PR #13.
+- Round 2: 1 finding (cancellation not checked during final snapshot revision
+  hashing, allowing canceled updates to swap the snapshot) — fixed by threading
+  context checks through snapshot revision hashing plus proactive cancellation
+  checks in coverage/explicit-root/node construction, and pushed to PR #13.
+- Round 3: CLEAN — no findings (snapshot revision/cancellation fixes verified;
+  proactive cancellation checks in coverage/node/explicit-root stages).
+- Automated repo code-review skill rounds (max 5): clean after round 3.
+- Offline gates above are green locally on the reviewed code commit
+  (`42835e4`): `go test ./...`, `go test -race ./...`, `zilant-tool
+  verify`/`verify-policy`/licenses/coverage checks, `fuzz-smoke --time 5s`,
+  `bench-smoke`/baseline tests, and `goreleaser check`; public PR CI checks
+  passed on the reviewed fix commits.
+- PR #13 ready to merge after green CI; user implementation sign-off recorded
+  2027-01-02.
+- F16 load-graph facts used read-only; no M3-D1–M3-D22 decision changed;
+  F19+ implementation not started.
+
+### F18 sign-off checklist
+
+- [x] F18 package, fixture tree/manifest/expectations, golden, fuzz targets, benchmark baselines, docs, and F16 gap fold-in captured.
+- [x] F18 offline gates/race/fuzz/benchmark/policy green on final reviewed code commit.
+- [x] F18 implementation PR #13 code-review loop clean (round 3).
+- [x] User F18 implementation sign-off recorded 2027-01-02.
 
 ## F16 sign-off
 
@@ -223,12 +321,22 @@
 - F17 implementation: schemas/validators/query/coverage, curated overlays,
   canonical pack/coverage, fixtures/goldens/docs captured 2027-01-01; PR #12
   code review clean after round 5; user implementation sign-off recorded
-  2027-01-01; ready to merge after green CI.
+  2027-01-01; merged as PR #12 (`0ffef6d`).
+
+## F18 sign-off
+
+- F18 implementation: file-role/static-require/load-graph APIs, immutable
+  snapshots/event updates/limits/cancellation/coverage, MIT fixtures/golden/
+  fuzz/benchmarks/docs and F16 gap fold-in captured 2027-01-01; PR #13 code
+  review clean after round 3; user implementation sign-off recorded 2027-01-02;
+  ready to merge after green CI.
 
 ## Sign-off
 
 - F16 implementation: complete and user-signed-off 2027-01-01 (PR #11).
-- F17 implementation: code review clean after round 5 (PR #12); user
-  implementation sign-off recorded 2027-01-01; ready to merge after green CI.
-- F18–F19 and F27–F36: not started.
+- F17 implementation: complete and user-signed-off 2027-01-01 (PR #12,
+  merged `0ffef6d`).
+- F18 implementation: complete and user-signed-off 2027-01-02 (PR #13, ready
+  to merge after green CI).
+- F19 and F27–F36: not started.
 - Milestone 3: not complete.
