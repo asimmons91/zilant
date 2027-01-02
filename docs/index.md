@@ -267,7 +267,7 @@ filter/order/offset/limit semantics and reports `Total` and `Truncated`.
 | Document symbols / scopes / locals | `DocumentSymbols(fileID)`, `EnclosingScope(fileID, offset)`, declarations/references/locals in results |
 | Files / roles / status | `Files`, `FilesByRole`, `FilesByStatus`, `FileSummary`, `FileByPath` (canonical relative/display paths plus absolute paths inside root; outside-root absolute paths are not found), `FileDiagnostics`, `Diagnostics` |
 | Graph / reachability | pass-through APIs listed above |
-| Render targets | APIs listed above |
+| Render targets | APIs listed above; `RenderTarget` results expose `TotalDeclarations`/`TotalOccurrences`/`TotalLocations` plus `Truncated`/`Limit` when `MaxQueryResults` caps the returned slices |
 | Joins / fallback | `MetadataJoin`, `ContractJoin`, `SchemaJoin`, `ConfigJoin`, `HLSLJoin`, `ResolveHLSLRuleID`, `CoreAvailabilityJoin`, `RBSJoin`, `TypeJoin`, `TypeEnvironment`, `FallbackEntity` |
 | Snapshot metadata | `SchemaVersion`, `Root`, `ScopeKind`, `ContextStatus`, `ProfileID`, `ReleaseVersion`, `ProfileConfidence`, `ExactProfile`, `Tier`, `TierSource`, `TierStatus`, `VersionSensitive`, `Fingerprint`, `Revision`, `Generation`, `Partial`, `Limits`, `Metadata`, `Coverage`, `Capabilities`, `Meta`, `EnsureCurrent`, `IsStale` |
 
@@ -312,7 +312,10 @@ a torn mix (`go test -race`).
   the merged symbol set and fallback joins. Project limits (`MaxFiles`,
   `MaxTotalBytes`, symbols/declarations/references/relations/diagnostics/
   render-targets) are enforced with typed limit statuses; a file that would
-  exceed a cap is retained as `not-indexed`/`limit-exceeded`. A later
+  exceed a cap is retained as `not-indexed`/`limit-exceeded` (matching fresh
+  build summary semantics), fixing a file clears stale file-scoped limit
+  statuses, and F18 contextual roles plus static `require` references from the
+  load graph are preserved until the next F18 snapshot. A later
   `Update`/`Refresh` restores full indexed status and content.
 - `SetOptions(opts)` replaces options (e.g. profile/config changes); the next
   `Update`/`Refresh` conservatively rebuilds affected roots. The old set remains

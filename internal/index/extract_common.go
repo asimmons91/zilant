@@ -117,6 +117,9 @@ func (b *builder) addDeclaration(d Declaration) bool {
 		return false
 	}
 	b.declObserved++
+	if fs := b.fileSummaries[d.Location.FileID.String()]; fs != nil {
+		fs.DeclarationsObserved++
+	}
 	if b.declCount >= b.opts.MaxDeclarations {
 		b.limits.add("declarations", b.opts.MaxDeclarations, b.declObserved, "extract")
 		return false
@@ -145,6 +148,9 @@ func (b *builder) addReference(r Reference) bool {
 		return false
 	}
 	b.refObserved++
+	if fs := b.fileSummaries[r.Location.FileID.String()]; fs != nil {
+		fs.ReferencesObserved++
+	}
 	if len(b.refs) >= b.opts.MaxReferences {
 		b.limits.add("references", b.opts.MaxReferences, b.refObserved, "extract")
 		return false
@@ -167,6 +173,9 @@ func (b *builder) addRelation(r Relation) bool {
 		return false
 	}
 	b.relObserved++
+	if fs := b.fileSummaries[r.Location.FileID.String()]; fs != nil {
+		fs.RelationsObserved++
+	}
 	if len(b.relations) >= b.opts.MaxRelations {
 		b.limits.add("relations", b.opts.MaxRelations, b.relObserved, "extract")
 		return false
@@ -209,6 +218,9 @@ func (b *builder) addRenderTargetOccurrence(name, receiverForm string, kind Rend
 		return false
 	}
 	b.rtObserved++
+	if fs := b.fileSummaries[loc.FileID.String()]; fs != nil {
+		fs.RenderTargetsObserved++
+	}
 	if b.rtObserved > b.opts.MaxRenderTargets {
 		b.limits.add("render-targets", b.opts.MaxRenderTargets, b.rtObserved, "render-targets")
 		return false

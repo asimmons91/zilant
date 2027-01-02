@@ -403,24 +403,29 @@ const (
 )
 
 type FileSummary struct {
-	ID                   workspace.FileID             `json:"id"`
-	Path                 string                       `json:"path"`
-	RawPath              string                       `json:"rawPath,omitempty"`
-	Role                 workspace.Role               `json:"role"`
-	Language             workspace.Language           `json:"language"`
-	Status               FileStatus                   `json:"status"`
-	ParseStatus          string                       `json:"parseStatus,omitempty"`
-	SourceSHA256         string                       `json:"sourceSha256,omitempty"`
-	SourceBytes          int                          `json:"sourceBytes,omitempty"`
-	SymbolCount          int                          `json:"symbolCount"`
-	DeclarationCount     int                          `json:"declarationCount"`
-	ReferenceCount       int                          `json:"referenceCount"`
-	RenderTargetCount    int                          `json:"renderTargetCount"`
-	Diagnostics          []diag.Diagnostic            `json:"diagnostics,omitempty"`
-	Reachability         loadgraph.ReachabilityStatus `json:"reachability,omitempty"`
-	BootReachable        bool                         `json:"bootReachable,omitempty"`
-	ExplicitTestRoots    []string                     `json:"explicitTestRoots,omitempty"`
-	ConditionalCandidate bool                         `json:"conditionalCandidate,omitempty"`
+	ID                    workspace.FileID             `json:"id"`
+	Path                  string                       `json:"path"`
+	RawPath               string                       `json:"rawPath,omitempty"`
+	Role                  workspace.Role               `json:"role"`
+	Language              workspace.Language           `json:"language"`
+	Status                FileStatus                   `json:"status"`
+	ParseStatus           string                       `json:"parseStatus,omitempty"`
+	SourceSHA256          string                       `json:"sourceSha256,omitempty"`
+	SourceBytes           int                          `json:"sourceBytes,omitempty"`
+	SymbolCount           int                          `json:"symbolCount"`
+	DeclarationCount      int                          `json:"declarationCount"`
+	ReferenceCount        int                          `json:"referenceCount"`
+	RenderTargetCount     int                          `json:"renderTargetCount"`
+	DeclarationsObserved  int                          `json:"-"`
+	ReferencesObserved    int                          `json:"-"`
+	RelationsObserved     int                          `json:"-"`
+	RenderTargetsObserved int                          `json:"-"`
+	Diagnostics           []diag.Diagnostic            `json:"diagnostics,omitempty"`
+	DiagnosticsObserved   int                          `json:"-"`
+	Reachability          loadgraph.ReachabilityStatus `json:"reachability,omitempty"`
+	BootReachable         bool                         `json:"bootReachable,omitempty"`
+	ExplicitTestRoots     []string                     `json:"explicitTestRoots,omitempty"`
+	ConditionalCandidate  bool                         `json:"conditionalCandidate,omitempty"`
 }
 
 func (f FileSummary) clone() FileSummary {

@@ -3364,8 +3364,8 @@
         "/inc/ws/game-b"
       ],
       "revisions": [
-        "/inc/ws/game-a=idx1:14df4b012215be01ad214a06c96cb74f60a978b5b703d2d32e6af97f762f7401",
-        "/inc/ws/game-b=idx1:0cd4ba9f8fb6554f20181bfd81d879f846320fea73e1801160728469b8256524"
+        "/inc/ws/game-a=idx1:ee972110c696949bf6a6c0282b23dbab692d671f965001efa3a7f97a04aab2c1",
+        "/inc/ws/game-b=idx1:327cd032289b45e47ee9fe21101921785e287945718d26e699da25c6af2e9a68"
       ],
       "snapshotCount": 2
     },
@@ -3379,8 +3379,8 @@
         "/inc/ws/game-a"
       ],
       "revisions": [
-        "/inc/ws/game-a=idx1:1c96161894e84b10db247b9a9360a20a7aa4705a034466a9a3be364b53e843c9",
-        "/inc/ws/game-b=idx1:0cd4ba9f8fb6554f20181bfd81d879f846320fea73e1801160728469b8256524"
+        "/inc/ws/game-a=idx1:aac2a77ddaec53845114bb0284da4d4fb85e393789a1a016a05e615958ae26c6",
+        "/inc/ws/game-b=idx1:327cd032289b45e47ee9fe21101921785e287945718d26e699da25c6af2e9a68"
       ],
       "snapshotCount": 2
     },
@@ -3393,8 +3393,8 @@
         "/inc/ws/game-a"
       ],
       "revisions": [
-        "/inc/ws/game-a=idx1:c9dce48781efc9d87eabe125708e04c52101337f233a1240dd4bf633f0b366e1",
-        "/inc/ws/game-b=idx1:0cd4ba9f8fb6554f20181bfd81d879f846320fea73e1801160728469b8256524"
+        "/inc/ws/game-a=idx1:84dd687fa66ed6c8b6f1583d6c99a5494d95ae009bf92a5e2a5614bf34a788b7",
+        "/inc/ws/game-b=idx1:327cd032289b45e47ee9fe21101921785e287945718d26e699da25c6af2e9a68"
       ],
       "snapshotCount": 2
     },
@@ -3408,8 +3408,8 @@
         "/inc/ws/game-a"
       ],
       "revisions": [
-        "/inc/ws/game-a=idx1:3460aef7c5474bfeede5dc216872c96bf7a6c184902c6015bb7b27048693b350",
-        "/inc/ws/game-b=idx1:0cd4ba9f8fb6554f20181bfd81d879f846320fea73e1801160728469b8256524"
+        "/inc/ws/game-a=idx1:e50b6a0264f5d4b48925c018092a76c464d7d8aac4ddb571a623fab06a636ab7",
+        "/inc/ws/game-b=idx1:327cd032289b45e47ee9fe21101921785e287945718d26e699da25c6af2e9a68"
       ],
       "snapshotCount": 2
     },
@@ -3423,8 +3423,8 @@
       ],
       "renamedPresent": false,
       "revisions": [
-        "/inc/ws/game-a=idx1:1c96161894e84b10db247b9a9360a20a7aa4705a034466a9a3be364b53e843c9",
-        "/inc/ws/game-b=idx1:0cd4ba9f8fb6554f20181bfd81d879f846320fea73e1801160728469b8256524"
+        "/inc/ws/game-a=idx1:aac2a77ddaec53845114bb0284da4d4fb85e393789a1a016a05e615958ae26c6",
+        "/inc/ws/game-b=idx1:327cd032289b45e47ee9fe21101921785e287945718d26e699da25c6af2e9a68"
       ],
       "snapshotCount": 2
     },
@@ -3445,8 +3445,8 @@
         "/inc/ws/game-a"
       ],
       "revisions": [
-        "/inc/ws/game-a=idx1:eeaafb1be50906280c6c1c8cf904d68e0264d9812be9639d371d21898a44e31f",
-        "/inc/ws/game-b=idx1:0cd4ba9f8fb6554f20181bfd81d879f846320fea73e1801160728469b8256524"
+        "/inc/ws/game-a=idx1:9b9c78e2be929889291bcf09dd2b6daabbbefdecdba782b902fbd6f69dddb909",
+        "/inc/ws/game-b=idx1:327cd032289b45e47ee9fe21101921785e287945718d26e699da25c6af2e9a68"
       ],
       "snapshotCount": 2
     },
@@ -3458,8 +3458,8 @@
         "/inc/ws/game-a"
       ],
       "revisions": [
-        "/inc/ws/game-a=idx1:eeaafb1be50906280c6c1c8cf904d68e0264d9812be9639d371d21898a44e31f",
-        "/inc/ws/game-b=idx1:0cd4ba9f8fb6554f20181bfd81d879f846320fea73e1801160728469b8256524"
+        "/inc/ws/game-a=idx1:9b9c78e2be929889291bcf09dd2b6daabbbefdecdba782b902fbd6f69dddb909",
+        "/inc/ws/game-b=idx1:327cd032289b45e47ee9fe21101921785e287945718d26e699da25c6af2e9a68"
       ],
       "snapshotCount": 2
     },
@@ -3474,9 +3474,9 @@
         "/inc/ws/game-c"
       ],
       "revisions": [
-        "/inc/ws/game-a=idx1:eeaafb1be50906280c6c1c8cf904d68e0264d9812be9639d371d21898a44e31f",
-        "/inc/ws/game-b=idx1:0cd4ba9f8fb6554f20181bfd81d879f846320fea73e1801160728469b8256524",
-        "/inc/ws/game-c=idx1:2b883eda7aa0861d6d9e5310ead06a53e5ef23e1e5bf48aef145e7e6b02f7f19"
+        "/inc/ws/game-a=idx1:9b9c78e2be929889291bcf09dd2b6daabbbefdecdba782b902fbd6f69dddb909",
+        "/inc/ws/game-b=idx1:327cd032289b45e47ee9fe21101921785e287945718d26e699da25c6af2e9a68",
+        "/inc/ws/game-c=idx1:c4ab629ca760fa01a8cd39790069686d62db3cebc2814103d4381e43ba685627"
       ],
       "snapshotCount": 3
     },
@@ -3492,9 +3492,9 @@
         "/inc/ws/game-c"
       ],
       "revisions": [
-        "/inc/ws/game-a=idx1:aa7ae08b5bb39c0ab053c0ae396dfae8c51e8d436527fa961f71ba1a5dc95be8",
-        "/inc/ws/game-b=idx1:5f4f4e5f5989605b950c5cddda11a3cdb33a65ae69357036008f7a0df45ee1fb",
-        "/inc/ws/game-c=idx1:78a54d269c4b73ed8238d88c7191ea27418efa39ffa8086f5aec05735fbaf141"
+        "/inc/ws/game-a=idx1:348ecf4113939b77b33b673059d0e5854a5025865768d0072d4a8efce8632318",
+        "/inc/ws/game-b=idx1:bea74a19689cb0b3594614076317cd0714d03d20a98d24ef039638c470f5146f",
+        "/inc/ws/game-c=idx1:0b73b0fc694cf6f7c87b7fb5616f33a35431e652d40dbdf7070cf5af47fba63c"
       ],
       "snapshotCount": 3,
       "tier": "standard"

@@ -404,6 +404,14 @@
   unknown event kinds dirtying all roots; defensive join clones; bounded
   ReadPrefix source reads before MaxTotalBytes rejection; source budget ignoring
   read-error/out-of-scope summaries) — all fixed with regression tests.
+- Round 3: 8 findings (OSFS empty-file `io.EOF` read handling;
+  UpdateFileSyntax preserving F18 role/raw path; Ruby rescue/else/ensure clause
+  traversal on methods/classes/modules/blocks/lambdas; syntax-update require
+  reference joins from F18; syntax-update bundled-signature MaxFiles budget
+  trimming; stale file-scoped limit status clearing; fresh-equivalent limit
+  truncation ordering/observed counters/limited summary fields; MaxQueryResults
+  caps for file listings, diagnostics, and render-target result slices) — all
+  fixed with regression tests.
 - No M3-D1–M3-D22 decision changed; F27–F36 implementation not started.
 
 ### F19 sign-off checklist

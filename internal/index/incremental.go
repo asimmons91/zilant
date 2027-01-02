@@ -407,7 +407,7 @@ func (m *Manager) UpdateFileSyntax(ctx context.Context, fileID workspace.FileID,
 		}
 	}
 	if fs == nil {
-		fs, err = BuildFileSyntax(ctx, resolvedID, source, opts)
+		fs, err = buildFileSyntaxWithGraph(ctx, resolvedID, source, opts, oldSnap.loadGraph)
 		if err != nil {
 			return nil, err
 		}
@@ -604,8 +604,10 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 	for _, l := range prev.limits {
 		limitsMap[l.Kind+"\x00"+l.Phase] = l
 	}
+	fsLimitKeys := map[string]bool{}
 	for _, l := range fs.Limits {
 		key := l.Kind + "\x00" + l.Phase
+		fsLimitKeys[key] = true
 		if old, ok := limitsMap[key]; !ok || l.Observed > old.Observed {
 			limitsMap[key] = l
 		}
@@ -642,9 +644,11 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 	sourceSyntax := fs.File.Role == workspace.RoleRBS || fs.File.Language == workspace.LangRBS || fs.File.Language == workspace.LangRuby
 	newIsSource := sourceSyntax && !(fs.File.Status == FileNotApplicable && fs.File.ParseStatus == "not-configured-rbs")
 	fileLimited := false
+	maxFilesLimited := false
 	if newIsSource && processedCount >= opts.MaxFiles {
 		addLimit("files", opts.MaxFiles, processedCount+1, "source")
 		fileLimited = true
+		maxFilesLimited = true
 	}
 	newBytes := fs.File.SourceBytes
 	if fs.File.ParseStatus == "limit-exceeded" && newBytes == 0 {
@@ -660,17 +664,69 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		totalBytes = baseBytes
 	}
 
+	newProjectCount := processedCount
+	if newIsSource && !maxFilesLimited {
+		newProjectCount++
+	}
+	newBudget := opts.MaxFiles - newProjectCount
+	if newBudget < 0 {
+		newBudget = 0
+	}
+	trimBundled := prev.bundledSigFiles > newBudget
+	keepBundled := map[string]bool{}
+	bundledSigFiles := prev.bundledSigFiles
+	if trimBundled {
+		pathSet := map[string]bool{}
+		for _, sym := range prev.symbols {
+			for _, d := range sym.Declarations {
+				if d.Source == SourceProfileSignature && d.Location.Path != "" {
+					pathSet[d.Location.Path] = true
+				}
+			}
+		}
+		paths := make([]string, 0, len(pathSet))
+		for p := range pathSet {
+			paths = append(paths, p)
+		}
+		sort.Strings(paths)
+		keepCount := newBudget
+		if keepCount > len(paths) {
+			keepCount = len(paths)
+		}
+		for i := 0; i < keepCount; i++ {
+			keepBundled[paths[i]] = true
+		}
+		bundledSigFiles = newBudget
+		if bundledSigFiles > len(paths) {
+			bundledSigFiles = len(paths)
+		}
+		addLimit("files", opts.MaxFiles, newProjectCount+newBudget+1, "profile-signature")
+	}
+
 	var newFS FileSummary
 	if fileLimited {
 		newFS = fs.File.clone()
 		newFS.Status = FileNotIndexed
 		newFS.ParseStatus = "limit-exceeded"
 		newFS.SourceBytes = 0
+		newFS.SourceSHA256 = ""
 		newFS.SymbolCount = 0
 		newFS.DeclarationCount = 0
 		newFS.ReferenceCount = 0
 		newFS.RenderTargetCount = 0
 		newFS.Diagnostics = nil
+		newFS.DiagnosticsObserved = 0
+		newFS.DeclarationsObserved = 0
+		newFS.ReferencesObserved = 0
+		newFS.RelationsObserved = 0
+		newFS.RenderTargetsObserved = 0
+		if found {
+			newFS.Role = oldFS.Role
+			newFS.Language = oldFS.Language
+			if oldFS.RawPath != "" {
+				newFS.RawPath = oldFS.RawPath
+			}
+		}
 	} else if found {
 		if !sourceSyntax {
 			// Unsupported/compiled/non-source targets are never parsed or
@@ -678,6 +734,13 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 			newFS = oldFS.clone()
 		} else {
 			newFS = fs.File.clone()
+			newFS.Role = oldFS.Role
+			if oldFS.Language != "" {
+				newFS.Language = oldFS.Language
+			}
+			if oldFS.RawPath != "" {
+				newFS.RawPath = oldFS.RawPath
+			}
 			if fs.File.Status == FileSyntaxOnly {
 				newFS.Status = FileSyntaxOnly
 			} else {
@@ -726,6 +789,54 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		files = append(files, newFS)
 	}
 
+	newDeclObs := prev.declObserved - oldFS.DeclarationsObserved + newFS.DeclarationsObserved
+	newRefObs := prev.refObserved - oldFS.ReferencesObserved + newFS.ReferencesObserved
+	newRelObs := prev.relObserved - oldFS.RelationsObserved + newFS.RelationsObserved
+	newRtObs := prev.rtObserved - oldFS.RenderTargetsObserved + newFS.RenderTargetsObserved
+	if newDeclObs < 0 {
+		newDeclObs = 0
+	}
+	if newRefObs < 0 {
+		newRefObs = 0
+	}
+	if newRelObs < 0 {
+		newRelObs = 0
+	}
+	if newRtObs < 0 {
+		newRtObs = 0
+	}
+	if trimBundled {
+		prevFileDecl, prevFileRel := 0, 0
+		for _, f := range prev.files {
+			prevFileDecl += f.DeclarationsObserved
+			prevFileRel += f.RelationsObserved
+		}
+		profileDecl := prev.declObserved - prevFileDecl
+		if profileDecl < 0 {
+			profileDecl = 0
+		}
+		profileRel := prev.relObserved - prevFileRel
+		if profileRel < 0 {
+			profileRel = 0
+		}
+		if prev.bundledSigFiles > 0 && newBudget < prev.bundledSigFiles {
+			removed := prev.bundledSigFiles - newBudget
+			if newBudget == 0 {
+				newDeclObs -= profileDecl
+				newRelObs -= profileRel
+			} else {
+				newDeclObs -= profileDecl * removed / prev.bundledSigFiles
+				newRelObs -= profileRel * removed / prev.bundledSigFiles
+			}
+		}
+		if newDeclObs < 0 {
+			newDeclObs = 0
+		}
+		if newRelObs < 0 {
+			newRelObs = 0
+		}
+	}
+
 	// Visibility directives are stored per source file and re-applied to all
 	// merged declarations; removing a directive from the updated file restores
 	// the raw declaration visibility.
@@ -746,9 +857,13 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 	rawDecls := map[string][]Declaration{}
 	for _, sym := range prev.symbols {
 		for _, d := range sym.Declarations {
-			if d.Location.FileID.String() != fileKey {
-				rawDecls[sym.ID] = append(rawDecls[sym.ID], d.clone())
+			if d.Location.FileID.String() == fileKey {
+				continue
 			}
+			if trimBundled && d.Source == SourceProfileSignature && !keepBundled[d.Location.Path] {
+				continue
+			}
+			rawDecls[sym.ID] = append(rawDecls[sym.ID], d.clone())
 		}
 	}
 	if !fileLimited {
@@ -760,11 +875,15 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 	}
 
 	// Cap declarations and symbols deterministically.
-	declObserved := 0
+	declMat := 0
 	for _, ds := range rawDecls {
-		declObserved += len(ds)
+		declMat += len(ds)
 	}
-	if declObserved > opts.MaxDeclarations {
+	declObserved := newDeclObs
+	if declMat > declObserved {
+		declObserved = declMat
+	}
+	if declMat > opts.MaxDeclarations {
 		type declEntry struct {
 			id string
 			d  Declaration
@@ -776,23 +895,25 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 			}
 		}
 		sort.SliceStable(entries, func(i, j int) bool {
-			if entries[i].id != entries[j].id {
-				return entries[i].id < entries[j].id
-			}
 			if !sameLocation(entries[i].d.Location, entries[j].d.Location) {
 				return locationLess(entries[i].d.Location, entries[j].d.Location)
+			}
+			if entries[i].id != entries[j].id {
+				return entries[i].id < entries[j].id
 			}
 			if entries[i].d.Source != entries[j].d.Source {
 				return entries[i].d.Source < entries[j].d.Source
 			}
 			return entries[i].d.ID < entries[j].d.ID
 		})
-		addLimit("declarations", opts.MaxDeclarations, declObserved, "extract")
 		entries = entries[:opts.MaxDeclarations]
 		rawDecls = map[string][]Declaration{}
 		for _, e := range entries {
 			rawDecls[e.id] = append(rawDecls[e.id], e.d)
 		}
+	}
+	if declObserved > opts.MaxDeclarations {
+		addLimit("declarations", opts.MaxDeclarations, declObserved, "extract")
 	}
 	ids := make([]string, 0, len(rawDecls))
 	for id := range rawDecls {
@@ -819,9 +940,28 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 			ambByID[a.ID] = append(ambByID[a.ID], a)
 		}
 	}
+	bundledAliases := prev.bundledAliases
+	if trimBundled {
+		keptProfileIDs := map[string]bool{}
+		for id, ds := range rawDecls {
+			for _, d := range ds {
+				if d.Source == SourceProfileSignature {
+					keptProfileIDs[id] = true
+					break
+				}
+			}
+		}
+		filtered := map[string][]string{}
+		for id, aliases := range prev.bundledAliases {
+			if keptProfileIDs[id] {
+				filtered[id] = append([]string(nil), aliases...)
+			}
+		}
+		bundledAliases = filtered
+	}
 	symbolMap := map[string]Symbol{}
 	for _, id := range ids {
-		sym, ok := buildSymbolFromDeclarations(id, rawDecls[id], ambByID, prev.bundledAliases[id], effectiveVisibility)
+		sym, ok := buildSymbolFromDeclarations(id, rawDecls[id], ambByID, bundledAliases[id], effectiveVisibility)
 		if ok {
 			symbolMap[id] = sym
 		}
@@ -829,9 +969,13 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 
 	refs := make([]Reference, 0, len(prev.references)+len(fs.References))
 	for _, r := range prev.references {
-		if r.Location.FileID.String() != fileKey {
-			refs = append(refs, r.clone())
+		if r.Location.FileID.String() == fileKey {
+			continue
 		}
+		if trimBundled && r.Source == SourceProfileSignature && !keepBundled[r.Location.Path] {
+			continue
+		}
+		refs = append(refs, r.clone())
 	}
 	if !fileLimited {
 		for _, r := range fs.References {
@@ -847,15 +991,25 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		}
 	}
 	sort.SliceStable(refs, func(i, j int) bool { return lessReference(refs[i], refs[j]) })
+	refObserved := newRefObs
+	if len(refs) > refObserved {
+		refObserved = len(refs)
+	}
 	if len(refs) > opts.MaxReferences {
-		addLimit("references", opts.MaxReferences, len(refs), "extract")
 		refs = refs[:opts.MaxReferences]
+	}
+	if refObserved > opts.MaxReferences {
+		addLimit("references", opts.MaxReferences, refObserved, "extract")
 	}
 	rels := make([]Relation, 0, len(prev.relations)+len(fs.Relations))
 	for _, r := range prev.relations {
-		if r.Location.FileID.String() != fileKey {
-			rels = append(rels, r.clone())
+		if r.Location.FileID.String() == fileKey {
+			continue
 		}
+		if trimBundled && r.Source == SourceProfileSignature && !keepBundled[r.Location.Path] {
+			continue
+		}
+		rels = append(rels, r.clone())
 	}
 	if !fileLimited {
 		for _, r := range fs.Relations {
@@ -866,10 +1020,21 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		rels[i].Status = RefUnknown
 		rels[i].TargetID = ""
 	}
-	sort.SliceStable(rels, func(i, j int) bool { return lessRelation(rels[i], rels[j]) })
+	sort.SliceStable(rels, func(i, j int) bool {
+		if !sameLocation(rels[i].Location, rels[j].Location) {
+			return locationLess(rels[i].Location, rels[j].Location)
+		}
+		return lessRelation(rels[i], rels[j])
+	})
+	relObserved := newRelObs
+	if len(rels) > relObserved {
+		relObserved = len(rels)
+	}
 	if len(rels) > opts.MaxRelations {
-		addLimit("relations", opts.MaxRelations, len(rels), "extract")
 		rels = rels[:opts.MaxRelations]
+	}
+	if relObserved > opts.MaxRelations {
+		addLimit("relations", opts.MaxRelations, relObserved, "extract")
 	}
 	mergeBuilder := newBuilder(ctx, opts, prev.root, prev.scopeKind, prev.loadGraph)
 	mergeBuilder.metadata = prev.metadataRegistry
@@ -883,7 +1048,7 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 	for k, v := range prev.rbsAvailability {
 		mergeBuilder.sigAvailability[k] = v
 	}
-	for k, v := range prev.bundledAliases {
+	for k, v := range bundledAliases {
 		mergeBuilder.bundledAliases[k] = append([]string(nil), v...)
 	}
 	mergeBuilder.refs = refs
@@ -948,6 +1113,10 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 	for _, rt := range rtMap {
 		rtTotal += len(rt.Locations)
 	}
+	rtObserved := newRtObs
+	if rtTotal > rtObserved {
+		rtObserved = rtTotal
+	}
 	if rtTotal > opts.MaxRenderTargets {
 		type rtOcc struct {
 			name string
@@ -971,7 +1140,6 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 			}
 			return all[i].occ.ID < all[j].occ.ID
 		})
-		addLimit("render-targets", opts.MaxRenderTargets, rtTotal, "render-targets")
 		all = all[:opts.MaxRenderTargets]
 		trimmed := map[string]RenderTargetSymbol{}
 		for _, e := range all {
@@ -995,6 +1163,9 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 			trimmed[e.name] = rt
 		}
 		rtMap = trimmed
+	}
+	if rtObserved > opts.MaxRenderTargets {
+		addLimit("render-targets", opts.MaxRenderTargets, rtObserved, "render-targets")
 	}
 	rtSymbols := make([]RenderTargetSymbol, 0, len(rtMap))
 	for _, rt := range rtMap {
@@ -1041,10 +1212,20 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		diags = append(diags, fs.Diagnostics...)
 	}
 	diags = diag.Normalize(diags)
+	diagObservedTotal := 0
+	for _, f := range files {
+		diagObservedTotal += f.DiagnosticsObserved
+	}
 	if len(diags) > opts.MaxDiagnostics {
 		observed := len(diags)
+		if diagObservedTotal > observed {
+			observed = diagObservedTotal
+		}
 		addLimit("diagnostics", opts.MaxDiagnostics, observed, "diagnostics")
 		diags = diags[:opts.MaxDiagnostics]
+	}
+	if diagObservedTotal > opts.MaxDiagnostics {
+		addLimit("diagnostics", opts.MaxDiagnostics, diagObservedTotal, "diagnostics")
 	}
 	// Rebuild per-file diagnostics from the bounded global list so summary and
 	// snapshot diagnostics stay consistent after caps.
@@ -1060,6 +1241,69 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 	for i := range files {
 		files[i].Diagnostics = diag.Normalize(append([]diag.Diagnostic(nil), diagByFile[files[i].ID.String()]...))
 	}
+	// Recompute file-scoped/global limit evidence so fixing a file clears
+	// stale limit statuses from the previous generation.
+	otherLimitFile := false
+	for _, f := range files {
+		if f.ID.String() == fileKey {
+			continue
+		}
+		if f.ParseStatus == "limit-exceeded" {
+			otherLimitFile = true
+			break
+		}
+	}
+	if !otherLimitFile {
+		for _, phase := range []string{"ruby", "rbs", "inline-rbs"} {
+			key := "parse-limit\x00" + phase
+			if !fsLimitKeys[key] {
+				delete(limitsMap, key)
+			}
+		}
+	}
+	if diagObservedTotal <= opts.MaxDiagnostics && len(diags) <= opts.MaxDiagnostics && !fsLimitKeys["diagnostics\x00diagnostics"] {
+		delete(limitsMap, "diagnostics\x00diagnostics")
+	} else if diagObservedTotal > opts.MaxDiagnostics {
+		delete(limitsMap, "diagnostics\x00diagnostics")
+		addLimit("diagnostics", opts.MaxDiagnostics, diagObservedTotal, "diagnostics")
+	}
+	otherBytesLimit := false
+	for _, f := range files {
+		if f.ID.String() == fileKey {
+			continue
+		}
+		if f.ParseStatus == "limit-exceeded" && f.Status == FileNotIndexed {
+			otherBytesLimit = true
+			break
+		}
+	}
+	if totalBytes < opts.MaxTotalBytes && !fsLimitKeys["bytes\x00source"] && !fileLimited && !otherBytesLimit {
+		delete(limitsMap, "bytes\x00source")
+	}
+	materializedDecls := 0
+	for _, sym := range symbols {
+		materializedDecls += len(sym.Declarations)
+	}
+	if len(symbols) < opts.MaxSymbols && !fsLimitKeys["symbols\x00symbols"] {
+		delete(limitsMap, "symbols\x00symbols")
+	}
+	if declObserved <= opts.MaxDeclarations {
+		delete(limitsMap, "declarations\x00extract")
+	}
+	if refObserved <= opts.MaxReferences {
+		delete(limitsMap, "references\x00extract")
+	}
+	if relObserved <= opts.MaxRelations {
+		delete(limitsMap, "relations\x00extract")
+	}
+	rtMaterialized := 0
+	for _, rt := range rtSymbols {
+		rtMaterialized += len(rt.Locations)
+	}
+	if rtObserved <= opts.MaxRenderTargets && rtMaterialized <= opts.MaxRenderTargets {
+		delete(limitsMap, "render-targets\x00render-targets")
+	}
+	_ = materializedDecls
 	limits := make([]LimitStatus, 0, len(limitsMap))
 	for _, l := range limitsMap {
 		limits = append(limits, l)
@@ -1084,14 +1328,15 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		diagnostics: diags, limits: limits, partial: true, contextStatus: prev.contextStatus,
 		root: prev.root, scopeKind: prev.scopeKind, metadata: prev.metadataRegistry,
 		signatures: prev.signatures, typeEnv: prev.typeEnvironment,
-		rbsAvailability: prev.rbsAvailability, bundledAliases: prev.bundledAliases,
+		rbsAvailability: prev.rbsAvailability, bundledAliases: bundledAliases,
 		visibilityOverrides: overrides, sourceBytes: totalBytes,
+		declObserved: newDeclObs, refObserved: newRefObs, relObserved: newRelObs, rtObserved: newRtObs,
 		loadGraph: prev.loadGraph, profileID: prev.profileID, releaseVersion: prev.releaseVersion,
 		confidence: prev.profileConfidence, exact: prev.exactProfile, versionSensitive: prev.versionSensitive,
 		tier: prev.tier, tierSource: prev.tierSource, tierStatus: prev.tierStatus,
 		engineStatuses:    prev.engineStatuses,
 		workspaceRevision: prev.workspaceRevision, configRBSPaths: prev.configRBSPaths,
-		bundledSigFiles: prev.bundledSigFiles, maxQueryResults: prev.maxQueryResults,
+		bundledSigFiles: bundledSigFiles, maxQueryResults: prev.maxQueryResults,
 		generation: generation,
 	}
 	return finalizeSnapshot(parts)

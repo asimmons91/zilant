@@ -68,17 +68,25 @@ func (s *IndexSnapshot) Files() []FileSummary {
 	if s == nil {
 		return nil
 	}
-	return cloneFileSummarySlice(s.files)
+	out := cloneFileSummarySlice(s.files)
+	if limit := s.queryLimit(); len(out) > limit {
+		out = out[:limit]
+	}
+	return out
 }
 
 func (s *IndexSnapshot) FilesByRole(role workspace.Role) []FileSummary {
 	if s == nil {
 		return nil
 	}
+	limit := s.queryLimit()
 	var out []FileSummary
 	for _, f := range s.files {
 		if f.Role == role {
 			out = append(out, f.clone())
+			if len(out) >= limit {
+				break
+			}
 		}
 	}
 	return out
@@ -88,10 +96,14 @@ func (s *IndexSnapshot) FilesByStatus(status FileStatus) []FileSummary {
 	if s == nil {
 		return nil
 	}
+	limit := s.queryLimit()
 	var out []FileSummary
 	for _, f := range s.files {
 		if f.Status == status {
 			out = append(out, f.clone())
+			if len(out) >= limit {
+				break
+			}
 		}
 	}
 	return out
@@ -112,7 +124,11 @@ func (s *IndexSnapshot) Diagnostics() []diag.Diagnostic {
 	if s == nil {
 		return nil
 	}
-	return diag.Normalize(append([]diag.Diagnostic(nil), s.diagnostics...))
+	out := diag.Normalize(append([]diag.Diagnostic(nil), s.diagnostics...))
+	if limit := s.queryLimit(); len(out) > limit {
+		out = out[:limit]
+	}
+	return out
 }
 
 // Reachability exposes F18 load-graph reachability for a file without
@@ -1176,10 +1192,15 @@ func (s *IndexSnapshot) EnclosingScope(id workspace.FileID, offset int) Enclosin
 
 type RenderTargetResult struct {
 	ResultMeta
-	Query  string             `json:"query"`
-	Found  bool               `json:"found"`
-	Status SymbolStatus       `json:"status"`
-	Target RenderTargetSymbol `json:"target"`
+	Query             string             `json:"query"`
+	Found             bool               `json:"found"`
+	Status            SymbolStatus       `json:"status"`
+	Target            RenderTargetSymbol `json:"target"`
+	TotalDeclarations int                `json:"totalDeclarations,omitempty"`
+	TotalOccurrences  int                `json:"totalOccurrences,omitempty"`
+	TotalLocations    int                `json:"totalLocations,omitempty"`
+	Truncated         bool               `json:"truncated,omitempty"`
+	Limit             int                `json:"limit,omitempty"`
 }
 
 func (s *IndexSnapshot) RenderTargets() []RenderTargetSymbol {
@@ -1219,6 +1240,23 @@ func (s *IndexSnapshot) RenderTarget(query string) RenderTargetResult {
 	res.Found = true
 	res.Status = rt.Status
 	res.Target = rt.clone()
+	res.TotalDeclarations = len(res.Target.Declarations)
+	res.TotalOccurrences = len(res.Target.Occurrences)
+	res.TotalLocations = len(res.Target.Locations)
+	limit := s.queryLimit()
+	res.Limit = limit
+	if len(res.Target.Declarations) > limit {
+		res.Target.Declarations = res.Target.Declarations[:limit]
+		res.Truncated = true
+	}
+	if len(res.Target.Occurrences) > limit {
+		res.Target.Occurrences = res.Target.Occurrences[:limit]
+		res.Truncated = true
+	}
+	if len(res.Target.Locations) > limit {
+		res.Target.Locations = res.Target.Locations[:limit]
+		res.Truncated = true
+	}
 	return res
 }
 

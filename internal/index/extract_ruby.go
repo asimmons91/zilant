@@ -172,6 +172,27 @@ func (b *builder) walkRubyBody(n *syntax.Node, sc rubyScope, res *parser.Result,
 	}
 }
 
+func (b *builder) walkRubyBodyAndClauses(n *syntax.Node, sc rubyScope, res *parser.Result, src []byte, fileID workspace.FileID, path string) {
+	if n == nil {
+		return
+	}
+	body := n.Child("body")
+	if body != nil {
+		b.walkRuby(body, sc, res, src, fileID, path, n)
+	}
+	for _, ch := range n.Children {
+		if ch == nil || ch == body {
+			continue
+		}
+		switch ch.Kind {
+		case syntax.NodeRescueClause, syntax.NodeEnsureClause, syntax.NodeElseClause:
+			cs := sc
+			cs.conditional = true
+			b.walkRuby(ch, cs, res, src, fileID, path, n)
+		}
+	}
+}
+
 func unwrapSingleStatement(n *syntax.Node) *syntax.Node {
 	for n != nil && n.Kind == syntax.NodeStatement && len(n.Children) == 1 {
 		n = n.Children[0]
@@ -364,9 +385,7 @@ func (b *builder) walkRubyClass(n *syntax.Node, sc rubyScope, res *parser.Result
 		cs.visibility = "public"
 		cs.moduleFunction = false
 		cs.scopeSpan = n.Span
-		if body := n.Child("body"); body != nil {
-			b.walkRubyBody(body, cs, res, src, fileID, path)
-		}
+		b.walkRubyBodyAndClauses(n, cs, res, src, fileID, path)
 		return
 	}
 	rawName := strings.TrimSpace(nodeText(src, n.Child("name")))
@@ -422,9 +441,7 @@ func (b *builder) walkRubyClass(n *syntax.Node, sc rubyScope, res *parser.Result
 	cs.inBlock = false
 	cs.suppressDecl = sc.suppressDecl || sc.inMethod || sc.inBlock
 	cs.scopeSpan = n.Span
-	if body := n.Child("body"); body != nil {
-		b.walkRubyBody(body, cs, res, src, fileID, path)
-	}
+	b.walkRubyBodyAndClauses(n, cs, res, src, fileID, path)
 }
 
 func (b *builder) walkRubyModule(n *syntax.Node, sc rubyScope, res *parser.Result, src []byte, fileID workspace.FileID, path string) {
@@ -462,9 +479,7 @@ func (b *builder) walkRubyModule(n *syntax.Node, sc rubyScope, res *parser.Resul
 	cs.inBlock = false
 	cs.suppressDecl = sc.suppressDecl || sc.inMethod || sc.inBlock
 	cs.scopeSpan = n.Span
-	if body := n.Child("body"); body != nil {
-		b.walkRubyBody(body, cs, res, src, fileID, path)
-	}
+	b.walkRubyBodyAndClauses(n, cs, res, src, fileID, path)
 }
 
 func (b *builder) walkRubyMethod(n *syntax.Node, sc rubyScope, res *parser.Result, src []byte, fileID workspace.FileID, path string) {
@@ -565,9 +580,7 @@ func (b *builder) walkRubyMethodBody(n *syntax.Node, sc rubyScope, res *parser.R
 	cs.methodID = methodID
 	cs.owner = ownerFromMethodID(methodID, sc.owner)
 	cs.scopeSpan = n.Span
-	if body := n.Child("body"); body != nil {
-		b.walkRuby(body, cs, res, src, fileID, path, n)
-	}
+	b.walkRubyBodyAndClauses(n, cs, res, src, fileID, path)
 }
 
 func ownerFromMethodID(id, fallback string) string {
@@ -1146,9 +1159,7 @@ func (b *builder) walkRubyBlock(n *syntax.Node, sc rubyScope, res *parser.Result
 	cs := sc
 	cs.inBlock = true
 	cs.scopeSpan = n.Span
-	if body := n.Child("body"); body != nil {
-		b.walkRuby(body, cs, res, src, fileID, path, n)
-	}
+	b.walkRubyBodyAndClauses(n, cs, res, src, fileID, path)
 }
 
 func (b *builder) walkRubyLambda(n *syntax.Node, sc rubyScope, res *parser.Result, src []byte, fileID workspace.FileID, path string) {
@@ -1161,13 +1172,7 @@ func (b *builder) walkRubyLambda(n *syntax.Node, sc rubyScope, res *parser.Resul
 	cs := sc
 	cs.inBlock = true
 	cs.scopeSpan = n.Span
-	if body := block.Child("body"); body != nil {
-		b.walkRuby(body, cs, res, src, fileID, path, n)
-		return
-	}
-	for _, ch := range block.Children {
-		b.walkRuby(ch, cs, res, src, fileID, path, block)
-	}
+	b.walkRubyBodyAndClauses(block, cs, res, src, fileID, path)
 }
 
 func (b *builder) addMethodCallReference(n *syntax.Node, name string, sc rubyScope, src []byte, fileID workspace.FileID, path string, loc func(syntax.Span) Location) {

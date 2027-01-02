@@ -151,6 +151,10 @@ type IndexSnapshot struct {
 	bundledAliases      map[string][]string
 	visibilityOverrides map[string]map[string]string
 	sourceBytes         int
+	declObserved        int
+	refObserved         int
+	relObserved         int
+	rtObserved          int
 	maxQueryResults     int
 
 	files          []FileSummary
@@ -558,6 +562,10 @@ type snapshotParts struct {
 	bundledAliases      map[string][]string
 	visibilityOverrides map[string]map[string]string
 	sourceBytes         int
+	declObserved        int
+	refObserved         int
+	relObserved         int
+	rtObserved          int
 	generation          uint64
 }
 
@@ -584,6 +592,10 @@ func finalizeSnapshot(parts snapshotParts) (*IndexSnapshot, error) {
 		bundledSigFiles:     parts.bundledSigFiles,
 		maxQueryResults:     parts.maxQueryResults,
 		sourceBytes:         parts.sourceBytes,
+		declObserved:        parts.declObserved,
+		refObserved:         parts.refObserved,
+		relObserved:         parts.relObserved,
+		rtObserved:          parts.rtObserved,
 		visibilityOverrides: cloneVisibilityOverrides(parts.visibilityOverrides),
 		loadGraph:           parts.loadGraph, metadataRegistry: parts.metadata,
 		signatures: parts.signatures, typeEnvironment: parts.typeEnv,
@@ -1148,6 +1160,7 @@ func (s *IndexSnapshot) computeFingerprint(ctx context.Context) (string, error) 
 	}
 	w("bundled", fmt.Sprintf("%d/%d", s.bundledSigFiles, s.maxQueryResults))
 	w("bytes", fmt.Sprintf("%d", s.sourceBytes))
+	w("observed", fmt.Sprintf("%d/%d/%d/%d", s.declObserved, s.refObserved, s.relObserved, s.rtObserved))
 	if len(s.visibilityOverrides) > 0 {
 		fkeys := make([]string, 0, len(s.visibilityOverrides))
 		for k := range s.visibilityOverrides {

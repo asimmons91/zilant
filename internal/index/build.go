@@ -4,7 +4,9 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
+	"io"
 	"sort"
 	"strings"
 
@@ -441,6 +443,10 @@ func readBoundedSource(fsys workspace.FileSystem, abs string, remaining int) ([]
 	}); ok {
 		b, err := pr.ReadPrefix(abs, remaining+1)
 		if err != nil {
+			// OSFS.ReadPrefix returns io.EOF with zero bytes for an empty file.
+			if errors.Is(err, io.EOF) && len(b) == 0 {
+				return []byte{}, false, nil
+			}
 			return nil, false, err
 		}
 		if len(b) > remaining {
@@ -566,6 +572,7 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 		if totalBytes+len(data) > opts.MaxTotalBytes {
 			b.limits.add("bytes", opts.MaxTotalBytes, totalBytes+len(data), "source")
 			fs.Status = FileNotIndexed
+			fs.ParseStatus = "limit-exceeded"
 			return nil
 		}
 		totalBytes += len(data)
@@ -669,6 +676,7 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 			limitFilesHit = true
 			b.limits.add("files", opts.MaxFiles, processedSourceFiles+1, "source")
 			fs.Status = FileNotIndexed
+			fs.ParseStatus = "limit-exceeded"
 			if hasExplicit {
 				processedExplicit[relNode] = true
 			}
@@ -709,6 +717,7 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 			}
 			b.limits.add("bytes", opts.MaxTotalBytes, observed, "source")
 			fs.Status = FileNotIndexed
+			fs.ParseStatus = "limit-exceeded"
 			continue
 		}
 		if isRBS {
@@ -922,6 +931,8 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 		workspaceRevision: ws.Revision, configRBSPaths: configPatterns,
 		bundledSigFiles: len(b.bundledDeclarations), maxQueryResults: opts.MaxQueryResults,
 		sourceBytes: totalBytes, visibilityOverrides: cloneVisibilityOverrides(b.visibilityOverrides),
+		declObserved: b.declObserved, refObserved: b.refObserved,
+		relObserved: b.relObserved, rtObserved: b.rtObserved,
 		generation: generation,
 	}
 	return finalizeSnapshot(parts)
@@ -929,6 +940,9 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 
 func (b *builder) addFileDiagnostic(fs *FileSummary, d diag.Diagnostic) {
 	b.diagObserved++
+	if fs != nil {
+		fs.DiagnosticsObserved++
+	}
 	if len(b.diagnostics) >= b.opts.MaxDiagnostics {
 		b.limits.add("diagnostics", b.opts.MaxDiagnostics, b.diagObserved, "diagnostics")
 		return
@@ -1825,6 +1839,10 @@ func countRenderTargetsForFile(rts []RenderTargetSymbol, fileKey string) int {
 // BuildFileSyntax synchronously parses/indexes one file (M1/F13 extraction plus
 // static render-target symbols) without waiting for a full project build.
 func BuildFileSyntax(ctx context.Context, fileID workspace.FileID, source []byte, opts Options) (*FileSyntax, error) {
+	return buildFileSyntaxWithGraph(ctx, fileID, source, opts, nil)
+}
+
+func buildFileSyntaxWithGraph(ctx context.Context, fileID workspace.FileID, source []byte, opts Options, lg *loadgraph.LoadGraph) (*FileSyntax, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -1950,6 +1968,31 @@ func BuildFileSyntax(ctx context.Context, fileID workspace.FileID, source []byte
 				b.extractInlineRBSFile(fs, res, inlineRes, fileID, fileID.Path)
 			}
 		}
+		if lg != nil {
+			for _, call := range lg.CallsForFile(fileID) {
+				if call.Status != loadgraph.CallExtracted || call.Resolution == nil {
+					continue
+				}
+				if call.Span.Start < 0 || call.Span.End < call.Span.Start || call.Span.End > len(source) {
+					continue
+				}
+				ref := Reference{
+					ID:   referenceID(fileID, call.Span, ReferenceRequire, call.RawPath),
+					Kind: ReferenceRequire, Name: call.RawPath, Source: SourceRuby,
+					Status: RefUnknown, Location: Location{
+						FileID: fileID, Path: fileID.Path, RawPath: fs.RawPath,
+						Span: call.Span, Range: res.Range(call.Span),
+					},
+					Provenance: []string{"F18 loadgraph resolution"},
+				}
+				if call.Resolution.HasTarget && (call.Resolution.Status == loadgraph.TargetResolved || call.Resolution.Status == loadgraph.TargetCompiledTarget) {
+					ref.Status = RefResolved
+					ref.TargetFile = call.Resolution.TargetID
+					ref.HasTargetFile = true
+				}
+				b.addReference(ref)
+			}
+		}
 	} else if lang == workspace.LangRBS || role == workspace.RoleRBS {
 		res, err := rbsparser.Parse(ctx, source, rbsparser.Options{
 			Path: fs.RawPath, MaxDiagnostics: opts.MaxDiagnostics,
@@ -2020,6 +2063,10 @@ func BuildFileSyntax(ctx context.Context, fileID workspace.FileID, source []byte
 	fs.ReferenceCount = countReferencesForFile(references, fileID.String())
 	fs.RenderTargetCount = len(rtOccurrences)
 	partial := len(limits) > 0 || fs.ParseStatus == "malformed" || fs.ParseStatus == "invalid-utf8" || fs.ParseStatus == "limit-exceeded"
+	fs.DeclarationsObserved = b.declObserved
+	fs.ReferencesObserved = b.refObserved
+	fs.RelationsObserved = b.relObserved
+	fs.RenderTargetsObserved = b.rtObserved
 	var fileOverrides map[string]string
 	if raw := b.visibilityOverrides[fileID.String()]; len(raw) > 0 {
 		fileOverrides = make(map[string]string, len(raw))
@@ -2189,7 +2236,10 @@ func BuildSingleFile(ctx context.Context, fileID workspace.FileID, source []byte
 		engineStatuses:    profile.engineStatuses,
 		workspaceRevision: revision, configRBSPaths: normalizeRBSConfigPatterns(opts.ConfigRBSPaths, root),
 		maxQueryResults: opts.MaxQueryResults, sourceBytes: fs.File.SourceBytes,
-		visibilityOverrides: singleFileVisibilityOverrides(fs), generation: 0,
+		visibilityOverrides: singleFileVisibilityOverrides(fs),
+		declObserved:        fs.File.DeclarationsObserved, refObserved: fs.File.ReferencesObserved,
+		relObserved: fs.File.RelationsObserved, rtObserved: fs.File.RenderTargetsObserved,
+		generation: 0,
 	}
 	snap, err := finalizeSnapshot(parts)
 	if err != nil {
