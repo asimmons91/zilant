@@ -1,0 +1,40 @@
+# Synthetic F19 fixture (original MIT).
+class Game::Base
+  def base: () -> Integer
+end
+
+class Game::Helper
+  def work: () -> untyped
+end
+
+class Reopened
+  def third: () -> Integer
+  def fourth: (Integer) -> String
+end
+
+class ExternalBase < Game::Base
+  attr_reader name: String
+  attr_writer label (@raw_label) : String
+  attr_accessor score: Integer
+  @ivar: Symbol
+  self.@kind: Symbol
+  @@count: Integer
+  include _Printable
+  extend Game::Helpers
+  prepend Comparable
+  def initialize: (String name, ?Integer level) -> void
+  def call: (*untyped) -> untyped
+  def self.new: () -> ExternalBase
+  alias self.create self.new
+end
+
+interface _Printable
+  def to_s: () -> String
+end
+
+type player_name = String | Symbol
+class Game::Aliased = Game::Helper
+
+Game::CONSTANT: String
+ExternalBase::DEFAULT: Integer
+$game_global: Integer

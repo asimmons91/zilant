@@ -1,0 +1,5325 @@
+{
+  "schemaVersion": 1,
+  "fixtureRoot": "/fixture-workspace",
+  "workspaceRoot": "/fixture-workspace/workspace",
+  "profile": {
+    "profileId": "dragonruby-7.25",
+    "releaseVersion": "7.25",
+    "profileConfidence": "exact",
+    "exactProfile": true,
+    "tier": "indie",
+    "tierSource": "config",
+    "tierStatus": "configured"
+  },
+  "requiredFeatures": [
+    "multi-file",
+    "classes",
+    "modules",
+    "instance-methods",
+    "singleton-methods",
+    "module-functions",
+    "constants",
+    "aliases",
+    "attributes",
+    "reopened-declarations",
+    "multiple-locations",
+    "namespaces",
+    "mixins",
+    "inheritance",
+    "visibility",
+    "dynamic-metaprogramming",
+    "ambiguous-dynamic",
+    "conditional-declarations",
+    "fallback-global",
+    "project-rbs",
+    "configured-rbs-path",
+    "unmapped-rbs-not-indexed",
+    "inline-rbs",
+    "bundled-available-only",
+    "rbs-availability-absent",
+    "rbs-availability-uncertain",
+    "metadata-join",
+    "contract-schema-join",
+    "asset-annotation-join",
+    "tier-join",
+    "lifecycle-join",
+    "config-join",
+    "hlsl-join",
+    "type-environment-join",
+    "core-availability-join",
+    "render-target-declarations",
+    "render-target-occurrences",
+    "render-target-duplicate-symbols",
+    "render-target-dynamic-skipped",
+    "render-target-non-symbol-skipped",
+    "render-target-no-builtins",
+    "roles-boot",
+    "roles-conditional-special",
+    "roles-explicit-test",
+    "roles-ordinary",
+    "roles-compiled-target",
+    "roles-rbs",
+    "reachability-boot",
+    "reachability-conditional-candidate",
+    "reachability-explicit-test",
+    "reachability-unreachable-indexed",
+    "missing-require-target",
+    "malformed-partial",
+    "invalid-utf8",
+    "bom-crlf",
+    "multi-root-isolation",
+    "nested-root-isolation",
+    "workspace-fallback",
+    "single-file",
+    "stdin-virtual",
+    "immediate-syntax",
+    "incremental-equivalence",
+    "incremental-stale-reject",
+    "incremental-single-file",
+    "incremental-rename-delete",
+    "root-change",
+    "profile-change",
+    "limits",
+    "cancellation",
+    "no-writes-cache",
+    "fixture-expectations"
+  ],
+  "scenarios": [
+    {
+      "id": "workspace-build",
+      "kind": "workspace-build",
+      "tags": [
+        "multi-file",
+        "classes",
+        "modules",
+        "instance-methods",
+        "singleton-methods",
+        "module-functions",
+        "constants",
+        "aliases",
+        "attributes",
+        "reopened-declarations",
+        "multiple-locations",
+        "namespaces",
+        "mixins",
+        "inheritance",
+        "visibility",
+        "project-rbs",
+        "configured-rbs-path",
+        "unmapped-rbs-not-indexed",
+        "inline-rbs",
+        "bundled-available-only",
+        "dynamic-metaprogramming",
+        "ambiguous-dynamic",
+        "conditional-declarations",
+        "render-target-declarations",
+        "render-target-occurrences",
+        "render-target-duplicate-symbols",
+        "render-target-dynamic-skipped",
+        "render-target-non-symbol-skipped",
+        "render-target-no-builtins",
+        "roles-boot",
+        "roles-conditional-special",
+        "roles-explicit-test",
+        "roles-ordinary",
+        "roles-compiled-target",
+        "roles-rbs",
+        "reachability-boot",
+        "reachability-conditional-candidate",
+        "reachability-explicit-test",
+        "reachability-unreachable-indexed",
+        "missing-require-target",
+        "malformed-partial",
+        "invalid-utf8",
+        "bom-crlf",
+        "type-environment-join"
+      ]
+    },
+    {
+      "id": "multi-root",
+      "kind": "multi-root",
+      "path": "workspace/game-b/app/main.rb",
+      "tags": [
+        "multi-root-isolation",
+        "nested-root-isolation"
+      ]
+    },
+    {
+      "id": "single-file",
+      "kind": "single-file",
+      "path": "workspace/game-a/app/main.rb",
+      "tags": [
+        "single-file",
+        "fallback-global",
+        "immediate-syntax"
+      ]
+    },
+    {
+      "id": "stdin-virtual",
+      "kind": "stdin-virtual",
+      "path": "workspace/game-a/app/inline.rb",
+      "tags": [
+        "stdin-virtual"
+      ]
+    },
+    {
+      "id": "workspace-fallback",
+      "kind": "workspace-fallback",
+      "path": "workspace/fallback/plain.rb",
+      "tags": [
+        "workspace-fallback"
+      ]
+    },
+    {
+      "id": "metadata-joins",
+      "kind": "metadata-joins",
+      "path": "workspace/game-a/app/main.rb",
+      "tags": [
+        "metadata-join",
+        "contract-schema-join",
+        "asset-annotation-join",
+        "tier-join",
+        "lifecycle-join",
+        "config-join",
+        "hlsl-join",
+        "core-availability-join",
+        "rbs-availability-absent",
+        "rbs-availability-uncertain"
+      ]
+    },
+    {
+      "id": "limits",
+      "kind": "limits",
+      "path": "workspace/game-a/app/helper.rb",
+      "tags": [
+        "limits"
+      ]
+    },
+    {
+      "id": "cancellation",
+      "kind": "cancellation",
+      "path": "workspace/game-a/app/helper.rb",
+      "tags": [
+        "cancellation"
+      ]
+    },
+    {
+      "id": "incremental-sequence",
+      "kind": "incremental",
+      "path": "workspace/game-a/app/helper.rb",
+      "tags": [
+        "incremental-equivalence",
+        "incremental-rename-delete",
+        "root-change",
+        "profile-change"
+      ]
+    },
+    {
+      "id": "incremental-single-file",
+      "kind": "incremental-single-file",
+      "path": "workspace/game-a/app/main.rb",
+      "tags": [
+        "incremental-single-file"
+      ]
+    },
+    {
+      "id": "stale-result",
+      "kind": "stale-result",
+      "path": "workspace/game-a/app/main.rb",
+      "tags": [
+        "incremental-stale-reject"
+      ]
+    },
+    {
+      "id": "no-writes-cache",
+      "kind": "no-writes-cache",
+      "path": "workspace/fallback/ignored.txt",
+      "tags": [
+        "no-writes-cache"
+      ]
+    },
+    {
+      "id": "malformed-rbs",
+      "kind": "malformed-rbs",
+      "path": "workspace/game-a/app/malformed.rb",
+      "tags": [
+        "malformed-partial"
+      ]
+    }
+  ],
+  "fixtureFeatures": {
+    "expectations.json": [
+      "fixture-expectations"
+    ],
+    "coverage.json": [
+      "fixture-expectations"
+    ],
+    "workspace/game-a/app/main.rb": [
+      "multi-file",
+      "classes",
+      "modules",
+      "constants",
+      "attributes",
+      "namespaces",
+      "mixins",
+      "inheritance",
+      "render-target-declarations",
+      "render-target-occurrences",
+      "render-target-duplicate-symbols",
+      "render-target-non-symbol-skipped",
+      "render-target-dynamic-skipped",
+      "render-target-no-builtins",
+      "roles-boot",
+      "reachability-boot",
+      "missing-require-target"
+    ],
+    "workspace/game-a/app/helper.rb": [
+      "multi-file",
+      "modules",
+      "instance-methods",
+      "singleton-methods",
+      "module-functions",
+      "aliases",
+      "attributes",
+      "reopened-declarations",
+      "multiple-locations",
+      "namespaces",
+      "mixins",
+      "inheritance",
+      "visibility",
+      "dynamic-metaprogramming",
+      "ambiguous-dynamic",
+      "conditional-declarations",
+      "render-target-occurrences"
+    ],
+    "workspace/game-a/app/conditional.rb": [
+      "roles-ordinary",
+      "reachability-conditional-candidate"
+    ],
+    "workspace/game-a/app/repl.rb": [
+      "roles-conditional-special",
+      "reachability-unreachable-indexed"
+    ],
+    "workspace/game-a/app/malformed.rb": [
+      "malformed-partial"
+    ],
+    "workspace/game-a/app/invalid_utf8.rb": [
+      "invalid-utf8"
+    ],
+    "workspace/game-a/app/bom_crlf.rb": [
+      "bom-crlf",
+      "render-target-declarations",
+      "multi-file"
+    ],
+    "workspace/game-a/app/inline.rb": [
+      "inline-rbs",
+      "rbs-availability-absent",
+      "rbs-availability-uncertain"
+    ],
+    "workspace/game-a/app/compiled.rbc": [
+      "roles-compiled-target"
+    ],
+    "workspace/game-a/sig/game.rbs": [
+      "project-rbs",
+      "reopened-declarations",
+      "multiple-locations",
+      "mixins",
+      "inheritance",
+      "attributes",
+      "constants"
+    ],
+    "workspace/game-a/custom_rbs/extra.rbs": [
+      "configured-rbs-path",
+      "project-rbs"
+    ],
+    "workspace/game-a/other/unmapped.rbs": [
+      "unmapped-rbs-not-indexed"
+    ],
+    "workspace/game-a/lib/unreached.rb": [
+      "roles-ordinary",
+      "reachability-unreachable-indexed"
+    ],
+    "workspace/game-a/tests/foo_tests.rb": [
+      "roles-explicit-test",
+      "reachability-explicit-test"
+    ],
+    "workspace/game-a/nested/app/main.rb": [
+      "nested-root-isolation",
+      "multi-root-isolation"
+    ],
+    "workspace/game-b/app/main.rb": [
+      "multi-root-isolation",
+      "render-target-declarations"
+    ],
+    "workspace/game-b/app/edge.rb": [
+      "multi-root-isolation",
+      "roles-ordinary"
+    ],
+    "workspace/fallback/plain.rb": [
+      "workspace-fallback"
+    ],
+    "workspace/fallback/ignored.txt": [
+      "workspace-fallback"
+    ]
+  },
+  "roots": {
+    "workspace/game-a": {
+      "scopeKind": "game-root",
+      "contextStatus": "full-project",
+      "partial": true,
+      "profile": {
+        "profileId": "dragonruby-7.25",
+        "releaseVersion": "7.25",
+        "profileConfidence": "exact",
+        "exactProfile": true,
+        "tier": "indie",
+        "tierSource": "config",
+        "tierStatus": "configured"
+      },
+      "coverage": {
+        "root": "/fixture-workspace/workspace/game-a",
+        "contextStatus": "full-project",
+        "profileId": "dragonruby-7.25",
+        "partial": true,
+        "files": 14,
+        "rubyFiles": 10,
+        "rbsFiles": 3,
+        "bundledSignatureFiles": 2,
+        "filesByStatus": {
+          "compiled-target": 1,
+          "error": 1,
+          "indexed": 10,
+          "not-applicable": 1,
+          "not-indexed": 0,
+          "partial": 1,
+          "syntax-only": 0
+        },
+        "filesByRole": {
+          "boot-entry": 1,
+          "conditional-special": 1,
+          "explicit-test": 1,
+          "ordinary": 7,
+          "rbs": 3,
+          "unknown": 1
+        },
+        "symbols": 2454,
+        "symbolsByKind": {
+          "alias": 14,
+          "attribute": 10,
+          "class": 126,
+          "constant": 17,
+          "field": 3,
+          "global": 1,
+          "instance-method": 2085,
+          "interface": 1,
+          "mixin": 3,
+          "module": 42,
+          "module-function": 4,
+          "singleton-method": 147,
+          "type-alias": 1
+        },
+        "symbolsByStatus": {
+          "absent": 0,
+          "ambiguous": 0,
+          "conditional": 2,
+          "definitive": 2452,
+          "dynamic": 0,
+          "fallback-global": 0,
+          "not-indexed": 0,
+          "partial": 0,
+          "unavailable": 0,
+          "uncertain": 0,
+          "unknown": 0,
+          "unreachable": 0
+        },
+        "symbolsBySource": {
+          "fallback-global": 0,
+          "inline-rbs": 2,
+          "profile-signature": 2366,
+          "project-rbs": 31,
+          "ruby": 62
+        },
+        "declarations": 2473,
+        "reopenedSymbols": 12,
+        "multiLocationSymbols": 17,
+        "ambiguities": 16,
+        "references": 66,
+        "referencesByKind": {
+          "alias": 3,
+          "constant": 15,
+          "method-call": 11,
+          "mixin": 3,
+          "require": 5,
+          "type": 29
+        },
+        "referencesByStatus": {
+          "ambiguous": 0,
+          "dynamic": 2,
+          "fallback-global": 0,
+          "not-indexed": 0,
+          "resolved": 53,
+          "unknown": 11
+        },
+        "relations": 24,
+        "relationsByKind": {
+          "alias": 16,
+          "extend": 2,
+          "include": 2,
+          "prepend": 2,
+          "superclass": 2
+        },
+        "renderTargets": 3,
+        "renderTargetDeclarations": 3,
+        "renderTargetOccurrences": 4,
+        "renderTargetDuplicateLocations": 1,
+        "renderTargetSkips": 3,
+        "localBindings": 5,
+        "diagnostics": 2
+      },
+      "files": [
+        {
+          "path": "app/bom_crlf.rb",
+          "role": "ordinary",
+          "language": "ruby",
+          "status": "indexed",
+          "parseStatus": "parsed",
+          "reachability": "not-reachable",
+          "bootReachable": false,
+          "explicitTestRoots": [],
+          "conditionalCandidate": false,
+          "symbolCount": 2,
+          "declarationCount": 2,
+          "referenceCount": 0,
+          "renderTargetCount": 1
+        },
+        {
+          "path": "app/compiled.rbc",
+          "role": "unknown",
+          "language": "unknown",
+          "status": "compiled-target",
+          "parseStatus": "compiled-target",
+          "reachability": "reachable",
+          "bootReachable": true,
+          "explicitTestRoots": [],
+          "conditionalCandidate": false,
+          "symbolCount": 0,
+          "declarationCount": 0,
+          "referenceCount": 0,
+          "renderTargetCount": 0
+        },
+        {
+          "path": "app/conditional.rb",
+          "role": "ordinary",
+          "language": "ruby",
+          "status": "indexed",
+          "parseStatus": "parsed",
+          "reachability": "conditional-candidate",
+          "bootReachable": false,
+          "explicitTestRoots": [],
+          "conditionalCandidate": true,
+          "symbolCount": 2,
+          "declarationCount": 2,
+          "referenceCount": 0,
+          "renderTargetCount": 0
+        },
+        {
+          "path": "app/helper.rb",
+          "role": "ordinary",
+          "language": "ruby",
+          "status": "indexed",
+          "parseStatus": "parsed",
+          "reachability": "reachable",
+          "bootReachable": true,
+          "explicitTestRoots": [
+            "explicit-test:tests/foo_tests.rb"
+          ],
+          "conditionalCandidate": false,
+          "symbolCount": 34,
+          "declarationCount": 36,
+          "referenceCount": 5,
+          "renderTargetCount": 1
+        },
+        {
+          "path": "app/inline.rb",
+          "role": "ordinary",
+          "language": "ruby",
+          "status": "indexed",
+          "parseStatus": "parsed",
+          "reachability": "not-reachable",
+          "bootReachable": false,
+          "explicitTestRoots": [],
+          "conditionalCandidate": false,
+          "symbolCount": 6,
+          "declarationCount": 8,
+          "referenceCount": 8,
+          "renderTargetCount": 0
+        },
+        {
+          "path": "app/invalid_utf8.rb",
+          "role": "ordinary",
+          "language": "ruby",
+          "status": "error",
+          "parseStatus": "invalid-utf8",
+          "reachability": "unknown",
+          "bootReachable": false,
+          "explicitTestRoots": [],
+          "conditionalCandidate": false,
+          "symbolCount": 0,
+          "declarationCount": 0,
+          "referenceCount": 0,
+          "renderTargetCount": 0
+        },
+        {
+          "path": "app/main.rb",
+          "role": "boot-entry",
+          "language": "ruby",
+          "status": "indexed",
+          "parseStatus": "parsed",
+          "reachability": "reachable",
+          "bootReachable": true,
+          "explicitTestRoots": [],
+          "conditionalCandidate": false,
+          "symbolCount": 13,
+          "declarationCount": 13,
+          "referenceCount": 23,
+          "renderTargetCount": 5
+        },
+        {
+          "path": "app/malformed.rb",
+          "role": "ordinary",
+          "language": "ruby",
+          "status": "partial",
+          "parseStatus": "malformed",
+          "reachability": "unknown",
+          "bootReachable": false,
+          "explicitTestRoots": [],
+          "conditionalCandidate": false,
+          "symbolCount": 2,
+          "declarationCount": 2,
+          "referenceCount": 0,
+          "renderTargetCount": 0
+        },
+        {
+          "path": "app/repl.rb",
+          "role": "conditional-special",
+          "language": "ruby",
+          "status": "indexed",
+          "parseStatus": "parsed",
+          "reachability": "not-reachable",
+          "bootReachable": false,
+          "explicitTestRoots": [],
+          "conditionalCandidate": false,
+          "symbolCount": 2,
+          "declarationCount": 2,
+          "referenceCount": 0,
+          "renderTargetCount": 0
+        },
+        {
+          "path": "custom_rbs/extra.rbs",
+          "role": "rbs",
+          "language": "rbs",
+          "status": "indexed",
+          "parseStatus": "parsed",
+          "reachability": "not-applicable",
+          "bootReachable": false,
+          "explicitTestRoots": [],
+          "conditionalCandidate": false,
+          "symbolCount": 2,
+          "declarationCount": 2,
+          "referenceCount": 1,
+          "renderTargetCount": 0
+        },
+        {
+          "path": "lib/unreached.rb",
+          "role": "ordinary",
+          "language": "ruby",
+          "status": "indexed",
+          "parseStatus": "parsed",
+          "reachability": "not-reachable",
+          "bootReachable": false,
+          "explicitTestRoots": [],
+          "conditionalCandidate": false,
+          "symbolCount": 2,
+          "declarationCount": 2,
+          "referenceCount": 3,
+          "renderTargetCount": 0
+        },
+        {
+          "path": "other/unmapped.rbs",
+          "role": "rbs",
+          "language": "rbs",
+          "status": "not-applicable",
+          "parseStatus": "not-configured-rbs",
+          "reachability": "not-applicable",
+          "bootReachable": false,
+          "explicitTestRoots": [],
+          "conditionalCandidate": false,
+          "symbolCount": 0,
+          "declarationCount": 0,
+          "referenceCount": 0,
+          "renderTargetCount": 0
+        },
+        {
+          "path": "sig/game.rbs",
+          "role": "rbs",
+          "language": "rbs",
+          "status": "indexed",
+          "parseStatus": "parsed",
+          "reachability": "not-applicable",
+          "bootReachable": false,
+          "explicitTestRoots": [],
+          "conditionalCandidate": false,
+          "symbolCount": 29,
+          "declarationCount": 29,
+          "referenceCount": 25,
+          "renderTargetCount": 0
+        },
+        {
+          "path": "tests/foo_tests.rb",
+          "role": "explicit-test",
+          "language": "ruby",
+          "status": "indexed",
+          "parseStatus": "parsed",
+          "reachability": "reachable",
+          "bootReachable": false,
+          "explicitTestRoots": [
+            "explicit-test:tests/foo_tests.rb"
+          ],
+          "conditionalCandidate": false,
+          "symbolCount": 2,
+          "declarationCount": 2,
+          "referenceCount": 1,
+          "renderTargetCount": 0
+        }
+      ],
+      "entities": {
+        "Game::Runner": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Game::Runner",
+            "name": "Runner",
+            "qualifiedName": "Game::Runner",
+            "kind": "class",
+            "owner": "Game",
+            "status": "definitive",
+            "reopened": true,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "Game::Base",
+            "aliasTarget": "",
+            "includes": [
+              "Game::Movable"
+            ],
+            "extends": [
+              "Game::Helpers"
+            ],
+            "prepends": [
+              "Game::Logging"
+            ],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-class",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 398,
+                "end": 534
+              },
+              "range": {
+                "start": {
+                  "line": 33,
+                  "column": 3
+                },
+                "end": {
+                  "line": 42,
+                  "column": 6
+                }
+              }
+            },
+            {
+              "source": "ruby",
+              "rawKind": "ruby-class",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "Base",
+              "attributeKind": "",
+              "path": "app/main.rb",
+              "span": {
+                "start": 180,
+                "end": 833
+              },
+              "range": {
+                "start": {
+                  "line": 11,
+                  "column": 3
+                },
+                "end": {
+                  "line": 42,
+                  "column": 6
+                }
+              }
+            }
+          ]
+        },
+        "Game::Runner#run": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Game::Runner#run",
+            "name": "run",
+            "qualifiedName": "Game::Runner#run",
+            "kind": "instance-method",
+            "owner": "Game::Runner",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/main.rb",
+              "span": {
+                "start": 437,
+                "end": 827
+              },
+              "range": {
+                "start": {
+                  "line": 25,
+                  "column": 5
+                },
+                "end": {
+                  "line": 41,
+                  "column": 8
+                }
+              },
+              "signature": {
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "Game::Runner#hidden": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Game::Runner#hidden",
+            "name": "hidden",
+            "qualifiedName": "Game::Runner#hidden",
+            "kind": "instance-method",
+            "owner": "Game::Runner",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "private",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 472,
+                "end": 490
+              },
+              "range": {
+                "start": {
+                  "line": 39,
+                  "column": 5
+                },
+                "end": {
+                  "line": 39,
+                  "column": 23
+                }
+              },
+              "signature": {
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "Game::Runner::MAX_HP": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Game::Runner::MAX_HP",
+            "name": "MAX_HP",
+            "qualifiedName": "Game::Runner::MAX_HP",
+            "kind": "constant",
+            "owner": "Game::Runner",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "constant-assignment",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/main.rb",
+              "span": {
+                "start": 315,
+                "end": 327
+              },
+              "range": {
+                "start": {
+                  "line": 17,
+                  "column": 5
+                },
+                "end": {
+                  "line": 17,
+                  "column": 17
+                }
+              }
+            }
+          ]
+        },
+        "Game::Runner::CONST_ALIAS": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Game::Runner::CONST_ALIAS",
+            "name": "CONST_ALIAS",
+            "qualifiedName": "Game::Runner::CONST_ALIAS",
+            "kind": "constant",
+            "owner": "Game::Runner",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "Game::Runner::MAX_HP",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "constant-assignment",
+              "visibility": "",
+              "aliasTarget": "Game::Runner::MAX_HP",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/main.rb",
+              "span": {
+                "start": 332,
+                "end": 352
+              },
+              "range": {
+                "start": {
+                  "line": 18,
+                  "column": 5
+                },
+                "end": {
+                  "line": 18,
+                  "column": 25
+                }
+              }
+            }
+          ]
+        },
+        "Game::Helper": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Game::Helper",
+            "name": "Helper",
+            "qualifiedName": "Game::Helper",
+            "kind": "class",
+            "owner": "Game",
+            "status": "definitive",
+            "reopened": true,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs",
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-class",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 252,
+                "end": 394
+              },
+              "range": {
+                "start": {
+                  "line": 20,
+                  "column": 3
+                },
+                "end": {
+                  "line": 31,
+                  "column": 6
+                }
+              }
+            },
+            {
+              "source": "project-rbs",
+              "rawKind": "class",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 88,
+                "end": 136
+              },
+              "range": {
+                "start": {
+                  "line": 6,
+                  "column": 1
+                },
+                "end": {
+                  "line": 8,
+                  "column": 4
+                }
+              }
+            }
+          ]
+        },
+        "Game::Helper#work": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Game::Helper#work",
+            "name": "work",
+            "qualifiedName": "Game::Helper#work",
+            "kind": "instance-method",
+            "owner": "Game::Helper",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs",
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 334,
+                "end": 388
+              },
+              "range": {
+                "start": {
+                  "line": 27,
+                  "column": 5
+                },
+                "end": {
+                  "line": 30,
+                  "column": 8
+                }
+              },
+              "signature": {
+                "untyped": true
+              }
+            },
+            {
+              "source": "project-rbs",
+              "rawKind": "rbs-method",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 109,
+                "end": 132
+              },
+              "range": {
+                "start": {
+                  "line": 7,
+                  "column": 3
+                },
+                "end": {
+                  "line": 7,
+                  "column": 26
+                }
+              },
+              "signature": {
+                "methodKind": "instance",
+                "returnType": "untyped"
+              }
+            }
+          ]
+        },
+        "Game::Helper.build": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Game::Helper.build",
+            "name": "build",
+            "qualifiedName": "Game::Helper.build",
+            "kind": "singleton-method",
+            "owner": "Game::Helper",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 289,
+                "end": 320
+              },
+              "range": {
+                "start": {
+                  "line": 22,
+                  "column": 7
+                },
+                "end": {
+                  "line": 24,
+                  "column": 10
+                }
+              },
+              "signature": {
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "Game::Base": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Game::Base",
+            "name": "Base",
+            "qualifiedName": "Game::Base",
+            "kind": "class",
+            "owner": "Game",
+            "status": "definitive",
+            "reopened": true,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs",
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-class",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 77,
+                "end": 114
+              },
+              "range": {
+                "start": {
+                  "line": 4,
+                  "column": 3
+                },
+                "end": {
+                  "line": 6,
+                  "column": 6
+                }
+              }
+            },
+            {
+              "source": "project-rbs",
+              "rawKind": "class",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 40,
+                "end": 86
+              },
+              "range": {
+                "start": {
+                  "line": 2,
+                  "column": 1
+                },
+                "end": {
+                  "line": 4,
+                  "column": 4
+                }
+              }
+            }
+          ]
+        },
+        "Game::Util#unit": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Game::Util#unit",
+            "name": "unit",
+            "qualifiedName": "Game::Util#unit",
+            "kind": "module-function",
+            "owner": "Game::Util",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [
+              "Game::Util.unit"
+            ],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 574,
+                "end": 601
+              },
+              "range": {
+                "start": {
+                  "line": 46,
+                  "column": 5
+                },
+                "end": {
+                  "line": 48,
+                  "column": 8
+                }
+              },
+              "signature": {
+                "paramCount": 1,
+                "paramNames": [
+                  "x"
+                ],
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "Game::Util.unit": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Game::Util#unit",
+            "name": "unit",
+            "qualifiedName": "Game::Util#unit",
+            "kind": "module-function",
+            "owner": "Game::Util",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [
+              "Game::Util.unit"
+            ],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 574,
+                "end": 601
+              },
+              "range": {
+                "start": {
+                  "line": 46,
+                  "column": 5
+                },
+                "end": {
+                  "line": 48,
+                  "column": 8
+                }
+              },
+              "signature": {
+                "paramCount": 1,
+                "paramNames": [
+                  "x"
+                ],
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "AliasModule#base": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "AliasModule#base",
+            "name": "base",
+            "qualifiedName": "AliasModule#base",
+            "kind": "module-function",
+            "owner": "AliasModule",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [
+              "AliasModule.base"
+            ],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 1198,
+                "end": 1218
+              },
+              "range": {
+                "start": {
+                  "line": 81,
+                  "column": 3
+                },
+                "end": {
+                  "line": 81,
+                  "column": 23
+                }
+              },
+              "signature": {
+                "untyped": true
+              }
+            },
+            {
+              "source": "ruby",
+              "rawKind": "ruby-module-function-directive",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 1261,
+                "end": 1266
+              },
+              "range": {
+                "start": {
+                  "line": 83,
+                  "column": 19
+                },
+                "end": {
+                  "line": 83,
+                  "column": 24
+                }
+              }
+            }
+          ]
+        },
+        "AliasModule#base_alias": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "AliasModule#base_alias",
+            "name": "base_alias",
+            "qualifiedName": "AliasModule#base_alias",
+            "kind": "module-function",
+            "owner": "AliasModule",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [
+              "AliasModule.base_alias"
+            ],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "AliasModule#base",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-alias",
+              "visibility": "public",
+              "aliasTarget": "AliasModule#base",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 1221,
+                "end": 1242
+              },
+              "range": {
+                "start": {
+                  "line": 82,
+                  "column": 3
+                },
+                "end": {
+                  "line": 82,
+                  "column": 24
+                }
+              }
+            },
+            {
+              "source": "ruby",
+              "rawKind": "ruby-module-function-directive",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 1268,
+                "end": 1279
+              },
+              "range": {
+                "start": {
+                  "line": 83,
+                  "column": 26
+                },
+                "end": {
+                  "line": 83,
+                  "column": 37
+                }
+              }
+            }
+          ]
+        },
+        "Reopened": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Reopened",
+            "name": "Reopened",
+            "qualifiedName": "Reopened",
+            "kind": "class",
+            "owner": "",
+            "status": "definitive",
+            "reopened": true,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs",
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-class",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 613,
+                "end": 652
+              },
+              "range": {
+                "start": {
+                  "line": 52,
+                  "column": 1
+                },
+                "end": {
+                  "line": 54,
+                  "column": 4
+                }
+              }
+            },
+            {
+              "source": "ruby",
+              "rawKind": "ruby-class",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/main.rb",
+              "span": {
+                "start": 839,
+                "end": 877
+              },
+              "range": {
+                "start": {
+                  "line": 45,
+                  "column": 1
+                },
+                "end": {
+                  "line": 47,
+                  "column": 4
+                }
+              }
+            },
+            {
+              "source": "project-rbs",
+              "rawKind": "class",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 138,
+                "end": 217
+              },
+              "range": {
+                "start": {
+                  "line": 10,
+                  "column": 1
+                },
+                "end": {
+                  "line": 13,
+                  "column": 4
+                }
+              }
+            }
+          ]
+        },
+        "Reopened#first": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Reopened#first",
+            "name": "first",
+            "qualifiedName": "Reopened#first",
+            "kind": "instance-method",
+            "owner": "Reopened",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/main.rb",
+              "span": {
+                "start": 856,
+                "end": 873
+              },
+              "range": {
+                "start": {
+                  "line": 46,
+                  "column": 3
+                },
+                "end": {
+                  "line": 46,
+                  "column": 20
+                }
+              },
+              "signature": {
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "Reopened#second": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Reopened#second",
+            "name": "second",
+            "qualifiedName": "Reopened#second",
+            "kind": "instance-method",
+            "owner": "Reopened",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 630,
+                "end": 648
+              },
+              "range": {
+                "start": {
+                  "line": 53,
+                  "column": 3
+                },
+                "end": {
+                  "line": 53,
+                  "column": 21
+                }
+              },
+              "signature": {
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "Reopened#third": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Reopened#third",
+            "name": "third",
+            "qualifiedName": "Reopened#third",
+            "kind": "instance-method",
+            "owner": "Reopened",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "rbs-method",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 155,
+                "end": 179
+              },
+              "range": {
+                "start": {
+                  "line": 11,
+                  "column": 3
+                },
+                "end": {
+                  "line": 11,
+                  "column": 27
+                }
+              },
+              "signature": {
+                "methodKind": "instance",
+                "returnType": "Integer"
+              }
+            }
+          ]
+        },
+        "Reopened#fourth": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Reopened#fourth",
+            "name": "fourth",
+            "qualifiedName": "Reopened#fourth",
+            "kind": "instance-method",
+            "owner": "Reopened",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "rbs-method",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 182,
+                "end": 213
+              },
+              "range": {
+                "start": {
+                  "line": 12,
+                  "column": 3
+                },
+                "end": {
+                  "line": 12,
+                  "column": 34
+                }
+              },
+              "signature": {
+                "methodKind": "instance",
+                "paramCount": 1,
+                "paramNames": [
+                  ""
+                ],
+                "returnType": "String"
+              }
+            }
+          ]
+        },
+        "ExternalBase": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "ExternalBase",
+            "name": "ExternalBase",
+            "qualifiedName": "ExternalBase",
+            "kind": "class",
+            "owner": "",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "Game::Base",
+            "aliasTarget": "",
+            "includes": [
+              "_Printable"
+            ],
+            "extends": [
+              "Game::Helpers"
+            ],
+            "prepends": [
+              "Comparable"
+            ],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "class",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "Game::Base",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 219,
+                "end": 629
+              },
+              "range": {
+                "start": {
+                  "line": 15,
+                  "column": 1
+                },
+                "end": {
+                  "line": 29,
+                  "column": 4
+                }
+              }
+            }
+          ]
+        },
+        "ExternalBase#label=": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "ExternalBase#label=",
+            "name": "label=",
+            "qualifiedName": "ExternalBase#label=",
+            "kind": "attribute",
+            "owner": "ExternalBase",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "rbs-attr_writer",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "attr_writer",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 280,
+                "end": 319
+              },
+              "range": {
+                "start": {
+                  "line": 17,
+                  "column": 3
+                },
+                "end": {
+                  "line": 17,
+                  "column": 42
+                }
+              },
+              "signature": {
+                "returnType": "String"
+              }
+            }
+          ]
+        },
+        "ExternalBase#score": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "ExternalBase#score",
+            "name": "score",
+            "qualifiedName": "ExternalBase#score",
+            "kind": "attribute",
+            "owner": "ExternalBase",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "rbs-attr_reader",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "attr_accessor",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 322,
+                "end": 350
+              },
+              "range": {
+                "start": {
+                  "line": 18,
+                  "column": 3
+                },
+                "end": {
+                  "line": 18,
+                  "column": 31
+                }
+              },
+              "signature": {
+                "returnType": "Integer"
+              }
+            }
+          ]
+        },
+        "ExternalBase#score=": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "ExternalBase#score=",
+            "name": "score=",
+            "qualifiedName": "ExternalBase#score=",
+            "kind": "attribute",
+            "owner": "ExternalBase",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "rbs-attr_writer",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "attr_accessor",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 322,
+                "end": 350
+              },
+              "range": {
+                "start": {
+                  "line": 18,
+                  "column": 3
+                },
+                "end": {
+                  "line": 18,
+                  "column": 31
+                }
+              },
+              "signature": {
+                "returnType": "Integer"
+              }
+            }
+          ]
+        },
+        "ExternalBase#initialize": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "ExternalBase#initialize",
+            "name": "initialize",
+            "qualifiedName": "ExternalBase#initialize",
+            "kind": "instance-method",
+            "owner": "ExternalBase",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "rbs-method",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 474,
+                "end": 527
+              },
+              "range": {
+                "start": {
+                  "line": 25,
+                  "column": 3
+                },
+                "end": {
+                  "line": 25,
+                  "column": 56
+                }
+              },
+              "signature": {
+                "methodKind": "instance",
+                "paramCount": 2,
+                "paramNames": [
+                  "name",
+                  "level"
+                ],
+                "returnType": "void"
+              }
+            }
+          ]
+        },
+        "ExternalBase@ivar": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "ExternalBase@ivar",
+            "name": "@ivar",
+            "qualifiedName": "ExternalBase@ivar",
+            "kind": "field",
+            "owner": "ExternalBase",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "ivar",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 353,
+                "end": 366
+              },
+              "range": {
+                "start": {
+                  "line": 19,
+                  "column": 3
+                },
+                "end": {
+                  "line": 19,
+                  "column": 16
+                }
+              },
+              "signature": {
+                "returnType": "Symbol"
+              }
+            }
+          ]
+        },
+        "ExternalBase.@kind": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "ExternalBase.@kind",
+            "name": "@kind",
+            "qualifiedName": "ExternalBase.@kind",
+            "kind": "field",
+            "owner": "ExternalBase",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "ivar",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 369,
+                "end": 387
+              },
+              "range": {
+                "start": {
+                  "line": 20,
+                  "column": 3
+                },
+                "end": {
+                  "line": 20,
+                  "column": 21
+                }
+              },
+              "signature": {
+                "returnType": "Symbol"
+              }
+            }
+          ]
+        },
+        "ExternalBase@@count": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "ExternalBase@@count",
+            "name": "@@count",
+            "qualifiedName": "ExternalBase@@count",
+            "kind": "field",
+            "owner": "ExternalBase",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "cvar",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 390,
+                "end": 406
+              },
+              "range": {
+                "start": {
+                  "line": 21,
+                  "column": 3
+                },
+                "end": {
+                  "line": 21,
+                  "column": 19
+                }
+              },
+              "signature": {
+                "returnType": "Integer"
+              }
+            }
+          ]
+        },
+        "ExternalBase.create": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "ExternalBase.create",
+            "name": "create",
+            "qualifiedName": "ExternalBase.create",
+            "kind": "alias",
+            "owner": "ExternalBase",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "ExternalBase.new",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "rbs-alias",
+              "visibility": "",
+              "aliasTarget": "ExternalBase.new",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 599,
+                "end": 625
+              },
+              "range": {
+                "start": {
+                  "line": 28,
+                  "column": 3
+                },
+                "end": {
+                  "line": 28,
+                  "column": 29
+                }
+              }
+            }
+          ]
+        },
+        "ExternalBase.new": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "ExternalBase.new",
+            "name": "new",
+            "qualifiedName": "ExternalBase.new",
+            "kind": "singleton-method",
+            "owner": "ExternalBase",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "rbs-method",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 564,
+                "end": 596
+              },
+              "range": {
+                "start": {
+                  "line": 27,
+                  "column": 3
+                },
+                "end": {
+                  "line": 27,
+                  "column": 35
+                }
+              },
+              "signature": {
+                "methodKind": "singleton",
+                "returnType": "ExternalBase"
+              }
+            }
+          ]
+        },
+        "_Printable": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "_Printable",
+            "name": "_Printable",
+            "qualifiedName": "_Printable",
+            "kind": "interface",
+            "owner": "",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "interface",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 631,
+                "end": 680
+              },
+              "range": {
+                "start": {
+                  "line": 31,
+                  "column": 1
+                },
+                "end": {
+                  "line": 33,
+                  "column": 4
+                }
+              }
+            }
+          ]
+        },
+        "_Printable#to_s": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "_Printable#to_s",
+            "name": "to_s",
+            "qualifiedName": "_Printable#to_s",
+            "kind": "instance-method",
+            "owner": "_Printable",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "rbs-method",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 654,
+                "end": 676
+              },
+              "range": {
+                "start": {
+                  "line": 32,
+                  "column": 3
+                },
+                "end": {
+                  "line": 32,
+                  "column": 25
+                }
+              },
+              "signature": {
+                "methodKind": "instance",
+                "returnType": "String"
+              }
+            }
+          ]
+        },
+        "player_name": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "player_name",
+            "name": "player_name",
+            "qualifiedName": "player_name",
+            "kind": "type-alias",
+            "owner": "",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "rbs-type-alias",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 682,
+                "end": 716
+              },
+              "range": {
+                "start": {
+                  "line": 35,
+                  "column": 1
+                },
+                "end": {
+                  "line": 35,
+                  "column": 35
+                }
+              },
+              "signature": {
+                "returnType": "String | Symbol"
+              }
+            }
+          ]
+        },
+        "Game::Aliased": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Game::Aliased",
+            "name": "Aliased",
+            "qualifiedName": "Game::Aliased",
+            "kind": "alias",
+            "owner": "Game",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "Game::Helper",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "class-alias",
+              "visibility": "",
+              "aliasTarget": "Game::Helper",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 739,
+                "end": 751
+              },
+              "range": {
+                "start": {
+                  "line": 36,
+                  "column": 23
+                },
+                "end": {
+                  "line": 36,
+                  "column": 35
+                }
+              }
+            }
+          ]
+        },
+        "Game::CONSTANT": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Game::CONSTANT",
+            "name": "CONSTANT",
+            "qualifiedName": "Game::CONSTANT",
+            "kind": "constant",
+            "owner": "Game",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "rbs-constant",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 753,
+                "end": 775
+              },
+              "range": {
+                "start": {
+                  "line": 38,
+                  "column": 1
+                },
+                "end": {
+                  "line": 38,
+                  "column": 23
+                }
+              }
+            }
+          ]
+        },
+        "ExternalBase::DEFAULT": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "ExternalBase::DEFAULT",
+            "name": "DEFAULT",
+            "qualifiedName": "ExternalBase::DEFAULT",
+            "kind": "constant",
+            "owner": "ExternalBase",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "rbs-constant",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 776,
+                "end": 806
+              },
+              "range": {
+                "start": {
+                  "line": 39,
+                  "column": 1
+                },
+                "end": {
+                  "line": 39,
+                  "column": 31
+                }
+              }
+            }
+          ]
+        },
+        "$game_global": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "$game_global",
+            "name": "game_global",
+            "qualifiedName": "$game_global",
+            "kind": "global",
+            "owner": "",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "rbs-global",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "sig/game.rbs",
+              "span": {
+                "start": 807,
+                "end": 828
+              },
+              "range": {
+                "start": {
+                  "line": 40,
+                  "column": 1
+                },
+                "end": {
+                  "line": 40,
+                  "column": 22
+                }
+              }
+            }
+          ]
+        },
+        "InlineClass#annotated": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "InlineClass#annotated",
+            "name": "annotated",
+            "qualifiedName": "InlineClass#annotated",
+            "kind": "instance-method",
+            "owner": "InlineClass",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "inline-rbs",
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "inline-rbs",
+              "rawKind": "rbs-method",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/inline.rb",
+              "span": {
+                "start": 107,
+                "end": 150
+              },
+              "range": {
+                "start": {
+                  "line": 5,
+                  "column": 3
+                },
+                "end": {
+                  "line": 7,
+                  "column": 6
+                }
+              },
+              "signature": {
+                "methodKind": "instance",
+                "paramCount": 1,
+                "paramNames": [
+                  ""
+                ],
+                "returnType": "Integer"
+              }
+            },
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/inline.rb",
+              "span": {
+                "start": 107,
+                "end": 150
+              },
+              "range": {
+                "start": {
+                  "line": 5,
+                  "column": 3
+                },
+                "end": {
+                  "line": 7,
+                  "column": 6
+                }
+              },
+              "signature": {
+                "paramCount": 1,
+                "paramNames": [
+                  "value"
+                ],
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "InlineClass#count": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "InlineClass#count",
+            "name": "count",
+            "qualifiedName": "InlineClass#count",
+            "kind": "attribute",
+            "owner": "InlineClass",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "inline-rbs",
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "inline-rbs",
+              "rawKind": "rbs-attr_reader",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "attr_reader",
+              "path": "app/inline.rb",
+              "span": {
+                "start": 167,
+                "end": 185
+              },
+              "range": {
+                "start": {
+                  "line": 10,
+                  "column": 3
+                },
+                "end": {
+                  "line": 10,
+                  "column": 21
+                }
+              },
+              "signature": {
+                "returnType": "Integer"
+              }
+            },
+            {
+              "source": "ruby",
+              "rawKind": "attr_reader",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "attr_reader",
+              "path": "app/inline.rb",
+              "span": {
+                "start": 179,
+                "end": 185
+              },
+              "range": {
+                "start": {
+                  "line": 10,
+                  "column": 15
+                },
+                "end": {
+                  "line": 10,
+                  "column": 21
+                }
+              }
+            }
+          ]
+        },
+        "InlineClass#plain": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "InlineClass#plain",
+            "name": "plain",
+            "qualifiedName": "InlineClass#plain",
+            "kind": "instance-method",
+            "owner": "InlineClass",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/inline.rb",
+              "span": {
+                "start": 189,
+                "end": 210
+              },
+              "range": {
+                "start": {
+                  "line": 12,
+                  "column": 3
+                },
+                "end": {
+                  "line": 14,
+                  "column": 6
+                }
+              },
+              "signature": {
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "InlinePoint": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "InlinePoint",
+            "name": "InlinePoint",
+            "qualifiedName": "InlinePoint",
+            "kind": "constant",
+            "owner": "",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "constant-assignment",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/inline.rb",
+              "span": {
+                "start": 216,
+                "end": 249
+              },
+              "range": {
+                "start": {
+                  "line": 17,
+                  "column": 1
+                },
+                "end": {
+                  "line": 17,
+                  "column": 34
+                }
+              }
+            }
+          ]
+        },
+        "InlineRecord": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "InlineRecord",
+            "name": "InlineRecord",
+            "qualifiedName": "InlineRecord",
+            "kind": "constant",
+            "owner": "",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "constant-assignment",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/inline.rb",
+              "span": {
+                "start": 250,
+                "end": 279
+              },
+              "range": {
+                "start": {
+                  "line": 18,
+                  "column": 1
+                },
+                "end": {
+                  "line": 18,
+                  "column": 30
+                }
+              }
+            }
+          ]
+        },
+        "ConditionalCases#maybe": {
+          "found": true,
+          "status": "conditional",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "ConditionalCases#maybe",
+            "name": "maybe",
+            "qualifiedName": "ConditionalCases#maybe",
+            "kind": "instance-method",
+            "owner": "ConditionalCases",
+            "status": "conditional",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 1322,
+                "end": 1339
+              },
+              "range": {
+                "start": {
+                  "line": 88,
+                  "column": 5
+                },
+                "end": {
+                  "line": 88,
+                  "column": 22
+                }
+              },
+              "signature": {
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "ConditionalCases#other": {
+          "found": true,
+          "status": "conditional",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "ConditionalCases#other",
+            "name": "other",
+            "qualifiedName": "ConditionalCases#other",
+            "kind": "instance-method",
+            "owner": "ConditionalCases",
+            "status": "conditional",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 1351,
+                "end": 1368
+              },
+              "range": {
+                "start": {
+                  "line": 90,
+                  "column": 5
+                },
+                "end": {
+                  "line": 90,
+                  "column": 22
+                }
+              },
+              "signature": {
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "BomClass": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "BomClass",
+            "name": "BomClass",
+            "qualifiedName": "BomClass",
+            "kind": "class",
+            "owner": "",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-class",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/bom_crlf.rb",
+              "span": {
+                "start": 44,
+                "end": 119
+              },
+              "range": {
+                "start": {
+                  "line": 2,
+                  "column": 1
+                },
+                "end": {
+                  "line": 7,
+                  "column": 4
+                }
+              }
+            }
+          ]
+        },
+        "BomClass#value": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "BomClass#value",
+            "name": "value",
+            "qualifiedName": "BomClass#value",
+            "kind": "instance-method",
+            "owner": "BomClass",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/bom_crlf.rb",
+              "span": {
+                "start": 62,
+                "end": 114
+              },
+              "range": {
+                "start": {
+                  "line": 3,
+                  "column": 3
+                },
+                "end": {
+                  "line": 6,
+                  "column": 6
+                }
+              },
+              "signature": {
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "Recovered": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Recovered",
+            "name": "Recovered",
+            "qualifiedName": "Recovered",
+            "kind": "class",
+            "owner": "",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-class",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/malformed.rb",
+              "span": {
+                "start": 40,
+                "end": 82
+              },
+              "range": {
+                "start": {
+                  "line": 2,
+                  "column": 1
+                },
+                "end": {
+                  "line": 6,
+                  "column": 4
+                }
+              }
+            }
+          ]
+        },
+        "Recovered#good": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Recovered#good",
+            "name": "good",
+            "qualifiedName": "Recovered#good",
+            "kind": "instance-method",
+            "owner": "Recovered",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/malformed.rb",
+              "span": {
+                "start": 58,
+                "end": 78
+              },
+              "range": {
+                "start": {
+                  "line": 3,
+                  "column": 3
+                },
+                "end": {
+                  "line": 5,
+                  "column": 6
+                }
+              },
+              "signature": {
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "ConditionalLoaded": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "ConditionalLoaded",
+            "name": "ConditionalLoaded",
+            "qualifiedName": "ConditionalLoaded",
+            "kind": "class",
+            "owner": "",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-class",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/conditional.rb",
+              "span": {
+                "start": 40,
+                "end": 103
+              },
+              "range": {
+                "start": {
+                  "line": 2,
+                  "column": 1
+                },
+                "end": {
+                  "line": 6,
+                  "column": 4
+                }
+              }
+            }
+          ]
+        },
+        "ReplOnly": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "ReplOnly",
+            "name": "ReplOnly",
+            "qualifiedName": "ReplOnly",
+            "kind": "class",
+            "owner": "",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-class",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/repl.rb",
+              "span": {
+                "start": 40,
+                "end": 83
+              },
+              "range": {
+                "start": {
+                  "line": 2,
+                  "column": 1
+                },
+                "end": {
+                  "line": 4,
+                  "column": 4
+                }
+              }
+            }
+          ]
+        },
+        "FooTests#test_ok": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "FooTests#test_ok",
+            "name": "test_ok",
+            "qualifiedName": "FooTests#test_ok",
+            "kind": "instance-method",
+            "owner": "FooTests",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "tests/foo_tests.rb",
+              "span": {
+                "start": 90,
+                "end": 116
+              },
+              "range": {
+                "start": {
+                  "line": 4,
+                  "column": 3
+                },
+                "end": {
+                  "line": 6,
+                  "column": 6
+                }
+              },
+              "signature": {
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "Unreached#call": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "Unreached#call",
+            "name": "call",
+            "qualifiedName": "Unreached#call",
+            "kind": "instance-method",
+            "owner": "Unreached",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "lib/unreached.rb",
+              "span": {
+                "start": 58,
+                "end": 93
+              },
+              "range": {
+                "start": {
+                  "line": 3,
+                  "column": 3
+                },
+                "end": {
+                  "line": 5,
+                  "column": 6
+                }
+              },
+              "signature": {
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "ConfiguredRBS#configured": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "ConfiguredRBS#configured",
+            "name": "configured",
+            "qualifiedName": "ConfiguredRBS#configured",
+            "kind": "instance-method",
+            "owner": "ConfiguredRBS",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "project-rbs"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "project-rbs",
+              "rawKind": "rbs-method",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "custom_rbs/extra.rbs",
+              "span": {
+                "start": 62,
+                "end": 90
+              },
+              "range": {
+                "start": {
+                  "line": 3,
+                  "column": 3
+                },
+                "end": {
+                  "line": 3,
+                  "column": 31
+                }
+              },
+              "signature": {
+                "methodKind": "instance",
+                "returnType": "Symbol"
+              }
+            }
+          ]
+        },
+        "UnmappedRBS": {
+          "found": false,
+          "status": "unknown",
+          "hasSymbol": false,
+          "fallbackOnly": false
+        },
+        "DynamicCases#dyn_attr": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "DynamicCases#dyn_attr",
+            "name": "dyn_attr",
+            "qualifiedName": "DynamicCases#dyn_attr",
+            "kind": "attribute",
+            "owner": "DynamicCases",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "attr",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "attr",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 1054,
+                "end": 1063
+              },
+              "range": {
+                "start": {
+                  "line": 74,
+                  "column": 8
+                },
+                "end": {
+                  "line": 74,
+                  "column": 17
+                }
+              }
+            }
+          ]
+        },
+        "DynamicCases#dyn_alias": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "DynamicCases#dyn_alias",
+            "name": "dyn_alias",
+            "qualifiedName": "DynamicCases#dyn_alias",
+            "kind": "alias",
+            "owner": "DynamicCases",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "DynamicCases#anything",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-alias",
+              "visibility": "public",
+              "aliasTarget": "DynamicCases#anything",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 1137,
+                "end": 1171
+              },
+              "range": {
+                "start": {
+                  "line": 77,
+                  "column": 3
+                },
+                "end": {
+                  "line": 77,
+                  "column": 37
+                }
+              }
+            }
+          ]
+        },
+        "SuperDynamic": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "SuperDynamic",
+            "name": "SuperDynamic",
+            "qualifiedName": "SuperDynamic",
+            "kind": "class",
+            "owner": "",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-class",
+              "visibility": "",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 1525,
+                "end": 1564
+              },
+              "range": {
+                "start": {
+                  "line": 102,
+                  "column": 1
+                },
+                "end": {
+                  "line": 103,
+                  "column": 4
+                }
+              }
+            }
+          ]
+        },
+        "VisibilityNamed#named": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "VisibilityNamed#named",
+            "name": "named",
+            "qualifiedName": "VisibilityNamed#named",
+            "kind": "instance-method",
+            "owner": "VisibilityNamed",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "private",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 1404,
+                "end": 1421
+              },
+              "range": {
+                "start": {
+                  "line": 95,
+                  "column": 3
+                },
+                "end": {
+                  "line": 95,
+                  "column": 20
+                }
+              },
+              "signature": {
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "VisibilityNamed#pub": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "VisibilityNamed#pub",
+            "name": "pub",
+            "qualifiedName": "VisibilityNamed#pub",
+            "kind": "instance-method",
+            "owner": "VisibilityNamed",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "public",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 1441,
+                "end": 1456
+              },
+              "range": {
+                "start": {
+                  "line": 97,
+                  "column": 3
+                },
+                "end": {
+                  "line": 97,
+                  "column": 18
+                }
+              },
+              "signature": {
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "VisibilityNamed.pub_class": {
+          "found": true,
+          "status": "definitive",
+          "hasSymbol": true,
+          "fallbackOnly": false,
+          "symbol": {
+            "id": "VisibilityNamed.pub_class",
+            "name": "pub_class",
+            "qualifiedName": "VisibilityNamed.pub_class",
+            "kind": "singleton-method",
+            "owner": "VisibilityNamed",
+            "status": "definitive",
+            "reopened": false,
+            "conflicting": false,
+            "aliases": [],
+            "typeParams": [],
+            "superclass": "",
+            "aliasTarget": "",
+            "includes": [],
+            "extends": [],
+            "prepends": [],
+            "sources": [
+              "ruby"
+            ]
+          },
+          "declarations": [
+            {
+              "source": "ruby",
+              "rawKind": "ruby-def",
+              "visibility": "private",
+              "aliasTarget": "",
+              "superclass": "",
+              "attributeKind": "",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 1459,
+                "end": 1485
+              },
+              "range": {
+                "start": {
+                  "line": 98,
+                  "column": 3
+                },
+                "end": {
+                  "line": 98,
+                  "column": 29
+                }
+              },
+              "signature": {
+                "untyped": true
+              }
+            }
+          ]
+        },
+        "Missing": {
+          "found": false,
+          "status": "unknown",
+          "hasSymbol": false,
+          "fallbackOnly": false
+        },
+        "DynamicCases#made": {
+          "found": true,
+          "status": "dynamic",
+          "hasSymbol": false,
+          "fallbackOnly": false,
+          "ambiguities": [
+            {
+              "id": "DynamicCases#made",
+              "owner": "DynamicCases",
+              "name": "made",
+              "kind": "define_method",
+              "status": "dynamic",
+              "reason": "metaprogramming-define_method"
+            }
+          ]
+        },
+        "Data": {
+          "found": true,
+          "status": "absent",
+          "hasSymbol": false,
+          "fallbackOnly": true,
+          "fallback": {
+            "found": true,
+            "eligible": false,
+            "entityId": "Data",
+            "source": "core-profile",
+            "status": "absent",
+            "fallbackGlobal": true
+          }
+        },
+        "Struct": {
+          "found": true,
+          "status": "uncertain",
+          "hasSymbol": false,
+          "fallbackOnly": true,
+          "fallback": {
+            "found": true,
+            "eligible": false,
+            "entityId": "Struct",
+            "source": "core-profile",
+            "status": "uncertain",
+            "fallbackGlobal": true
+          }
+        }
+      },
+      "locations_reopened": {
+        "found": true,
+        "status": "definitive",
+        "total": 3,
+        "locations": [
+          {
+            "path": "app/helper.rb",
+            "span": {
+              "start": 613,
+              "end": 652
+            },
+            "range": {
+              "start": {
+                "line": 52,
+                "column": 1
+              },
+              "end": {
+                "line": 54,
+                "column": 4
+              }
+            }
+          },
+          {
+            "path": "app/main.rb",
+            "span": {
+              "start": 839,
+              "end": 877
+            },
+            "range": {
+              "start": {
+                "line": 45,
+                "column": 1
+              },
+              "end": {
+                "line": 47,
+                "column": 4
+              }
+            }
+          },
+          {
+            "path": "sig/game.rbs",
+            "span": {
+              "start": 138,
+              "end": 217
+            },
+            "range": {
+              "start": {
+                "line": 10,
+                "column": 1
+              },
+              "end": {
+                "line": 13,
+                "column": 4
+              }
+            }
+          }
+        ]
+      },
+      "references": {
+        "DR.read_file": {
+          "entityId": "DR.read_file",
+          "found": true,
+          "status": "definitive",
+          "total": 2,
+          "references": [
+            {
+              "kind": "method-call",
+              "name": "read_file",
+              "receiver": "DR",
+              "status": "resolved",
+              "targetId": "DR.read_file",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 352,
+                "end": 361
+              },
+              "range": {
+                "start": {
+                  "line": 28,
+                  "column": 10
+                },
+                "end": {
+                  "line": 28,
+                  "column": 19
+                }
+              },
+              "enclosingSymbol": "Game::Helper#work"
+            },
+            {
+              "kind": "method-call",
+              "name": "read_file",
+              "receiver": "DR",
+              "status": "resolved",
+              "targetId": "DR.read_file",
+              "path": "app/main.rb",
+              "span": {
+                "start": 737,
+                "end": 746
+              },
+              "range": {
+                "start": {
+                  "line": 37,
+                  "column": 10
+                },
+                "end": {
+                  "line": 37,
+                  "column": 19
+                }
+              },
+              "enclosingSymbol": "Game::Runner#run"
+            }
+          ]
+        },
+        "Game::Helper.build": {
+          "entityId": "Game::Helper.build",
+          "found": true,
+          "status": "definitive",
+          "total": 1,
+          "references": [
+            {
+              "kind": "method-call",
+              "name": "build",
+              "receiver": "Game::Helper",
+              "status": "resolved",
+              "targetId": "Game::Helper.build",
+              "path": "app/main.rb",
+              "span": {
+                "start": 778,
+                "end": 783
+              },
+              "range": {
+                "start": {
+                  "line": 38,
+                  "column": 20
+                },
+                "end": {
+                  "line": 38,
+                  "column": 25
+                }
+              },
+              "enclosingSymbol": "Game::Runner#run"
+            }
+          ]
+        }
+      },
+      "referenceChecks": [
+        {
+          "kind": "method-call",
+          "name": "read_file",
+          "path": "app/helper.rb",
+          "status": "resolved",
+          "targetId": "DR.read_file",
+          "enclosingSymbol": "Game::Helper#work"
+        },
+        {
+          "kind": "method-call",
+          "name": "read_file",
+          "path": "app/main.rb",
+          "status": "resolved",
+          "targetId": "DR.read_file",
+          "enclosingSymbol": "Game::Runner#run"
+        },
+        {
+          "kind": "method-call",
+          "name": "build",
+          "path": "app/main.rb",
+          "status": "resolved",
+          "targetId": "Game::Helper.build",
+          "enclosingSymbol": "Game::Runner#run"
+        },
+        {
+          "kind": "method-call",
+          "name": "length",
+          "path": "app/inline.rb",
+          "status": "dynamic",
+          "enclosingSymbol": "InlineClass#annotated"
+        },
+        {
+          "kind": "constant",
+          "name": "Data",
+          "path": "app/inline.rb",
+          "status": "unknown"
+        },
+        {
+          "kind": "constant",
+          "name": "Missing",
+          "path": "app/main.rb",
+          "status": "unknown"
+        },
+        {
+          "kind": "method-call",
+          "name": "call",
+          "path": "app/main.rb",
+          "status": "unknown"
+        },
+        {
+          "kind": "require",
+          "name": "app/helper",
+          "path": "app/main.rb",
+          "status": "resolved"
+        },
+        {
+          "kind": "require",
+          "name": "compiled",
+          "path": "app/main.rb",
+          "status": "resolved"
+        },
+        {
+          "kind": "require",
+          "name": "app/missing",
+          "path": "app/main.rb",
+          "status": "unknown"
+        },
+        {
+          "kind": "require",
+          "name": "conditional",
+          "path": "app/main.rb",
+          "status": "resolved"
+        },
+        {
+          "kind": "alias",
+          "name": "AliasModule#base",
+          "path": "app/helper.rb",
+          "status": "resolved",
+          "targetId": "AliasModule#base"
+        },
+        {
+          "kind": "alias",
+          "name": "DynamicCases#anything",
+          "path": "app/helper.rb",
+          "status": "unknown"
+        },
+        {
+          "kind": "constant",
+          "name": "MAX_HP",
+          "path": "app/main.rb",
+          "status": "resolved",
+          "targetId": "Game::Runner::MAX_HP"
+        }
+      ],
+      "relations": [
+        {
+          "kind": "superclass",
+          "sourceId": "Game::Runner",
+          "targetId": "Game::Base",
+          "status": "resolved"
+        },
+        {
+          "kind": "superclass",
+          "sourceId": "ExternalBase",
+          "targetId": "Game::Base",
+          "status": "resolved"
+        },
+        {
+          "kind": "include",
+          "sourceId": "Game::Runner",
+          "targetId": "Game::Movable",
+          "status": "resolved"
+        },
+        {
+          "kind": "extend",
+          "sourceId": "Game::Runner",
+          "targetId": "Game::Helpers",
+          "status": "resolved"
+        },
+        {
+          "kind": "prepend",
+          "sourceId": "Game::Runner",
+          "targetId": "Game::Logging",
+          "status": "resolved"
+        },
+        {
+          "kind": "include",
+          "sourceId": "ExternalBase",
+          "targetId": "_Printable",
+          "status": "resolved"
+        },
+        {
+          "kind": "extend",
+          "sourceId": "ExternalBase",
+          "targetId": "Game::Helpers",
+          "status": "resolved"
+        },
+        {
+          "kind": "prepend",
+          "sourceId": "ExternalBase",
+          "targetId": "Comparable",
+          "status": "resolved"
+        },
+        {
+          "kind": "alias",
+          "sourceId": "AliasModule#base_alias",
+          "targetId": "AliasModule#base",
+          "status": "resolved"
+        },
+        {
+          "kind": "alias",
+          "sourceId": "ExternalBase.create",
+          "targetId": "ExternalBase.new",
+          "status": "resolved"
+        },
+        {
+          "kind": "alias",
+          "sourceId": "Game::Aliased",
+          "targetId": "Game::Helper",
+          "status": "resolved"
+        },
+        {
+          "kind": "alias",
+          "sourceId": "DynamicCases#dyn_alias",
+          "status": "unknown"
+        }
+      ],
+      "renderTargets": [
+        {
+          "id": "render-target:scene",
+          "name": "scene",
+          "status": "definitive",
+          "declarations": [
+            {
+              "kind": "declaration",
+              "receiverForm": "outputs",
+              "path": "app/main.rb",
+              "span": {
+                "start": 495,
+                "end": 510
+              },
+              "range": {
+                "start": {
+                  "line": 28,
+                  "column": 7
+                },
+                "end": {
+                  "line": 28,
+                  "column": 22
+                }
+              }
+            }
+          ],
+          "occurrences": [
+            {
+              "kind": "occurrence",
+              "receiverForm": "outputs",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 431,
+                "end": 446
+              },
+              "range": {
+                "start": {
+                  "line": 35,
+                  "column": 7
+                },
+                "end": {
+                  "line": 35,
+                  "column": 22
+                }
+              }
+            },
+            {
+              "kind": "occurrence",
+              "receiverForm": "outputs",
+              "path": "app/main.rb",
+              "span": {
+                "start": 522,
+                "end": 537
+              },
+              "range": {
+                "start": {
+                  "line": 29,
+                  "column": 7
+                },
+                "end": {
+                  "line": 29,
+                  "column": 22
+                }
+              }
+            },
+            {
+              "kind": "occurrence",
+              "receiverForm": "args.outputs",
+              "path": "app/main.rb",
+              "span": {
+                "start": 549,
+                "end": 569
+              },
+              "range": {
+                "start": {
+                  "line": 30,
+                  "column": 7
+                },
+                "end": {
+                  "line": 30,
+                  "column": 27
+                }
+              }
+            },
+            {
+              "kind": "occurrence",
+              "receiverForm": "outputs",
+              "path": "app/main.rb",
+              "span": {
+                "start": 610,
+                "end": 625
+              },
+              "range": {
+                "start": {
+                  "line": 32,
+                  "column": 7
+                },
+                "end": {
+                  "line": 32,
+                  "column": 22
+                }
+              }
+            }
+          ],
+          "locations": [
+            {
+              "kind": "occurrence",
+              "receiverForm": "outputs",
+              "path": "app/helper.rb",
+              "span": {
+                "start": 431,
+                "end": 446
+              },
+              "range": {
+                "start": {
+                  "line": 35,
+                  "column": 7
+                },
+                "end": {
+                  "line": 35,
+                  "column": 22
+                }
+              }
+            },
+            {
+              "kind": "declaration",
+              "receiverForm": "outputs",
+              "path": "app/main.rb",
+              "span": {
+                "start": 495,
+                "end": 510
+              },
+              "range": {
+                "start": {
+                  "line": 28,
+                  "column": 7
+                },
+                "end": {
+                  "line": 28,
+                  "column": 22
+                }
+              }
+            },
+            {
+              "kind": "occurrence",
+              "receiverForm": "outputs",
+              "path": "app/main.rb",
+              "span": {
+                "start": 522,
+                "end": 537
+              },
+              "range": {
+                "start": {
+                  "line": 29,
+                  "column": 7
+                },
+                "end": {
+                  "line": 29,
+                  "column": 22
+                }
+              }
+            },
+            {
+              "kind": "occurrence",
+              "receiverForm": "args.outputs",
+              "path": "app/main.rb",
+              "span": {
+                "start": 549,
+                "end": 569
+              },
+              "range": {
+                "start": {
+                  "line": 30,
+                  "column": 7
+                },
+                "end": {
+                  "line": 30,
+                  "column": 27
+                }
+              }
+            },
+            {
+              "kind": "occurrence",
+              "receiverForm": "outputs",
+              "path": "app/main.rb",
+              "span": {
+                "start": 610,
+                "end": 625
+              },
+              "range": {
+                "start": {
+                  "line": 32,
+                  "column": 7
+                },
+                "end": {
+                  "line": 32,
+                  "column": 22
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "render-target:bom",
+          "name": "bom",
+          "status": "definitive",
+          "declarations": [
+            {
+              "kind": "declaration",
+              "receiverForm": "args.outputs",
+              "path": "app/bom_crlf.rb",
+              "span": {
+                "start": 77,
+                "end": 95
+              },
+              "range": {
+                "start": {
+                  "line": 4,
+                  "column": 5
+                },
+                "end": {
+                  "line": 4,
+                  "column": 23
+                }
+              }
+            }
+          ],
+          "occurrences": [],
+          "locations": [
+            {
+              "kind": "declaration",
+              "receiverForm": "args.outputs",
+              "path": "app/bom_crlf.rb",
+              "span": {
+                "start": 77,
+                "end": 95
+              },
+              "range": {
+                "start": {
+                  "line": 4,
+                  "column": 5
+                },
+                "end": {
+                  "line": 4,
+                  "column": 23
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "render-target:ui",
+          "name": "ui",
+          "status": "definitive",
+          "declarations": [
+            {
+              "kind": "declaration",
+              "receiverForm": "args.outputs",
+              "path": "app/main.rb",
+              "span": {
+                "start": 581,
+                "end": 598
+              },
+              "range": {
+                "start": {
+                  "line": 31,
+                  "column": 7
+                },
+                "end": {
+                  "line": 31,
+                  "column": 24
+                }
+              }
+            }
+          ],
+          "occurrences": [],
+          "locations": [
+            {
+              "kind": "declaration",
+              "receiverForm": "args.outputs",
+              "path": "app/main.rb",
+              "span": {
+                "start": 581,
+                "end": 598
+              },
+              "range": {
+                "start": {
+                  "line": 31,
+                  "column": 7
+                },
+                "end": {
+                  "line": 31,
+                  "column": 24
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "renderTargetSkips": [
+        {
+          "kind": "non-symbol-key",
+          "receiverForm": "outputs",
+          "path": "app/main.rb",
+          "span": {
+            "start": 640,
+            "end": 652
+          },
+          "reason": "non-symbol key (dynamic/interpolated/non-symbol render-target keys are not fabricated)"
+        },
+        {
+          "kind": "dynamic-key",
+          "receiverForm": "outputs",
+          "path": "app/main.rb",
+          "span": {
+            "start": 689,
+            "end": 696
+          },
+          "reason": "non-symbol key (dynamic/interpolated/non-symbol render-target keys are not fabricated)"
+        },
+        {
+          "kind": "multiple-arguments",
+          "receiverForm": "outputs",
+          "path": "app/main.rb",
+          "span": {
+            "start": 711,
+            "end": 727
+          },
+          "reason": "render-target index requires exactly one static symbol key"
+        }
+      ],
+      "ambiguities": [
+        {
+          "owner": "DynamicCases",
+          "name": "made",
+          "kind": "define_method",
+          "status": "dynamic",
+          "reason": "metaprogramming-define_method",
+          "path": "app/helper.rb",
+          "span": {
+            "start": 675,
+            "end": 701
+          }
+        },
+        {
+          "owner": "DynamicCases",
+          "name": "made_one",
+          "kind": "define_singleton_method",
+          "status": "dynamic",
+          "reason": "metaprogramming-define_singleton_method",
+          "path": "app/helper.rb",
+          "span": {
+            "start": 704,
+            "end": 744
+          }
+        },
+        {
+          "owner": "DynamicCases",
+          "name": "",
+          "kind": "class_eval",
+          "status": "dynamic",
+          "reason": "metaprogramming-class_eval",
+          "path": "app/helper.rb",
+          "span": {
+            "start": 747,
+            "end": 788
+          }
+        },
+        {
+          "owner": "DynamicCases",
+          "name": "inner",
+          "kind": "method-definition",
+          "status": "dynamic",
+          "reason": "definition-in-dynamic-context",
+          "path": "app/helper.rb",
+          "span": {
+            "start": 765,
+            "end": 782
+          }
+        },
+        {
+          "owner": "DynamicCases",
+          "name": "",
+          "kind": "module_eval",
+          "status": "dynamic",
+          "reason": "metaprogramming-module_eval",
+          "path": "app/helper.rb",
+          "span": {
+            "start": 791,
+            "end": 837
+          }
+        },
+        {
+          "owner": "DynamicCases",
+          "name": "inner_two",
+          "kind": "method-definition",
+          "status": "dynamic",
+          "reason": "definition-in-dynamic-context",
+          "path": "app/helper.rb",
+          "span": {
+            "start": 810,
+            "end": 831
+          }
+        },
+        {
+          "owner": "DynamicCases",
+          "name": "",
+          "kind": "instance_eval",
+          "status": "dynamic",
+          "reason": "metaprogramming-instance_eval",
+          "path": "app/helper.rb",
+          "span": {
+            "start": 840,
+            "end": 890
+          }
+        },
+        {
+          "owner": "DynamicCases",
+          "name": "inner_three",
+          "kind": "method-definition",
+          "status": "dynamic",
+          "reason": "definition-in-dynamic-context",
+          "path": "app/helper.rb",
+          "span": {
+            "start": 861,
+            "end": 884
+          }
+        },
+        {
+          "owner": "DynamicCases",
+          "name": "def eval_def; end",
+          "kind": "eval",
+          "status": "dynamic",
+          "reason": "metaprogramming-eval",
+          "path": "app/helper.rb",
+          "span": {
+            "start": 893,
+            "end": 918
+          }
+        },
+        {
+          "owner": "DynamicCases",
+          "name": "DYN_CONST",
+          "kind": "const_set",
+          "status": "dynamic",
+          "reason": "metaprogramming-const_set",
+          "path": "app/helper.rb",
+          "span": {
+            "start": 921,
+            "end": 945
+          }
+        },
+        {
+          "owner": "DynamicCases",
+          "name": "DYN_CONST",
+          "kind": "const_get",
+          "status": "dynamic",
+          "reason": "metaprogramming-const_get",
+          "path": "app/helper.rb",
+          "span": {
+            "start": 948,
+            "end": 969
+          }
+        },
+        {
+          "owner": "DynamicCases",
+          "name": "DYN_CONST",
+          "kind": "remove_const",
+          "status": "dynamic",
+          "reason": "metaprogramming-remove_const",
+          "path": "app/helper.rb",
+          "span": {
+            "start": 972,
+            "end": 996
+          }
+        },
+        {
+          "owner": "DynamicCases",
+          "name": "dyn_send",
+          "kind": "send",
+          "status": "dynamic",
+          "reason": "metaprogramming-send",
+          "path": "app/helper.rb",
+          "span": {
+            "start": 999,
+            "end": 1014
+          }
+        },
+        {
+          "owner": "DynamicCases",
+          "name": "dyn_public_send",
+          "kind": "public_send",
+          "status": "dynamic",
+          "reason": "metaprogramming-public_send",
+          "path": "app/helper.rb",
+          "span": {
+            "start": 1017,
+            "end": 1046
+          }
+        },
+        {
+          "owner": "DynamicCases",
+          "name": "",
+          "kind": "attr_reader",
+          "status": "dynamic",
+          "reason": "dynamic-attribute-name",
+          "path": "app/helper.rb",
+          "span": {
+            "start": 1111,
+            "end": 1134
+          }
+        },
+        {
+          "owner": "SuperDynamic",
+          "name": "",
+          "kind": "superclass",
+          "status": "dynamic",
+          "reason": "unresolved-superclass-expression",
+          "path": "app/helper.rb",
+          "span": {
+            "start": 1546,
+            "end": 1560
+          }
+        }
+      ],
+      "joins": {
+        "metadata_dr": {
+          "known": true,
+          "status": "available",
+          "entityId": "DR.read_file",
+          "confidence": "doc-only-curated",
+          "contractStatus": "curated",
+          "contractAuthoritative": true,
+          "annotations": 1,
+          "resolvers": 0
+        },
+        "metadata_shader": {
+          "known": true,
+          "status": "available",
+          "tiers": {
+            "standard": {
+              "available": false,
+              "status": "denied",
+              "authoritative": true
+            },
+            "indie": {
+              "available": true,
+              "status": "allowed",
+              "authoritative": true
+            },
+            "pro": {
+              "available": true,
+              "status": "allowed",
+              "authoritative": true
+            }
+          },
+          "annotationCount": 1,
+          "schemaCount": 2
+        },
+        "metadata_data": {
+          "known": true,
+          "status": "unavailable",
+          "coreStatus": "absent",
+          "absence": "absent"
+        },
+        "rbs": {
+          "array_length": {
+            "known": true,
+            "availability": "available",
+            "status": "definitive",
+            "entityId": "Array#length",
+            "signatureLayer": "core",
+            "signatureId": "Array#length",
+            "signatureStatus": "signed"
+          },
+          "dr_read_file": {
+            "known": true,
+            "availability": "available",
+            "status": "definitive",
+            "entityId": "DR.read_file",
+            "signatureLayer": "dragonruby",
+            "signatureId": "DR.read_file",
+            "signatureStatus": "signed"
+          },
+          "data": {
+            "known": true,
+            "availability": "absent",
+            "status": "absent",
+            "entityId": "Data",
+            "coreStatus": "absent"
+          },
+          "struct": {
+            "known": true,
+            "availability": "uncertain",
+            "status": "uncertain",
+            "entityId": "Struct",
+            "coreStatus": "uncertain"
+          },
+          "array_map": {
+            "known": false,
+            "availability": "unknown",
+            "status": "unknown",
+            "entityId": "Array#map",
+            "signatureLayer": null,
+            "signatureId": null,
+            "signatureStatus": null
+          },
+          "array_map_declarations": 0
+        },
+        "type": {
+          "external_init": {
+            "known": true,
+            "status": "known",
+            "environmentAvailable": true,
+            "entityId": "ExternalBase#initialize",
+            "hasMethod": true,
+            "methodOwner": "ExternalBase",
+            "methodName": "initialize",
+            "methodKind": "instance-method",
+            "returnType": "void"
+          },
+          "inline_annotated": {
+            "known": true,
+            "status": "known",
+            "environmentAvailable": true,
+            "entityId": "InlineClass#annotated",
+            "hasMethod": true,
+            "methodOwner": "InlineClass",
+            "methodName": "annotated",
+            "methodKind": "instance-method",
+            "returnType": "Integer"
+          },
+          "runner_run": {
+            "known": true,
+            "status": "known",
+            "environmentAvailable": true,
+            "entityId": "Game::Runner#run",
+            "hasMethod": true,
+            "methodOwner": "Game::Runner",
+            "methodName": "run",
+            "methodKind": "instance-method"
+          },
+          "array": {
+            "known": true,
+            "status": "known",
+            "environmentAvailable": true,
+            "entityId": "Array",
+            "className": "Array",
+            "classDeclared": true
+          },
+          "data": {
+            "known": false,
+            "status": "unknown",
+            "environmentAvailable": true,
+            "entityId": "Data"
+          }
+        },
+        "hlsl": {
+          "found": true,
+          "entryPoint": "main(Input) -> Output",
+          "entryPointStatus": "observed",
+          "stageCount": 7,
+          "overflowRuleId": "texture-binding-limit"
+        },
+        "config": {
+          "devid": {
+            "found": true,
+            "schemaId": "game_metadata",
+            "name": "devid"
+          },
+          "derived": {
+            "found": true,
+            "hasDerived": true,
+            "derivedName": "orientation_both",
+            "derivedSettable": false
+          }
+        },
+        "schema_found": true,
+        "schema_id": "schema.outputs.shader.hash",
+        "contract_found": true,
+        "contract_entity": "DR.read_file",
+        "contract_authoritative": true,
+        "core_data": {
+          "found": true,
+          "status": "absent",
+          "absence": "absent"
+        },
+        "fallback_dr": {
+          "found": true,
+          "eligible": true,
+          "entityId": "DR.read_file",
+          "source": "metadata-api",
+          "kind": "method",
+          "status": "available",
+          "confidence": "doc-only-curated",
+          "fallbackGlobal": true
+        },
+        "fallback_data": {
+          "found": true,
+          "eligible": false,
+          "entityId": "Data",
+          "source": "core-profile",
+          "kind": "class",
+          "status": "absent",
+          "fallbackGlobal": true
+        },
+        "fallback_struct": {
+          "found": true,
+          "eligible": false,
+          "entityId": "Struct",
+          "source": "core-profile",
+          "kind": "class",
+          "status": "uncertain",
+          "fallbackGlobal": true
+        },
+        "fallback_missing": {
+          "found": false,
+          "eligible": false,
+          "status": "unknown",
+          "fallbackGlobal": false
+        }
+      },
+      "queries": {
+        "capabilities": {
+          "schemaVersion": 1,
+          "contextStatus": "full-project",
+          "partial": true,
+          "fullProject": true,
+          "immediateSyntax": false,
+          "symbols": true,
+          "references": true,
+          "renderTargets": true,
+          "metadataJoins": true,
+          "rbsSignatureJoins": true,
+          "typeEnvironment": true,
+          "loadGraph": true
+        },
+        "render_completion": [
+          {
+            "id": "render-target:bom",
+            "name": "bom",
+            "insert": ":bom"
+          },
+          {
+            "id": "render-target:scene",
+            "name": "scene",
+            "insert": ":scene"
+          },
+          {
+            "id": "render-target:ui",
+            "name": "ui",
+            "insert": ":ui"
+          }
+        ],
+        "texture_rule_canonical": "hlsl/texture-binding-limit",
+        "enclosing_run_scopes": [
+          "Game::Runner#run",
+          "Game::Runner",
+          "Game"
+        ],
+        "enclosing_run_locals": [],
+        "document_main_symbols": [
+          "Game",
+          "Game::Runner",
+          "Game::Runner#name",
+          "Game::Runner#title",
+          "Game::Runner#hp",
+          "Game::Runner#hp=",
+          "Game::Runner::MAX_HP",
+          "Game::Runner::CONST_ALIAS",
+          "Game::Runner::DEFAULT_NAME",
+          "Game::Runner#initialize",
+          "Game::Runner#run",
+          "Reopened",
+          "Reopened#first"
+        ],
+        "unknown_render_status": "unknown",
+        "unknown_entity_status": "unknown"
+      }
+    },
+    "workspace/game-b": {
+      "scopeKind": "game-root",
+      "contextStatus": "full-project",
+      "partial": false,
+      "files": [
+        {
+          "path": "app/edge.rb",
+          "role": "ordinary",
+          "status": "indexed",
+          "parseStatus": "parsed",
+          "reachability": "reachable",
+          "bootReachable": true,
+          "symbolCount": 2
+        },
+        {
+          "path": "app/main.rb",
+          "role": "boot-entry",
+          "status": "indexed",
+          "parseStatus": "parsed",
+          "reachability": "reachable",
+          "bootReachable": true,
+          "symbolCount": 2
+        }
+      ],
+      "present": [
+        "SharedName"
+      ],
+      "absent": [
+        "Game::Runner",
+        "NestedGame",
+        "Game::Runner#nested_only"
+      ],
+      "renderTargetNames": [
+        "scene"
+      ]
+    },
+    "workspace/game-a/nested": {
+      "scopeKind": "game-root",
+      "contextStatus": "full-project",
+      "partial": false,
+      "files": [
+        {
+          "path": "app/main.rb",
+          "role": "boot-entry",
+          "status": "indexed",
+          "parseStatus": "parsed",
+          "reachability": "reachable",
+          "bootReachable": true,
+          "symbolCount": 5
+        }
+      ],
+      "present": [
+        "NestedGame",
+        "Game::Runner",
+        "Game::Runner#nested_only"
+      ],
+      "absent": [
+        "SharedName"
+      ],
+      "renderTargetNames": [
+        "nested"
+      ]
+    },
+    "workspace/fallback": {
+      "scopeKind": "workspace-fallback",
+      "contextStatus": "workspace-fallback",
+      "partial": true,
+      "files": [
+        {
+          "path": "ignored.txt",
+          "role": "data-file",
+          "status": "not-applicable",
+          "parseStatus": "not-applicable",
+          "reachability": "not-applicable"
+        },
+        {
+          "path": "plain.rb",
+          "role": "ordinary",
+          "status": "indexed",
+          "parseStatus": "parsed",
+          "reachability": "unknown"
+        }
+      ],
+      "present": [
+        "PlainOnly",
+        "PlainOnly#plain"
+      ],
+      "absent": [
+        "Game::Runner",
+        "SharedName"
+      ],
+      "reachability_plain": "unknown"
+    }
+  },
+  "singleFile": {
+    "contextStatus": "single-file",
+    "partial": true,
+    "scopeKind": "single-file",
+    "symbols": [
+      "Solo",
+      "Solo#hi"
+    ],
+    "references": [
+      {
+        "kind": "constant",
+        "name": "Array",
+        "receiver": "",
+        "status": "fallback-global",
+        "targetId": "Array"
+      },
+      {
+        "kind": "method-call",
+        "name": "new",
+        "receiver": "Array",
+        "status": "unknown",
+        "targetId": ""
+      },
+      {
+        "kind": "constant",
+        "name": "DR",
+        "receiver": "",
+        "status": "fallback-global",
+        "targetId": "DR"
+      },
+      {
+        "kind": "method-call",
+        "name": "read_file",
+        "receiver": "DR",
+        "status": "fallback-global",
+        "targetId": "DR.read_file"
+      }
+    ],
+    "fallback_dr": {
+      "found": true,
+      "eligible": true,
+      "entityId": "DR.read_file",
+      "source": "metadata-api",
+      "status": "available",
+      "fallbackGlobal": true
+    },
+    "rbs_dr": {
+      "known": true,
+      "availability": "available",
+      "status": "definitive",
+      "entityId": "DR.read_file",
+      "signatureId": "DR.read_file",
+      "signatureLayer": "dragonruby"
+    },
+    "no_project_members": [
+      "Game::Runner",
+      "SharedName"
+    ]
+  },
+  "syntax": {
+    "clean": {
+      "contextStatus": "syntax-only",
+      "partial": false,
+      "symbols": [
+        "X",
+        "X#y"
+      ],
+      "renderTargets": [
+        "a"
+      ]
+    },
+    "malformed": {
+      "partial": true,
+      "parseStatus": "malformed"
+    },
+    "invalidUTF8": {
+      "partial": true,
+      "parseStatus": "invalid-utf8",
+      "diagnosticCode": "syntax/invalid-utf8"
+    }
+  }
+}

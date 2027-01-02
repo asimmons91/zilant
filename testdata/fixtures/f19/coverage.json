@@ -1,0 +1,937 @@
+{
+  "schemaVersion": 1,
+  "requiredFeatures": [
+    "multi-file",
+    "classes",
+    "modules",
+    "instance-methods",
+    "singleton-methods",
+    "module-functions",
+    "constants",
+    "aliases",
+    "attributes",
+    "reopened-declarations",
+    "multiple-locations",
+    "namespaces",
+    "mixins",
+    "inheritance",
+    "visibility",
+    "dynamic-metaprogramming",
+    "ambiguous-dynamic",
+    "conditional-declarations",
+    "fallback-global",
+    "project-rbs",
+    "configured-rbs-path",
+    "unmapped-rbs-not-indexed",
+    "inline-rbs",
+    "bundled-available-only",
+    "rbs-availability-absent",
+    "rbs-availability-uncertain",
+    "metadata-join",
+    "contract-schema-join",
+    "asset-annotation-join",
+    "tier-join",
+    "lifecycle-join",
+    "config-join",
+    "hlsl-join",
+    "type-environment-join",
+    "core-availability-join",
+    "render-target-declarations",
+    "render-target-occurrences",
+    "render-target-duplicate-symbols",
+    "render-target-dynamic-skipped",
+    "render-target-non-symbol-skipped",
+    "render-target-no-builtins",
+    "roles-boot",
+    "roles-conditional-special",
+    "roles-explicit-test",
+    "roles-ordinary",
+    "roles-compiled-target",
+    "roles-rbs",
+    "reachability-boot",
+    "reachability-conditional-candidate",
+    "reachability-explicit-test",
+    "reachability-unreachable-indexed",
+    "missing-require-target",
+    "malformed-partial",
+    "invalid-utf8",
+    "bom-crlf",
+    "multi-root-isolation",
+    "nested-root-isolation",
+    "workspace-fallback",
+    "single-file",
+    "stdin-virtual",
+    "immediate-syntax",
+    "incremental-equivalence",
+    "incremental-stale-reject",
+    "incremental-single-file",
+    "incremental-rename-delete",
+    "root-change",
+    "profile-change",
+    "limits",
+    "cancellation",
+    "no-writes-cache",
+    "fixture-expectations"
+  ],
+  "fixtures": [
+    {
+      "path": "expectations.json",
+      "features": [
+        "fixture-expectations"
+      ]
+    },
+    {
+      "path": "coverage.json",
+      "features": [
+        "fixture-expectations"
+      ]
+    },
+    {
+      "path": "workspace/game-a/app/main.rb",
+      "features": [
+        "attributes",
+        "classes",
+        "constants",
+        "inheritance",
+        "missing-require-target",
+        "mixins",
+        "modules",
+        "multi-file",
+        "namespaces",
+        "reachability-boot",
+        "render-target-declarations",
+        "render-target-duplicate-symbols",
+        "render-target-dynamic-skipped",
+        "render-target-no-builtins",
+        "render-target-non-symbol-skipped",
+        "render-target-occurrences",
+        "roles-boot"
+      ]
+    },
+    {
+      "path": "workspace/game-a/app/helper.rb",
+      "features": [
+        "aliases",
+        "ambiguous-dynamic",
+        "attributes",
+        "conditional-declarations",
+        "dynamic-metaprogramming",
+        "inheritance",
+        "instance-methods",
+        "mixins",
+        "module-functions",
+        "modules",
+        "multi-file",
+        "multiple-locations",
+        "namespaces",
+        "render-target-occurrences",
+        "reopened-declarations",
+        "singleton-methods",
+        "visibility"
+      ]
+    },
+    {
+      "path": "workspace/game-a/app/conditional.rb",
+      "features": [
+        "reachability-conditional-candidate",
+        "roles-ordinary"
+      ]
+    },
+    {
+      "path": "workspace/game-a/app/repl.rb",
+      "features": [
+        "reachability-unreachable-indexed",
+        "roles-conditional-special"
+      ]
+    },
+    {
+      "path": "workspace/game-a/app/malformed.rb",
+      "features": [
+        "malformed-partial"
+      ]
+    },
+    {
+      "path": "workspace/game-a/app/invalid_utf8.rb",
+      "features": [
+        "invalid-utf8"
+      ]
+    },
+    {
+      "path": "workspace/game-a/app/bom_crlf.rb",
+      "features": [
+        "bom-crlf",
+        "multi-file",
+        "render-target-declarations"
+      ]
+    },
+    {
+      "path": "workspace/game-a/app/inline.rb",
+      "features": [
+        "inline-rbs",
+        "rbs-availability-absent",
+        "rbs-availability-uncertain"
+      ]
+    },
+    {
+      "path": "workspace/game-a/app/compiled.rbc",
+      "features": [
+        "roles-compiled-target"
+      ]
+    },
+    {
+      "path": "workspace/game-a/sig/game.rbs",
+      "features": [
+        "attributes",
+        "constants",
+        "inheritance",
+        "mixins",
+        "multiple-locations",
+        "project-rbs",
+        "reopened-declarations"
+      ]
+    },
+    {
+      "path": "workspace/game-a/custom_rbs/extra.rbs",
+      "features": [
+        "configured-rbs-path",
+        "project-rbs"
+      ]
+    },
+    {
+      "path": "workspace/game-a/other/unmapped.rbs",
+      "features": [
+        "unmapped-rbs-not-indexed"
+      ]
+    },
+    {
+      "path": "workspace/game-a/lib/unreached.rb",
+      "features": [
+        "reachability-unreachable-indexed",
+        "roles-ordinary"
+      ]
+    },
+    {
+      "path": "workspace/game-a/tests/foo_tests.rb",
+      "features": [
+        "reachability-explicit-test",
+        "roles-explicit-test"
+      ]
+    },
+    {
+      "path": "workspace/game-a/nested/app/main.rb",
+      "features": [
+        "multi-root-isolation",
+        "nested-root-isolation"
+      ]
+    },
+    {
+      "path": "workspace/game-b/app/main.rb",
+      "features": [
+        "multi-root-isolation",
+        "render-target-declarations"
+      ]
+    },
+    {
+      "path": "workspace/game-b/app/edge.rb",
+      "features": [
+        "multi-root-isolation",
+        "roles-ordinary"
+      ]
+    },
+    {
+      "path": "workspace/fallback/plain.rb",
+      "features": [
+        "workspace-fallback"
+      ]
+    },
+    {
+      "path": "workspace/fallback/ignored.txt",
+      "features": [
+        "workspace-fallback"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "workspace-build",
+      "features": [
+        "aliases",
+        "ambiguous-dynamic",
+        "attributes",
+        "bom-crlf",
+        "bundled-available-only",
+        "classes",
+        "conditional-declarations",
+        "configured-rbs-path",
+        "constants",
+        "dynamic-metaprogramming",
+        "inheritance",
+        "inline-rbs",
+        "instance-methods",
+        "invalid-utf8",
+        "malformed-partial",
+        "missing-require-target",
+        "mixins",
+        "module-functions",
+        "modules",
+        "multi-file",
+        "multiple-locations",
+        "namespaces",
+        "project-rbs",
+        "reachability-boot",
+        "reachability-conditional-candidate",
+        "reachability-explicit-test",
+        "reachability-unreachable-indexed",
+        "render-target-declarations",
+        "render-target-duplicate-symbols",
+        "render-target-dynamic-skipped",
+        "render-target-no-builtins",
+        "render-target-non-symbol-skipped",
+        "render-target-occurrences",
+        "reopened-declarations",
+        "roles-boot",
+        "roles-compiled-target",
+        "roles-conditional-special",
+        "roles-explicit-test",
+        "roles-ordinary",
+        "roles-rbs",
+        "singleton-methods",
+        "type-environment-join",
+        "unmapped-rbs-not-indexed",
+        "visibility"
+      ]
+    },
+    {
+      "id": "multi-root",
+      "features": [
+        "multi-root-isolation",
+        "nested-root-isolation"
+      ]
+    },
+    {
+      "id": "single-file",
+      "features": [
+        "fallback-global",
+        "immediate-syntax",
+        "single-file"
+      ]
+    },
+    {
+      "id": "stdin-virtual",
+      "features": [
+        "stdin-virtual"
+      ]
+    },
+    {
+      "id": "workspace-fallback",
+      "features": [
+        "workspace-fallback"
+      ]
+    },
+    {
+      "id": "metadata-joins",
+      "features": [
+        "asset-annotation-join",
+        "config-join",
+        "contract-schema-join",
+        "core-availability-join",
+        "hlsl-join",
+        "lifecycle-join",
+        "metadata-join",
+        "rbs-availability-absent",
+        "rbs-availability-uncertain",
+        "tier-join"
+      ]
+    },
+    {
+      "id": "limits",
+      "features": [
+        "limits"
+      ]
+    },
+    {
+      "id": "cancellation",
+      "features": [
+        "cancellation"
+      ]
+    },
+    {
+      "id": "incremental-sequence",
+      "features": [
+        "incremental-equivalence",
+        "incremental-rename-delete",
+        "profile-change",
+        "root-change"
+      ]
+    },
+    {
+      "id": "incremental-single-file",
+      "features": [
+        "incremental-single-file"
+      ]
+    },
+    {
+      "id": "stale-result",
+      "features": [
+        "incremental-stale-reject"
+      ]
+    },
+    {
+      "id": "no-writes-cache",
+      "features": [
+        "no-writes-cache"
+      ]
+    },
+    {
+      "id": "malformed-rbs",
+      "features": [
+        "malformed-partial"
+      ]
+    }
+  ],
+  "featureCoverage": {
+    "multi-file": {
+      "fixtures": [
+        "workspace/game-a/app/bom_crlf.rb",
+        "workspace/game-a/app/helper.rb",
+        "workspace/game-a/app/main.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "classes": {
+      "fixtures": [
+        "workspace/game-a/app/main.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "modules": {
+      "fixtures": [
+        "workspace/game-a/app/helper.rb",
+        "workspace/game-a/app/main.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "instance-methods": {
+      "fixtures": [
+        "workspace/game-a/app/helper.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "singleton-methods": {
+      "fixtures": [
+        "workspace/game-a/app/helper.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "module-functions": {
+      "fixtures": [
+        "workspace/game-a/app/helper.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "constants": {
+      "fixtures": [
+        "workspace/game-a/app/main.rb",
+        "workspace/game-a/sig/game.rbs"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "aliases": {
+      "fixtures": [
+        "workspace/game-a/app/helper.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "attributes": {
+      "fixtures": [
+        "workspace/game-a/app/helper.rb",
+        "workspace/game-a/app/main.rb",
+        "workspace/game-a/sig/game.rbs"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "reopened-declarations": {
+      "fixtures": [
+        "workspace/game-a/app/helper.rb",
+        "workspace/game-a/sig/game.rbs"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "multiple-locations": {
+      "fixtures": [
+        "workspace/game-a/app/helper.rb",
+        "workspace/game-a/sig/game.rbs"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "namespaces": {
+      "fixtures": [
+        "workspace/game-a/app/helper.rb",
+        "workspace/game-a/app/main.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "mixins": {
+      "fixtures": [
+        "workspace/game-a/app/helper.rb",
+        "workspace/game-a/app/main.rb",
+        "workspace/game-a/sig/game.rbs"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "inheritance": {
+      "fixtures": [
+        "workspace/game-a/app/helper.rb",
+        "workspace/game-a/app/main.rb",
+        "workspace/game-a/sig/game.rbs"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "visibility": {
+      "fixtures": [
+        "workspace/game-a/app/helper.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "dynamic-metaprogramming": {
+      "fixtures": [
+        "workspace/game-a/app/helper.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "ambiguous-dynamic": {
+      "fixtures": [
+        "workspace/game-a/app/helper.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "conditional-declarations": {
+      "fixtures": [
+        "workspace/game-a/app/helper.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "fallback-global": {
+      "fixtures": [],
+      "scenarios": [
+        "single-file"
+      ]
+    },
+    "project-rbs": {
+      "fixtures": [
+        "workspace/game-a/custom_rbs/extra.rbs",
+        "workspace/game-a/sig/game.rbs"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "configured-rbs-path": {
+      "fixtures": [
+        "workspace/game-a/custom_rbs/extra.rbs"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "unmapped-rbs-not-indexed": {
+      "fixtures": [
+        "workspace/game-a/other/unmapped.rbs"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "inline-rbs": {
+      "fixtures": [
+        "workspace/game-a/app/inline.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "bundled-available-only": {
+      "fixtures": [],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "rbs-availability-absent": {
+      "fixtures": [
+        "workspace/game-a/app/inline.rb"
+      ],
+      "scenarios": [
+        "metadata-joins"
+      ]
+    },
+    "rbs-availability-uncertain": {
+      "fixtures": [
+        "workspace/game-a/app/inline.rb"
+      ],
+      "scenarios": [
+        "metadata-joins"
+      ]
+    },
+    "metadata-join": {
+      "fixtures": [],
+      "scenarios": [
+        "metadata-joins"
+      ]
+    },
+    "contract-schema-join": {
+      "fixtures": [],
+      "scenarios": [
+        "metadata-joins"
+      ]
+    },
+    "asset-annotation-join": {
+      "fixtures": [],
+      "scenarios": [
+        "metadata-joins"
+      ]
+    },
+    "tier-join": {
+      "fixtures": [],
+      "scenarios": [
+        "metadata-joins"
+      ]
+    },
+    "lifecycle-join": {
+      "fixtures": [],
+      "scenarios": [
+        "metadata-joins"
+      ]
+    },
+    "config-join": {
+      "fixtures": [],
+      "scenarios": [
+        "metadata-joins"
+      ]
+    },
+    "hlsl-join": {
+      "fixtures": [],
+      "scenarios": [
+        "metadata-joins"
+      ]
+    },
+    "type-environment-join": {
+      "fixtures": [],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "core-availability-join": {
+      "fixtures": [],
+      "scenarios": [
+        "metadata-joins"
+      ]
+    },
+    "render-target-declarations": {
+      "fixtures": [
+        "workspace/game-a/app/bom_crlf.rb",
+        "workspace/game-a/app/main.rb",
+        "workspace/game-b/app/main.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "render-target-occurrences": {
+      "fixtures": [
+        "workspace/game-a/app/helper.rb",
+        "workspace/game-a/app/main.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "render-target-duplicate-symbols": {
+      "fixtures": [
+        "workspace/game-a/app/main.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "render-target-dynamic-skipped": {
+      "fixtures": [
+        "workspace/game-a/app/main.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "render-target-non-symbol-skipped": {
+      "fixtures": [
+        "workspace/game-a/app/main.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "render-target-no-builtins": {
+      "fixtures": [
+        "workspace/game-a/app/main.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "roles-boot": {
+      "fixtures": [
+        "workspace/game-a/app/main.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "roles-conditional-special": {
+      "fixtures": [
+        "workspace/game-a/app/repl.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "roles-explicit-test": {
+      "fixtures": [
+        "workspace/game-a/tests/foo_tests.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "roles-ordinary": {
+      "fixtures": [
+        "workspace/game-a/app/conditional.rb",
+        "workspace/game-a/lib/unreached.rb",
+        "workspace/game-b/app/edge.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "roles-compiled-target": {
+      "fixtures": [
+        "workspace/game-a/app/compiled.rbc"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "roles-rbs": {
+      "fixtures": [],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "reachability-boot": {
+      "fixtures": [
+        "workspace/game-a/app/main.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "reachability-conditional-candidate": {
+      "fixtures": [
+        "workspace/game-a/app/conditional.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "reachability-explicit-test": {
+      "fixtures": [
+        "workspace/game-a/tests/foo_tests.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "reachability-unreachable-indexed": {
+      "fixtures": [
+        "workspace/game-a/app/repl.rb",
+        "workspace/game-a/lib/unreached.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "missing-require-target": {
+      "fixtures": [
+        "workspace/game-a/app/main.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "malformed-partial": {
+      "fixtures": [
+        "workspace/game-a/app/malformed.rb"
+      ],
+      "scenarios": [
+        "malformed-rbs",
+        "workspace-build"
+      ]
+    },
+    "invalid-utf8": {
+      "fixtures": [
+        "workspace/game-a/app/invalid_utf8.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "bom-crlf": {
+      "fixtures": [
+        "workspace/game-a/app/bom_crlf.rb"
+      ],
+      "scenarios": [
+        "workspace-build"
+      ]
+    },
+    "multi-root-isolation": {
+      "fixtures": [
+        "workspace/game-a/nested/app/main.rb",
+        "workspace/game-b/app/edge.rb",
+        "workspace/game-b/app/main.rb"
+      ],
+      "scenarios": [
+        "multi-root"
+      ]
+    },
+    "nested-root-isolation": {
+      "fixtures": [
+        "workspace/game-a/nested/app/main.rb"
+      ],
+      "scenarios": [
+        "multi-root"
+      ]
+    },
+    "workspace-fallback": {
+      "fixtures": [
+        "workspace/fallback/ignored.txt",
+        "workspace/fallback/plain.rb"
+      ],
+      "scenarios": [
+        "workspace-fallback"
+      ]
+    },
+    "single-file": {
+      "fixtures": [],
+      "scenarios": [
+        "single-file"
+      ]
+    },
+    "stdin-virtual": {
+      "fixtures": [],
+      "scenarios": [
+        "stdin-virtual"
+      ]
+    },
+    "immediate-syntax": {
+      "fixtures": [],
+      "scenarios": [
+        "single-file"
+      ]
+    },
+    "incremental-equivalence": {
+      "fixtures": [],
+      "scenarios": [
+        "incremental-sequence"
+      ]
+    },
+    "incremental-stale-reject": {
+      "fixtures": [],
+      "scenarios": [
+        "stale-result"
+      ]
+    },
+    "incremental-single-file": {
+      "fixtures": [],
+      "scenarios": [
+        "incremental-single-file"
+      ]
+    },
+    "incremental-rename-delete": {
+      "fixtures": [],
+      "scenarios": [
+        "incremental-sequence"
+      ]
+    },
+    "root-change": {
+      "fixtures": [],
+      "scenarios": [
+        "incremental-sequence"
+      ]
+    },
+    "profile-change": {
+      "fixtures": [],
+      "scenarios": [
+        "incremental-sequence"
+      ]
+    },
+    "limits": {
+      "fixtures": [],
+      "scenarios": [
+        "limits"
+      ]
+    },
+    "cancellation": {
+      "fixtures": [],
+      "scenarios": [
+        "cancellation"
+      ]
+    },
+    "no-writes-cache": {
+      "fixtures": [],
+      "scenarios": [
+        "no-writes-cache"
+      ]
+    },
+    "fixture-expectations": {
+      "fixtures": [
+        "coverage.json",
+        "expectations.json"
+      ],
+      "scenarios": []
+    }
+  }
+}
