@@ -105,8 +105,26 @@ resolution/statuses, confirmed/conditional edges/reachability, immutable
 snapshots/F06 event update hooks, deterministic limits/cancellation/coverage)
 with MIT fixtures/golden, `FuzzLoadGraph`/`FuzzRequireResolve`, benchmarks/
 baselines, `docs/loadgraph.md`, and traceability F16 gap fold-in; PR #13 code
-review clean (round 3); user implementation sign-off recorded 2027-01-02; ready
-to merge after green CI. F16 load-graph gaps M3-GAP-001..006
+review clean (round 3); user implementation sign-off recorded 2027-01-02;
+merged as PR #13 (`fba5c66`). F16 load-graph gaps M3-GAP-001..006
 remain conservative/deferred with explicit behavior recorded in
-`docs/loadgraph.md`/traceability; no M3-D1–M3-D22 decision changed and F19+
-implementation has not started.
+`docs/loadgraph.md`/traceability; no M3-D1–M3-D22 decision changed.
+
+## F19 implementation status (2027-01-02)
+
+F19 workspace semantic index implementation is captured under `internal/index/`
+(immutable per-game-root snapshots/IndexSet/Manager, canonical qualified entity
+IDs, symbols/declarations/references/relations/ambiguities/local bindings,
+static render-target symbols/skips, project/inline/available-only bundled RBS
+extraction, F17 metadata/config/HLSL/RBS/type/F18 load-graph joins, stable
+query contracts/result caps/metadata/coverage/limits, in-memory F06 event
+updates, immediate single-file syntax updates, atomic swaps/cancellation/
+stale-result rejection) with MIT fixtures/manifest/expectations/coverage,
+deterministic snapshot/query golden, `FuzzIndex`, index benchmarks/baselines,
+`docs/index.md`, consumer mocks, and traceability F16 gap fold-in. The
+automated PR review/fix loop reached its 5-round cap at round 5 with all
+findings fixed and pushed to PR #14; post-round-5 manual review findings were
+also fixed with regression coverage, and user merge authorization was recorded
+2027-01-02 (merge when CI is green). F16 gaps consumed by F19 remain
+covered/deferred per F16/F17/F18 records; no M3-D1–M3-D22 decision changed and
+F27–F36 implementation has not started.

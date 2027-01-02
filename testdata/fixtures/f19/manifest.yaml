@@ -1,0 +1,149 @@
+schema-version: 1
+fixtures:
+  - path: coverage.json
+    kind: expectation
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 fixture/feature coverage map validating required features and fixture provenance."
+  - path: expectations.json
+    kind: expectation
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 expectations for fixture entities, locations, references, render targets, joins, statuses, and queries."
+  - path: workspace/fallback/ignored.txt
+    kind: fixture
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/fallback/plain.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/game-a/app/bom_crlf.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/game-a/app/compiled.rbc
+    kind: rbc
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/game-a/app/conditional.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/game-a/app/helper.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/game-a/app/inline.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/game-a/app/invalid_utf8.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/game-a/app/main.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/game-a/app/malformed.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/game-a/app/repl.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/game-a/custom_rbs/extra.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/game-a/lib/unreached.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/game-a/nested/app/main.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/game-a/other/unmapped.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/game-a/sig/game.rbs
+    kind: rbs
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/game-a/tests/foo_tests.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/game-b/app/edge.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."
+  - path: workspace/game-b/app/main.rb
+    kind: ruby
+    source: original
+    revision: null
+    license: MIT
+    origin: "Authored for zilant F19; synthetic workspace semantic index fixture (original MIT)."
+    purpose: "Synthetic F19 MIT fixture for snapshot/query/render-target/join/incremental coverage."

@@ -4,9 +4,11 @@
   user sign-off recorded 2027-01-01). F17 metadata contract curation
   implementation is complete (PR #12, merged `0ffef6d`; user sign-off recorded
   2027-01-01). F18 file-role/static-require/load-graph implementation is
-  complete on PR #13 (code review clean after round 3; user implementation
-  sign-off recorded 2027-01-02; ready to merge after green CI). F19 and
-  F27–F36 implementation has not started. Milestone 3 is not complete.
+  complete (PR #13, merged `fba5c66`; code review clean after round 3; user
+  implementation sign-off recorded 2027-01-02). F19 workspace semantic index
+  implementation is captured on `feat/f19-semantic-index` (offline evidence
+  green; PR review and user implementation sign-off pending). F27–F36
+  implementation has not started. Milestone 3 is not complete.
 - **Decision log:** `docs/requirements/milestone-3-decisions.md` (M3-D1–M3-D22).
 - **Requirement contracts:** F16 (`f16-m3-fact-pin-research.md`), F17
   (`f17-metadata-contract-curation.md`), F18
@@ -28,6 +30,15 @@
   multi-root fixture tree, tagged `expectations.json`), `testdata/goldens/f18/`,
   `FuzzLoadGraph`/`FuzzRequireResolve` targets, load-graph benchmarks/
   `benchmarks/baselines.json` entries.
+- **F19 artifacts:** `internal/index/` immutable snapshot/IndexSet/Manager,
+  canonical IDs, Ruby/RBS/inline/available-signature extraction, static
+  render-target symbols, F05/F17/F13–F15/F18 joins, stable query contracts,
+  limits/cancellation/stale-result handling; `docs/index.md` and consumer notes
+  in `docs/discovery.md`/`docs/metadata.md`/`docs/rbs.md`/`docs/parser.md`/
+  `docs/ci.md`; `testdata/fixtures/f19/` (manifest, multi-root/nested/fallback
+  fixture tree, tagged `expectations.json`, `coverage.json`);
+  `testdata/goldens/f19/fixture-summary.json`; `FuzzIndex`; index benchmarks/
+  `benchmarks/baselines.json` entries; consumer/boundary tests.
 - **Future reports:** M3 metadata/rule/provider/formatter coverage reports and
   gates will be added with their feature implementations (M3-D20/M3-D22).
 
@@ -279,7 +290,7 @@
 
 - Implementation captured 2027-01-01 on `feat/f18-load-graph`; PR #13 code
   review clean after round 3; user implementation sign-off recorded 2027-01-02;
-  ready to merge after green CI.
+  merged as PR #13 (`fba5c66`).
 - Round 1: 5 findings (short-circuit assignment `||=`/`&&=` conditional
   context; `begin/rescue/else` and class-body `else` conditional context;
   context cancellation through resolution/reachability/edges/fallback and
@@ -298,10 +309,8 @@
   verify`/`verify-policy`/licenses/coverage checks, `fuzz-smoke --time 5s`,
   `bench-smoke`/baseline tests, and `goreleaser check`; public PR CI checks
   passed on the reviewed fix commits.
-- PR #13 ready to merge after green CI; user implementation sign-off recorded
-  2027-01-02.
-- F16 load-graph facts used read-only; no M3-D1–M3-D22 decision changed;
-  F19+ implementation not started.
+- PR #13 merged (`fba5c66`); user implementation sign-off recorded 2027-01-02.
+- F16 load-graph facts used read-only; no M3-D1–M3-D22 decision changed.
 
 ### F18 sign-off checklist
 
@@ -309,6 +318,137 @@
 - [x] F18 offline gates/race/fuzz/benchmark/policy green on final reviewed code commit.
 - [x] F18 implementation PR #13 code-review loop clean (round 3).
 - [x] User F18 implementation sign-off recorded 2027-01-02.
+- [x] F18 merged as PR #13 (`fba5c66`).
+
+## F19 — Workspace semantic index, snapshots, and query contracts
+
+### Requirement traceability (F19-R1–F19-R8)
+
+| Req | Implementation | Evidence/gates |
+|---|---|---|
+| F19-R1 | Pure-Go `internal/index` consumes F06/F07/M1/F13–F15/F17/F18 read models without duplicating discovery/parsing/RBS/type/metadata/load-graph logic; no CLI/LSP/config/rule/provider/formatter/diagnostic behavior | `internal/index/types.go`/`build.go`; `TestNoProductionWritesOrExecutionImports`; external-package `TestF19ConsumerMocksExportedAPIsOnly`; `docs/index.md`; M0–M2 suites unchanged |
+| F19-R2 | Canonical qualified IDs/aliases, classes/modules/interfaces/type aliases/constants/globals/methods/attributes/aliases/fields/mixins, reopened multi-location declarations, conflict/ambiguity statuses, dynamic/metaprogramming records, static render-target symbols/occurrences/skips, available-only profile signatures, malformed/encoding recovery | `ids.go`, `extract_ruby.go`, `extract_rbs.go`, `extract_common.go`, `build.go`; `TestCanonicalIDGrammarAndValidation`; fixture roots/expectations; `TestFixtureRenderTargetsSkipsAndNoBuiltins`; `TestEncodingMalformedPartialAndRBSRecovery`; `TestRBSAvailabilityFilteringAndAbsentStatuses`; `FuzzIndex` invariants |
+| F19-R3 | Immutable per-game-root `IndexSnapshot`/`IndexSet` built from F06/F18/M1/F13–F15/F17 inputs; multi-root/nested/fallback/single-file/stdin contexts; all `.rb` + selected project RBS + inline/available bundled signatures; immediate `BuildFileSyntax`; explicit partial/error/limit statuses; deterministic fingerprint/revision/coverage/no persistent cache/writes | `snapshot.go`, `build.go`, `types.go`; `TestFixtureMultiRootIsolationRolesAndReachability`; `TestF19FixtureSingleFileAndSyntaxExpectations`; `TestEncodingMalformedPartialAndRBSRecovery`; `TestFixtureLimitsDeterminismAndCancellation`; `TestConcurrentReadImmutability`; `TestNoProductionWritesOrExecutionImports`; `docs/index.md` |
+| F19-R4 | Stable typed query contracts for entity/alias lookup, definitions/declarations/locations, references, document/workspace symbols, enclosing scope/locals, file summaries/roles/reachability, render-target symbols/completion/skips, metadata/RBS/type/load-graph joins, fallback intelligence, snapshot metadata/coverage/capabilities; deterministic order/caps/status distinction/immutability/nil safety; no LSP types | `query.go`, `snapshot.go`, `types.go`; `TestFixtureQueryCapsImmutabilityAndNilSafety`; fixture query/join expectations; `TestF19ConsumerMocksExportedAPIsOnly` (F27/F28/F32/F33/F35/M4 adapter mocks); `TestConcurrentReadImmutability`; `docs/index.md` query/consumer guide |
+| F19-R5 | In-memory `Manager` consuming F06 events with root-local rebuild/reuse, deterministic fresh-build equivalence, immediate `UpdateFileSyntax`/partial syntax visibility, atomic coherent swaps/generation/revision, cancellation/prompt return/no swap, stale-result rejection, options/profile changes, syntax/malformed/limit recovery, multi-root isolation, no cache/writes | `incremental.go`; `TestManagerIncrementalFixtureEventsEquivalenceAndReopenings`; `TestManagerImmediateSyntaxUpdateAndRecovery`; `TestManagerBuildsLoadGraphWhenNilAndSupportsSetOptions`; `TestManagerAtomicConcurrentReadersAndWriters` (race); `TestManagerEventPathEdgeCasesAndIsolation`; `FuzzIndex` incremental mode; fixture golden incremental revisions |
+| F19-R6 | Typed read-only joins to F17/F05 metadata/contract/schema/config/HLSL/asset/tier/lifecycle/core-availability, F13/F14 RBS/signature/availability/local-vs-bundled declarations, F15 immutable environment/type joins, F18 roles/load graph/reachability pass-through; provenance/status preserved; unavailable/absent/uncertain not fabricated; no duplicated parsing/facts | `query.go` join APIs; `extract_rbs.go` available-only pass; `build.go` `resolveFallback`/availability; fixture entity/join expectations; `TestRBSAvailabilityFilteringAndAbsentStatuses`; `TestFixtureMultiRootIsolationRolesAndReachability`; `TestF19ConsumerMocksExportedAPIsOnly` |
+| F19-R7 | Finite documented limits/defaults with typed limit statuses/partial snapshots; deterministic cross-platform canonical ordering/fingerprints/no host paths/timestamps; race-safe immutable snapshots/concurrent swaps; static/read-only/no-execution/no-network/no-writes; benchmark suite/baselines/provenance and DESIGN §1.8/M4 readiness evidence | `types.go` limits, `extract_common.go`, `build.go`, `snapshot.go`; `TestFixtureLimitsDeterminismAndCancellation`; `TestNoProductionWritesOrExecutionImports`; `TestManagerAtomicConcurrentReadersAndWriters`; `TestConcurrentReadImmutability`; `internal/index/bench_test.go`; `benchmarks/baselines.json` F19 entries (~44.6 ms build, ~44.9 ms update, ~23.3 ms syntax update, µs queries); `docs/index.md`; `docs/ci.md` |
+| F19-R8 | Original MIT `testdata/fixtures/f19/` tree + manifest + tagged expectations + feature coverage; deterministic versioned snapshot/query golden; `FuzzIndex` seeds/invariants/5s smoke; docs/consumer guide/F16 gap fold-in/traceability | `testdata/fixtures/f19/` (`fixtures.ValidateAll`); `TestF19FixtureManifestExpectationsAndCoverage`; `TestF19FixtureRootExpectations`; `TestF19FixtureSingleFileAndSyntaxExpectations`; `TestF19FixtureGoldenSummary`; `testdata/goldens/f19/fixture-summary.json`; `fuzz_test.go`; `docs/index.md`, `docs/discovery.md`, `docs/metadata.md`, `docs/rbs.md`, `docs/parser.md`, `docs/ci.md`, `AGENTS.md`; this section |
+
+### Decision traceability applied
+
+| Decision | F19 evidence/status |
+|---|---|
+| M3-D1/D3 | F19 is the final M3 foundation after F16→F17→F18; immutable snapshots/queries/incremental primitives serve F27+ and M4 without protocol scope or redesign |
+| M3-D2/D9 | F16 metadata/load-graph gap records and F18-pinned roles/requires/reachability consumed read-only; all `.rb` indexed; reachability via confirmed F18 data only |
+| M3-D4/D10 | F19 owns immutable per-root indexes/snapshots, canonical IDs, reopenings, unknown/dynamic fallback intelligence, render targets, in-memory updates, cancellation/stale rejection, no persistent cache |
+| M3-D12/D13 | Query/result contracts provide declared rule contexts/joins only; F19 emits no lint/rule/diagnostic/fix/formatter/provider behavior |
+| M3-D14–D18 | Metadata/config/asset/HLSL joins expose F17/F14 data; F19 implements no config/asset/HLSL analysis or diagnostics |
+| M3-D19 | Pure-Go stdlib-first internal implementation; no new deps/cgo/WASM/vendoring/network/execution; boundary imports tested |
+| M3-D20 | MIT fixture/manifest/expectations/coverage, deterministic golden, property/fuzz/race/limits/cancellation/stale tests, provisional benchmark baselines with 5 samples/20% policy |
+| M3-D21 | Additive internal package/API only; no CLI/config/diagnostic/JSON/SARIF changes; M0–M2 contracts/goldens green |
+| M3-D22 | Deterministic coverage/golden/docs/consumer guide/F16 gap fold-in/traceability captured; user sign-off pending |
+
+### F16 gap fold-in consumed by F19
+
+| Gap(s) | F19 status | Conservative implementation/evidence |
+|---|---|---|
+| M3-GAP-001..006 | deferred-conservative (consumed via F18) | Roles/requires/edges/reachability exposed only as F18 pass-through queries; no runtime simulation or invented reachability (`TestFixtureMultiRootIsolationRolesAndReachability`) |
+| M3-GAP-007..011 | covered/deferred by F17/F14 (consumed) | Join results preserve unknown/unavailable/absent/uncertain statuses; no guessed contracts/tier/lifecycle/absence data (`TestRBSAvailabilityFilteringAndAbsentStatuses`, fixture join expectations) |
+| M3-GAP-012..014/027/029 | covered/silent-deferred by F17 (consumed) | `MetadataJoin`/`ConfigJoin` project F17 normalized annotations/schemas; missing fields remain unknown |
+| M3-GAP-015/016/025 | covered by F17 (consumed) | `ContractJoin`/`HLSLJoin`/`ResolveHLSLRuleID` project F17 rule IDs/normalization; no hardcoded facts |
+| M3-GAP-017/020..024 | F17 partial/deferred (consumed) | `HLSLJoin` returns F17 profile/mappings read-only; no HLSL analysis or unverified claims |
+| M3-GAP-018 | covered | Typed immutable metadata/RBS/type/config/HLSL joins over F17/F14/F15 APIs (`query.go`; `TestF19ConsumerMocksExportedAPIsOnly`) |
+| M3-GAP-019 | covered by F17 metadata coverage; F19 index coverage additive | F19 `CoverageReport` deterministic dimensions; no metadata coverage overclaim (`TestF19FixtureManifestExpectationsAndCoverage`) |
+| M3-GAP-030..039 | out of scope (F29–F31/F36) | No formatter behavior/style choices introduced |
+
+### F19 offline acceptance evidence
+
+- `go test ./internal/index/...` — canonical IDs, fixture/expectation/coverage/
+  golden checks, query caps/immutability/nil safety, rendering/joins, limits/
+  determinism/cancellation, encoding/malformed/RBS recovery, multi-root roles/
+  reachability, service mocks, manager/incremental/stale/syntax-update/atomic-
+  reader tests, boundary imports, fuzz seeds, benchmark baselines.
+- `go test ./...` and `go test -race ./...` — full offline repository gates
+  (including M0–M2 and F16/F17/F18 regression suites).
+- `go vet ./...` — clean.
+- `go run ./cmd/zilant-tool verify` / `verify-policy` — repository/fixture/
+  metadata/policy validation including F19 fixture manifest/license checks.
+- `go run ./cmd/zilant-tool fuzz-smoke --time 5s` — discovers/runs `FuzzIndex`
+  seeds/invariants.
+- `go run ./cmd/zilant-tool bench-smoke` / baseline comparator tests — F19
+  index benchmarks recorded in `benchmarks/baselines.json`.
+- No SDK/network/process execution/project code runs; fixture tree is original
+  MIT and fully manifested.
+
+### F19 review/sign-off status
+
+- Implementation captured 2027-01-02 on `feat/f19-semantic-index`; offline
+  gates above green locally; PR review loop and user implementation sign-off
+  pending (see subsequent updates after PR review).
+- Round 1: 18 findings (UpdateFileSyntax root/path/scope validation and nil
+  context; FileDiagnostics lookup; ambiguous declaration copies; syntax-update
+  limits enforcement; cross-file visibility overrides; new-file reachability;
+  class/module alias resolution/TypeJoin; explicit RBS override of inventory
+  entries; absolute RBS mixin targets; render-target `render-target:` query
+  form, documented bad-receiver skip, multi-arg/splat skip detection; bound RBS
+  type-parameter references; field ID helpers; inline limit parse status;
+  SkipBundledSignatures availability map; workspace-revision docs; benchmark
+  baseline doc mismatch) — all fixed with regression tests and pushed to PR
+  #14.
+- Round 2: 12 findings (TypeJoin global key `global:$name`; lambda body
+  traversal; modifier-style visibility/declaration wrappers; UpdateFileSyntax
+  unmapped RBS gating and non-source status preservation; FileByPath
+  outside-root absolute paths; shared MaxFiles budget for source + bundled
+  signature files; nil-safe Meta; nested-root isolation for explicit RBS;
+  unknown event kinds dirtying all roots; defensive join clones; bounded
+  ReadPrefix source reads before MaxTotalBytes rejection; source budget ignoring
+  read-error/out-of-scope summaries) — all fixed with regression tests.
+- Round 3: 8 findings (OSFS empty-file `io.EOF` read handling;
+  UpdateFileSyntax preserving F18 role/raw path; Ruby rescue/else/ensure clause
+  traversal on methods/classes/modules/blocks/lambdas; syntax-update require
+  reference joins from F18; syntax-update bundled-signature MaxFiles budget
+  trimming; stale file-scoped limit status clearing; fresh-equivalent limit
+  truncation ordering/observed counters/limited summary fields; MaxQueryResults
+  caps for file listings, diagnostics, and render-target result slices) — all
+  fixed with regression tests.
+- Round 4: 9 findings (context-aware method reference resolution for
+  singleton/class-body/module-function calls; scope-gated F15 type environment
+  and TypeJoin isolation across roots/single-file; bytes-limited files
+  consuming MaxFiles budget; boundary-exact stale bytes/symbols limit clearing;
+  per-phase parse-limit cleanup; canonical-order MaxFiles selection on syntax
+  updates; fresh-equivalent declaration tie source ordering; Build method
+  context precedence over LoadGraphOptions.Context) — all fixed with regression
+  tests.
+- Round 5: 9 findings (conflicting partial target resolution no winner;
+  scope-gated build-time type-environment namespace resolution across
+  roots/single-file; type-environment full source-set coverage and
+  Capabilities compatibility; demoted-file observed counter subtraction;
+  discarding file limits for MaxFiles/bytes-discarded updates; extractor
+  nesting-limit cleanup; fresh-equivalent in-memory rebuild with accumulated
+  overlays when prior snapshots contain truncated data; new `.rbc`
+  compiled-target marker summary; fallback kind filtering) — all fixed with
+  regression tests.
+- Automated review/fix loop reached the 5-round cap at round 5 (findings fixed
+  and pushed to PR #14).
+- Post-round-5 manual review follow-up: 4 findings fixed with regression tests
+  in `internal/index/review_round6_test.go` (preserve `not-indexed`/
+  `limit-exceeded` summaries during truncated rebuild; include explicit
+  `Options.RBSFiles` inputs and overlay content precedence in rebuild; hash
+  current overlay source for type-environment compatibility before extraction;
+  detect global/profile-signature truncation via snapshot-level observed
+  counters). User directed merge when CI is green on 2027-01-02.
+- No M3-D1–M3-D22 decision changed; F27–F36 implementation not started.
+
+### F19 sign-off checklist
+
+- [x] F19 package, fixture tree/manifest/expectations/coverage, golden, fuzz
+  target, benchmark baselines, docs/consumer guide, and F16 gap fold-in
+  captured.
+- [x] F19 offline gates/race/fuzz/benchmark/policy green locally.
+- [x] F19 implementation review findings resolved — automated loop cap reached
+  at round 5; post-cap manual review findings fixed under user direction.
+- [x] User F19 implementation merge authorization recorded 2027-01-02.
 
 ## F16 sign-off
 
@@ -329,14 +469,16 @@
   snapshots/event updates/limits/cancellation/coverage, MIT fixtures/golden/
   fuzz/benchmarks/docs and F16 gap fold-in captured 2027-01-01; PR #13 code
   review clean after round 3; user implementation sign-off recorded 2027-01-02;
-  ready to merge after green CI.
+  merged as PR #13 (`fba5c66`).
 
 ## Sign-off
 
 - F16 implementation: complete and user-signed-off 2027-01-01 (PR #11).
 - F17 implementation: complete and user-signed-off 2027-01-01 (PR #12,
   merged `0ffef6d`).
-- F18 implementation: complete and user-signed-off 2027-01-02 (PR #13, ready
-  to merge after green CI).
-- F19 and F27–F36: not started.
+- F18 implementation: complete and user-signed-off 2027-01-02 (PR #13, merged
+  `fba5c66`).
+- F19 implementation: captured on `feat/f19-semantic-index`; PR review and
+  user sign-off pending.
+- F27–F36: not started.
 - Milestone 3: not complete.

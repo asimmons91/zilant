@@ -1173,7 +1173,13 @@ func (p *parser) parseMethodMember(interfaceMode bool) *rbssyntax.Member {
 	} else {
 		p.expectedToken("`:` after method name")
 	}
-	m.Span = spanWithAnnotations(p.closeSpan(start), m.Annotations)
+	span := p.closeSpan(start)
+	for _, mt := range m.MethodTypes {
+		if mt != nil && mt.Span.End > span.End {
+			span.End = mt.Span.End
+		}
+	}
+	m.Span = spanWithAnnotations(span, m.Annotations)
 	return m
 }
 
