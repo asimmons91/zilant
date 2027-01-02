@@ -285,7 +285,11 @@
   honoring `Options.Context`; safe-navigation `&.require` conditional context;
   non-exact `Parser.Profile` VersionSensitive suppression) — all fixed and
   pushed to PR #13.
-- Round 2: pending.
+- Round 2: 1 finding (cancellation not checked during final snapshot revision
+  hashing, allowing canceled updates to swap the snapshot) — fixed by threading
+  context checks through snapshot revision hashing plus proactive cancellation
+  checks in coverage/explicit-root/node construction, and pushed to PR #13.
+- Round 3: pending.
 - Automated repo code-review skill rounds (max 5): in progress.
 - Offline gates: green locally on the initial implementation commit; re-running
   on final review-fix commit before merge.

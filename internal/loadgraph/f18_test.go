@@ -1952,6 +1952,10 @@ func TestF18CancellationMidBuildAndOptionsContext(t *testing.T) {
 	if _, err := extractCallsContext(ctx, lg.BootRoot().Selected, pres); err == nil || !strings.Contains(err.Error(), "canceled") {
 		t.Fatalf("extractCallsContext canceled err = %v", err)
 	}
+	// Snapshot revision hashing observes cancellation directly.
+	if _, err := computeSnapshotRevision(ctx, live); err == nil || !strings.Contains(err.Error(), "canceled") {
+		t.Fatalf("computeSnapshotRevision canceled err = %v", err)
+	}
 }
 
 type cancelAfterReadFS struct {

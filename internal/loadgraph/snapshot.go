@@ -401,11 +401,18 @@ func buildSnapshotWithReuse(ctx context.Context, fsys workspace.FileSystem, ws w
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	snap.revision = computeSnapshotRevision(snap)
+	rev, err := computeSnapshotRevision(ctx, snap)
+	if err != nil {
+		return nil, err
+	}
+	snap.revision = rev
 	return snap, nil
 }
 
-func computeSnapshotRevision(s *Snapshot) string {
+func computeSnapshotRevision(ctx context.Context, s *Snapshot) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	h := sha256.New()
 	w := func(parts ...string) {
 		for _, p := range parts {
@@ -416,18 +423,33 @@ func computeSnapshotRevision(s *Snapshot) string {
 	for _, root := range s.workspaceRoots {
 		w("wsroot", root)
 	}
-	for _, g := range s.graphs {
+	for graphIdx, g := range s.graphs {
+		if graphIdx&15 == 0 {
+			if err := ctx.Err(); err != nil {
+				return "", err
+			}
+		}
 		w("graph", g.root, string(g.scopeKind), g.rootStatus, g.marker,
 			fmt.Sprintf("%t/%t/%t", g.noGameRoot, g.partial, g.exactProfile),
 			g.profileID, g.profileVersion, g.profileConfidence)
 		br := g.boot
 		w("boot", string(br.Status), br.Selected.String(), fmt.Sprintf("%t", br.HasSelected), fmt.Sprintf("%t/%t", br.Compiled, br.DualPresent), br.Reason)
-		for _, f := range g.files {
+		for fileIdx, f := range g.files {
+			if fileIdx&255 == 0 {
+				if err := ctx.Err(); err != nil {
+					return "", err
+				}
+			}
 			w("file", f.ID.String(), string(f.Role), string(f.Language), f.RawPath,
 				fmt.Sprintf("%t/%t/%t/%d", f.RubySource, f.Compiled, f.ExplicitTest, f.ParseErrors),
 				string(f.ParseStatus), f.SourceSHA256)
 		}
-		for _, c := range g.calls {
+		for callIdx, c := range g.calls {
+			if callIdx&255 == 0 {
+				if err := ctx.Err(); err != nil {
+					return "", err
+				}
+			}
 			res := ""
 			if c.Resolution != nil {
 				res = fmt.Sprintf("%s|%s|%s|%t|%s|%s", c.Resolution.Status, c.Resolution.TargetID.String(), c.Resolution.CanonicalPath, c.Resolution.HasTarget, c.Resolution.Reason, strings.Join(c.Resolution.Provenance, ","))
@@ -436,18 +458,38 @@ func computeSnapshotRevision(s *Snapshot) string {
 				fmt.Sprintf("%d-%d", c.Span.Start, c.Span.End), string(c.ArgForm), string(c.Status),
 				c.SkipReason, strings.Join(c.ContextReasons, ","), fmt.Sprintf("%t", c.Unconditional), c.RawPath, res)
 		}
-		for _, e := range g.edges {
+		for edgeIdx, e := range g.edges {
+			if edgeIdx&255 == 0 {
+				if err := ctx.Err(); err != nil {
+					return "", err
+				}
+			}
 			w("edge", e.ID, string(e.Kind), e.RootContext, strings.Join(e.RootContexts, ","),
 				e.Source.String(), e.Target.String(), e.CallID, fmt.Sprintf("%d-%d", e.Span.Start, e.Span.End),
 				e.Callee, string(e.TargetStatus), e.Reason, strings.Join(e.ContextReasons, ","))
 		}
-		for _, id := range g.bootReachable {
+		for reachIdx, id := range g.bootReachable {
+			if reachIdx&255 == 0 {
+				if err := ctx.Err(); err != nil {
+					return "", err
+				}
+			}
 			w("bootreach", id.String())
 		}
-		for _, id := range g.combinedReachable {
+		for reachIdx, id := range g.combinedReachable {
+			if reachIdx&255 == 0 {
+				if err := ctx.Err(); err != nil {
+					return "", err
+				}
+			}
 			w("combinedreach", id.String())
 		}
-		for _, id := range g.conditionalCandidateFiles {
+		for reachIdx, id := range g.conditionalCandidateFiles {
+			if reachIdx&255 == 0 {
+				if err := ctx.Err(); err != nil {
+					return "", err
+				}
+			}
 			w("condfile", id.String())
 		}
 		for _, root := range g.explicitTests {
@@ -460,7 +502,10 @@ func computeSnapshotRevision(s *Snapshot) string {
 			w("limit", lim.Kind, lim.Phase, fmt.Sprintf("%d/%d", lim.Limit, lim.Observed))
 		}
 	}
-	return hex.EncodeToString(h.Sum(nil))
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 // Manager maintains an atomically swapped immutable Snapshot and consumes F06

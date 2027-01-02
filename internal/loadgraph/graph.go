@@ -188,7 +188,12 @@ func buildGameGraph(ctx context.Context, fsys workspace.FileSystem, ws workspace
 		limits.add("files", opts.MaxFiles, len(records), "discovery")
 		records = records[:opts.MaxFiles]
 	}
-	for _, rec := range records {
+	for fileIdx, rec := range records {
+		if fileIdx&1023 == 0 {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+		}
 		g.files = append(g.files, nodeFromRecord(rec, layout))
 	}
 	g.nodeByID = make(map[string]FileNode, len(g.files))
@@ -197,7 +202,11 @@ func buildGameGraph(ctx context.Context, fsys workspace.FileSystem, ws workspace
 	}
 	resolver := NewResolver(g.files)
 	g.boot = determineBootRoot(gr, g.files)
-	g.explicitTests = resolveExplicitTests(resolver, opts.ExplicitTests, &g.files)
+	explicitTests, err := resolveExplicitTests(ctx, resolver, opts.ExplicitTests, &g.files)
+	if err != nil {
+		return nil, err
+	}
+	g.explicitTests = explicitTests
 	for i := range g.files {
 		g.nodeByID[fileIDKey(g.files[i].ID)] = g.files[i]
 	}
@@ -488,7 +497,11 @@ func buildGameGraph(ctx context.Context, fsys workspace.FileSystem, ws workspace
 	for _, node := range g.files {
 		g.nodeByID[fileIDKey(node.ID)] = node
 	}
-	g.coverage = computeCoverage(g)
+	cov, err := computeCoverage(ctx, g)
+	if err != nil {
+		return nil, err
+	}
+	g.coverage = cov
 	return g, nil
 }
 
@@ -554,7 +567,11 @@ func buildFallbackGraph(ctx context.Context, root string, scopeKind workspace.Sc
 	g.conditionalTargets = map[string]bool{}
 	g.limits = limits.list()
 	g.partial = len(g.limits) > 0
-	g.coverage = computeCoverage(g)
+	cov, err := computeCoverage(ctx, g)
+	if err != nil {
+		return nil, err
+	}
+	g.coverage = cov
 	return g, nil
 }
 
@@ -623,9 +640,9 @@ func determineBootRoot(gr workspace.GameRoot, files []FileNode) BootRoot {
 	return br
 }
 
-func resolveExplicitTests(resolver *Resolver, raws []string, files *[]FileNode) []ExplicitTestRoot {
+func resolveExplicitTests(ctx context.Context, resolver *Resolver, raws []string, files *[]FileNode) ([]ExplicitTestRoot, error) {
 	if len(raws) == 0 {
-		return nil
+		return nil, nil
 	}
 	sorted := append([]string(nil), raws...)
 	sort.Strings(sorted)
@@ -636,7 +653,12 @@ func resolveExplicitTests(resolver *Resolver, raws []string, files *[]FileNode) 
 	}
 	byContext := map[string]*ExplicitTestRoot{}
 	var missing []*ExplicitTestRoot
-	for _, raw := range sorted {
+	for rawIdx, raw := range sorted {
+		if rawIdx&255 == 0 {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+		}
 		res := resolver.Resolve(raw, CalleeRequire, "")
 		if res.HasTarget && (res.Status == TargetResolved || res.Status == TargetCompiledTarget) {
 			ctx := "explicit-test:" + res.TargetPath
@@ -681,7 +703,10 @@ func resolveExplicitTests(resolver *Resolver, raws []string, files *[]FileNode) 
 		}
 		return out[i].RawPath < out[j].RawPath
 	})
-	return out
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (g *LoadGraph) rebuildCallIndexes() {
@@ -806,7 +831,10 @@ func countErrorDiagnostics(diags []diag.Diagnostic) int {
 	return n
 }
 
-func computeCoverage(g *LoadGraph) CoverageReport {
+func computeCoverage(ctx context.Context, g *LoadGraph) (CoverageReport, error) {
+	if err := ctx.Err(); err != nil {
+		return CoverageReport{}, err
+	}
 	cov := CoverageReport{
 		Root: g.root, RootStatus: g.rootStatus,
 		ProfileID: g.profileID, ProfileVersion: g.profileVersion,
@@ -829,7 +857,12 @@ func computeCoverage(g *LoadGraph) CoverageReport {
 	for _, s := range allParseStatuses() {
 		cov.ParseStatuses[string(s)] = 0
 	}
-	for _, node := range g.files {
+	for fileIdx, node := range g.files {
+		if fileIdx&1023 == 0 {
+			if err := ctx.Err(); err != nil {
+				return CoverageReport{}, err
+			}
+		}
 		if node.RubySource {
 			cov.RubyFiles++
 		}
@@ -846,7 +879,12 @@ func computeCoverage(g *LoadGraph) CoverageReport {
 	for _, s := range allTargetStatuses() {
 		cov.Resolutions[string(s)] = 0
 	}
-	for _, call := range g.calls {
+	for callIdx, call := range g.calls {
+		if callIdx&1023 == 0 {
+			if err := ctx.Err(); err != nil {
+				return CoverageReport{}, err
+			}
+		}
 		cov.CallsByStatus[string(call.Status)]++
 		cov.CallsByCallee[call.Callee]++
 		if call.Unconditional {
@@ -863,7 +901,12 @@ func computeCoverage(g *LoadGraph) CoverageReport {
 		string(EdgeConfirmedBoot): 0, string(EdgeConfirmedExplicitTest): 0,
 		string(EdgeConditionalCandidate): 0,
 	}
-	for _, e := range g.edges {
+	for edgeIdx, e := range g.edges {
+		if edgeIdx&1023 == 0 {
+			if err := ctx.Err(); err != nil {
+				return CoverageReport{}, err
+			}
+		}
 		cov.EdgesByKind[string(e.Kind)]++
 	}
 	cov.BootReachable = len(g.bootReachable)
@@ -877,7 +920,10 @@ func computeCoverage(g *LoadGraph) CoverageReport {
 	cov.CombinedReachable = len(g.combinedReachable)
 	cov.ConditionalCandidateFiles = len(g.conditionalCandidateFiles)
 	cov.Limits = append([]LimitStatus(nil), g.limits...)
-	return cov
+	if err := ctx.Err(); err != nil {
+		return CoverageReport{}, err
+	}
+	return cov, nil
 }
 
 // Root returns the canonical game-root (or fallback) root path.
