@@ -104,8 +104,9 @@ F18 static load-graph foundation is captured under `internal/loadgraph/`
 resolution/statuses, confirmed/conditional edges/reachability, immutable
 snapshots/F06 event update hooks, deterministic limits/cancellation/coverage)
 with MIT fixtures/golden, `FuzzLoadGraph`/`FuzzRequireResolve`, benchmarks/
-baselines, `docs/loadgraph.md`, and traceability F16 gap fold-in; PR review and
-user implementation sign-off are pending. F16 load-graph gaps M3-GAP-001..006
+baselines, `docs/loadgraph.md`, and traceability F16 gap fold-in; PR #13 code
+review clean (round 3); user implementation sign-off recorded 2027-01-02; ready
+to merge after green CI. F16 load-graph gaps M3-GAP-001..006
 remain conservative/deferred with explicit behavior recorded in
 `docs/loadgraph.md`/traceability; no M3-D1–M3-D22 decision changed and F19+
 implementation has not started.

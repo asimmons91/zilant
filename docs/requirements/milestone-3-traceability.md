@@ -4,9 +4,9 @@
   user sign-off recorded 2027-01-01). F17 metadata contract curation
   implementation is complete (PR #12, merged `0ffef6d`; user sign-off recorded
   2027-01-01). F18 file-role/static-require/load-graph implementation is
-  captured on `feat/f18-load-graph`; PR review and user implementation sign-off
-  are pending. F19 and F27–F36 implementation has not started. Milestone 3 is
-  not complete.
+  complete on PR #13 (code review clean after round 3; user implementation
+  sign-off recorded 2027-01-02; ready to merge after green CI). F19 and
+  F27–F36 implementation has not started. Milestone 3 is not complete.
 - **Decision log:** `docs/requirements/milestone-3-decisions.md` (M3-D1–M3-D22).
 - **Requirement contracts:** F16 (`f16-m3-fact-pin-research.md`), F17
   (`f17-metadata-contract-curation.md`), F18
@@ -277,8 +277,9 @@
 
 ### F18 review/sign-off status
 
-- Implementation captured 2027-01-01 on `feat/f18-load-graph` (PR #13 open);
-  review/fix loop in progress; user implementation sign-off pending.
+- Implementation captured 2027-01-01 on `feat/f18-load-graph`; PR #13 code
+  review clean after round 3; user implementation sign-off recorded 2027-01-02;
+  ready to merge after green CI.
 - Round 1: 5 findings (short-circuit assignment `||=`/`&&=` conditional
   context; `begin/rescue/else` and class-body `else` conditional context;
   context cancellation through resolution/reachability/edges/fallback and
@@ -297,7 +298,8 @@
   verify`/`verify-policy`/licenses/coverage checks, `fuzz-smoke --time 5s`,
   `bench-smoke`/baseline tests, and `goreleaser check`; public PR CI checks
   passed on the reviewed fix commits.
-- PR #13 open; user implementation sign-off and merge pending.
+- PR #13 ready to merge after green CI; user implementation sign-off recorded
+  2027-01-02.
 - F16 load-graph facts used read-only; no M3-D1–M3-D22 decision changed;
   F19+ implementation not started.
 
@@ -306,7 +308,7 @@
 - [x] F18 package, fixture tree/manifest/expectations, golden, fuzz targets, benchmark baselines, docs, and F16 gap fold-in captured.
 - [x] F18 offline gates/race/fuzz/benchmark/policy green on final reviewed code commit.
 - [x] F18 implementation PR #13 code-review loop clean (round 3).
-- [ ] User F18 implementation sign-off recorded.
+- [x] User F18 implementation sign-off recorded 2027-01-02.
 
 ## F16 sign-off
 
@@ -321,12 +323,20 @@
   code review clean after round 5; user implementation sign-off recorded
   2027-01-01; merged as PR #12 (`0ffef6d`).
 
+## F18 sign-off
+
+- F18 implementation: file-role/static-require/load-graph APIs, immutable
+  snapshots/event updates/limits/cancellation/coverage, MIT fixtures/golden/
+  fuzz/benchmarks/docs and F16 gap fold-in captured 2027-01-01; PR #13 code
+  review clean after round 3; user implementation sign-off recorded 2027-01-02;
+  ready to merge after green CI.
+
 ## Sign-off
 
 - F16 implementation: complete and user-signed-off 2027-01-01 (PR #11).
 - F17 implementation: complete and user-signed-off 2027-01-01 (PR #12,
   merged `0ffef6d`).
-- F18 implementation: captured 2027-01-01 on `feat/f18-load-graph`; PR #13
-  code review clean after round 3; user implementation sign-off pending.
+- F18 implementation: complete and user-signed-off 2027-01-02 (PR #13, ready
+  to merge after green CI).
 - F19 and F27–F36: not started.
 - Milestone 3: not complete.
