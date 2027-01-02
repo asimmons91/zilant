@@ -289,18 +289,23 @@
   hashing, allowing canceled updates to swap the snapshot) — fixed by threading
   context checks through snapshot revision hashing plus proactive cancellation
   checks in coverage/explicit-root/node construction, and pushed to PR #13.
-- Round 3: pending.
-- Automated repo code-review skill rounds (max 5): in progress.
-- Offline gates: green locally on the initial implementation commit; re-running
-  on final review-fix commit before merge.
+- Round 3: CLEAN — no findings (snapshot revision/cancellation fixes verified;
+  proactive cancellation checks in coverage/node/explicit-root stages).
+- Automated repo code-review skill rounds (max 5): clean after round 3.
+- Offline gates above are green locally on the reviewed code commit
+  (`42835e4`): `go test ./...`, `go test -race ./...`, `zilant-tool
+  verify`/`verify-policy`/licenses/coverage checks, `fuzz-smoke --time 5s`,
+  `bench-smoke`/baseline tests, and `goreleaser check`; public PR CI checks
+  passed on the reviewed fix commits.
+- PR #13 open; user implementation sign-off and merge pending.
 - F16 load-graph facts used read-only; no M3-D1–M3-D22 decision changed;
   F19+ implementation not started.
 
 ### F18 sign-off checklist
 
 - [x] F18 package, fixture tree/manifest/expectations, golden, fuzz targets, benchmark baselines, docs, and F16 gap fold-in captured.
-- [ ] F18 offline gates/race/fuzz/benchmark/policy green on final commit.
-- [ ] F18 implementation PR code-review loop clean (max 5 rounds).
+- [x] F18 offline gates/race/fuzz/benchmark/policy green on final reviewed code commit.
+- [x] F18 implementation PR #13 code-review loop clean (round 3).
 - [ ] User F18 implementation sign-off recorded.
 
 ## F16 sign-off
@@ -321,7 +326,7 @@
 - F16 implementation: complete and user-signed-off 2027-01-01 (PR #11).
 - F17 implementation: complete and user-signed-off 2027-01-01 (PR #12,
   merged `0ffef6d`).
-- F18 implementation: captured 2027-01-01 on `feat/f18-load-graph`; PR review
-  and user implementation sign-off pending.
+- F18 implementation: captured 2027-01-01 on `feat/f18-load-graph`; PR #13
+  code review clean after round 3; user implementation sign-off pending.
 - F19 and F27–F36: not started.
 - Milestone 3: not complete.
