@@ -54,8 +54,11 @@ F27/F28 lint rules · F32 config · F33 assets · F35 HLSL · M4 LSP adapters
   root; `sig/**/*.rbs` is always selected). Unmapped `.rbs` files remain
   represented with status `not-applicable`/parse status `not-configured-rbs`
   and contribute no declarations. `RBSFiles` accepts caller-resolved explicit
-  project RBS content; in multi-root builds an input must set `RBSInput.Root`
-  or it is ignored to prevent cross-root leakage.
+  project RBS content (`.rbs` paths under the root); it overrides inventory
+  content for an existing configured or unmapped `.rbs` path instead of
+  duplicating declarations, and adds paths absent from the inventory. In
+  multi-root builds an input must set `RBSInput.Root` or it is ignored to
+  prevent cross-root leakage.
 - `SkipBundledSignatures` disables the available-only profile signature pass
   (tests/limited contexts use it).
 
@@ -166,11 +169,13 @@ expressions whose receiver is statically `outputs`, `args.outputs`, or
   target (`outputs[:scene] = ...`) is a `declaration`; reads/writes/other uses
   are `occurrence`. Every static location is retained (duplicates allowed) with
   canonical `FileID`, span/range, receiver form, source, and provenance.
-- Multiple arguments, dynamic/interpolated/non-symbol keys, and unrecognized
-  receivers record typed `RenderTargetSkip` records
-  (`multiple-arguments`, `dynamic-key`, `non-symbol-key`, `unrecognized-receiver`)
-  and never fabricate a target. No built-in/implicit engine render target is
-  invented.
+- Multiple/splat arguments, dynamic/interpolated/non-symbol keys record typed
+  `RenderTargetSkip` records (`multiple-arguments`, `dynamic-key`,
+  `non-symbol-key`); method-call `outputs` receivers outside the recognized
+  forms (for example `$gtk.outputs[:x]` or `helper.outputs[:x]`) record
+  `unrecognized-receiver`. No skip or target is fabricated for ordinary array/
+  hash indexing (`some_array[:key]`). No built-in/implicit engine render target
+  is invented.
 - Queries: `RenderTargets`, `RenderTarget(query)` (accepts `scene`, `:scene`,
   or `render-target:scene`), `RenderTargetDeclarations`,
   `RenderTargetOccurrences`, `RenderTargetSkips`, `RenderTargetSkipsForFile`,
@@ -281,9 +286,11 @@ a torn mix (`go test -race`).
 - `Build(ctx, fsys, ws, lg)` builds generation 1 and stores it.
 - `Update(ctx, fsys, ws, lg, events)` consumes F06 `workspace.Event` batches
   (file create/modify/delete/rename, root/config/workspace changes). Affected
-  roots are rebuilt; unchanged roots are reused with updated generation/
-  workspace revision; the set receives `generation = prev+1`. Unmapped/unknown
-  events and workspace revision changes conservatively dirty all roots.
+  roots are rebuilt; unchanged roots are reused with updated generation and
+  workspace-revision metadata; the set receives `generation = prev+1`.
+  Unmapped/unknown events, and eventless updates whose workspace revision
+  changed, conservatively dirty all roots; mapped event batches dirty only
+  affected roots (F06 batches are expected to enumerate all changed paths).
   Reopened declarations, deleted-file cleanup, renamed locations, and
   configuration/profile isolation are equivalent to a fresh `Build` for
   materialized data. A `nil` `lg` builds a fresh F18 snapshot.
@@ -292,9 +299,18 @@ a torn mix (`go test -race`).
   changed file (M1/F13/F15 models) and merges its declarations/references/
   relations/render targets/locals/diagnostics into the affected root snapshot
   immediately, returning a new generation with the file marked `syntax-only`
-  and snapshot `Partial=true`. Other files and reopenings remain; references
-  and relations from all files are re-resolved against the merged symbol set
-  and fallback joins. A later `Update`/`Refresh` restores full indexed status.
+  and snapshot `Partial=true`. The `FileID` must target the existing root and
+  canonical relative/in-root path; wrong roots, escaping paths, backslash
+  paths, nested-root files, and mismatched `Scope.Kind` are rejected without
+  swapping. Other files and reopenings remain; cross-file visibility
+  directives are preserved/re-applied (and removed when the updated directive
+  file drops them), new Ruby files use `unindexed` reachability until F18
+  catches up, and references/relations from all files are re-resolved against
+  the merged symbol set and fallback joins. Project limits (`MaxFiles`,
+  `MaxTotalBytes`, symbols/declarations/references/relations/diagnostics/
+  render-targets) are enforced with typed limit statuses; a file that would
+  exceed a cap is retained as `not-indexed`/`limit-exceeded`. A later
+  `Update`/`Refresh` restores full indexed status and content.
 - `SetOptions(opts)` replaces options (e.g. profile/config changes); the next
   `Update`/`Refresh` conservatively rebuilds affected roots. The old set remains
   readable until the swap.
@@ -388,9 +404,9 @@ context, and partial flag.
   `ReportAllocs`. Provisional local-dev baselines (go1.27.5/linux/amd64,
   5 samples, 20% ns/bytes/allocs policy) are committed in
   `benchmarks/baselines.json` and checked by
-  `TestCommittedIndexBenchmarkBaselines`: ~46.1 ms build (~87 MB transient
-  allocations/490k allocs), ~45.7 ms update, ~23.6 ms syntax update, ~1.38 µs
-  lookup, ~1.46 µs references, ~7.35 µs document symbols, ~150 µs joins. All
+  `TestCommittedIndexBenchmarkBaselines`: ~44.6 ms build (~88 MB transient
+  allocations/494k allocs), ~44.9 ms update, ~23.3 ms syntax update, ~1.39 µs
+  lookup, ~1.46 µs references, ~7.06 µs document symbols, ~144 µs joins. All
   build/update timings are well within the DESIGN §1.8 ~1,000-line 150 ms
   readiness envelope; common queries are far inside M4's <200 ms startup / p95
   <100 ms completion/hover/signature budgets (measurement evidence only, not an

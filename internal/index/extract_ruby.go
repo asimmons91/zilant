@@ -492,7 +492,6 @@ func (b *builder) walkRubyMethod(n *syntax.Node, sc rubyScope, res *parser.Resul
 		Signature: &sig, Location: b.locFromParser(res, fileID, path, n.Span),
 		Provenance: []string{"M1 parser AST method declaration"},
 	}
-	b.applyVisibilityOverrides(&decl)
 	b.addDeclaration(decl)
 	// Module-function methods are callable in singleton form via alias lookup.
 	if kind == SymbolModuleFunction {
@@ -668,7 +667,6 @@ func (b *builder) addRubyAlias(owner string, kind SymbolKind, newName, oldName s
 		Visibility: visibilityOrDefault(sc.visibility), AliasTarget: target, Conditional: sc.conditional,
 		Location: loc, Provenance: []string{"M1 parser AST alias declaration"},
 	}
-	b.applyVisibilityOverrides(&decl)
 	b.addDeclaration(decl)
 	b.addRelation(Relation{
 		ID: relationID(id, RelationAlias, target, fileID, span), Kind: RelationAlias,
@@ -812,15 +810,15 @@ func (b *builder) walkRubyCall(n *syntax.Node, sc rubyScope, res *parser.Result,
 					if sc.singleton {
 						kind = SymbolSingletonMethod
 					}
-					b.setVisibilityOverride(CanonicalMethodID(owner, kind, argName), name)
+					b.setVisibilityOverride(CanonicalMethodID(owner, kind, argName), name, fileID)
 				case "private_class_method", "public_class_method":
 					vis := "private"
 					if name == "public_class_method" {
 						vis = "public"
 					}
-					b.setVisibilityOverride(CanonicalMethodID(owner, SymbolSingletonMethod, argName), vis)
+					b.setVisibilityOverride(CanonicalMethodID(owner, SymbolSingletonMethod, argName), vis, fileID)
 				case "private_constant":
-					b.setVisibilityOverride(CanonicalConstantID(sc.owner, argName, false), "private")
+					b.setVisibilityOverride(CanonicalConstantID(sc.owner, argName, false), "private", fileID)
 				case "module_function":
 					id := CanonicalMethodID(owner, SymbolModuleFunction, argName)
 					if !sc.inMethod && !sc.inBlock && !sc.suppressDecl {
@@ -999,7 +997,6 @@ func (b *builder) walkRubyAttr(n *syntax.Node, sc rubyScope, res *parser.Result,
 				Conditional: sc.conditional, Location: argLoc,
 				Provenance: []string{"M1 parser AST attribute declaration"},
 			}
-			b.applyVisibilityOverrides(&decl)
 			b.addDeclaration(decl)
 		}
 		if readAlso {
@@ -1244,18 +1241,46 @@ func decodeSymbolLiteral(raw string) (string, bool) {
 
 // --- render targets ---
 
+func isSplatArgNode(n *syntax.Node) bool {
+	return n != nil && n.Kind == syntax.NodeUnaryExpression && (n.Extra == "*" || n.Extra == "**" || n.Extra == "&")
+}
+
+func rawCallArgNodes(n *syntax.Node) []*syntax.Node {
+	if n == nil {
+		return nil
+	}
+	args := n.Child("args")
+	if args == nil {
+		return nil
+	}
+	var out []*syntax.Node
+	for _, ch := range args.Children {
+		if ch.Field == "arg" {
+			out = append(out, ch)
+		}
+	}
+	return out
+}
+
 func (b *builder) walkRenderTarget(n *syntax.Node, sc rubyScope, res *parser.Result, src []byte, fileID workspace.FileID, path string, parent *syntax.Node) bool {
 	recv := n.Child("receiver")
 	recvForm, matchedReceiver := renderTargetReceiver(src, recv)
 	if !matchedReceiver {
+		if recv != nil && methodCallName(src, recv) == "outputs" {
+			raw := strings.TrimSpace(nodeText(src, recv))
+			b.addRenderTargetSkip(RenderTargetSkip{
+				Kind: RenderTargetSkipBadReceiver, Reason: "unrecognized render-target receiver form",
+				Source: SourceRuby, Location: b.locFromParser(res, fileID, path, n.Span),
+				ReceiverForm: raw,
+			})
+		}
 		return false
 	}
-	// Continue indexing any receiver subexpressions (rare dynamic receiver).
-	_ = recv
 	args := n.Child("args")
+	rawArgs := rawCallArgNodes(n)
 	argNodes := callArgNodes(n)
 	loc := b.locFromParser(res, fileID, path, n.Span)
-	if args == nil || len(argNodes) != 1 {
+	if args == nil || len(rawArgs) != 1 || isSplatArgNode(rawArgs[0]) || len(argNodes) != 1 {
 		skipLoc := loc
 		if args != nil {
 			skipLoc = b.locFromParser(res, fileID, path, args.Span)

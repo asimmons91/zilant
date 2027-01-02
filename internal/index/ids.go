@@ -109,6 +109,9 @@ func OwnerOf(id string) string {
 	if owner, _, _, ok := SplitMethodID(id); ok {
 		return owner
 	}
+	if i := strings.Index(id, "@"); i > 0 {
+		return id[:i]
+	}
 	if i := strings.LastIndex(id, "::"); i > 0 {
 		return id[:i]
 	}
@@ -120,6 +123,12 @@ func SimpleName(id string) string {
 	if owner, name, _, ok := SplitMethodID(id); ok {
 		_ = owner
 		return name
+	}
+	if strings.HasPrefix(id, "render-target:") {
+		return strings.TrimPrefix(id, "render-target:")
+	}
+	if i := strings.Index(id, "@"); i > 0 {
+		return id[i:]
 	}
 	if i := strings.LastIndex(id, "::"); i >= 0 {
 		return id[i+2:]

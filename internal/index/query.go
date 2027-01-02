@@ -376,7 +376,9 @@ func (s *IndexSnapshot) Entity(idOrName string) EntityResult {
 			res.Aliases = append([]string(nil), ids...)
 			for _, id := range ids {
 				if sym, ok := s.symbolByID[id]; ok {
-					res.Declarations = append(res.Declarations, sym.Declarations...)
+					for _, d := range sym.Declarations {
+						res.Declarations = append(res.Declarations, d.clone())
+					}
 				}
 			}
 			sort.SliceStable(res.Declarations, func(i, j int) bool {
@@ -1179,6 +1181,9 @@ func (s *IndexSnapshot) RenderTarget(query string) RenderTargetResult {
 	}
 	res.ResultMeta = s.meta()
 	q := strings.TrimSpace(query)
+	if strings.HasPrefix(q, "render-target:") {
+		q = strings.TrimPrefix(q, "render-target:")
+	}
 	if strings.HasPrefix(q, ":") {
 		q = strings.TrimPrefix(q, ":")
 	}
@@ -1845,14 +1850,13 @@ func (s *IndexSnapshot) TypeJoin(query string) TypeJoinResult {
 				res.GenericParams = gp
 			}
 		case SymbolInstanceMethod, SymbolSingletonMethod, SymbolModuleFunction, SymbolAttribute, SymbolAlias:
-			owner, name, singleton, ok := SplitMethodID(sym.ID)
-			if sym.Kind == SymbolAlias && sym.AliasTarget != "" {
+			owner, name, singleton, isMethod := SplitMethodID(sym.ID)
+			if sym.Kind == SymbolAlias && isMethod && sym.AliasTarget != "" {
 				if o, n, sg, ok2 := SplitMethodID(sym.AliasTarget); ok2 {
-					owner, name, ok = o, n, true
-					singleton = sg
+					owner, name, singleton, isMethod = o, n, sg, true
 				}
 			}
-			if ok {
+			if isMethod {
 				kind := "instance-method"
 				switch sym.Kind {
 				case SymbolSingletonMethod:
@@ -1883,6 +1887,42 @@ func (s *IndexSnapshot) TypeJoin(query string) TypeJoinResult {
 						res.Status = "known"
 						break
 					}
+				}
+			} else if sym.Kind == SymbolAlias && sym.AliasTarget != "" {
+				// RBS class/module alias declaration: expose the target class
+				// data read-only rather than guessing a method shape.
+				target := strings.TrimSpace(sym.AliasTarget)
+				res.ClassName = CanonicalNamespace(target)
+				res.ResolvedClassName = res.ClassName
+				if resolved, ok := env.ResolveClassReference("", target); ok && resolved != "" {
+					res.ClassName = resolved
+					res.ResolvedClassName = resolved
+				}
+				if strings.HasPrefix(target, "::") && res.ClassName == "" {
+					res.ClassName = CanonicalNamespace(target)
+					res.ResolvedClassName = res.ClassName
+				}
+				if res.ClassName != "" {
+					res.ClassDeclared = env.Declared(res.ClassName)
+					if env.HasClass(res.ClassName) || env.Declared(res.ClassName) {
+						res.Known = true
+						res.Status = "known"
+					}
+					if sc, ok := env.Superclass(res.ClassName); ok {
+						res.Superclass = sc
+					}
+					res.Includes = env.Includes(res.ClassName)
+					if gp, ok := env.GenericParams(res.ClassName); ok {
+						res.HasGenericParams = true
+						res.GenericParams = gp
+					}
+				}
+				if t, ok := env.ResolveAlias(sym.ID, nil); ok {
+					tt := t
+					res.ResolvedType = &tt
+					res.HasDeclaredType = true
+					res.Known = true
+					res.Status = "known"
 				}
 			}
 		case SymbolConstant, SymbolGlobal:

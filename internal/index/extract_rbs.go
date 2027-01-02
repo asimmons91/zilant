@@ -30,6 +30,7 @@ type rbsExtractContext struct {
 	annotatedOnly bool
 	errorSpans    []syntax.Span
 	allow         func(id string, kind rbssyntax.DeclKind) bool
+	typeVars      map[string]bool
 }
 
 func (b *builder) extractRBSFile(fs *FileSummary, res *rbsparser.Result, fileID workspace.FileID, path string, source SourceKind, layer string, collectRefs bool) {
@@ -205,6 +206,35 @@ func rbsTypeParamNames(params []rbssyntax.TypeParam) []string {
 	return out
 }
 
+func rbsTypeVarSet(params []rbssyntax.TypeParam) map[string]bool {
+	if len(params) == 0 {
+		return nil
+	}
+	out := map[string]bool{}
+	for _, tp := range params {
+		if tp.Name != "" {
+			out[tp.Name] = true
+		}
+	}
+	return out
+}
+
+func mergeTypeVars(base map[string]bool, params []rbssyntax.TypeParam) map[string]bool {
+	if len(params) == 0 {
+		return base
+	}
+	out := map[string]bool{}
+	for k := range base {
+		out[k] = true
+	}
+	for _, tp := range params {
+		if tp.Name != "" {
+			out[tp.Name] = true
+		}
+	}
+	return out
+}
+
 func rbsMemberAnnotated(m *rbssyntax.Member) bool {
 	if m == nil {
 		return false
@@ -241,6 +271,7 @@ func (b *builder) addRBSDeclaration(d *rbssyntax.Declaration, parent string, c r
 		return
 	}
 	conditional := c.conditional
+	declTypeVars := mergeTypeVars(c.typeVars, d.TypeParams)
 	if d.Kind == rbssyntax.DeclGlobal {
 		id := nameRaw
 		if !strings.HasPrefix(id, "$") {
@@ -257,7 +288,7 @@ func (b *builder) addRBSDeclaration(d *rbssyntax.Declaration, parent string, c r
 			Source: c.source, Layer: c.layer, Conditional: conditional, Name: SimpleName(id),
 			Location: b.rbsLocation(d.Span, c), Provenance: rbsProvenance(c, "global"),
 		})
-		b.collectRBSTypeRefs(d.Type, id, c)
+		b.collectRBSTypeRefs(d.Type, id, c, c.typeVars)
 		return
 	}
 	full := CanonicalNamespaceID(parent, nameRaw, strings.HasPrefix(nameRaw, "::"))
@@ -287,15 +318,17 @@ func (b *builder) addRBSDeclaration(d *rbssyntax.Declaration, parent string, c r
 	if c.allow != nil {
 		allow = allow && c.allow(full, d.Kind)
 	}
+	memberCtx := c
+	memberCtx.typeVars = declTypeVars
 	if container && c.skipSelf && !inErr {
 		for _, m := range d.Members {
 			if m != nil {
-				b.addRBSMember(full, m, c, depth+1)
+				b.addRBSMember(full, m, memberCtx, depth+1)
 			}
 		}
 		for _, n := range d.Nested {
 			if n != nil {
-				b.addRBSDeclaration(n, full, c, depth+1)
+				b.addRBSDeclaration(n, full, memberCtx, depth+1)
 			}
 		}
 		return
@@ -329,15 +362,15 @@ func (b *builder) addRBSDeclaration(d *rbssyntax.Declaration, parent string, c r
 			b.addDeclaration(decl)
 			if c.collectRefs {
 				if d.Super != nil {
-					b.collectRBSTypeRefs(d.Super, full, c)
+					b.collectRBSTypeRefs(d.Super, full, c, declTypeVars)
 				}
 				for _, ms := range d.ModuleSelf {
-					b.collectRBSTypeRefs(ms, full, c)
+					b.collectRBSTypeRefs(ms, full, c, declTypeVars)
 				}
 			}
 			for _, m := range d.Members {
 				if m != nil {
-					b.addRBSMember(full, m, c, depth+1)
+					b.addRBSMember(full, m, memberCtx, depth+1)
 				}
 			}
 		case rbssyntax.DeclTypeAlias:
@@ -355,7 +388,7 @@ func (b *builder) addRBSDeclaration(d *rbssyntax.Declaration, parent string, c r
 				Location:   b.rbsLocation(d.Span, c), Provenance: rbsProvenance(c, "type-alias"),
 			})
 			if c.collectRefs {
-				b.collectRBSTypeRefs(d.Type, full, c)
+				b.collectRBSTypeRefs(d.Type, full, c, declTypeVars)
 			}
 		case rbssyntax.DeclConstant:
 			b.addDeclaration(Declaration{
@@ -364,7 +397,7 @@ func (b *builder) addRBSDeclaration(d *rbssyntax.Declaration, parent string, c r
 				Conditional: conditional, Location: b.rbsLocation(d.Span, c), Provenance: rbsProvenance(c, "constant"),
 			})
 			if c.collectRefs {
-				b.collectRBSTypeRefs(d.Type, full, c)
+				b.collectRBSTypeRefs(d.Type, full, c, declTypeVars)
 			}
 		case rbssyntax.DeclClassAlias, rbssyntax.DeclModuleAlias:
 			target := NormalizeRBSAliasTarget(d.AliasTarget)
@@ -404,7 +437,7 @@ func (b *builder) addRBSDeclaration(d *rbssyntax.Declaration, parent string, c r
 	if container {
 		for _, n := range d.Nested {
 			if n != nil {
-				b.addRBSDeclaration(n, full, c, depth+1)
+				b.addRBSDeclaration(n, full, memberCtx, depth+1)
 			}
 		}
 	}
@@ -457,17 +490,18 @@ func (b *builder) addRBSMember(owner string, m *rbssyntax.Member, c rbsExtractCo
 				if mt == nil {
 					continue
 				}
+				mv := mergeTypeVars(c.typeVars, mt.TypeParams)
 				for _, p := range mt.Params {
-					b.collectRBSTypeRefs(p.Type, id, c)
+					b.collectRBSTypeRefs(p.Type, id, c, mv)
 				}
 				if mt.Block != nil {
 					for _, p := range mt.Block.Params {
-						b.collectRBSTypeRefs(p.Type, id, c)
+						b.collectRBSTypeRefs(p.Type, id, c, mv)
 					}
-					b.collectRBSTypeRefs(mt.Block.Return, id, c)
+					b.collectRBSTypeRefs(mt.Block.Return, id, c, mv)
 				}
-				b.collectRBSTypeRefs(mt.Return, id, c)
-				b.collectRBSTypeRefs(mt.SelfBinding, id, c)
+				b.collectRBSTypeRefs(mt.Return, id, c, mv)
+				b.collectRBSTypeRefs(mt.SelfBinding, id, c, mv)
 			}
 		}
 	case rbssyntax.MemberAttribute:
@@ -508,7 +542,7 @@ func (b *builder) addRBSMember(owner string, m *rbssyntax.Member, c rbsExtractCo
 			mk(m.Name, "rbs-attr")
 		}
 		if c.collectRefs {
-			b.collectRBSTypeRefs(m.Type, owner, c)
+			b.collectRBSTypeRefs(m.Type, owner, c, c.typeVars)
 		}
 	case rbssyntax.MemberConstant:
 		if m.Name == "" {
@@ -537,7 +571,7 @@ func (b *builder) addRBSMember(owner string, m *rbssyntax.Member, c rbsExtractCo
 			Location: b.rbsLocation(m.Span, c), Provenance: rbsProvenance(c, "constant-member"),
 		})
 		if c.collectRefs {
-			b.collectRBSTypeRefs(m.Type, id, c)
+			b.collectRBSTypeRefs(m.Type, id, c, c.typeVars)
 		}
 	case rbssyntax.MemberAlias:
 		if owner == "" || m.Name == "" {
@@ -579,13 +613,17 @@ func (b *builder) addRBSMember(owner string, m *rbssyntax.Member, c rbsExtractCo
 		if owner == "" {
 			return
 		}
-		target := m.MixinTarget
-		if target == "" && m.Type != nil {
+		target := ""
+		if m.Type != nil {
 			target = rbsTypeDisplayName(m.Type)
+		}
+		if target == "" {
+			target = m.MixinTarget
 		}
 		if target == "" {
 			return
 		}
+		canonicalTarget := CanonicalNamespace(target)
 		relKind := RelationInclude
 		switch m.MixinKind {
 		case "extend":
@@ -595,11 +633,11 @@ func (b *builder) addRBSMember(owner string, m *rbssyntax.Member, c rbsExtractCo
 		}
 		span := syntax.Span{Start: m.Span.Start, End: m.Span.End}
 		loc := b.rbsLocation(m.Span, c)
-		mixinID := "mixin:" + owner + ":" + string(relKind) + ":" + target
+		mixinID := "mixin:" + owner + ":" + string(relKind) + ":" + canonicalTarget
 		if allow(mixinID, rbssyntax.DeclClass) {
 			b.addDeclaration(Declaration{
 				ID: mixinID, SymbolID: mixinID, Kind: SymbolMixin, RawKind: string(relKind),
-				Source: c.source, Layer: c.layer, Owner: owner, Name: target, AliasTarget: target,
+				Source: c.source, Layer: c.layer, Owner: owner, Name: canonicalTarget, AliasTarget: target,
 				Conditional: conditional, Location: loc, Provenance: rbsProvenance(c, "mixin"),
 			})
 		}
@@ -610,7 +648,7 @@ func (b *builder) addRBSMember(owner string, m *rbssyntax.Member, c rbsExtractCo
 		})
 		if c.collectRefs {
 			if m.Type != nil {
-				b.collectRBSTypeRefs(m.Type, owner, c)
+				b.collectRBSTypeRefs(m.Type, owner, c, c.typeVars)
 			} else {
 				b.addReference(Reference{
 					ID: referenceID(c.fileID, span, ReferenceType, target), Kind: ReferenceType,
@@ -646,7 +684,7 @@ func (b *builder) addRBSMember(owner string, m *rbssyntax.Member, c rbsExtractCo
 			Location: b.rbsLocation(m.Span, c), Provenance: rbsProvenance(c, "field"),
 		})
 		if c.collectRefs {
-			b.collectRBSTypeRefs(m.Type, owner, c)
+			b.collectRBSTypeRefs(m.Type, owner, c, c.typeVars)
 		}
 	case rbssyntax.MemberVisibility:
 		// Visibility-only declaration does not introduce an entity; no symbol.
@@ -717,13 +755,21 @@ func NormalizeRBSAliasTarget(raw string) string {
 	return CanonicalNamespace(raw)
 }
 
-func (b *builder) collectRBSTypeRefs(t *rbssyntax.Type, enclosing string, c rbsExtractContext) {
+func (b *builder) collectRBSTypeRefs(t *rbssyntax.Type, enclosing string, c rbsExtractContext, typeVars map[string]bool) {
 	if t == nil || !c.collectRefs || b.ctx.Err() != nil {
 		return
 	}
 	switch t.Kind {
 	case rbssyntax.TypeClass, rbssyntax.TypeInterface, rbssyntax.TypeAlias:
-		name := strings.TrimSpace(t.Name)
+		rawName := strings.TrimSpace(t.Name)
+		if !t.Absolute && typeVars != nil && typeVars[rawName] {
+			// Bound generic type parameter, not an entity reference.
+			for _, arg := range t.Args {
+				b.collectRBSTypeRefs(arg, enclosing, c, typeVars)
+			}
+			return
+		}
+		name := rawName
 		if name != "" && t.Absolute {
 			name = "::" + strings.TrimPrefix(name, "::")
 		}
@@ -736,7 +782,7 @@ func (b *builder) collectRBSTypeRefs(t *rbssyntax.Type, enclosing string, c rbsE
 			})
 		}
 		for _, arg := range t.Args {
-			b.collectRBSTypeRefs(arg, enclosing, c)
+			b.collectRBSTypeRefs(arg, enclosing, c, typeVars)
 		}
 	case rbssyntax.TypeSingleton:
 		name := strings.TrimSpace(t.Name)
@@ -752,27 +798,27 @@ func (b *builder) collectRBSTypeRefs(t *rbssyntax.Type, enclosing string, c rbsE
 			})
 		}
 		for _, arg := range t.Args {
-			b.collectRBSTypeRefs(arg, enclosing, c)
+			b.collectRBSTypeRefs(arg, enclosing, c, typeVars)
 		}
 	case rbssyntax.TypeOptional:
-		b.collectRBSTypeRefs(t.Inner, enclosing, c)
+		b.collectRBSTypeRefs(t.Inner, enclosing, c, typeVars)
 	case rbssyntax.TypeUnion, rbssyntax.TypeIntersection:
-		b.collectRBSTypeRefs(t.Left, enclosing, c)
-		b.collectRBSTypeRefs(t.Right, enclosing, c)
+		b.collectRBSTypeRefs(t.Left, enclosing, c, typeVars)
+		b.collectRBSTypeRefs(t.Right, enclosing, c, typeVars)
 	case rbssyntax.TypeTuple:
 		for _, e := range t.Elements {
-			b.collectRBSTypeRefs(e, enclosing, c)
+			b.collectRBSTypeRefs(e, enclosing, c, typeVars)
 		}
 	case rbssyntax.TypeRecord:
 		for _, f := range t.Fields {
-			b.collectRBSTypeRefs(f.Type, enclosing, c)
+			b.collectRBSTypeRefs(f.Type, enclosing, c, typeVars)
 		}
 	case rbssyntax.TypeProc:
 		if t.Proc != nil {
 			for _, p := range t.Proc.Params {
-				b.collectRBSTypeRefs(p.Type, enclosing, c)
+				b.collectRBSTypeRefs(p.Type, enclosing, c, typeVars)
 			}
-			b.collectRBSTypeRefs(t.Proc.Return, enclosing, c)
+			b.collectRBSTypeRefs(t.Proc.Return, enclosing, c, typeVars)
 		}
 	}
 }

@@ -362,48 +362,22 @@ func (m *Manager) UpdateFileSyntax(ctx context.Context, fileID workspace.FileID,
 	if prev == nil {
 		return nil, fmt.Errorf("index: manager has no current snapshot")
 	}
+	opts := m.opts.normalized()
+	ctx = effectiveContext(ctx, opts)
+	opts.Context = ctx
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	root := workspace.CanonicalAbsolute(fileID.Scope.Root)
-	oldSnap, ok := prev.SnapshotForRoot(root)
-	if !ok {
-		if strings.HasPrefix(fileID.Path, "/") || isSlashAbsolutePattern(fileID.Path) {
-			oldSnap, ok = prev.SnapshotForPath(fileID.Path)
-		}
-		if !ok && len(prev.snapshots) == 1 {
-			oldSnap, ok = prev.snapshots[0], true
-		}
-		if !ok {
-			return nil, fmt.Errorf("index: no snapshot root for file %s", fileID.String())
-		}
-		root = oldSnap.root
+	oldSnap, resolvedID, err := resolveSyntaxTarget(prev, fileID)
+	if err != nil {
+		return nil, err
 	}
-	resolvedID := fileID
-	if strings.HasPrefix(resolvedID.Path, "/") || isSlashAbsolutePattern(resolvedID.Path) {
-		if rel, ok := workspace.RelUnder(oldSnap.root, workspace.CanonicalAbsolute(resolvedID.Path)); ok {
-			resolvedID.Path = workspace.CanonicalizeRelative(rel)
-		}
-	}
-	resolvedID.Path = workspace.CanonicalizeRelative(resolvedID.Path)
-	resolvedID.Scope.Root = oldSnap.root
-	if resolvedID.Scope.Kind == "" {
-		resolvedID.Scope.Kind = oldSnap.scopeKind
-	}
-	for _, existing := range oldSnap.files {
-		if existing.ID.Path == resolvedID.Path && (existing.ID.Scope.Root == "" || workspace.CanonicalAbsolute(existing.ID.Scope.Root) == oldSnap.root) {
-			if resolvedID.Scope.Kind == existing.ID.Scope.Kind || fileID.Scope.Kind == "" || fileID.Scope.Root != oldSnap.root {
-				resolvedID = existing.ID
-				break
-			}
-		}
-	}
-	fs, err := BuildFileSyntax(ctx, resolvedID, source, m.opts)
+	fs, err := BuildFileSyntax(ctx, resolvedID, source, opts)
 	if err != nil {
 		return nil, err
 	}
 	generation := prev.generation + 1
-	newSnap, err := mergeFileSyntax(ctx, oldSnap, fs, m.opts, generation)
+	newSnap, err := mergeFileSyntax(ctx, oldSnap, fs, opts, generation)
 	if err != nil {
 		return nil, err
 	}
@@ -427,10 +401,131 @@ func (m *Manager) UpdateFileSyntax(ctx context.Context, fileID workspace.FileID,
 	return set, nil
 }
 
+func syntaxAbsolutePath(p string) bool {
+	return strings.HasPrefix(p, "/") || isSlashAbsolutePattern(p)
+}
+
+// resolveSyntaxTarget validates the canonical FileID against the current
+// isolated snapshots. It never falls back to another root or accepts escaping
+// paths.
+func resolveSyntaxTarget(prev *IndexSet, fileID workspace.FileID) (*IndexSnapshot, workspace.FileID, error) {
+	if prev == nil || len(prev.snapshots) == 0 {
+		return nil, workspace.FileID{}, fmt.Errorf("index: no current snapshot")
+	}
+	if strings.Contains(fileID.Path, "\\") || strings.ContainsRune(fileID.Path, '\x00') {
+		return nil, workspace.FileID{}, fmt.Errorf("index: invalid canonical file path %q", fileID.Path)
+	}
+	if strings.TrimSpace(fileID.Path) == "" {
+		return nil, workspace.FileID{}, fmt.Errorf("index: empty file path")
+	}
+	var snap *IndexSnapshot
+	rootHint := strings.TrimSpace(fileID.Scope.Root)
+	if rootHint != "" {
+		s, ok := prev.SnapshotForRoot(workspace.CanonicalAbsolute(rootHint))
+		if !ok {
+			return nil, workspace.FileID{}, fmt.Errorf("index: no snapshot root for file %s", fileID.String())
+		}
+		snap = s
+	} else if syntaxAbsolutePath(fileID.Path) {
+		s, ok := prev.SnapshotForPath(fileID.Path)
+		if !ok {
+			return nil, workspace.FileID{}, fmt.Errorf("index: no snapshot root for file %s", fileID.String())
+		}
+		snap = s
+	} else {
+		if len(prev.snapshots) != 1 {
+			return nil, workspace.FileID{}, fmt.Errorf("index: file scope root is required with multiple snapshots")
+		}
+		snap = prev.snapshots[0]
+	}
+	if snap == nil {
+		return nil, workspace.FileID{}, fmt.Errorf("index: no snapshot root for file %s", fileID.String())
+	}
+	if fileID.Scope.Kind != "" && snap.scopeKind != "" && fileID.Scope.Kind != snap.scopeKind {
+		return nil, workspace.FileID{}, fmt.Errorf("index: file scope kind %q does not match snapshot scope kind %q", fileID.Scope.Kind, snap.scopeKind)
+	}
+	rel := ""
+	if syntaxAbsolutePath(fileID.Path) {
+		abs := workspace.CanonicalAbsolute(fileID.Path)
+		r, ok := workspace.RelUnder(snap.root, abs)
+		if !ok || r == "" {
+			return nil, workspace.FileID{}, fmt.Errorf("index: file %s is outside snapshot root %s", fileID.Path, snap.root)
+		}
+		rel = workspace.CanonicalizeRelative(r)
+	} else {
+		rel = workspace.CanonicalizeRelative(fileID.Path)
+	}
+	if rel == "" || rel == "." || rel == ".." || strings.HasPrefix(rel, "../") || strings.HasPrefix(rel, "/") || strings.Contains(rel, "\\") || syntaxAbsolutePath(rel) {
+		return nil, workspace.FileID{}, fmt.Errorf("index: file path %q escapes snapshot root %s", fileID.Path, snap.root)
+	}
+	abs := workspace.JoinCanonical(snap.root, rel)
+	if !workspace.IsWithin(snap.root, abs) {
+		return nil, workspace.FileID{}, fmt.Errorf("index: file path %q escapes snapshot root %s", fileID.Path, snap.root)
+	}
+	if owner, ok := prev.SnapshotForPath(abs); ok && owner != nil && owner.root != snap.root {
+		return nil, workspace.FileID{}, fmt.Errorf("index: file %s belongs to isolated snapshot root %s", fileID.Path, owner.root)
+	}
+	resolvedID := workspace.FileID{
+		Scope: workspace.ScopeID{Kind: snap.scopeKind, Root: snap.root},
+		Path:  rel,
+	}
+	for _, existing := range snap.files {
+		if existing.ID.Path == rel {
+			resolvedID = existing.ID
+			break
+		}
+	}
+	return snap, resolvedID, nil
+}
+
+func isSourceFileSummary(f FileSummary) bool {
+	if f.Role != workspace.RoleRBS && f.Language != workspace.LangRBS && f.Language != workspace.LangRuby {
+		return false
+	}
+	switch f.Status {
+	case FileIndexed, FileSyntaxOnly, FilePartial, FileError:
+		return true
+	}
+	return false
+}
+
+func lessReference(a, b Reference) bool {
+	if !sameLocation(a.Location, b.Location) {
+		return locationLess(a.Location, b.Location)
+	}
+	if a.Kind != b.Kind {
+		return a.Kind < b.Kind
+	}
+	return a.ID < b.ID
+}
+
+func lessRelation(a, b Relation) bool {
+	if a.SourceID != b.SourceID {
+		return a.SourceID < b.SourceID
+	}
+	if a.Kind != b.Kind {
+		return a.Kind < b.Kind
+	}
+	if a.TargetName != b.TargetName {
+		return a.TargetName < b.TargetName
+	}
+	if a.TargetID != b.TargetID {
+		return a.TargetID < b.TargetID
+	}
+	if !sameLocation(a.Location, b.Location) {
+		return locationLess(a.Location, b.Location)
+	}
+	if a.Source != b.Source {
+		return a.Source < b.Source
+	}
+	return a.ID < b.ID
+}
+
 func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, opts Options, generation uint64) (*IndexSnapshot, error) {
 	if prev == nil || fs == nil {
 		return nil, fmt.Errorf("index: invalid syntax update")
 	}
+	opts = opts.normalized()
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -442,30 +537,137 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		if files[i].ID.String() == fileKey {
 			oldFS = files[i]
 			found = true
-			newFS := fs.File.clone()
-			if oldFS.Reachability != "" {
-				newFS.Reachability = oldFS.Reachability
-			}
-			newFS.BootReachable = oldFS.BootReachable
-			newFS.ExplicitTestRoots = append([]string(nil), oldFS.ExplicitTestRoots...)
-			newFS.ConditionalCandidate = oldFS.ConditionalCandidate
-			newFS.Status = FileSyntaxOnly
-			files[i] = newFS
 			break
 		}
 	}
-	if !found {
-		newFS := fs.File.clone()
-		newFS.Status = FileSyntaxOnly
-		if newFS.Reachability == "" {
-			if newFS.Language == workspace.LangRuby {
-				newFS.Reachability = loadgraph.ReachabilityUnknown
-			} else {
-				newFS.Reachability = loadgraph.ReachabilityNotApplicable
-			}
+
+	limitsMap := map[string]LimitStatus{}
+	for _, l := range prev.limits {
+		limitsMap[l.Kind+"\x00"+l.Phase] = l
+	}
+	for _, l := range fs.Limits {
+		key := l.Kind + "\x00" + l.Phase
+		if old, ok := limitsMap[key]; !ok || l.Observed > old.Observed {
+			limitsMap[key] = l
 		}
+	}
+	addLimit := func(kind string, limit, observed int, phase string) {
+		if limit <= 0 || observed <= limit {
+			return
+		}
+		key := kind + "\x00" + phase
+		if old, ok := limitsMap[key]; !ok || observed > old.Observed {
+			limitsMap[key] = LimitStatus{Kind: kind, Limit: limit, Observed: observed, Phase: phase}
+		}
+	}
+
+	// Global file/byte caps apply to the merged project state just as in a
+	// fresh build. A file that would exceed a cap is retained as an explicit
+	// not-indexed/limit-exceeded summary without injecting its declarations.
+	baseBytes := prev.sourceBytes
+	if found {
+		baseBytes -= oldFS.SourceBytes
+	}
+	if baseBytes < 0 {
+		baseBytes = 0
+	}
+	processedCount := 0
+	for _, f := range files {
+		if f.ID.String() == fileKey {
+			continue
+		}
+		if isSourceFileSummary(f) {
+			processedCount++
+		}
+	}
+	fileLimited := false
+	newIsSource := fs.File.Role == workspace.RoleRBS || fs.File.Language == workspace.LangRBS || fs.File.Language == workspace.LangRuby
+	if newIsSource && processedCount >= opts.MaxFiles {
+		addLimit("files", opts.MaxFiles, processedCount+1, "source")
+		fileLimited = true
+	}
+	newBytes := fs.File.SourceBytes
+	if fs.File.ParseStatus == "limit-exceeded" && newBytes == 0 {
+		// BuildFileSyntax rejected the single file from MaxTotalBytes.
+		fileLimited = true
+	}
+	if newBytes > 0 && baseBytes+newBytes > opts.MaxTotalBytes {
+		addLimit("bytes", opts.MaxTotalBytes, baseBytes+newBytes, "source")
+		fileLimited = true
+	}
+	totalBytes := baseBytes + newBytes
+	if fileLimited {
+		totalBytes = baseBytes
+	}
+
+	var newFS FileSummary
+	if fileLimited {
+		newFS = fs.File.clone()
+		newFS.Status = FileNotIndexed
+		newFS.ParseStatus = "limit-exceeded"
+		newFS.SourceBytes = 0
+		newFS.SymbolCount = 0
+		newFS.DeclarationCount = 0
+		newFS.ReferenceCount = 0
+		newFS.RenderTargetCount = 0
+		newFS.Diagnostics = nil
+	} else if found {
+		newFS = fs.File.clone()
+		newFS.Status = FileSyntaxOnly
+		if oldFS.Reachability != "" {
+			newFS.Reachability = oldFS.Reachability
+		}
+		newFS.BootReachable = oldFS.BootReachable
+		newFS.ExplicitTestRoots = append([]string(nil), oldFS.ExplicitTestRoots...)
+		newFS.ConditionalCandidate = oldFS.ConditionalCandidate
+	} else {
+		newFS = fs.File.clone()
+		newFS.Status = FileSyntaxOnly
+		if newFS.Language == workspace.LangRuby {
+			newFS.Reachability = loadgraph.ReachabilityUnindexed
+		} else if newFS.Reachability == "" {
+			newFS.Reachability = loadgraph.ReachabilityNotApplicable
+		}
+	}
+	if fileLimited {
+		if found {
+			newFS.Reachability = oldFS.Reachability
+			newFS.BootReachable = oldFS.BootReachable
+			newFS.ExplicitTestRoots = append([]string(nil), oldFS.ExplicitTestRoots...)
+			newFS.ConditionalCandidate = oldFS.ConditionalCandidate
+		} else if newFS.Language == workspace.LangRuby {
+			newFS.Reachability = loadgraph.ReachabilityUnindexed
+		}
+	}
+	replaced := false
+	for i := range files {
+		if files[i].ID.String() == fileKey {
+			files[i] = newFS
+			replaced = true
+			break
+		}
+	}
+	if !replaced {
 		files = append(files, newFS)
 	}
+
+	// Visibility directives are stored per source file and re-applied to all
+	// merged declarations; removing a directive from the updated file restores
+	// the raw declaration visibility.
+	overrides := cloneVisibilityOverrides(prev.visibilityOverrides)
+	if overrides == nil {
+		overrides = map[string]map[string]string{}
+	}
+	delete(overrides, fileKey)
+	if !fileLimited && len(fs.VisibilityOverrides) > 0 {
+		inner := make(map[string]string, len(fs.VisibilityOverrides))
+		for id, vis := range fs.VisibilityOverrides {
+			inner[id] = vis
+		}
+		overrides[fileKey] = inner
+	}
+	effectiveVisibility := effectiveVisibilityOverrides(overrides)
+
 	rawDecls := map[string][]Declaration{}
 	for _, sym := range prev.symbols {
 		for _, d := range sym.Declarations {
@@ -474,18 +676,68 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 			}
 		}
 	}
-	for _, sym := range fs.Symbols {
-		for _, d := range sym.Declarations {
-			rawDecls[sym.ID] = append(rawDecls[sym.ID], d.clone())
+	if !fileLimited {
+		for _, sym := range fs.Symbols {
+			for _, d := range sym.Declarations {
+				rawDecls[sym.ID] = append(rawDecls[sym.ID], d.clone())
+			}
 		}
 	}
+
+	// Cap declarations and symbols deterministically.
+	declObserved := 0
+	for _, ds := range rawDecls {
+		declObserved += len(ds)
+	}
+	if declObserved > opts.MaxDeclarations {
+		type declEntry struct {
+			id string
+			d  Declaration
+		}
+		entries := make([]declEntry, 0, declObserved)
+		for id, ds := range rawDecls {
+			for _, d := range ds {
+				entries = append(entries, declEntry{id: id, d: d})
+			}
+		}
+		sort.SliceStable(entries, func(i, j int) bool {
+			if entries[i].id != entries[j].id {
+				return entries[i].id < entries[j].id
+			}
+			if !sameLocation(entries[i].d.Location, entries[j].d.Location) {
+				return locationLess(entries[i].d.Location, entries[j].d.Location)
+			}
+			if entries[i].d.Source != entries[j].d.Source {
+				return entries[i].d.Source < entries[j].d.Source
+			}
+			return entries[i].d.ID < entries[j].d.ID
+		})
+		addLimit("declarations", opts.MaxDeclarations, declObserved, "extract")
+		entries = entries[:opts.MaxDeclarations]
+		rawDecls = map[string][]Declaration{}
+		for _, e := range entries {
+			rawDecls[e.id] = append(rawDecls[e.id], e.d)
+		}
+	}
+	ids := make([]string, 0, len(rawDecls))
+	for id := range rawDecls {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	if len(ids) > opts.MaxSymbols {
+		addLimit("symbols", opts.MaxSymbols, len(ids), "symbols")
+		ids = ids[:opts.MaxSymbols]
+	}
+
 	ambs := make([]AmbiguityRecord, 0, len(prev.ambiguities)+len(fs.Ambiguities))
 	for _, a := range prev.ambiguities {
 		if a.Location.FileID.String() != fileKey {
 			ambs = append(ambs, a.clone())
 		}
 	}
-	ambs = append(ambs, cloneAmbiguities(fs.Ambiguities)...)
+	if !fileLimited {
+		ambs = append(ambs, cloneAmbiguities(fs.Ambiguities)...)
+	}
 	ambByID := map[string][]AmbiguityRecord{}
 	for _, a := range ambs {
 		if a.ID != "" {
@@ -493,20 +745,23 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		}
 	}
 	symbolMap := map[string]Symbol{}
-	for id, ds := range rawDecls {
-		sym, ok := buildSymbolFromDeclarations(id, ds, ambByID, prev.bundledAliases[id], nil)
+	for _, id := range ids {
+		sym, ok := buildSymbolFromDeclarations(id, rawDecls[id], ambByID, prev.bundledAliases[id], effectiveVisibility)
 		if ok {
 			symbolMap[id] = sym
 		}
 	}
+
 	refs := make([]Reference, 0, len(prev.references)+len(fs.References))
 	for _, r := range prev.references {
 		if r.Location.FileID.String() != fileKey {
 			refs = append(refs, r.clone())
 		}
 	}
-	for _, r := range fs.References {
-		refs = append(refs, r.clone())
+	if !fileLimited {
+		for _, r := range fs.References {
+			refs = append(refs, r.clone())
+		}
 	}
 	for i := range refs {
 		if refs[i].Kind != ReferenceRequire {
@@ -516,18 +771,30 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 			refs[i].HasTargetFile = false
 		}
 	}
+	sort.SliceStable(refs, func(i, j int) bool { return lessReference(refs[i], refs[j]) })
+	if len(refs) > opts.MaxReferences {
+		addLimit("references", opts.MaxReferences, len(refs), "extract")
+		refs = refs[:opts.MaxReferences]
+	}
 	rels := make([]Relation, 0, len(prev.relations)+len(fs.Relations))
 	for _, r := range prev.relations {
 		if r.Location.FileID.String() != fileKey {
 			rels = append(rels, r.clone())
 		}
 	}
-	for _, r := range fs.Relations {
-		rels = append(rels, r.clone())
+	if !fileLimited {
+		for _, r := range fs.Relations {
+			rels = append(rels, r.clone())
+		}
 	}
 	for i := range rels {
 		rels[i].Status = RefUnknown
 		rels[i].TargetID = ""
+	}
+	sort.SliceStable(rels, func(i, j int) bool { return lessRelation(rels[i], rels[j]) })
+	if len(rels) > opts.MaxRelations {
+		addLimit("relations", opts.MaxRelations, len(rels), "extract")
+		rels = rels[:opts.MaxRelations]
 	}
 	mergeBuilder := newBuilder(ctx, opts, prev.root, prev.scopeKind, prev.loadGraph)
 	mergeBuilder.metadata = prev.metadataRegistry
@@ -557,6 +824,7 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 	for _, sym := range symbolMap {
 		symbols = append(symbols, sym.clone())
 	}
+
 	rtMap := map[string]RenderTargetSymbol{}
 	for _, rt := range prev.renderTargets {
 		cp := rt.clone()
@@ -582,21 +850,76 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		cp.Declarations, cp.Occurrences, cp.Locations = decls, occ, locs
 		rtMap[cp.Name] = cp
 	}
-	for _, o := range fs.RenderTargets {
-		rt, ok := rtMap[o.Symbol]
-		if !ok {
-			rt = RenderTargetSymbol{
-				ID: CanonicalRenderTargetID(o.Symbol), Name: o.Symbol, Status: StatusDefinitive,
-				Provenance: []string{"F19 static render-target index"},
+	if !fileLimited {
+		for _, o := range fs.RenderTargets {
+			rt, ok := rtMap[o.Symbol]
+			if !ok {
+				rt = RenderTargetSymbol{
+					ID: CanonicalRenderTargetID(o.Symbol), Name: o.Symbol, Status: StatusDefinitive,
+					Provenance: []string{"F19 static render-target index"},
+				}
+			}
+			if o.Kind == RenderTargetDeclaration {
+				rt.Declarations = append(rt.Declarations, o.clone())
+			} else {
+				rt.Occurrences = append(rt.Occurrences, o.clone())
+			}
+			rt.Locations = append(rt.Locations, o.clone())
+			rtMap[o.Symbol] = rt
+		}
+	}
+	// Cap total render-target occurrences deterministically.
+	rtTotal := 0
+	for _, rt := range rtMap {
+		rtTotal += len(rt.Locations)
+	}
+	if rtTotal > opts.MaxRenderTargets {
+		type rtOcc struct {
+			name string
+			occ  RenderTargetOccurrence
+		}
+		all := make([]rtOcc, 0, rtTotal)
+		for name, rt := range rtMap {
+			for _, o := range rt.Locations {
+				all = append(all, rtOcc{name: name, occ: o.clone()})
 			}
 		}
-		if o.Kind == RenderTargetDeclaration {
-			rt.Declarations = append(rt.Declarations, o.clone())
-		} else {
-			rt.Occurrences = append(rt.Occurrences, o.clone())
+		sort.SliceStable(all, func(i, j int) bool {
+			if !sameLocation(all[i].occ.Location, all[j].occ.Location) {
+				return locationLess(all[i].occ.Location, all[j].occ.Location)
+			}
+			if all[i].name != all[j].name {
+				return all[i].name < all[j].name
+			}
+			if all[i].occ.Kind != all[j].occ.Kind {
+				return all[i].occ.Kind < all[j].occ.Kind
+			}
+			return all[i].occ.ID < all[j].occ.ID
+		})
+		addLimit("render-targets", opts.MaxRenderTargets, rtTotal, "render-targets")
+		all = all[:opts.MaxRenderTargets]
+		trimmed := map[string]RenderTargetSymbol{}
+		for _, e := range all {
+			rt, ok := trimmed[e.name]
+			if !ok {
+				if old, exists := rtMap[e.name]; exists {
+					rt = old.clone()
+					rt.Declarations = nil
+					rt.Occurrences = nil
+					rt.Locations = nil
+				} else {
+					rt = RenderTargetSymbol{ID: CanonicalRenderTargetID(e.name), Name: e.name, Status: StatusDefinitive}
+				}
+			}
+			if e.occ.Kind == RenderTargetDeclaration {
+				rt.Declarations = append(rt.Declarations, e.occ.clone())
+			} else {
+				rt.Occurrences = append(rt.Occurrences, e.occ.clone())
+			}
+			rt.Locations = append(rt.Locations, e.occ.clone())
+			trimmed[e.name] = rt
 		}
-		rt.Locations = append(rt.Locations, o.clone())
-		rtMap[o.Symbol] = rt
+		rtMap = trimmed
 	}
 	rtSymbols := make([]RenderTargetSymbol, 0, len(rtMap))
 	for _, rt := range rtMap {
@@ -608,19 +931,30 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 			skips = append(skips, s.clone())
 		}
 	}
-	skips = append(skips, cloneRenderSkips(fs.RenderTargetSkips)...)
+	if !fileLimited {
+		skips = append(skips, cloneRenderSkips(fs.RenderTargetSkips)...)
+	}
 	locals := make([]LocalBinding, 0, len(prev.locals)+len(fs.LocalBindings))
 	for _, lb := range prev.locals {
 		if lb.Location.FileID.String() != fileKey {
 			locals = append(locals, lb)
 		}
 	}
-	locals = append(locals, fs.LocalBindings...)
+	if !fileLimited {
+		locals = append(locals, fs.LocalBindings...)
+	}
 	diags := make([]diag.Diagnostic, 0, len(prev.diagnostics)+len(fs.Diagnostics))
 	dropPaths := map[string]bool{}
-	for _, p := range []string{oldFS.Path, oldFS.RawPath, fs.File.Path, fs.File.RawPath} {
+	for _, p := range []string{oldFS.Path, oldFS.RawPath} {
 		if p != "" {
 			dropPaths[p] = true
+		}
+	}
+	if !fileLimited {
+		for _, p := range []string{fs.File.Path, fs.File.RawPath} {
+			if p != "" {
+				dropPaths[p] = true
+			}
 		}
 	}
 	for _, d := range prev.diagnostics {
@@ -628,16 +962,28 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 			diags = append(diags, d)
 		}
 	}
-	diags = append(diags, fs.Diagnostics...)
-	limitsMap := map[string]LimitStatus{}
-	for _, l := range prev.limits {
-		limitsMap[l.Kind+"\x00"+l.Phase] = l
+	if !fileLimited {
+		diags = append(diags, fs.Diagnostics...)
 	}
-	for _, l := range fs.Limits {
-		key := l.Kind + "\x00" + l.Phase
-		if old, ok := limitsMap[key]; !ok || l.Observed > old.Observed {
-			limitsMap[key] = l
+	diags = diag.Normalize(diags)
+	if len(diags) > opts.MaxDiagnostics {
+		observed := len(diags)
+		addLimit("diagnostics", opts.MaxDiagnostics, observed, "diagnostics")
+		diags = diags[:opts.MaxDiagnostics]
+	}
+	// Rebuild per-file diagnostics from the bounded global list so summary and
+	// snapshot diagnostics stay consistent after caps.
+	diagByFile := map[string][]diag.Diagnostic{}
+	for _, d := range diags {
+		for i := range files {
+			f := files[i]
+			if d.Path == f.ID.String() || d.Path == f.Path || (f.RawPath != "" && d.Path == f.RawPath) {
+				diagByFile[f.ID.String()] = append(diagByFile[f.ID.String()], d)
+			}
 		}
+	}
+	for i := range files {
+		files[i].Diagnostics = diag.Normalize(append([]diag.Diagnostic(nil), diagByFile[files[i].ID.String()]...))
 	}
 	limits := make([]LimitStatus, 0, len(limitsMap))
 	for _, l := range limitsMap {
@@ -664,6 +1010,7 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		root: prev.root, scopeKind: prev.scopeKind, metadata: prev.metadataRegistry,
 		signatures: prev.signatures, typeEnv: prev.typeEnvironment,
 		rbsAvailability: prev.rbsAvailability, bundledAliases: prev.bundledAliases,
+		visibilityOverrides: overrides, sourceBytes: totalBytes,
 		loadGraph: prev.loadGraph, profileID: prev.profileID, releaseVersion: prev.releaseVersion,
 		confidence: prev.profileConfidence, exact: prev.exactProfile, versionSensitive: prev.versionSensitive,
 		tier: prev.tier, tierSource: prev.tierSource, tierStatus: prev.tierStatus,

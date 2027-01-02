@@ -393,6 +393,29 @@ func isSlashAbsolutePattern(p string) bool {
 	return false
 }
 
+func normalizeRBSInputPath(root string, extra RBSInput) (string, bool) {
+	rawPath := strings.ReplaceAll(strings.TrimSpace(extra.Path), "\\", "/")
+	if rawPath == "" {
+		return "", false
+	}
+	var rel string
+	if strings.HasPrefix(rawPath, "/") || isSlashAbsolutePattern(rawPath) {
+		abs := workspace.CanonicalAbsolute(rawPath)
+		r, ok := workspace.RelUnder(root, abs)
+		if !ok || r == "" {
+			return "", false
+		}
+		rel = workspace.CanonicalizeRelative(r)
+	} else {
+		rel = workspace.CanonicalizeRelative(rawPath)
+	}
+	if rel == "" || rel == "." || rel == ".." || strings.HasPrefix(rel, "../") || strings.HasPrefix(rel, "/") ||
+		strings.Contains(rel, "\\") || !strings.HasSuffix(rel, ".rbs") {
+		return "", false
+	}
+	return rel, true
+}
+
 func rbsPathSelected(rel string, patterns []string) bool {
 	rel = workspace.CanonicalizeRelative(rel)
 	if rel == "" {
@@ -502,6 +525,7 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 		}
 		totalBytes += len(data)
 		fs.SourceSHA256 = sha256Hex(data)
+		fs.SourceBytes = len(data)
 		res, err := rbsparser.Parse(ctx, data, rbsparser.Options{
 			Path: fs.RawPath, MaxDiagnostics: opts.MaxDiagnostics,
 			MaxNestingDepth: opts.MaxNestingDepth, MaxInputBytes: opts.MaxTotalBytes,
@@ -543,6 +567,33 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 		return nil
 	}
 
+	// Explicit RBS content supplied by the caller overrides inventory content
+	// for the same canonical path and can also target configured or previously
+	// unmapped .rbs inventory entries. Validate/scoping happens before reads.
+	extras := append([]RBSInput(nil), opts.RBSFiles...)
+	sort.SliceStable(extras, func(i, j int) bool {
+		if extras[i].Root != extras[j].Root {
+			return extras[i].Root < extras[j].Root
+		}
+		return extras[i].Path < extras[j].Path
+	})
+	explicitByRel := map[string]RBSInput{}
+	for _, extra := range extras {
+		if extra.Root != "" {
+			if workspace.CanonicalAbsolute(extra.Root) != root {
+				continue
+			}
+		} else if multiRoot {
+			continue
+		}
+		rel, ok := normalizeRBSInputPath(root, extra)
+		if !ok {
+			continue
+		}
+		explicitByRel[rel] = extra
+	}
+	processedExplicit := map[string]bool{}
+
 	nodeMap := map[string]loadgraph.FileNode{}
 	for _, n := range nodes {
 		nodeMap[n.ID.String()] = n
@@ -562,7 +613,9 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 		if !isRuby && !isRBS {
 			continue
 		}
-		if isRBS && !rbsPathSelected(node.ID.Path, configPatterns) {
+		relNode := workspace.CanonicalizeRelative(node.ID.Path)
+		extra, hasExplicit := explicitByRel[relNode]
+		if isRBS && !hasExplicit && !rbsPathSelected(relNode, configPatterns) {
 			fs.Status = FileNotApplicable
 			fs.ParseStatus = "not-configured-rbs"
 			continue
@@ -571,6 +624,17 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 			limitFilesHit = true
 			b.limits.add("files", opts.MaxFiles, processedSourceFiles+1, "source")
 			fs.Status = FileNotIndexed
+			if hasExplicit {
+				processedExplicit[relNode] = true
+			}
+			continue
+		}
+		if isRBS && hasExplicit {
+			processedExplicit[relNode] = true
+			if err := processRBS(fs, extra.Content, node.ID, node.ID.Path); err != nil {
+				return nil, err
+			}
+			processedSourceFiles++
 			continue
 		}
 		rec := recordByID[key]
@@ -606,6 +670,7 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 		totalBytes += len(data)
 		// Ruby source: M1 parse + inline RBS extraction + index extraction.
 		fs.SourceSHA256 = sha256Hex(data)
+		fs.SourceBytes = len(data)
 		res, err := parser.Parse(ctx, data, parseOpts)
 		if err != nil {
 			return nil, err
@@ -658,6 +723,7 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 		}
 		if inlineRes.LimitExceeded {
 			fs.Status = FilePartial
+			fs.ParseStatus = "limit-exceeded"
 			b.limits.add("parse-limit", 1, 1, "inline-rbs")
 			syntaxPartial = true
 		}
@@ -686,47 +752,20 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 	}
 	_ = limitFilesHit
 
-	// Additional supplied project RBS files (e.g. F04 configured paths already
-	// resolved to file contents by the caller). Paths must stay inside the
-	// target root, and multi-root builds require explicit Root scoping to
-	// prevent cross-game leakage.
-	extras := append([]RBSInput(nil), opts.RBSFiles...)
-	sort.SliceStable(extras, func(i, j int) bool {
-		if extras[i].Root != extras[j].Root {
-			return extras[i].Root < extras[j].Root
+	// Remaining explicit RBS inputs that are not represented in the F06
+	// inventory (caller-resolved additional project RBS files).
+	remaining := make([]string, 0, len(explicitByRel))
+	for rel := range explicitByRel {
+		if !processedExplicit[rel] {
+			remaining = append(remaining, rel)
 		}
-		return extras[i].Path < extras[j].Path
-	})
-	for _, extra := range extras {
+	}
+	sort.Strings(remaining)
+	for _, rel := range remaining {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		extraRoot := workspace.CanonicalAbsolute(extra.Root)
-		if extra.Root != "" {
-			if extraRoot != root {
-				continue
-			}
-		} else if multiRoot {
-			continue
-		}
-		rel := ""
-		rawPath := strings.ReplaceAll(strings.TrimSpace(extra.Path), "\\", "/")
-		if rawPath == "" {
-			continue
-		}
-		if strings.HasPrefix(rawPath, "/") || isSlashAbsolutePattern(rawPath) {
-			abs := workspace.CanonicalAbsolute(rawPath)
-			r, ok := workspace.RelUnder(root, abs)
-			if !ok || r == "" {
-				continue
-			}
-			rel = workspace.CanonicalizeRelative(r)
-		} else {
-			rel = workspace.CanonicalizeRelative(rawPath)
-		}
-		if rel == "" || rel == "." || rel == ".." || strings.HasPrefix(rel, "../") || strings.HasPrefix(rel, "/") || strings.Contains(rel, "\\") {
-			continue
-		}
+		extra := explicitByRel[rel]
 		fileID := workspace.FileID{Scope: workspace.ScopeID{Kind: scopeKind, Root: root}, Path: rel}
 		key := fileID.String()
 		if _, exists := b.fileSummaries[key]; exists {
@@ -831,6 +870,7 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 		engineStatuses:    profile.engineStatuses,
 		workspaceRevision: ws.Revision, configRBSPaths: configPatterns,
 		bundledSigFiles: len(b.bundledDeclarations), maxQueryResults: opts.MaxQueryResults,
+		sourceBytes: totalBytes, visibilityOverrides: cloneVisibilityOverrides(b.visibilityOverrides),
 		generation: generation,
 	}
 	return finalizeSnapshot(parts)
@@ -868,6 +908,7 @@ func finalizeDeclarations(b *builder) (map[string]Symbol, error) {
 			ambByID[amb.ID] = append(ambByID[amb.ID], amb)
 		}
 	}
+	effectiveVisibility := effectiveVisibilityOverrides(b.visibilityOverrides)
 	ids := make([]string, 0, len(b.decls))
 	for id := range b.decls {
 		ids = append(ids, id)
@@ -882,7 +923,7 @@ func finalizeDeclarations(b *builder) (map[string]Symbol, error) {
 		if err := b.ctx.Err(); err != nil {
 			return nil, err
 		}
-		sym, ok := buildSymbolFromDeclarations(id, b.decls[id], ambByID, b.bundledAliases[id], b.visibilityOverrides)
+		sym, ok := buildSymbolFromDeclarations(id, b.decls[id], ambByID, b.bundledAliases[id], effectiveVisibility)
 		if ok {
 			out[id] = sym
 		}
@@ -897,6 +938,12 @@ func buildSymbolFromDeclarations(id string, rawDecls []Declaration, ambByID map[
 	ds := make([]Declaration, 0, len(rawDecls))
 	for _, d := range rawDecls {
 		cp := d.clone()
+		baseVisibility := cp.OriginalVisibility
+		if baseVisibility == "" {
+			baseVisibility = cp.Visibility
+		}
+		cp.OriginalVisibility = baseVisibility
+		cp.Visibility = baseVisibility
 		if v := visibilityOverrides[cp.SymbolID]; v != "" {
 			cp.Visibility = v
 		}
@@ -1360,20 +1407,56 @@ func lexicalCandidates(current, raw string) []string {
 func resolveLocalType(symbols map[string]Symbol, aliases map[string]string, enclosing, raw string) (string, ReferenceStatus) {
 	owner := ownerForResolution(symbols, enclosing)
 	for _, cand := range lexicalCandidates(owner, raw) {
-		id := cand
-		if mapped, ok := aliases[cand]; ok {
-			id = mapped
-		}
-		sym, ok := symbols[id]
-		if !ok {
-			continue
-		}
-		switch sym.Kind {
-		case SymbolClass, SymbolModule, SymbolInterface, SymbolTypeAlias:
-			return sym.ID, RefResolved
+		if id, ok := resolveTypeCandidate(cand, symbols, aliases, map[string]bool{}); ok {
+			return id, RefResolved
 		}
 	}
 	return "", ""
+}
+
+func resolveTypeCandidate(id string, symbols map[string]Symbol, aliases map[string]string, seen map[string]bool) (string, bool) {
+	if id == "" || seen[id] {
+		return "", false
+	}
+	seen[id] = true
+	if mapped, ok := aliases[id]; ok && mapped != id {
+		id = mapped
+		if seen[id] {
+			return "", false
+		}
+		seen[id] = true
+	}
+	sym, ok := symbols[id]
+	if !ok {
+		return "", false
+	}
+	switch sym.Kind {
+	case SymbolClass, SymbolModule, SymbolInterface, SymbolTypeAlias:
+		return sym.ID, true
+	case SymbolAlias, SymbolConstant:
+		target := strings.TrimSpace(sym.AliasTarget)
+		if target == "" {
+			return "", false
+		}
+		if mapped, ok := aliases[target]; ok && mapped != "" {
+			target = mapped
+		}
+		if resolved, ok := resolveTypeCandidate(target, symbols, aliases, seen); ok {
+			return resolved, true
+		}
+		owner := ownerForResolution(symbols, sym.ID)
+		if owner != "" {
+			for _, cand := range lexicalCandidates(owner, sym.AliasTarget) {
+				if cand == target || seen[cand] {
+					continue
+				}
+				if resolved, ok := resolveTypeCandidate(cand, symbols, aliases, seen); ok {
+					return resolved, true
+				}
+			}
+		}
+	}
+	return "", false
 }
 
 func resolveLocalConstant(symbols map[string]Symbol, aliases map[string]string, enclosing, raw string) (string, ReferenceStatus) {
@@ -1761,11 +1844,14 @@ func BuildFileSyntax(ctx context.Context, fileID workspace.FileID, source []byte
 		}, nil
 	}
 	fs.SourceSHA256 = sha256Hex(source)
+	if lang == workspace.LangRuby || lang == workspace.LangRBS || role == workspace.RoleRBS {
+		fs.SourceBytes = len(source)
+	}
 	var extractErr error
 	if lang == workspace.LangRuby {
-		if fileID.Scope.Kind == workspace.ScopeSingleFile || fileID.Scope.Kind == workspace.ScopeStdinVirtual {
-			fs.Reachability = loadgraph.ReachabilityUnknown
-		}
+		// Immediate syntax summaries have no F18 reachability context; never
+		// claim not-applicable for Ruby source.
+		fs.Reachability = loadgraph.ReachabilityUnknown
 		res, err := parser.Parse(ctx, source, parseOpts)
 		if err != nil {
 			return nil, err
@@ -1807,6 +1893,7 @@ func BuildFileSyntax(ctx context.Context, fileID workspace.FileID, source []byte
 					b.addFileDiagnostic(fs, d)
 				}
 				if inlineRes.LimitExceeded {
+					fs.ParseStatus = "limit-exceeded"
 					b.limits.add("parse-limit", 1, 1, "inline-rbs")
 				}
 				b.extractInlineRBSFile(fs, res, inlineRes, fileID, fileID.Path)
@@ -1882,29 +1969,49 @@ func BuildFileSyntax(ctx context.Context, fileID workspace.FileID, source []byte
 	fs.ReferenceCount = countReferencesForFile(references, fileID.String())
 	fs.RenderTargetCount = len(rtOccurrences)
 	partial := len(limits) > 0 || fs.ParseStatus == "malformed" || fs.ParseStatus == "invalid-utf8" || fs.ParseStatus == "limit-exceeded"
+	var fileOverrides map[string]string
+	if raw := b.visibilityOverrides[fileID.String()]; len(raw) > 0 {
+		fileOverrides = make(map[string]string, len(raw))
+		for k, v := range raw {
+			fileOverrides[k] = v
+		}
+	}
 	return &FileSyntax{
 		File: *fs, Symbols: symbols, References: references, Relations: relations,
 		Ambiguities: cloneAmbiguities(b.ambiguities), RenderTargets: rtOccurrences,
 		RenderTargetSkips: cloneRenderSkips(b.renderSkips), LocalBindings: append([]LocalBinding(nil), b.locals...),
 		Diagnostics: diag.Normalize(append([]diag.Diagnostic(nil), b.diagnostics...)),
 		Limits:      limits, ContextStatus: ContextSyntaxOnly, Partial: partial,
+		VisibilityOverrides: fileOverrides,
 	}, nil
 }
 
 // FileSyntax is the immediate single-file syntax/declaration summary.
 type FileSyntax struct {
-	File              FileSummary
-	Symbols           []Symbol
-	References        []Reference
-	Relations         []Relation
-	Ambiguities       []AmbiguityRecord
-	RenderTargets     []RenderTargetOccurrence
-	RenderTargetSkips []RenderTargetSkip
-	LocalBindings     []LocalBinding
-	Diagnostics       []diag.Diagnostic
-	Limits            []LimitStatus
-	ContextStatus     ContextStatus
-	Partial           bool
+	File                FileSummary
+	Symbols             []Symbol
+	References          []Reference
+	Relations           []Relation
+	Ambiguities         []AmbiguityRecord
+	RenderTargets       []RenderTargetOccurrence
+	RenderTargetSkips   []RenderTargetSkip
+	LocalBindings       []LocalBinding
+	Diagnostics         []diag.Diagnostic
+	Limits              []LimitStatus
+	ContextStatus       ContextStatus
+	Partial             bool
+	VisibilityOverrides map[string]string
+}
+
+func singleFileVisibilityOverrides(fs *FileSyntax) map[string]map[string]string {
+	if fs == nil || len(fs.VisibilityOverrides) == 0 {
+		return nil
+	}
+	inner := make(map[string]string, len(fs.VisibilityOverrides))
+	for k, v := range fs.VisibilityOverrides {
+		inner[k] = v
+	}
+	return map[string]map[string]string{fs.File.ID.String(): inner}
 }
 
 // BuildSingleFile builds a limited single-file snapshot with syntax/declaration
@@ -2030,7 +2137,8 @@ func BuildSingleFile(ctx context.Context, fileID workspace.FileID, source []byte
 		tier: profile.tier, tierSource: profile.tierSource, tierStatus: profile.tierStatus,
 		engineStatuses:    profile.engineStatuses,
 		workspaceRevision: revision, configRBSPaths: normalizeRBSConfigPatterns(opts.ConfigRBSPaths, root),
-		maxQueryResults: opts.MaxQueryResults, generation: 0,
+		maxQueryResults: opts.MaxQueryResults, sourceBytes: fs.File.SourceBytes,
+		visibilityOverrides: singleFileVisibilityOverrides(fs), generation: 0,
 	}
 	snap, err := finalizeSnapshot(parts)
 	if err != nil {

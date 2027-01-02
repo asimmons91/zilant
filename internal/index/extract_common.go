@@ -95,7 +95,7 @@ type builder struct {
 	bundledDeclarations []string
 	bundledAliases      map[string][]string
 	sigAvailability     map[string]string
-	visibilityOverrides map[string]string
+	visibilityOverrides map[string]map[string]string
 	rubyDepth           int
 }
 
@@ -108,7 +108,7 @@ func newBuilder(ctx context.Context, opts Options, root string, scopeKind worksp
 		fileSummaries:       map[string]*FileSummary{},
 		bundledAliases:      map[string][]string{},
 		sigAvailability:     map[string]string{},
-		visibilityOverrides: map[string]string{},
+		visibilityOverrides: map[string]map[string]string{},
 	}
 }
 
@@ -250,20 +250,58 @@ func (b *builder) setAvailability(id, status string) {
 	}
 }
 
-func (b *builder) setVisibilityOverride(id, visibility string) {
+func (b *builder) setVisibilityOverride(id, visibility string, fileID workspace.FileID) {
 	if b == nil || id == "" || visibility == "" {
 		return
 	}
-	b.visibilityOverrides[id] = visibility
+	key := fileID.String()
+	if b.visibilityOverrides[key] == nil {
+		b.visibilityOverrides[key] = map[string]string{}
+	}
+	b.visibilityOverrides[key][id] = visibility
 }
 
-func (b *builder) applyVisibilityOverrides(d *Declaration) {
-	if b == nil || d == nil {
-		return
+func cloneVisibilityOverrides(in map[string]map[string]string) map[string]map[string]string {
+	if len(in) == 0 {
+		return nil
 	}
-	if v := b.visibilityOverrides[d.ID]; v != "" {
-		d.Visibility = v
+	out := make(map[string]map[string]string, len(in))
+	for fileKey, overrides := range in {
+		if len(overrides) == 0 {
+			continue
+		}
+		inner := make(map[string]string, len(overrides))
+		for id, vis := range overrides {
+			inner[id] = vis
+		}
+		out[fileKey] = inner
 	}
+	return out
+}
+
+// effectiveVisibilityOverrides applies per-file visibility directives in
+// deterministic canonical FileID order (later files win on conflict).
+func effectiveVisibilityOverrides(in map[string]map[string]string) map[string]string {
+	if len(in) == 0 {
+		return nil
+	}
+	keys := make([]string, 0, len(in))
+	for k := range in {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	out := map[string]string{}
+	for _, fileKey := range keys {
+		for id, vis := range in[fileKey] {
+			if id != "" && vis != "" {
+				out[id] = vis
+			}
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 func (b *builder) ensureFileSummary(id workspace.FileID) *FileSummary {

@@ -132,23 +132,24 @@ type Location struct {
 
 // Declaration is one declaration occurrence for a symbol or RBS declaration.
 type Declaration struct {
-	ID            string         `json:"id"`
-	SymbolID      string         `json:"symbolId"`
-	Kind          SymbolKind     `json:"kind"`
-	RawKind       string         `json:"rawKind,omitempty"`
-	Source        SourceKind     `json:"source"`
-	Layer         string         `json:"layer,omitempty"`
-	Owner         string         `json:"owner,omitempty"`
-	Name          string         `json:"name,omitempty"`
-	Visibility    string         `json:"visibility,omitempty"`
-	Superclass    string         `json:"superclass,omitempty"`
-	AliasTarget   string         `json:"aliasTarget,omitempty"`
-	AttributeKind string         `json:"attributeKind,omitempty"`
-	Conditional   bool           `json:"conditional,omitempty"`
-	TypeParams    []string       `json:"typeParams,omitempty"`
-	Signature     *SignatureInfo `json:"signature,omitempty"`
-	Location      Location       `json:"location"`
-	Provenance    []string       `json:"provenance,omitempty"`
+	ID                 string         `json:"id"`
+	SymbolID           string         `json:"symbolId"`
+	Kind               SymbolKind     `json:"kind"`
+	RawKind            string         `json:"rawKind,omitempty"`
+	Source             SourceKind     `json:"source"`
+	Layer              string         `json:"layer,omitempty"`
+	Owner              string         `json:"owner,omitempty"`
+	Name               string         `json:"name,omitempty"`
+	Visibility         string         `json:"visibility,omitempty"`
+	OriginalVisibility string         `json:"-"`
+	Superclass         string         `json:"superclass,omitempty"`
+	AliasTarget        string         `json:"aliasTarget,omitempty"`
+	AttributeKind      string         `json:"attributeKind,omitempty"`
+	Conditional        bool           `json:"conditional,omitempty"`
+	TypeParams         []string       `json:"typeParams,omitempty"`
+	Signature          *SignatureInfo `json:"signature,omitempty"`
+	Location           Location       `json:"location"`
+	Provenance         []string       `json:"provenance,omitempty"`
 }
 
 // SignatureInfo is a bounded semantic summary of an F13 RBS method
@@ -410,6 +411,7 @@ type FileSummary struct {
 	Status               FileStatus                   `json:"status"`
 	ParseStatus          string                       `json:"parseStatus,omitempty"`
 	SourceSHA256         string                       `json:"sourceSha256,omitempty"`
+	SourceBytes          int                          `json:"sourceBytes,omitempty"`
 	SymbolCount          int                          `json:"symbolCount"`
 	DeclarationCount     int                          `json:"declarationCount"`
 	ReferenceCount       int                          `json:"referenceCount"`

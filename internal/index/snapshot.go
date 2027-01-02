@@ -121,35 +121,37 @@ func cloneStringIntMap(in map[string]int) map[string]int {
 // fallback) semantic snapshot. Data fields are unexported; query methods return
 // defensive copies.
 type IndexSnapshot struct {
-	schemaVersion      int
-	root               string
-	scopeKind          workspace.ScopeKind
-	contextStatus      ContextStatus
-	profileID          string
-	releaseVersion     string
-	profileConfidence  string
-	exactProfile       bool
-	versionSensitive   bool
-	tier               string
-	tierSource         string
-	tierStatus         string
-	engineStatuses     []string
-	workspaceRevision  string
-	profileFingerprint string
-	fingerprint        string
-	revision           string
-	generation         uint64
-	partial            bool
-	limits             []LimitStatus
-	configRBSPaths     []string
-	bundledSigFiles    int
-	loadGraph          *loadgraph.LoadGraph
-	metadataRegistry   *metadata.Registry
-	signatures         *rbssigs.ProfileView
-	typeEnvironment    *typecheck.Environment
-	rbsAvailability    map[string]string
-	bundledAliases     map[string][]string
-	maxQueryResults    int
+	schemaVersion       int
+	root                string
+	scopeKind           workspace.ScopeKind
+	contextStatus       ContextStatus
+	profileID           string
+	releaseVersion      string
+	profileConfidence   string
+	exactProfile        bool
+	versionSensitive    bool
+	tier                string
+	tierSource          string
+	tierStatus          string
+	engineStatuses      []string
+	workspaceRevision   string
+	profileFingerprint  string
+	fingerprint         string
+	revision            string
+	generation          uint64
+	partial             bool
+	limits              []LimitStatus
+	configRBSPaths      []string
+	bundledSigFiles     int
+	loadGraph           *loadgraph.LoadGraph
+	metadataRegistry    *metadata.Registry
+	signatures          *rbssigs.ProfileView
+	typeEnvironment     *typecheck.Environment
+	rbsAvailability     map[string]string
+	bundledAliases      map[string][]string
+	visibilityOverrides map[string]map[string]string
+	sourceBytes         int
+	maxQueryResults     int
 
 	files          []FileSummary
 	fileByID       map[string]FileSummary
@@ -517,41 +519,43 @@ func (s *IndexSnapshot) Coverage() CoverageReport {
 // snapshotParts carries raw materialized content into finalizeSnapshot; used
 // by both fresh builds and syntax-only incremental updates.
 type snapshotParts struct {
-	ctx               context.Context
-	files             []FileSummary
-	symbols           []Symbol
-	references        []Reference
-	relations         []Relation
-	ambiguities       []AmbiguityRecord
-	renderTargets     []RenderTargetSymbol
-	renderSkips       []RenderTargetSkip
-	locals            []LocalBinding
-	diagnostics       []diag.Diagnostic
-	limits            []LimitStatus
-	partial           bool
-	contextStatus     ContextStatus
-	root              string
-	scopeKind         workspace.ScopeKind
-	metadata          *metadata.Registry
-	signatures        *rbssigs.ProfileView
-	typeEnv           *typecheck.Environment
-	loadGraph         *loadgraph.LoadGraph
-	profileID         string
-	releaseVersion    string
-	confidence        string
-	exact             bool
-	versionSensitive  bool
-	tier              string
-	tierSource        string
-	tierStatus        string
-	engineStatuses    []string
-	workspaceRevision string
-	configRBSPaths    []string
-	bundledSigFiles   int
-	maxQueryResults   int
-	rbsAvailability   map[string]string
-	bundledAliases    map[string][]string
-	generation        uint64
+	ctx                 context.Context
+	files               []FileSummary
+	symbols             []Symbol
+	references          []Reference
+	relations           []Relation
+	ambiguities         []AmbiguityRecord
+	renderTargets       []RenderTargetSymbol
+	renderSkips         []RenderTargetSkip
+	locals              []LocalBinding
+	diagnostics         []diag.Diagnostic
+	limits              []LimitStatus
+	partial             bool
+	contextStatus       ContextStatus
+	root                string
+	scopeKind           workspace.ScopeKind
+	metadata            *metadata.Registry
+	signatures          *rbssigs.ProfileView
+	typeEnv             *typecheck.Environment
+	loadGraph           *loadgraph.LoadGraph
+	profileID           string
+	releaseVersion      string
+	confidence          string
+	exact               bool
+	versionSensitive    bool
+	tier                string
+	tierSource          string
+	tierStatus          string
+	engineStatuses      []string
+	workspaceRevision   string
+	configRBSPaths      []string
+	bundledSigFiles     int
+	maxQueryResults     int
+	rbsAvailability     map[string]string
+	bundledAliases      map[string][]string
+	visibilityOverrides map[string]map[string]string
+	sourceBytes         int
+	generation          uint64
 }
 
 func finalizeSnapshot(parts snapshotParts) (*IndexSnapshot, error) {
@@ -572,11 +576,13 @@ func finalizeSnapshot(parts snapshotParts) (*IndexSnapshot, error) {
 		engineStatuses:    append([]string(nil), parts.engineStatuses...),
 		workspaceRevision: parts.workspaceRevision,
 		generation:        parts.generation, partial: parts.partial,
-		limits:          append([]LimitStatus(nil), parts.limits...),
-		configRBSPaths:  append([]string(nil), parts.configRBSPaths...),
-		bundledSigFiles: parts.bundledSigFiles,
-		maxQueryResults: parts.maxQueryResults,
-		loadGraph:       parts.loadGraph, metadataRegistry: parts.metadata,
+		limits:              append([]LimitStatus(nil), parts.limits...),
+		configRBSPaths:      append([]string(nil), parts.configRBSPaths...),
+		bundledSigFiles:     parts.bundledSigFiles,
+		maxQueryResults:     parts.maxQueryResults,
+		sourceBytes:         parts.sourceBytes,
+		visibilityOverrides: cloneVisibilityOverrides(parts.visibilityOverrides),
+		loadGraph:           parts.loadGraph, metadataRegistry: parts.metadata,
 		signatures: parts.signatures, typeEnvironment: parts.typeEnv,
 		files:         cloneFileSummarySlice(parts.files),
 		symbols:       append([]Symbol(nil), parts.symbols...),
@@ -594,13 +600,11 @@ func finalizeSnapshot(parts snapshotParts) (*IndexSnapshot, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if parts.rbsAvailability != nil {
-		s.rbsAvailability = make(map[string]string, len(parts.rbsAvailability))
-		for k, v := range parts.rbsAvailability {
+	s.rbsAvailability = signatureAvailability(parts.signatures)
+	for k, v := range parts.rbsAvailability {
+		if v != "" {
 			s.rbsAvailability[k] = v
 		}
-	} else {
-		s.rbsAvailability = signatureAvailability(parts.signatures)
 	}
 	if parts.bundledAliases != nil {
 		s.bundledAliases = make(map[string][]string, len(parts.bundledAliases))
@@ -930,9 +934,20 @@ func (s *IndexSnapshot) rebuildIndexes(ctx context.Context) error {
 		key := lb.Location.FileID.String()
 		s.localsByFile[key] = append(s.localsByFile[key], lb)
 	}
+	diagKeys := map[string]string{}
+	for _, f := range s.files {
+		for _, k := range []string{f.ID.String(), f.Path, f.RawPath} {
+			if k != "" {
+				diagKeys[k] = f.ID.String()
+			}
+		}
+	}
 	s.diagByFile = map[string][]diag.Diagnostic{}
 	for _, d := range s.diagnostics {
-		key := d.Path
+		key := diagKeys[d.Path]
+		if key == "" {
+			key = d.Path
+		}
 		s.diagByFile[key] = append(s.diagByFile[key], d)
 	}
 	return nil
@@ -1060,7 +1075,7 @@ func (s *IndexSnapshot) computeFingerprint(ctx context.Context) (string, error) 
 	}
 	for _, f := range s.files {
 		w("file", f.ID.String(), string(f.Role), string(f.Language), f.Path, f.RawPath,
-			string(f.Status), f.ParseStatus, f.SourceSHA256,
+			string(f.Status), f.ParseStatus, f.SourceSHA256, fmt.Sprintf("%d", f.SourceBytes),
 			fmt.Sprintf("%d/%d/%d/%d/%d/%t/%t", f.SymbolCount, f.DeclarationCount, f.ReferenceCount, f.RenderTargetCount, len(f.Diagnostics), f.BootReachable, f.ConditionalCandidate),
 			string(f.Reachability), strings.Join(f.ExplicitTestRoots, ","))
 		for _, d := range f.Diagnostics {
@@ -1080,7 +1095,7 @@ func (s *IndexSnapshot) computeFingerprint(ctx context.Context) (string, error) 
 			strings.Join(sym.Provenance, ";"))
 		for _, d := range sym.Declarations {
 			w("decl", d.ID, d.SymbolID, string(d.Kind), d.RawKind, string(d.Source), d.Layer, d.Owner, d.Name,
-				d.Visibility, d.Superclass, d.AliasTarget, d.AttributeKind, fmt.Sprintf("%t", d.Conditional),
+				d.Visibility, d.OriginalVisibility, d.Superclass, d.AliasTarget, d.AttributeKind, fmt.Sprintf("%t", d.Conditional),
 				strings.Join(d.TypeParams, ","),
 				d.Location.FileID.String(), d.Location.Path, fmt.Sprintf("%d-%d", d.Location.Span.Start, d.Location.Span.End),
 				strings.Join(d.Provenance, ";"))
@@ -1129,6 +1144,25 @@ func (s *IndexSnapshot) computeFingerprint(ctx context.Context) (string, error) 
 		w("limit", lim.Kind, lim.Phase, fmt.Sprintf("%d/%d", lim.Limit, lim.Observed))
 	}
 	w("bundled", fmt.Sprintf("%d/%d", s.bundledSigFiles, s.maxQueryResults))
+	w("bytes", fmt.Sprintf("%d", s.sourceBytes))
+	if len(s.visibilityOverrides) > 0 {
+		fkeys := make([]string, 0, len(s.visibilityOverrides))
+		for k := range s.visibilityOverrides {
+			fkeys = append(fkeys, k)
+		}
+		sort.Strings(fkeys)
+		for _, fk := range fkeys {
+			w("visfile", fk)
+			ids := make([]string, 0, len(s.visibilityOverrides[fk]))
+			for id := range s.visibilityOverrides[fk] {
+				ids = append(ids, id)
+			}
+			sort.Strings(ids)
+			for _, id := range ids {
+				w("vis", id, s.visibilityOverrides[fk][id])
+			}
+		}
+	}
 	if len(s.rbsAvailability) > 0 {
 		keys := make([]string, 0, len(s.rbsAvailability))
 		for k := range s.rbsAvailability {
