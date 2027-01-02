@@ -37,6 +37,9 @@ func (b *builder) extractRBSFile(fs *FileSummary, res *rbsparser.Result, fileID 
 	if b == nil || res == nil {
 		return
 	}
+	prevFile := b.currentFile
+	b.currentFile = fs
+	defer func() { b.currentFile = prevFile }()
 	if res.LimitExceeded() || hasInvalidUTF8Diag(res.Diagnostics) {
 		return
 	}
@@ -59,6 +62,9 @@ func (b *builder) extractInlineRBSFile(fs *FileSummary, rubyRes *parser.Result, 
 	if b == nil || inlineRes == nil {
 		return
 	}
+	prevFile := b.currentFile
+	b.currentFile = fs
+	defer func() { b.currentFile = prevFile }()
 	ctx := rbsExtractContext{
 		fileID: fileID, path: path, source: SourceInlineRBS, layer: "inline",
 		inlineRes: rubyRes, collectRefs: true,
@@ -264,6 +270,7 @@ func (b *builder) addRBSDeclaration(d *rbssyntax.Declaration, parent string, c r
 	}
 	if depth > b.opts.MaxNestingDepth {
 		b.limits.add("nesting", b.opts.MaxNestingDepth, depth, "rbs")
+		addNestingLimitPhase(b.currentFile, "rbs")
 		return
 	}
 	nameRaw := strings.TrimSpace(d.Name)
@@ -449,6 +456,7 @@ func (b *builder) addRBSMember(owner string, m *rbssyntax.Member, c rbsExtractCo
 	}
 	if depth > b.opts.MaxNestingDepth {
 		b.limits.add("nesting", b.opts.MaxNestingDepth, depth, "rbs")
+		addNestingLimitPhase(b.currentFile, "rbs")
 		return
 	}
 	if len(c.errorSpans) > 0 && rbsSpanOverlapsSpan(m.NameSpan, c.errorSpans) {

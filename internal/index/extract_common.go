@@ -97,6 +97,7 @@ type builder struct {
 	sigAvailability     map[string]string
 	visibilityOverrides map[string]map[string]string
 	rubyDepth           int
+	currentFile         *FileSummary
 }
 
 func newBuilder(ctx context.Context, opts Options, root string, scopeKind workspace.ScopeKind, lg *loadgraph.LoadGraph) *builder {

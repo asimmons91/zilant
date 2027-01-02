@@ -724,10 +724,17 @@ func fallbackKindMatches(want SymbolKind, got string) bool {
 	switch want {
 	case SymbolInstanceMethod, SymbolSingletonMethod, SymbolModuleFunction, SymbolAttribute, SymbolAlias:
 		return got == "method" || strings.Contains(got, "method") || got == string(want)
-	case SymbolClass, SymbolModule, SymbolConstant, SymbolInterface:
-		return want == SymbolKind(got)
+	case SymbolClass, SymbolModule, SymbolConstant, SymbolInterface, SymbolGlobal, SymbolTypeAlias, SymbolMixin, SymbolField:
+		switch want {
+		case SymbolTypeAlias:
+			return got == "type-alias" || got == "type_alias" || got == "typealias"
+		case SymbolField:
+			return got == "field" || got == "ivar" || got == "cvar"
+		default:
+			return want == SymbolKind(got)
+		}
 	}
-	return true
+	return false
 }
 
 // Members returns deterministic owner members/children (namespace nested

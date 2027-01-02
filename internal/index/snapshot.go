@@ -299,7 +299,7 @@ func (s *IndexSnapshot) Capabilities() Capabilities {
 		Symbols: true, References: true, RenderTargets: true,
 		MetadataJoins:     s.metadataRegistry != nil,
 		RBSSignatureJoins: s.signatures != nil,
-		TypeEnvironment:   s.typeEnvironment != nil,
+		TypeEnvironment:   s.typeEnvironment != nil && s.typeEnvScoped,
 		LoadGraph:         s.loadGraph != nil,
 	}
 }
@@ -570,10 +570,21 @@ type snapshotParts struct {
 	generation          uint64
 }
 
+func typeEnvExpectedSnapshotFile(f FileSummary) bool {
+	if f.Role != workspace.RoleRBS && f.Language != workspace.LangRBS && f.Language != workspace.LangRuby {
+		return false
+	}
+	if f.Status == FileNotApplicable && f.ParseStatus == "not-configured-rbs" {
+		return false
+	}
+	return true
+}
+
 func typeEnvMatchesSnapshot(env *typecheck.Environment, files []FileSummary) bool {
 	if env == nil {
 		return false
 	}
+	matchedFiles := map[string]bool{}
 	cov := env.Coverage()
 	for _, src := range cov.Sources {
 		if src.Layer == "core" || src.Layer == "dragonruby" || src.Role == "profile-signature" {
@@ -583,7 +594,7 @@ func typeEnvMatchesSnapshot(env *typecheck.Environment, files []FileSummary) boo
 		if p == "" {
 			continue
 		}
-		matched := false
+		matchedKey := ""
 		for i := range files {
 			f := files[i]
 			for _, fp := range []string{f.Path, f.RawPath, f.ID.Path} {
@@ -597,14 +608,26 @@ func typeEnvMatchesSnapshot(env *typecheck.Environment, files []FileSummary) boo
 				if src.SHA256 != "" && f.SourceSHA256 != "" && src.SHA256 != f.SourceSHA256 {
 					continue
 				}
-				matched = true
+				matchedKey = f.ID.String()
 				break
 			}
-			if matched {
+			if matchedKey != "" {
 				break
 			}
 		}
-		if !matched {
+		if matchedKey == "" {
+			return false
+		}
+		matchedFiles[matchedKey] = true
+	}
+	// Every snapshot source file in scope must also be represented by the
+	// environment; a subset environment from another root is not compatible.
+	for i := range files {
+		f := files[i]
+		if !typeEnvExpectedSnapshotFile(f) {
+			continue
+		}
+		if !matchedFiles[f.ID.String()] {
 			return false
 		}
 	}

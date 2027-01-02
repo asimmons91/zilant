@@ -51,7 +51,7 @@ repo_file_hashes:
   docs/requirements/f16-m3-fact-pin-research.md: 710631ed25bbdeb3a2013808de4435641773bf75e3591ef765a59c4d6a92ab98
   docs/requirements/f17-metadata-contract-curation.md: 127f1309ad8fefabdf5747393b05bf3bdf491095c58e5ac519cff137e85e13ff
   docs/requirements/f18-file-roles-load-graph.md: 91ec82876afbfd8f67c896375acd852fa8e1043d9c5c409f89ec884abeaa5601
-  docs/requirements/f19-workspace-semantic-index.md: b4769a06cb6274cbf6e45b766af11ebdeef75c55c73d2ef89c5b438edc7cc47e
+  docs/requirements/f19-workspace-semantic-index.md: b5244b47f60d9cc4b5ab473ab6d7494282d473d3d1d885f63d82ad8c490ae546
   docs/requirements/f27-lint-engine-catalog-and-fixes.md: b9387c004281db4c909a0fbc8bad8b34791103d6495f7621445759b5478f7f81
   docs/requirements/f28-starter-lint-rules.md: 491feccb30f693ce5d98870cffa1ac772ac69bd114678c5c15a1b34312ae1b73
   docs/requirements/f29-formatter-core-and-style.md: 6e7504cbbdc45bf7e3f6180789dd6677268ea94d2a04d7b3d9bfcb442e6fc532
@@ -62,7 +62,7 @@ repo_file_hashes:
   docs/requirements/f34-hlsl-parser-and-profile.md: ae24f21549a3b584b6f23ab7172fbc5baac396018df0a646e1842c55a865ef7d
   docs/requirements/f35-hlsl-analyzer-and-contracts.md: 681b2d066c83c1884fd8dc950d8cbcef360f7102a955b5cdf71a66d57600465c
   docs/requirements/f36-hlsl-formatter-and-integration.md: 0e138b0c1d1d1c1309ca4056de99b99f6158eec4e8148a7a47f75f745be88026
-  docs/requirements/milestone-3-decisions.md: f35e1eca8fefc46ae6f02e7d3c5cab5adf5d5e1502c3998ecef897f65babd812
+  docs/requirements/milestone-3-decisions.md: 1523fa5e850a0822dd3fd1b677655a2ede4aa105c874254f9d3ab8d4c1c05c04
   docs/research/f01/00-summary.md: ece9f325651a0a1415e421a165bf7a243129fa7f78ef4ccfdd86669cf8ed2742
   docs/research/f01/03-language-and-parser.md: 514903bb21fd9b8b55efb55247a0acbeadb1d7f998eda183b7e0a6328b9d0d8c
   docs/research/f01/04-layout-and-loading.md: bb23c63754203a0ab15e1521f123f5b266dad4b552b20fa3059216621553d025

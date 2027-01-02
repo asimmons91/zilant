@@ -29,6 +29,9 @@ func (b *builder) extractRubyFile(fs *FileSummary, res *parser.Result, src []byt
 	if b == nil || res == nil || res.Program == nil || res.Program.Root == nil {
 		return
 	}
+	prevFile := b.currentFile
+	b.currentFile = fs
+	defer func() { b.currentFile = prevFile }()
 	if res.LimitExceeded() || hasInvalidUTF8Diag(res.Diagnostics) {
 		return
 	}
@@ -253,6 +256,7 @@ func (b *builder) walkRuby(n *syntax.Node, sc rubyScope, res *parser.Result, src
 	defer func() { b.rubyDepth-- }()
 	if b.rubyDepth > b.opts.MaxNestingDepth {
 		b.limits.add("nesting", b.opts.MaxNestingDepth, b.rubyDepth, "ruby")
+		addNestingLimitPhase(b.currentFile, "ruby")
 		return
 	}
 	loc := func(span syntax.Span) Location { return b.locFromParser(res, fileID, path, span) }

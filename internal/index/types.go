@@ -416,12 +416,14 @@ type FileSummary struct {
 	DeclarationCount      int                          `json:"declarationCount"`
 	ReferenceCount        int                          `json:"referenceCount"`
 	RenderTargetCount     int                          `json:"renderTargetCount"`
+	RelationCount         int                          `json:"-"`
 	DeclarationsObserved  int                          `json:"-"`
 	ReferencesObserved    int                          `json:"-"`
 	RelationsObserved     int                          `json:"-"`
 	RenderTargetsObserved int                          `json:"-"`
 	ConsumedFileBudget    bool                         `json:"-"`
 	ParseLimitPhases      []string                     `json:"-"`
+	NestingLimitPhases    []string                     `json:"-"`
 	Diagnostics           []diag.Diagnostic            `json:"diagnostics,omitempty"`
 	DiagnosticsObserved   int                          `json:"-"`
 	Reachability          loadgraph.ReachabilityStatus `json:"reachability,omitempty"`
@@ -435,6 +437,7 @@ func (f FileSummary) clone() FileSummary {
 	cp.Diagnostics = diag.Normalize(append([]diag.Diagnostic(nil), f.Diagnostics...))
 	cp.ExplicitTestRoots = append([]string(nil), f.ExplicitTestRoots...)
 	cp.ParseLimitPhases = append([]string(nil), f.ParseLimitPhases...)
+	cp.NestingLimitPhases = append([]string(nil), f.NestingLimitPhases...)
 	return cp
 }
 

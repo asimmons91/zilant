@@ -22,10 +22,20 @@ type Manager struct {
 	set                *IndexSet
 	pendingSyntaxRoots map[string]bool
 	optionsDirty       bool
+	sourceFS           workspace.FileSystem
+	sourceWS           workspace.Snapshot
+	hasSource          bool
+	syntaxOverlays     map[string]syntaxOverlay
+}
+
+type syntaxOverlay struct {
+	FileID  workspace.FileID
+	Abs     string
+	Content []byte
 }
 
 func NewManager(opts Options) *Manager {
-	return &Manager{opts: opts.normalized(), pendingSyntaxRoots: map[string]bool{}}
+	return &Manager{opts: opts.normalized(), pendingSyntaxRoots: map[string]bool{}, syntaxOverlays: map[string]syntaxOverlay{}}
 }
 
 // SetOptions replaces Manager options (e.g. resolved profile/config changes).
@@ -103,6 +113,13 @@ func (m *Manager) Build(ctx context.Context, fsys workspace.FileSystem, ws works
 	m.set = set
 	m.pendingSyntaxRoots = map[string]bool{}
 	m.optionsDirty = false
+	if fsys == nil {
+		fsys = workspace.OSFS{}
+	}
+	m.sourceFS = fsys
+	m.sourceWS = ws
+	m.hasSource = true
+	m.syntaxOverlays = map[string]syntaxOverlay{}
 	m.mu.Unlock()
 	return set, nil
 }
@@ -314,6 +331,13 @@ func (m *Manager) Update(ctx context.Context, fsys workspace.FileSystem, ws work
 		m.set = set
 		m.pendingSyntaxRoots = map[string]bool{}
 		m.optionsDirty = false
+		if fsys == nil {
+			fsys = workspace.OSFS{}
+		}
+		m.sourceFS = fsys
+		m.sourceWS = ws
+		m.hasSource = true
+		m.syntaxOverlays = map[string]syntaxOverlay{}
 		m.mu.Unlock()
 		return set, rebuilt, nil
 	}
@@ -326,6 +350,13 @@ func (m *Manager) Update(ctx context.Context, fsys workspace.FileSystem, ws work
 	m.set = set
 	m.pendingSyntaxRoots = map[string]bool{}
 	m.optionsDirty = false
+	if fsys == nil {
+		fsys = workspace.OSFS{}
+	}
+	m.sourceFS = fsys
+	m.sourceWS = ws
+	m.hasSource = true
+	m.syntaxOverlays = map[string]syntaxOverlay{}
 	m.mu.Unlock()
 	return set, rebuilt, nil
 }
@@ -349,6 +380,13 @@ func (m *Manager) Refresh(ctx context.Context, fsys workspace.FileSystem, ws wor
 	m.set = set
 	m.pendingSyntaxRoots = map[string]bool{}
 	m.optionsDirty = false
+	if fsys == nil {
+		fsys = workspace.OSFS{}
+	}
+	m.sourceFS = fsys
+	m.sourceWS = ws
+	m.hasSource = true
+	m.syntaxOverlays = map[string]syntaxOverlay{}
 	m.mu.Unlock()
 	return set, nil
 }
@@ -413,6 +451,52 @@ func (m *Manager) UpdateFileSyntax(ctx context.Context, fileID workspace.FileID,
 		}
 	}
 	generation := prev.generation + 1
+	overlays := m.copySyntaxOverlays()
+	currentOverlay := syntaxOverlay{
+		FileID:  resolvedID,
+		Abs:     workspace.JoinCanonical(resolvedID.Scope.Root, resolvedID.Path),
+		Content: append([]byte(nil), source...),
+	}
+	overlays[currentOverlay.Abs] = currentOverlay
+	if snapshotHasUnrecoveredTruncation(oldSnap) {
+		if opts.Metadata == nil {
+			opts.Metadata = oldSnap.metadataRegistry
+		}
+		if opts.Signatures == nil {
+			opts.Signatures = oldSnap.signatures
+		}
+		if opts.TypeEnvironment == nil {
+			opts.TypeEnvironment = oldSnap.typeEnvironment
+		}
+		rebuilt, ok, rerr := m.rebuildTruncatedRoot(ctx, oldSnap, opts, generation, overlays, len(prev.snapshots) > 1)
+		if rerr != nil {
+			return nil, rerr
+		}
+		if ok {
+			snaps := make([]*IndexSnapshot, 0, len(prev.snapshots))
+			for _, snap := range prev.snapshots {
+				if snap.root == oldSnap.root {
+					snaps = append(snaps, rebuilt)
+				} else {
+					snaps = append(snaps, cloneSnapshotForGeneration(snap, generation))
+				}
+			}
+			ws := workspace.Snapshot{WorkspaceRoots: prev.workspaceRoots, Revision: prev.workspaceRevision}
+			set := finalizeSet(ws, snaps, generation)
+			m.mu.Lock()
+			m.set = set
+			if m.pendingSyntaxRoots == nil {
+				m.pendingSyntaxRoots = map[string]bool{}
+			}
+			m.pendingSyntaxRoots[oldSnap.root] = true
+			if m.syntaxOverlays == nil {
+				m.syntaxOverlays = map[string]syntaxOverlay{}
+			}
+			m.syntaxOverlays[currentOverlay.Abs] = currentOverlay
+			m.mu.Unlock()
+			return set, nil
+		}
+	}
 	newSnap, err := mergeFileSyntax(ctx, oldSnap, fs, opts, generation)
 	if err != nil {
 		return nil, err
@@ -433,6 +517,10 @@ func (m *Manager) UpdateFileSyntax(ctx context.Context, fileID workspace.FileID,
 		m.pendingSyntaxRoots = map[string]bool{}
 	}
 	m.pendingSyntaxRoots[oldSnap.root] = true
+	if m.syntaxOverlays == nil {
+		m.syntaxOverlays = map[string]syntaxOverlay{}
+	}
+	m.syntaxOverlays[currentOverlay.Abs] = currentOverlay
 	m.mu.Unlock()
 	return set, nil
 }
@@ -583,6 +671,323 @@ func lessRelation(a, b Relation) bool {
 	return a.ID < b.ID
 }
 
+func snapshotHasUnrecoveredTruncation(s *IndexSnapshot) bool {
+	if s == nil {
+		return false
+	}
+	for _, f := range s.files {
+		if f.DeclarationsObserved > f.DeclarationCount ||
+			f.ReferencesObserved > f.ReferenceCount ||
+			f.RelationsObserved > f.RelationCount ||
+			f.RenderTargetsObserved > f.RenderTargetCount ||
+			f.DiagnosticsObserved > len(f.Diagnostics) {
+			return true
+		}
+	}
+	return false
+}
+
+type overlayFileSystem struct {
+	workspace.FileSystem
+	files map[string][]byte
+}
+
+func (o overlayFileSystem) contentFor(name string) ([]byte, bool) {
+	if len(o.files) == 0 {
+		return nil, false
+	}
+	b, ok := o.files[workspace.CanonicalAbsolute(name)]
+	return b, ok
+}
+
+func (o overlayFileSystem) ReadFile(name string) ([]byte, error) {
+	if b, ok := o.contentFor(name); ok {
+		return append([]byte(nil), b...), nil
+	}
+	return o.FileSystem.ReadFile(name)
+}
+
+func (o overlayFileSystem) ReadPrefix(name string, maxBytes int) ([]byte, error) {
+	if b, ok := o.contentFor(name); ok {
+		if maxBytes <= 0 {
+			maxBytes = 4096
+		}
+		if len(b) > maxBytes {
+			b = b[:maxBytes]
+		}
+		return append([]byte(nil), b...), nil
+	}
+	if pr, ok := o.FileSystem.(interface {
+		ReadPrefix(string, int) ([]byte, error)
+	}); ok {
+		return pr.ReadPrefix(name, maxBytes)
+	}
+	b, err := o.FileSystem.ReadFile(name)
+	if err != nil {
+		return nil, err
+	}
+	if maxBytes > 0 && len(b) > maxBytes {
+		b = b[:maxBytes]
+	}
+	return b, nil
+}
+
+func (m *Manager) copySyntaxOverlays() map[string]syntaxOverlay {
+	out := map[string]syntaxOverlay{}
+	if m == nil {
+		return out
+	}
+	for key, ov := range m.syntaxOverlays {
+		cp := ov
+		cp.Content = append([]byte(nil), ov.Content...)
+		out[key] = cp
+	}
+	return out
+}
+
+func workspaceSnapshotWithOverlays(base workspace.Snapshot, overlays map[string]syntaxOverlay, layout workspace.Layout) workspace.Snapshot {
+	ws := base
+	ws.Files = append([]workspace.FileRecord(nil), base.Files...)
+	recPos := make(map[string]int, len(ws.Files))
+	for i, rec := range ws.Files {
+		recPos[rec.ID.String()] = i
+	}
+	keys := make([]string, 0, len(overlays))
+	for key := range overlays {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		ov := overlays[key]
+		id := ov.FileID
+		if id.String() == "" {
+			continue
+		}
+		if pos, ok := recPos[id.String()]; ok {
+			rec := ws.Files[pos]
+			rec.Size = int64(len(ov.Content))
+			if rec.AbsPath == "" {
+				rec.AbsPath = ov.Abs
+			}
+			ws.Files[pos] = rec
+			continue
+		}
+		rel := workspace.CanonicalizeRelative(id.Path)
+		role, lang, category, assetKind := workspace.ClassifyWithLayout(rel, layout)
+		abs := ov.Abs
+		if abs == "" {
+			abs = workspace.JoinCanonical(id.Scope.Root, rel)
+		}
+		rec := workspace.FileRecord{
+			ID: id, AbsPath: abs, RawPath: rel,
+			Role: role, Language: lang, Category: category, AssetKind: assetKind,
+			Size: int64(len(ov.Content)), Mode: workspace.ModeWorkspaceSnapshot,
+		}
+		recPos[id.String()] = len(ws.Files)
+		ws.Files = append(ws.Files, rec)
+	}
+	sort.SliceStable(ws.Files, func(i, j int) bool { return ws.Files[i].ID.String() < ws.Files[j].ID.String() })
+	ws.Index = make(map[string]workspace.FileRecord, len(ws.Files))
+	for _, rec := range ws.Files {
+		ws.Index[rec.ID.String()] = rec
+	}
+	return ws
+}
+
+func markSnapshotFilesSyntaxOnly(ctx context.Context, snap *IndexSnapshot, overlayIDs, newFileIDs map[string]bool, oldFiles map[string]FileSummary) (*IndexSnapshot, error) {
+	if snap == nil {
+		return nil, fmt.Errorf("index: nil snapshot")
+	}
+	files := cloneFileSummarySlice(snap.files)
+	for i := range files {
+		key := files[i].ID.String()
+		if !overlayIDs[key] {
+			continue
+		}
+		if old, ok := oldFiles[key]; ok {
+			files[i].Role = old.Role
+			if old.Language != "" {
+				files[i].Language = old.Language
+			}
+			if old.RawPath != "" {
+				files[i].RawPath = old.RawPath
+			}
+			if old.Reachability != "" {
+				files[i].Reachability = old.Reachability
+			}
+			files[i].BootReachable = old.BootReachable
+			files[i].ExplicitTestRoots = append([]string(nil), old.ExplicitTestRoots...)
+			files[i].ConditionalCandidate = old.ConditionalCandidate
+		} else if newFileIDs[key] {
+			switch {
+			case files[i].Language == workspace.LangRuby:
+				files[i].Reachability = loadgraph.ReachabilityUnindexed
+				files[i].BootReachable = false
+				files[i].ExplicitTestRoots = nil
+				files[i].ConditionalCandidate = false
+			case files[i].Language == workspace.LangRBC || strings.HasSuffix(files[i].ID.Path, ".rbc"):
+				files[i].Status = FileCompiled
+				files[i].ParseStatus = "compiled-target"
+				files[i].SourceSHA256 = ""
+				files[i].SourceBytes = 0
+				files[i].SymbolCount = 0
+				files[i].DeclarationCount = 0
+				files[i].ReferenceCount = 0
+				files[i].RenderTargetCount = 0
+				files[i].RelationCount = 0
+				files[i].Diagnostics = nil
+				files[i].DiagnosticsObserved = 0
+				files[i].DeclarationsObserved = 0
+				files[i].ReferencesObserved = 0
+				files[i].RelationsObserved = 0
+				files[i].RenderTargetsObserved = 0
+				files[i].ParseLimitPhases = nil
+				files[i].NestingLimitPhases = nil
+				files[i].ConsumedFileBudget = false
+				if files[i].Reachability == "" {
+					files[i].Reachability = loadgraph.ReachabilityUnknown
+				}
+			}
+		}
+		if files[i].Status != FileNotApplicable && files[i].Status != FileCompiled {
+			files[i].Status = FileSyntaxOnly
+		}
+	}
+	parts := snapshotParts{
+		ctx: ctx, files: files, symbols: snap.symbols, references: snap.references,
+		relations: snap.relations, ambiguities: snap.ambiguities, renderTargets: snap.renderTargets,
+		renderSkips: snap.renderSkips, locals: snap.locals, diagnostics: snap.diagnostics,
+		limits: snap.limits, partial: true, contextStatus: snap.contextStatus,
+		root: snap.root, scopeKind: snap.scopeKind, metadata: snap.metadataRegistry,
+		signatures: snap.signatures, typeEnv: snap.typeEnvironment, loadGraph: snap.loadGraph,
+		profileID: snap.profileID, releaseVersion: snap.releaseVersion,
+		confidence: snap.profileConfidence, exact: snap.exactProfile,
+		versionSensitive: snap.versionSensitive, tier: snap.tier,
+		tierSource: snap.tierSource, tierStatus: snap.tierStatus,
+		engineStatuses: snap.engineStatuses, workspaceRevision: snap.workspaceRevision,
+		configRBSPaths: snap.configRBSPaths, bundledSigFiles: snap.bundledSigFiles,
+		maxQueryResults: snap.maxQueryResults, rbsAvailability: snap.rbsAvailability,
+		bundledAliases: snap.bundledAliases, visibilityOverrides: snap.visibilityOverrides,
+		sourceBytes: snap.sourceBytes, declObserved: snap.declObserved,
+		refObserved: snap.refObserved, relObserved: snap.relObserved,
+		rtObserved: snap.rtObserved, generation: snap.generation,
+	}
+	return finalizeSnapshot(parts)
+}
+
+func (m *Manager) storedSources() (workspace.FileSystem, workspace.Snapshot, bool) {
+	if m == nil {
+		return nil, workspace.Snapshot{}, false
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.sourceFS, m.sourceWS, m.hasSource
+}
+
+func (m *Manager) rebuildTruncatedRoot(ctx context.Context, oldSnap *IndexSnapshot, opts Options, generation uint64, overlays map[string]syntaxOverlay, multiRoot bool) (*IndexSnapshot, bool, error) {
+	fsys, ws, ok := m.storedSources()
+	if !ok || fsys == nil {
+		return nil, false, nil
+	}
+	opts = opts.normalized()
+	opts.Context = ctx
+	if opts.Metadata == nil {
+		reg, err := metadata.Default()
+		if err != nil {
+			return nil, false, err
+		}
+		opts.Metadata = reg
+	}
+	layout := workspace.LayoutFromRegistry(opts.Metadata)
+	if opts.Discovery.Layout != nil {
+		layout = *opts.Discovery.Layout
+	}
+	lgOpts := opts.LoadGraphOptions
+	if lgOpts.Registry == nil {
+		lgOpts.Registry = opts.Metadata
+	}
+	if lgOpts.Engine == nil {
+		lgOpts.Engine = opts.Engine
+	}
+	lgOpts.Context = ctx
+	if lgOpts.Layout == nil {
+		l := layout
+		lgOpts.Layout = &l
+	} else {
+		layout = *lgOpts.Layout
+	}
+	if len(lgOpts.Parser.Profile.DivergentSyntax) == 0 && opts.Parser.Profile.ID != "" {
+		lgOpts.Parser.Profile = opts.Parser.Profile
+	}
+	overlayFiles := make(map[string][]byte, len(overlays))
+	for _, ov := range overlays {
+		abs := ov.Abs
+		if abs == "" {
+			abs = workspace.JoinCanonical(ov.FileID.Scope.Root, ov.FileID.Path)
+		}
+		overlayFiles[workspace.CanonicalAbsolute(abs)] = append([]byte(nil), ov.Content...)
+	}
+	updatedWS := workspaceSnapshotWithOverlays(ws, overlays, layout)
+	known := map[string]bool{}
+	for _, rec := range updatedWS.Files {
+		known[rec.ID.String()] = true
+	}
+	for _, f := range oldSnap.files {
+		if !known[f.ID.String()] {
+			return nil, false, nil
+		}
+	}
+	oldFiles := make(map[string]FileSummary, len(oldSnap.files))
+	for _, f := range oldSnap.files {
+		oldFiles[f.ID.String()] = f.clone()
+	}
+	overlayIDs := map[string]bool{}
+	newIDs := map[string]bool{}
+	root := workspace.CanonicalAbsolute(oldSnap.root)
+	for _, ov := range overlays {
+		if workspace.CanonicalAbsolute(ov.FileID.Scope.Root) != root {
+			continue
+		}
+		key := ov.FileID.String()
+		overlayIDs[key] = true
+		if _, exists := oldFiles[key]; !exists {
+			newIDs[key] = true
+		}
+	}
+	overlay := overlayFileSystem{FileSystem: fsys, files: overlayFiles}
+	var graph *loadgraph.LoadGraph
+	buildMultiRoot := multiRoot
+	if len(newIDs) == 0 && oldSnap.loadGraph != nil {
+		// Existing-file syntax updates keep the previously supplied F18
+		// load graph/requires until the next F06/F18 snapshot.
+		graph = oldSnap.loadGraph
+	} else {
+		lg, err := loadgraph.Build(ctx, overlay, updatedWS, lgOpts)
+		if err != nil {
+			return nil, false, err
+		}
+		for _, g := range lg.Graphs() {
+			if workspace.CanonicalAbsolute(g.Root()) == root {
+				graph = g
+				break
+			}
+		}
+		buildMultiRoot = len(lg.Graphs()) > 1
+	}
+	if graph == nil {
+		return nil, false, nil
+	}
+	built, err := buildSnapshotForGraph(ctx, overlay, updatedWS, graph, opts, generation, buildMultiRoot)
+	if err != nil {
+		return nil, false, err
+	}
+	marked, err := markSnapshotFilesSyntaxOnly(ctx, built, overlayIDs, newIDs, oldFiles)
+	if err != nil {
+		return nil, false, err
+	}
+	return marked, true, nil
+}
+
 func sourceExtractionRank(s SourceKind) int {
 	switch s {
 	case SourceRuby:
@@ -626,13 +1031,6 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 	}
 	fsLimitKeys := map[string]bool{}
 	newLimitKeys := map[string]bool{}
-	for _, l := range fs.Limits {
-		key := l.Kind + "\x00" + l.Phase
-		fsLimitKeys[key] = true
-		if old, ok := limitsMap[key]; !ok || l.Observed > old.Observed {
-			limitsMap[key] = l
-		}
-	}
 	addLimit := func(kind string, limit, observed int, phase string) {
 		if limit <= 0 || observed <= limit {
 			return
@@ -686,11 +1084,16 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		baseBytes -= oldFS.SourceBytes
 	}
 	demotedPaths := map[string][]string{}
+	demotedDeclObs, demotedRefObs, demotedRelObs, demotedRtObs := 0, 0, 0, 0
 	for i := range files {
 		key := files[i].ID.String()
 		if !demoteKeys[key] {
 			continue
 		}
+		demotedDeclObs += files[i].DeclarationsObserved
+		demotedRefObs += files[i].ReferencesObserved
+		demotedRelObs += files[i].RelationsObserved
+		demotedRtObs += files[i].RenderTargetsObserved
 		baseBytes -= files[i].SourceBytes
 		demotedPaths[key] = []string{files[i].Path, files[i].RawPath}
 		dem := files[i].clone()
@@ -702,6 +1105,7 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		dem.DeclarationCount = 0
 		dem.ReferenceCount = 0
 		dem.RenderTargetCount = 0
+		dem.RelationCount = 0
 		dem.Diagnostics = nil
 		dem.DiagnosticsObserved = 0
 		dem.DeclarationsObserved = 0
@@ -709,6 +1113,7 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		dem.RelationsObserved = 0
 		dem.RenderTargetsObserved = 0
 		dem.ParseLimitPhases = nil
+		dem.NestingLimitPhases = nil
 		dem.ConsumedFileBudget = false
 		files[i] = dem
 	}
@@ -716,20 +1121,38 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		baseBytes = 0
 	}
 	fileLimited := maxFilesLimited
+	bytesGlobalLimited := false
 	newBytes := fs.File.SourceBytes
 	if maxFilesLimited {
 		// A MaxFiles-demoted file is skipped before reading/parsing; no bytes
 		// limit is attributed to it.
 	} else if fs.File.ParseStatus == "limit-exceeded" && newBytes == 0 {
-		// BuildFileSyntax rejected the single file from MaxTotalBytes.
+		// BuildFileSyntax rejected the single file from MaxTotalBytes; fresh
+		// builds attribute the rejected source's full bytes to the total.
 		fileLimited = true
+		bytesGlobalLimited = true
+		observed := baseBytes + fs.sourceLen
+		if observed <= opts.MaxTotalBytes {
+			observed = opts.MaxTotalBytes + 1
+		}
+		addLimit("bytes", opts.MaxTotalBytes, observed, "source")
 	} else if newBytes > 0 && baseBytes+newBytes > opts.MaxTotalBytes {
 		addLimit("bytes", opts.MaxTotalBytes, baseBytes+newBytes, "source")
 		fileLimited = true
+		bytesGlobalLimited = true
 	}
 	totalBytes := baseBytes + newBytes
 	if fileLimited {
 		totalBytes = baseBytes
+	}
+	if !maxFilesLimited && !bytesGlobalLimited {
+		for _, l := range fs.Limits {
+			key := l.Kind + "\x00" + l.Phase
+			fsLimitKeys[key] = true
+			if old, ok := limitsMap[key]; !ok || l.Observed > old.Observed {
+				limitsMap[key] = l
+			}
+		}
 	}
 	newProjectCount := len(candidateKeys)
 	if newProjectCount > opts.MaxFiles {
@@ -781,6 +1204,7 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		newFS.DeclarationCount = 0
 		newFS.ReferenceCount = 0
 		newFS.RenderTargetCount = 0
+		newFS.RelationCount = 0
 		newFS.Diagnostics = nil
 		newFS.DiagnosticsObserved = 0
 		newFS.DeclarationsObserved = 0
@@ -788,6 +1212,7 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		newFS.RelationsObserved = 0
 		newFS.RenderTargetsObserved = 0
 		newFS.ParseLimitPhases = nil
+		newFS.NestingLimitPhases = nil
 		newFS.ConsumedFileBudget = newIsSource && !maxFilesLimited
 		if found {
 			newFS.Role = oldFS.Role
@@ -826,17 +1251,41 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		}
 	} else {
 		newFS = fs.File.clone()
-		if sourceSyntax && fs.File.Status == FileSyntaxOnly {
-			newFS.Status = FileSyntaxOnly
-		} else if newFS.Status == FileSyntaxOnly {
-			newFS.Status = FileNotApplicable
+		if !sourceSyntax && strings.HasSuffix(newFS.Path, ".rbc") {
+			newFS.Status = FileCompiled
+			newFS.ParseStatus = "compiled-target"
+			newFS.SourceSHA256 = ""
+			newFS.SourceBytes = 0
+			newFS.SymbolCount = 0
+			newFS.DeclarationCount = 0
+			newFS.ReferenceCount = 0
+			newFS.RenderTargetCount = 0
+			newFS.RelationCount = 0
+			newFS.Diagnostics = nil
+			newFS.DiagnosticsObserved = 0
+			newFS.DeclarationsObserved = 0
+			newFS.ReferencesObserved = 0
+			newFS.RelationsObserved = 0
+			newFS.RenderTargetsObserved = 0
+			newFS.ParseLimitPhases = nil
+			newFS.NestingLimitPhases = nil
+			newFS.ConsumedFileBudget = false
+			if newFS.Reachability == "" {
+				newFS.Reachability = loadgraph.ReachabilityUnknown
+			}
+		} else {
+			if sourceSyntax && fs.File.Status == FileSyntaxOnly {
+				newFS.Status = FileSyntaxOnly
+			} else if newFS.Status == FileSyntaxOnly {
+				newFS.Status = FileNotApplicable
+			}
+			if newFS.Language == workspace.LangRuby && newFS.Status == FileSyntaxOnly {
+				newFS.Reachability = loadgraph.ReachabilityUnindexed
+			} else if newFS.Reachability == "" {
+				newFS.Reachability = loadgraph.ReachabilityNotApplicable
+			}
+			newFS.ConsumedFileBudget = newIsSource
 		}
-		if newFS.Language == workspace.LangRuby && newFS.Status == FileSyntaxOnly {
-			newFS.Reachability = loadgraph.ReachabilityUnindexed
-		} else if newFS.Reachability == "" {
-			newFS.Reachability = loadgraph.ReachabilityNotApplicable
-		}
-		newFS.ConsumedFileBudget = newIsSource
 	}
 	if fileLimited {
 		if found {
@@ -860,10 +1309,10 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		files = append(files, newFS)
 	}
 
-	newDeclObs := prev.declObserved - oldFS.DeclarationsObserved + newFS.DeclarationsObserved
-	newRefObs := prev.refObserved - oldFS.ReferencesObserved + newFS.ReferencesObserved
-	newRelObs := prev.relObserved - oldFS.RelationsObserved + newFS.RelationsObserved
-	newRtObs := prev.rtObserved - oldFS.RenderTargetsObserved + newFS.RenderTargetsObserved
+	newDeclObs := prev.declObserved - oldFS.DeclarationsObserved - demotedDeclObs + newFS.DeclarationsObserved
+	newRefObs := prev.refObserved - oldFS.ReferencesObserved - demotedRefObs + newFS.ReferencesObserved
+	newRelObs := prev.relObserved - oldFS.RelationsObserved - demotedRelObs + newFS.RelationsObserved
+	newRtObs := prev.rtObserved - oldFS.RenderTargetsObserved - demotedRtObs + newFS.RenderTargetsObserved
 	if newDeclObs < 0 {
 		newDeclObs = 0
 	}
@@ -1343,6 +1792,21 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 			delete(limitsMap, key)
 		}
 	}
+	remainingNestingPhases := map[string]bool{}
+	for _, f := range files {
+		for _, phase := range f.NestingLimitPhases {
+			remainingNestingPhases[phase] = true
+		}
+	}
+	for _, phase := range []string{"ruby", "rbs"} {
+		key := "nesting\x00" + phase
+		if fsLimitKeys[key] {
+			continue
+		}
+		if !remainingNestingPhases[phase] {
+			delete(limitsMap, key)
+		}
+	}
 	if diagObservedTotal <= opts.MaxDiagnostics && len(diags) <= opts.MaxDiagnostics && !fsLimitKeys["diagnostics\x00diagnostics"] {
 		delete(limitsMap, "diagnostics\x00diagnostics")
 	} else if diagObservedTotal > opts.MaxDiagnostics {
@@ -1405,6 +1869,7 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		files[i].DeclarationCount = countDeclarationsForFile(symbols, key)
 		files[i].ReferenceCount = countReferencesForFile(resolvedRefs, key)
 		files[i].RenderTargetCount = countRenderTargetsForFile(rtSymbols, key)
+		files[i].RelationCount = countRelationsForFile(resolvedRels, key)
 	}
 	parts := snapshotParts{
 		ctx:   ctx,

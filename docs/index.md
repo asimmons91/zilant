@@ -221,21 +221,25 @@ typed statuses, not guessed mappings.
 ### Type environment joins (F15)
 
 - `TypeEnvironment()` returns the immutable F15 environment supplied by the
-  caller only when its project/inline sources match this snapshot's files
-  (path and content hash where available), or `false` when absent or built for
-  another root/single-file scope; F15 environment diagnostics remain available
-  via `Environment.Diagnostics()` on a matching environment. `TypeJoin(query)`
+  caller only when its project/inline sources cover this snapshot's complete
+  source set in scope (path plus content hash where available), or `false` when
+  absent, built for another root/single-file scope, or a subset of the
+  snapshot's files; `Capabilities().TypeEnvironment` reflects the same
+  compatibility, and F15 environment diagnostics remain available via
+  `Environment.Diagnostics()` on a matching environment. `TypeJoin(query)`
   reads class/superclass/includes/generics/method/constant/declared-type
   resolved-type data from that environment; without an environment it returns
   `Status="unavailable"`, never re-running inference or emitting type
   diagnostics. With a scope-mismatched environment, project-derived lookups are
   refused (no cross-root/single-file leakage) while profile/core/API entities
-  remain queryable from snapshot availability/metadata. F19 snapshot
-  `Diagnostics` contains parser/RBS/inline/shared-encoding diagnostics, not
-  type-checker diagnostics. Conflicting declaration attributes are aggregated
-  conservatively (`Conflicting=true`, `StatusAmbiguous`, empty resolved
-  superclass/alias target, all source declarations and relations retained)
-  rather than choosing a winner.
+  remain queryable from snapshot availability/metadata; build-time namespace
+  extraction likewise consults the environment only when its sources match the
+  root's/scope's source set. F19 snapshot `Diagnostics` contains parser/RBS/
+  inline/shared-encoding diagnostics, not type-checker diagnostics. Conflicting
+  declaration attributes are aggregated conservatively (`Conflicting=true`,
+  `StatusAmbiguous`, empty resolved superclass/alias target even when only one
+  of several conflicting targets resolves, all source declarations and
+  relations retained) rather than choosing a winner.
 
 ### Load graph / role / reachability joins (F18)
 
@@ -320,11 +324,18 @@ a torn mix (`go test -race`).
   exceed a cap is retained as `not-indexed`/`limit-exceeded` (matching fresh
   build summary semantics); source-file/file-cap selection follows canonical
   `FileID` order, declaration/source ties follow extraction order (Ruby before
-  inline RBS), per-phase parse limits are tracked per file, and fixing a file
-  clears stale file-scoped/global limit statuses. F18 contextual roles plus
-  static `require` references from the load graph are preserved until the next
-  F18 snapshot. A later `Update`/`Refresh` restores full indexed status and
-  content.
+  inline RBS), per-phase parse and extractor-nesting limits are tracked per
+  file, discarded `MaxFiles`/bytes-limited updates do not inject their file
+  limits, and fixing a file clears stale file-scoped/global limit statuses.
+  Truncated data that cannot be recovered from materialized snapshot entries
+  (dropped declarations/references/relations/render targets/diagnostics) is
+  rebuilt in memory from the last supplied filesystem/workspace snapshot plus
+  accumulated per-file source overlays, with all pending files marked
+  `syntax-only`/partial and new Ruby files kept `unindexed` until F18 catches
+  up, so repeated syntax updates remain fresh-equivalent without writing files.
+  F18 contextual roles plus static `require` references from the load graph are
+  preserved until the next F18 snapshot. A later `Update`/`Refresh` restores
+  full indexed status and content from fresh F06/F18 snapshots.
 - `SetOptions(opts)` replaces options (e.g. profile/config changes); the next
   `Update`/`Refresh` conservatively rebuilds affected roots. The old set remains
   readable until the swap.
@@ -418,9 +429,9 @@ context, and partial flag.
   `ReportAllocs`. Provisional local-dev baselines (go1.27.5/linux/amd64,
   5 samples, 20% ns/bytes/allocs policy) are committed in
   `benchmarks/baselines.json` and checked by
-  `TestCommittedIndexBenchmarkBaselines`: ~44.6 ms build (~88 MB transient
-  allocations/494k allocs), ~44.9 ms update, ~23.3 ms syntax update, ~1.39 µs
-  lookup, ~1.46 µs references, ~7.06 µs document symbols, ~144 µs joins. All
+  `TestCommittedIndexBenchmarkBaselines`: ~50.5 ms build (~88 MB transient
+  allocations/497k allocs), ~47.8 ms update, ~24.2 ms syntax update, ~1.40 µs
+  lookup, ~1.44 µs references, ~7.12 µs document symbols, ~149 µs joins. All
   build/update timings are well within the DESIGN §1.8 ~1,000-line 150 ms
   readiness envelope; common queries are far inside M4's <200 ms startup / p95
   <100 ms completion/hover/signature budgets (measurement evidence only, not an

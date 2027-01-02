@@ -26,6 +26,7 @@ func TestTypeJoinGlobalLookup(t *testing.T) {
 	env, err := typecheck.Build(context.Background(), typecheck.Options{
 		ProfileID: "dragonruby-7.25",
 		RBSFiles:  []typecheck.File{{Path: "other/global.rbs", Content: []byte(rbs)}},
+		RubyFiles: []typecheck.File{{Path: "app/main.rb", Content: []byte("class Root; end\n")}},
 	})
 	if err != nil {
 		t.Fatal(err)

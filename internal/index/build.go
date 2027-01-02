@@ -644,6 +644,47 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 		explicitByRel[rel] = extra
 	}
 	processedExplicit := map[string]bool{}
+	if opts.TypeEnvironment != nil {
+		var pseudo []FileSummary
+		seenPseudo := map[string]bool{}
+		for _, node := range nodes {
+			isRBSNode := node.Role == workspace.RoleRBS || node.Language == workspace.LangRBS || strings.HasSuffix(node.ID.Path, ".rbs")
+			if !node.RubySource && !isRBSNode {
+				continue
+			}
+			if seenPseudo[node.ID.String()] {
+				continue
+			}
+			seenPseudo[node.ID.String()] = true
+			relNode := workspace.CanonicalizeRelative(node.ID.Path)
+			_, hasExplicit := explicitByRel[relNode]
+			fs := FileSummary{
+				ID: node.ID, Path: node.ID.Path, RawPath: node.RawPath,
+				Role: node.EffectiveRole(), Language: node.Language,
+				Status: FileIndexed, SourceSHA256: node.SourceSHA256,
+			}
+			if isRBSNode && !node.RubySource && !hasExplicit && !rbsPathSelected(relNode, configPatterns) {
+				fs.Status = FileNotApplicable
+				fs.ParseStatus = "not-configured-rbs"
+			}
+			pseudo = append(pseudo, fs)
+		}
+		for rel, extra := range explicitByRel {
+			fid := workspace.FileID{Scope: workspace.ScopeID{Kind: scopeKind, Root: root}, Path: rel}
+			if seenPseudo[fid.String()] {
+				continue
+			}
+			seenPseudo[fid.String()] = true
+			fs := FileSummary{ID: fid, Path: rel, RawPath: rel, Role: workspace.RoleRBS, Language: workspace.LangRBS, Status: FileIndexed}
+			if len(extra.Content) > 0 {
+				fs.SourceSHA256 = sha256Hex(extra.Content)
+			}
+			pseudo = append(pseudo, fs)
+		}
+		if !typeEnvMatchesSnapshot(opts.TypeEnvironment, pseudo) {
+			b.typeEnv = nil
+		}
+	}
 
 	nodeMap := map[string]loadgraph.FileNode{}
 	for _, n := range nodes {
@@ -795,6 +836,9 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 			if call.Status != loadgraph.CallExtracted || call.Resolution == nil {
 				continue
 			}
+			if call.Span.Start < 0 || call.Span.End < call.Span.Start || call.Span.End > len(data) {
+				continue
+			}
 			ref := Reference{
 				ID:   referenceID(node.ID, call.Span, ReferenceRequire, call.RawPath),
 				Kind: ReferenceRequire, Name: call.RawPath, Source: SourceRuby,
@@ -905,6 +949,7 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 		fs.DeclarationCount = countDeclarationsForFile(symbols, key)
 		fs.ReferenceCount = countReferencesForFile(references, key)
 		fs.RenderTargetCount = countRenderTargetsForFile(rtSymbols, key)
+		fs.RelationCount = countRelationsForFile(relations, key)
 	}
 	files := make([]FileSummary, 0, len(b.fileOrder))
 	for _, key := range b.fileOrder {
@@ -942,16 +987,30 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 	return finalizeSnapshot(parts)
 }
 
-func addParseLimitPhase(fs *FileSummary, phase string) {
-	if fs == nil || phase == "" {
-		return
+func addUniquePhase(list []string, phase string) []string {
+	if phase == "" {
+		return list
 	}
-	for _, p := range fs.ParseLimitPhases {
+	for _, p := range list {
 		if p == phase {
-			return
+			return list
 		}
 	}
-	fs.ParseLimitPhases = append(fs.ParseLimitPhases, phase)
+	return append(list, phase)
+}
+
+func addParseLimitPhase(fs *FileSummary, phase string) {
+	if fs == nil {
+		return
+	}
+	fs.ParseLimitPhases = addUniquePhase(fs.ParseLimitPhases, phase)
+}
+
+func addNestingLimitPhase(fs *FileSummary, phase string) {
+	if fs == nil {
+		return
+	}
+	fs.NestingLimitPhases = addUniquePhase(fs.NestingLimitPhases, phase)
 }
 
 func (b *builder) addFileDiagnostic(fs *FileSummary, d diag.Diagnostic) {
@@ -1272,21 +1331,30 @@ func resolveIndexReferencesAndRelations(b *builder, symbols map[string]Symbol) (
 		}
 		relations = append(relations, cp)
 	}
+	markConflicting := func(sym *Symbol) {
+		sym.Conflicting = true
+		if sym.Status == StatusDefinitive || sym.Status == StatusConditional {
+			sym.Status = StatusAmbiguous
+		}
+	}
 	for id, targets := range superclassTargets {
 		sym, ok := symbols[id]
 		if !ok {
 			continue
 		}
-		if len(targets) == 1 {
+		rawSet := map[string]bool{}
+		for _, d := range sym.Declarations {
+			if d.Superclass != "" {
+				rawSet[CanonicalNamespace(d.Superclass)] = true
+			}
+		}
+		if len(targets) == 1 && len(rawSet) <= 1 {
 			for t := range targets {
 				sym.Superclass = t
 			}
-		} else {
+		} else if len(targets) > 1 || len(rawSet) > 1 {
 			sym.Superclass = ""
-			sym.Conflicting = true
-			if sym.Status == StatusDefinitive || sym.Status == StatusConditional {
-				sym.Status = StatusAmbiguous
-			}
+			markConflicting(&sym)
 		}
 		symbols[id] = sym
 	}
@@ -1295,16 +1363,19 @@ func resolveIndexReferencesAndRelations(b *builder, symbols map[string]Symbol) (
 		if !ok {
 			continue
 		}
-		if len(targets) == 1 {
+		rawSet := map[string]bool{}
+		for _, d := range sym.Declarations {
+			if d.AliasTarget != "" {
+				rawSet[CanonicalNamespace(d.AliasTarget)] = true
+			}
+		}
+		if len(targets) == 1 && len(rawSet) <= 1 {
 			for t := range targets {
 				sym.AliasTarget = t
 			}
-		} else {
+		} else if len(targets) > 1 || len(rawSet) > 1 {
 			sym.AliasTarget = ""
-			sym.Conflicting = true
-			if sym.Status == StatusDefinitive || sym.Status == StatusConditional {
-				sym.Status = StatusAmbiguous
-			}
+			markConflicting(&sym)
 		}
 		symbols[id] = sym
 	}
@@ -1911,6 +1982,16 @@ func countRenderTargetsForFile(rts []RenderTargetSymbol, fileKey string) int {
 	return n
 }
 
+func countRelationsForFile(relations []Relation, fileKey string) int {
+	n := 0
+	for _, rel := range relations {
+		if rel.Location.FileID.String() == fileKey {
+			n++
+		}
+	}
+	return n
+}
+
 // BuildFileSyntax synchronously parses/indexes one file (M1/F13 extraction plus
 // static render-target symbols) without waiting for a full project build.
 func BuildFileSyntax(ctx context.Context, fileID workspace.FileID, source []byte, opts Options) (*FileSyntax, error) {
@@ -1985,11 +2066,15 @@ func buildFileSyntaxWithGraph(ctx context.Context, fileID workspace.FileID, sour
 		return &FileSyntax{
 			File: *fs, Diagnostics: diag.Normalize(append([]diag.Diagnostic(nil), b.diagnostics...)),
 			Limits: b.limits.list(), ContextStatus: ContextSyntaxOnly, Partial: true,
+			sourceLen: len(source),
 		}, nil
 	}
 	fs.SourceSHA256 = sha256Hex(source)
 	if lang == workspace.LangRuby || lang == workspace.LangRBS || role == workspace.RoleRBS {
 		fs.SourceBytes = len(source)
+	}
+	if b.typeEnv != nil && !typeEnvMatchesSnapshot(b.typeEnv, []FileSummary{*fs}) {
+		b.typeEnv = nil
 	}
 	var extractErr error
 	if lang == workspace.LangRuby {
@@ -2140,6 +2225,7 @@ func buildFileSyntaxWithGraph(ctx context.Context, fileID workspace.FileID, sour
 	fs.DeclarationCount = countDeclarationsForFile(symbols, fileID.String())
 	fs.ReferenceCount = countReferencesForFile(references, fileID.String())
 	fs.RenderTargetCount = len(rtOccurrences)
+	fs.RelationCount = countRelationsForFile(relations, fileID.String())
 	partial := len(limits) > 0 || fs.ParseStatus == "malformed" || fs.ParseStatus == "invalid-utf8" || fs.ParseStatus == "limit-exceeded"
 	fs.DeclarationsObserved = b.declObserved
 	fs.ReferencesObserved = b.refObserved
@@ -2177,6 +2263,7 @@ type FileSyntax struct {
 	ContextStatus       ContextStatus
 	Partial             bool
 	VisibilityOverrides map[string]string
+	sourceLen           int
 }
 
 func singleFileVisibilityOverrides(fs *FileSyntax) map[string]map[string]string {
@@ -2231,6 +2318,7 @@ func BuildSingleFile(ctx context.Context, fileID workspace.FileID, source []byte
 		symbolMap[sym.ID] = sym.clone()
 	}
 	b := newBuilder(ctx, opts, fileID.Scope.Root, fileID.Scope.Kind, nil)
+	b.typeEnv = nil
 	b.metadata = reg
 	b.signatures = sigView
 	b.profileID = profile.id

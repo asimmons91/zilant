@@ -121,7 +121,9 @@ query contracts/result caps/metadata/coverage/limits, in-memory F06 event
 updates, immediate single-file syntax updates, atomic swaps/cancellation/
 stale-result rejection) with MIT fixtures/manifest/expectations/coverage,
 deterministic snapshot/query golden, `FuzzIndex`, index benchmarks/baselines,
-`docs/index.md`, consumer mocks, and traceability F16 gap fold-in; PR review
-and user implementation sign-off pending. F16 gaps consumed by F19 remain
+`docs/index.md`, consumer mocks, and traceability F16 gap fold-in. The
+automated PR review/fix loop reached its 5-round cap at round 5 with all
+findings fixed and pushed to PR #14; manual review and user implementation
+sign-off are pending (not merged). F16 gaps consumed by F19 remain
 covered/deferred per F16/F17/F18 records; no M3-D1–M3-D22 decision changed and
 F27–F36 implementation has not started.

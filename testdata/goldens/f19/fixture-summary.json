@@ -2352,7 +2352,7 @@
         "renderTargets": true,
         "schemaVersion": 1,
         "symbols": true,
-        "typeEnvironment": true
+        "typeEnvironment": false
       },
       "coverage": {
         "ambiguities": 0,
@@ -2558,7 +2558,7 @@
         "renderTargets": true,
         "schemaVersion": 1,
         "symbols": true,
-        "typeEnvironment": true
+        "typeEnvironment": false
       },
       "coverage": {
         "ambiguities": 0,
