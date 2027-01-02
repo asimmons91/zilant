@@ -1,6 +1,7 @@
 package loadgraph
 
 import (
+	"context"
 	"fmt"
 	"sort"
 	"strings"
@@ -16,17 +17,31 @@ import (
 // independent Ruby parsing, regex scanning, or evaluation is performed.
 // Unknown/dynamic calls are returned as CallRecord skip records with no edge.
 func ExtractCalls(sourceID workspace.FileID, res *parser.Result) []CallRecord {
+	out, _ := extractCallsContext(context.Background(), sourceID, res)
+	return out
+}
+
+func extractCallsContext(ctx context.Context, sourceID workspace.FileID, res *parser.Result) ([]CallRecord, error) {
 	if res == nil || res.Program == nil || res.Program.Root == nil {
-		return nil
+		return nil, nil
 	}
 	if res.LimitExceeded() || hasInvalidUTF8(res.Diagnostics) {
-		return nil
+		return nil, nil
 	}
 	out := make([]CallRecord, 0)
+	visited := 0
+	var cancelErr error
 	var walk func(n *syntax.Node, reasons []string)
 	walk = func(n *syntax.Node, reasons []string) {
-		if n == nil {
+		if n == nil || cancelErr != nil {
 			return
+		}
+		visited++
+		if visited&255 == 0 {
+			if err := ctx.Err(); err != nil {
+				cancelErr = err
+				return
+			}
 		}
 		if n.Kind == syntax.NodeRequireCall {
 			out = append(out, extractRequireCall(sourceID, res.Source, n, reasons))
@@ -40,8 +55,14 @@ func ExtractCalls(sourceID workspace.FileID, res *parser.Result) []CallRecord {
 		}
 	}
 	walk(res.Program.Root, nil)
+	if cancelErr != nil {
+		return nil, cancelErr
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	sortCallRecords(out)
-	return out
+	return out, nil
 }
 
 func hasInvalidUTF8(diags []diag.Diagnostic) bool {
@@ -82,6 +103,13 @@ func contextReason(n *syntax.Node) string {
 		case "&&", "||", "and", "or":
 			return ContextConditional
 		}
+	case syntax.NodeAssignment:
+		switch n.Extra {
+		case "||=", "&&=":
+			return ContextConditional
+		}
+	case syntax.NodeElseClause:
+		return ContextConditional
 	case syntax.NodeSafeNavigationCall:
 		return ContextConditional
 	}
@@ -119,6 +147,7 @@ func extractRequireCall(source workspace.FileID, src []byte, node *syntax.Node, 
 	}
 	receiverNode := node.Child("receiver")
 	receiverLabel := ReceiverImplicit
+	safeNav := false
 	if receiverNode != nil {
 		start = receiverNode.Span.Start
 		rawReceiver := strings.TrimSpace(spanText(src, receiverNode.Span))
@@ -129,6 +158,12 @@ func extractRequireCall(source workspace.FileID, src []byte, node *syntax.Node, 
 			receiverLabel = ReceiverGTK
 		default:
 			receiverLabel = ReceiverUnsupported
+		}
+		if calleeNode != nil && calleeNode.Span.Start > receiverNode.Span.End {
+			gap := spanText(src, syntax.Span{Start: receiverNode.Span.End, End: calleeNode.Span.Start})
+			if strings.Contains(gap, "&.") {
+				safeNav = true
+			}
 		}
 	}
 	args := node.Child("args")
@@ -148,6 +183,10 @@ func extractRequireCall(source workspace.FileID, src []byte, node *syntax.Node, 
 		ArgForm:        ArgUnknown,
 		ContextReasons: append([]string(nil), reasons...),
 		Unconditional:  len(reasons) == 0,
+	}
+	if safeNav {
+		rec.ContextReasons = appendUniqueReason(rec.ContextReasons, ContextConditional)
+		rec.Unconditional = false
 	}
 	if receiverLabel == ReceiverUnsupported {
 		rec.Status = CallUnrecognizedReceiver

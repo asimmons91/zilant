@@ -175,8 +175,12 @@ Resolved static calls with a Ruby/compiled target produce `Edge`s:
   `MaxParseErrors` stops parsing further Ruby files with `skipped-limit`, and
   `MaxEdges` caps stored edge records (`partial` + `edges` limit); reachability
   traversal uses the accepted resolved call set deterministically.
-- Cancellation is checked through builds/updates/parses and returns the
-  context error promptly; canceled updates do not swap the previous snapshot.
+- Cancellation is checked through builds/updates/parses, extraction,
+  resolution, reachability, and edge construction and returns the context
+  error promptly; canceled updates do not swap the previous snapshot.
+  `Options.Context` is honored for builds/updates when the method context is
+  `nil` or `context.Background()`; an explicit non-background method context
+  takes precedence.
 - All query methods return defensive copies and are safe for concurrent readers
   (`go test -race`). No host absolute paths are exposed on `FileNode`/edge IDs
   beyond canonical F06 `ScopeID`/`FileID` identity; raw/display paths are

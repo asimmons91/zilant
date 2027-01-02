@@ -152,7 +152,12 @@ func buildGameGraph(ctx context.Context, fsys workspace.FileSystem, ws workspace
 	layout := *opts.Layout
 	var records []workspace.FileRecord
 	recordByID := map[string]workspace.FileRecord{}
-	for _, rec := range ws.Files {
+	for idx, rec := range ws.Files {
+		if idx&1023 == 0 {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+		}
 		if rec.ID.Scope.Kind != workspace.ScopeGameRoot || rec.ID.Scope.Root != g.root {
 			continue
 		}
@@ -258,7 +263,10 @@ func buildGameGraph(ctx context.Context, fsys workspace.FileSystem, ws workspace
 		} else {
 			node.ParseStatus = ParseParsed
 		}
-		extracted := ExtractCalls(node.ID, res)
+		extracted, err := extractCallsContext(ctx, node.ID, res)
+		if err != nil {
+			return nil, err
+		}
 		for _, call := range extracted {
 			observedCalls++
 			if len(g.calls) < opts.MaxCalls {
@@ -274,13 +282,24 @@ func buildGameGraph(ctx context.Context, fsys workspace.FileSystem, ws workspace
 	if parseErrors+skippedParseFiles > opts.MaxParseErrors {
 		limits.add("parse-errors", opts.MaxParseErrors, parseErrors+skippedParseFiles, "parse")
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	// Resolve extracted calls against exact-case F06 indexed paths.
 	for i := range g.calls {
+		if i&255 == 0 {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+		}
 		if g.calls[i].Status != CallExtracted {
 			continue
 		}
 		r := resolver.Resolve(g.calls[i].RawPath, g.calls[i].Callee, g.calls[i].Source.Path)
 		g.calls[i].Resolution = &r
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	g.rebuildCallIndexes()
 	// Reachability per root context.
@@ -294,7 +313,10 @@ func buildGameGraph(ctx context.Context, fsys workspace.FileSystem, ws workspace
 	g.bootReachMap = map[string]bool{}
 	g.explicitReach = map[string]map[string]bool{}
 	if g.boot.HasSelected {
-		reach, depthHit, depthObserved := g.bfsReach(g.boot.Selected, opts.MaxReachabilityDepth)
+		reach, depthHit, depthObserved, err := g.bfsReach(ctx, g.boot.Selected, opts.MaxReachabilityDepth)
+		if err != nil {
+			return nil, err
+		}
 		g.bootReachMap = reach
 		if depthHit {
 			limits.add("depth", opts.MaxReachabilityDepth, depthObserved, "reachability")
@@ -316,7 +338,10 @@ func buildGameGraph(ctx context.Context, fsys workspace.FileSystem, ws workspace
 		if !root.HasTarget || (root.Status != TargetResolved && root.Status != TargetCompiledTarget) {
 			continue
 		}
-		reach, depthHit, depthObserved := g.bfsReach(root.Target, opts.MaxReachabilityDepth)
+		reach, depthHit, depthObserved, err := g.bfsReach(ctx, root.Target, opts.MaxReachabilityDepth)
+		if err != nil {
+			return nil, err
+		}
 		g.explicitReach[root.ContextID] = reach
 		if depthHit {
 			limits.add("depth", opts.MaxReachabilityDepth, depthObserved, "reachability")
@@ -353,7 +378,12 @@ func buildGameGraph(ctx context.Context, fsys workspace.FileSystem, ws workspace
 	})
 	maxEdgesExceeded := false
 	observedEdges := 0
-	for _, call := range sortedCalls {
+	for callIdx, call := range sortedCalls {
+		if callIdx&255 == 0 {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+		}
 		if call.Status != CallExtracted || call.Resolution == nil {
 			continue
 		}
@@ -448,6 +478,9 @@ func buildGameGraph(ctx context.Context, fsys workspace.FileSystem, ws workspace
 		}
 	}
 	g.conditionalCandidateFiles = sortFileIDs(condFiles)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	g.limits = limits.list()
 	g.partial = len(g.limits) > 0
 	g.rebuildEdgeIndexes()
@@ -459,7 +492,10 @@ func buildGameGraph(ctx context.Context, fsys workspace.FileSystem, ws workspace
 	return g, nil
 }
 
-func buildFallbackGraph(root string, scopeKind workspace.ScopeKind, records []workspace.FileRecord, opts Options, limits *buildLimits) *LoadGraph {
+func buildFallbackGraph(ctx context.Context, root string, scopeKind workspace.ScopeKind, records []workspace.FileRecord, opts Options, limits *buildLimits) (*LoadGraph, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	g, _ := newBaseGraph(opts)
 	g.root = workspace.CanonicalAbsolute(root)
 	g.scopeKind = scopeKind
@@ -483,6 +519,9 @@ func buildFallbackGraph(root string, scopeKind workspace.ScopeKind, records []wo
 		records = records[:opts.MaxFiles]
 	}
 	for _, rec := range records {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		node := nodeFromRecord(rec, layout)
 		if node.RubySource {
 			node.ParseStatus = ParseNotIndexedNoRoot
@@ -516,7 +555,7 @@ func buildFallbackGraph(root string, scopeKind workspace.ScopeKind, records []wo
 	g.limits = limits.list()
 	g.partial = len(g.limits) > 0
 	g.coverage = computeCoverage(g)
-	return g
+	return g, nil
 }
 
 func dedupeStrings(in []string) []string {
@@ -703,10 +742,10 @@ func (g *LoadGraph) reachableRootContexts(source workspace.FileID) []string {
 	return out
 }
 
-func (g *LoadGraph) bfsReach(start workspace.FileID, maxDepth int) (map[string]bool, bool, int) {
+func (g *LoadGraph) bfsReach(ctx context.Context, start workspace.FileID, maxDepth int) (map[string]bool, bool, int, error) {
 	visited := map[string]bool{fileIDKey(start): true}
 	if _, ok := g.nodeByID[fileIDKey(start)]; !ok {
-		return visited, false, 0
+		return visited, false, 0, nil
 	}
 	type item struct {
 		id    workspace.FileID
@@ -716,10 +755,18 @@ func (g *LoadGraph) bfsReach(start workspace.FileID, maxDepth int) (map[string]b
 	depthHit := false
 	depthObserved := 0
 	for len(queue) > 0 {
+		if err := ctx.Err(); err != nil {
+			return nil, false, 0, err
+		}
 		cur := queue[0]
 		queue = queue[1:]
 		calls := g.callsBySource[fileIDKey(cur.id)]
-		for _, call := range calls {
+		for callIdx, call := range calls {
+			if callIdx&255 == 0 {
+				if err := ctx.Err(); err != nil {
+					return nil, false, 0, err
+				}
+			}
 			if call.Status != CallExtracted || !call.Unconditional || call.Resolution == nil {
 				continue
 			}
@@ -746,7 +793,7 @@ func (g *LoadGraph) bfsReach(start workspace.FileID, maxDepth int) (map[string]b
 			queue = append(queue, item{id: r.TargetID, depth: nextDepth})
 		}
 	}
-	return visited, depthHit, depthObserved
+	return visited, depthHit, depthObserved, nil
 }
 
 func countErrorDiagnostics(diags []diag.Diagnostic) int {

@@ -277,9 +277,18 @@
 
 ### F18 review/sign-off status
 
-- Implementation captured 2027-01-01 on `feat/f18-load-graph`; PR review/fix
-  loop and user implementation sign-off pending.
-- Automated repo code-review skill rounds (max 5): pending.
+- Implementation captured 2027-01-01 on `feat/f18-load-graph` (PR #13 open);
+  review/fix loop in progress; user implementation sign-off pending.
+- Round 1: 5 findings (short-circuit assignment `||=`/`&&=` conditional
+  context; `begin/rescue/else` and class-body `else` conditional context;
+  context cancellation through resolution/reachability/edges/fallback and
+  honoring `Options.Context`; safe-navigation `&.require` conditional context;
+  non-exact `Parser.Profile` VersionSensitive suppression) — all fixed and
+  pushed to PR #13.
+- Round 2: pending.
+- Automated repo code-review skill rounds (max 5): in progress.
+- Offline gates: green locally on the initial implementation commit; re-running
+  on final review-fix commit before merge.
 - F16 load-graph facts used read-only; no M3-D1–M3-D22 decision changed;
   F19+ implementation not started.
 

@@ -64,6 +64,20 @@ func (o Options) normalized() Options {
 	return o
 }
 
+func effectiveContext(ctx context.Context, opts Options) context.Context {
+	if opts.Context != nil && opts.Context != context.Background() &&
+		(ctx == nil || ctx == context.Background() || ctx == context.TODO()) {
+		return opts.Context
+	}
+	if ctx != nil {
+		return ctx
+	}
+	if opts.Context != nil {
+		return opts.Context
+	}
+	return context.Background()
+}
+
 // Callee names recognized for static load edges (F16 M3-LG-001..004).
 const (
 	CalleeRequire         = "require"

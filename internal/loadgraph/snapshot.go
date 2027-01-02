@@ -150,6 +150,7 @@ func Build(ctx context.Context, fsys workspace.FileSystem, ws workspace.Snapshot
 		ctx = context.Background()
 	}
 	opts = opts.normalized()
+	ctx = effectiveContext(ctx, opts)
 	opts.Context = ctx
 	return buildSnapshotWithReuse(ctx, fsys, ws, opts, nil, nil, true)
 }
@@ -165,6 +166,7 @@ func BuildWorkspace(ctx context.Context, fsys workspace.FileSystem, workspaceRoo
 		ctx = context.Background()
 	}
 	opts = opts.normalized()
+	ctx = effectiveContext(ctx, opts)
 	opts.Context = ctx
 	if opts.Layout == nil {
 		if opts.Registry != nil {
@@ -192,6 +194,12 @@ func BuildSingleFile(ctx context.Context, fsys workspace.FileSystem, absPath str
 	}
 	if ctx == nil {
 		ctx = context.Background()
+	}
+	opts = opts.normalized()
+	ctx = effectiveContext(ctx, opts)
+	opts.Context = ctx
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	abs := workspace.CanonicalAbsolute(absPath)
 	info, err := fsys.Lstat(abs)
@@ -237,14 +245,15 @@ func pathBase(p string) string {
 }
 
 func buildSnapshotWithReuse(ctx context.Context, fsys workspace.FileSystem, ws workspace.Snapshot, opts Options, prev *Snapshot, dirty map[string]bool, dirtyAll bool) (*Snapshot, error) {
-	if ctx == nil {
-		ctx = context.Background()
-	}
 	if fsys == nil {
 		fsys = workspace.OSFS{}
 	}
 	opts = opts.normalized()
+	ctx = effectiveContext(ctx, opts)
 	opts.Context = ctx
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if opts.Layout == nil {
 		if opts.Registry != nil {
 			layout := workspace.LayoutFromRegistry(opts.Registry)
@@ -355,7 +364,10 @@ func buildSnapshotWithReuse(ctx context.Context, fsys workspace.FileSystem, ws w
 				continue
 			}
 			lim := newBuildLimits()
-			g := buildFallbackGraph(grp.root, grp.scopeKind, grp.records, opts, lim)
+			g, err := buildFallbackGraph(ctx, grp.root, grp.scopeKind, grp.records, opts, lim)
+			if err != nil {
+				return nil, err
+			}
 			graphs = append(graphs, g)
 			allLimits = append(allLimits, g.limits...)
 		}
@@ -385,6 +397,9 @@ func buildSnapshotWithReuse(ctx context.Context, fsys workspace.FileSystem, ws w
 		graphs:            graphs,
 		graphByRoot:       byRoot,
 		limits:            allLimits,
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	snap.revision = computeSnapshotRevision(snap)
 	return snap, nil

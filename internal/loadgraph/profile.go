@@ -44,8 +44,8 @@ func resolveProfile(opts Options) profileInfo {
 				confidence = "fallback"
 			}
 		}
-		exact = opts.Parser.Profile.Exact || confidence == "exact"
-		versionSensitive = opts.Parser.Profile.VersionSensitive
+		exact = confidence == "exact"
+		versionSensitive = exact && opts.Parser.Profile.VersionSensitive
 		packID = opts.Parser.Profile.ID
 	} else if opts.Registry != nil && opts.Registry.Newest() != nil {
 		pack := opts.Registry.Newest()

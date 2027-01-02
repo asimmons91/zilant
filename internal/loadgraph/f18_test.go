@@ -1316,6 +1316,9 @@ func TestF18ProfileLayoutConsumptionAndReachabilityStates(t *testing.T) {
 	if id != "dragonruby-7.25" || ver != "7.25" || conf != "exact" || !exact || !vs {
 		t.Fatalf("exact profile = %q/%q/%q/%v/%v", id, ver, conf, exact, vs)
 	}
+	if cov := g.Coverage(); !cov.ExactProfile || !cov.VersionSensitive {
+		t.Fatalf("exact coverage profile flags = %+v", cov)
+	}
 	// Fallback/non-exact profiles suppress version-sensitive facts.
 	engineFallback := &engine.ResolvedEngine{
 		ProfileID: "dragonruby-7.25", ProfileVersion: "7.25", Confidence: "fallback",
@@ -1329,6 +1332,9 @@ func TestF18ProfileLayoutConsumptionAndReachabilityStates(t *testing.T) {
 	_, _, confFB, exactFB, vsFB := gFB.Profile()
 	if confFB != "fallback" || exactFB || vsFB {
 		t.Fatalf("fallback profile = %q/%v/%v", confFB, exactFB, vsFB)
+	}
+	if cov := gFB.Coverage(); cov.ExactProfile || cov.VersionSensitive {
+		t.Fatalf("fallback coverage profile flags = %+v", cov)
 	}
 	// Reachability state distinction.
 	info := g.Reachability(findPathNode(t, g, "app/ok.rb").ID)
@@ -1810,4 +1816,158 @@ func (m *f18ConsumerMock) consume(snap *Snapshot) {
 		_ = g.BootRoot()
 		_ = g.ExplicitTestRoots()
 	}
+}
+
+func TestF18Round1ReviewRegressions(t *testing.T) {
+	// 1. Short-circuit assignment operators are conditional contexts.
+	src := strings.Join([]string{
+		"SETTINGS ||= require 'app/settings'",
+		"loaded &&= require 'app/extra'",
+		"begin",
+		"  work",
+		"rescue",
+		"  require 'app/rescued'",
+		"else",
+		"  require 'app/begin_else'",
+		"end",
+		"class Foo",
+		"  begin",
+		"    work",
+		"  rescue",
+		"    require 'app/class_rescued'",
+		"  else",
+		"    require 'app/class_else'",
+		"  end",
+		"end",
+		"$gtk&.require 'app/safe_gtk'",
+		"self&.require_relative('safe_self')",
+		"",
+	}, "\n")
+	files := map[string]string{"/ws/game/app/main.rb": src}
+	for _, target := range []string{
+		"settings", "extra", "rescued", "begin_else", "class_rescued", "class_else",
+		"safe_gtk", "safe_self",
+	} {
+		files["/ws/game/app/"+target+".rb"] = "puts :" + target + "\n"
+	}
+	snap, _ := buildTestSnapshot(t, files, "/ws", Options{})
+	g, _ := snap.GraphForRoot("/ws/game")
+	if got := filePaths(g.BootReachable()); !reflect.DeepEqual(got, []string{"app/main.rb"}) {
+		t.Fatalf("conditional contexts leaked into boot reachability: %v", got)
+	}
+	if len(g.ConfirmedBootEdges()) != 0 {
+		t.Fatalf("conditional contexts produced confirmed boot edges: %+v", g.ConfirmedBootEdges())
+	}
+	candTargets := map[string]bool{}
+	for _, e := range g.ConditionalCandidates() {
+		candTargets[e.Target.Path] = true
+		if e.Reason != "conditional-context" || len(e.ContextReasons) == 0 {
+			t.Errorf("candidate edge missing context: %+v", e)
+		}
+	}
+	for _, path := range []string{
+		"app/settings.rb", "app/extra.rb", "app/rescued.rb", "app/begin_else.rb",
+		"app/class_rescued.rb", "app/class_else.rb", "app/safe_gtk.rb", "app/safe_self.rb",
+	} {
+		if !candTargets[path] {
+			t.Errorf("missing conditional candidate target %s in %v", path, candTargets)
+		}
+	}
+	for _, call := range g.Calls() {
+		if call.Callee == "" || call.Status != CallExtracted {
+			continue
+		}
+		if call.Unconditional {
+			t.Errorf("call should be conditional: %+v", call)
+		}
+	}
+	// 5. Non-exact Parser.Profile suppresses VersionSensitive.
+	fbSnap, _ := buildTestSnapshot(t, map[string]string{"/ws/game/app/main.rb": "puts 1\n"}, "/ws", Options{
+		Parser: parser.Options{Profile: syntax.Profile{
+			ID: "dragonruby-7.25", ReleaseVersion: "7.25", Confidence: "fallback",
+			Exact: false, VersionSensitive: true,
+		}},
+	})
+	fbGraph, _ := fbSnap.GraphForRoot("/ws/game")
+	_, _, conf, exact, vs := fbGraph.Profile()
+	if conf != "fallback" || exact || vs {
+		t.Fatalf("fallback parser profile exact=%v versionSensitive=%v", exact, vs)
+	}
+	if cov := fbGraph.Coverage(); cov.ExactProfile || cov.VersionSensitive {
+		t.Fatalf("fallback coverage profile flags = %+v", cov)
+	}
+}
+
+func TestF18CancellationMidBuildAndOptionsContext(t *testing.T) {
+	files := map[string]string{
+		"/ws/game/app/main.rb": "require 'app/a'\n",
+		"/ws/game/app/a.rb":    "puts :a\n",
+	}
+	baseFS := newMapFS(files)
+	ws, err := workspace.BuildSnapshot(baseFS, "/ws", workspace.DiscoveryOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	// Explicit method context wins.
+	if _, err := Build(ctx, baseFS, ws, Options{}); err == nil || !strings.Contains(err.Error(), "canceled") {
+		t.Fatalf("explicit canceled context err = %v", err)
+	}
+	// Options.Context is honored when method context is nil or Background.
+	if _, err := Build(nil, baseFS, ws, Options{Context: ctx}); err == nil || !strings.Contains(err.Error(), "canceled") {
+		t.Fatalf("Options.Context nil method err = %v", err)
+	}
+	if _, err := Build(context.Background(), baseFS, ws, Options{Context: ctx}); err == nil || !strings.Contains(err.Error(), "canceled") {
+		t.Fatalf("Options.Context Background method err = %v", err)
+	}
+	// Manager configured with Options.Context honors cancellation on nil ctx.
+	mgr := NewManager(baseFS, Options{Context: ctx})
+	if _, err := mgr.Build(nil, ws); err == nil || !strings.Contains(err.Error(), "canceled") {
+		t.Fatalf("manager Options.Context Build err = %v", err)
+	}
+	if _, _, err := mgr.Update(nil, ws, nil); err == nil || !strings.Contains(err.Error(), "canceled") {
+		t.Fatalf("manager Options.Context Update err = %v", err)
+	}
+	// Mid-build cancellation after the first file read aborts promptly.
+	readCtx, readCancel := context.WithCancel(context.Background())
+	wrapper := &cancelAfterReadFS{MapFS: baseFS, cancel: readCancel, cancelAfter: 1}
+	if _, err := Build(readCtx, wrapper, ws, Options{}); err == nil || !strings.Contains(err.Error(), "canceled") {
+		t.Fatalf("mid-build cancellation err = %v", err)
+	}
+	// bfsReach observes context cancellation directly.
+	live, err := Build(context.Background(), baseFS, ws, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lg, _ := live.GraphForRoot("/ws/game")
+	if _, _, _, err := lg.bfsReach(ctx, lg.BootRoot().Selected, 10); err == nil || !strings.Contains(err.Error(), "canceled") {
+		t.Fatalf("bfsReach canceled err = %v", err)
+	}
+	// Extraction observes context cancellation directly.
+	pres, err := parser.Parse(context.Background(), []byte("require 'app/a'\n"), parser.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := extractCallsContext(ctx, lg.BootRoot().Selected, pres); err == nil || !strings.Contains(err.Error(), "canceled") {
+		t.Fatalf("extractCallsContext canceled err = %v", err)
+	}
+}
+
+type cancelAfterReadFS struct {
+	*workspace.MapFS
+	cancel      context.CancelFunc
+	cancelAfter int
+	reads       int
+}
+
+func (f *cancelAfterReadFS) ReadFile(name string) ([]byte, error) {
+	data, err := f.MapFS.ReadFile(name)
+	if err == nil {
+		f.reads++
+		if f.reads >= f.cancelAfter {
+			f.cancel()
+		}
+	}
+	return data, err
 }
