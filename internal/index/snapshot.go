@@ -147,6 +147,7 @@ type IndexSnapshot struct {
 	metadataRegistry    *metadata.Registry
 	signatures          *rbssigs.ProfileView
 	typeEnvironment     *typecheck.Environment
+	typeEnvScoped       bool
 	rbsAvailability     map[string]string
 	bundledAliases      map[string][]string
 	visibilityOverrides map[string]map[string]string
@@ -569,6 +570,47 @@ type snapshotParts struct {
 	generation          uint64
 }
 
+func typeEnvMatchesSnapshot(env *typecheck.Environment, files []FileSummary) bool {
+	if env == nil {
+		return false
+	}
+	cov := env.Coverage()
+	for _, src := range cov.Sources {
+		if src.Layer == "core" || src.Layer == "dragonruby" || src.Role == "profile-signature" {
+			continue
+		}
+		p := strings.ReplaceAll(strings.TrimPrefix(strings.TrimSpace(src.Path), "./"), "\\", "/")
+		if p == "" {
+			continue
+		}
+		matched := false
+		for i := range files {
+			f := files[i]
+			for _, fp := range []string{f.Path, f.RawPath, f.ID.Path} {
+				fp = strings.ReplaceAll(strings.TrimPrefix(strings.TrimSpace(fp), "./"), "\\", "/")
+				if fp == "" {
+					continue
+				}
+				if p != fp && !strings.HasSuffix(p, "/"+fp) {
+					continue
+				}
+				if src.SHA256 != "" && f.SourceSHA256 != "" && src.SHA256 != f.SourceSHA256 {
+					continue
+				}
+				matched = true
+				break
+			}
+			if matched {
+				break
+			}
+		}
+		if !matched {
+			return false
+		}
+	}
+	return true
+}
+
 func finalizeSnapshot(parts snapshotParts) (*IndexSnapshot, error) {
 	ctx := parts.ctx
 	if ctx == nil {
@@ -615,6 +657,7 @@ func finalizeSnapshot(parts snapshotParts) (*IndexSnapshot, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	s.typeEnvScoped = typeEnvMatchesSnapshot(parts.typeEnv, s.files)
 	s.rbsAvailability = signatureAvailability(parts.signatures)
 	for k, v := range parts.rbsAvailability {
 		if v != "" {

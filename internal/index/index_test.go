@@ -909,7 +909,14 @@ end
 `)
 	env, err := typecheck.Build(context.Background(), typecheck.Options{
 		ProfileID: "dragonruby-7.25",
-		RBSFiles:  []typecheck.File{{Path: "sig/conf.rbs", Content: []byte("class Clash < SuperB\nend\nclass AliasClash = TargetA\nclass AliasClash = TargetB\n")}},
+		RBSFiles: []typecheck.File{{Path: "sig/conf.rbs", Content: []byte(`class Clash < SuperB
+end
+class AliasClash = TargetA
+class AliasClash = TargetB
+class Both
+  def m; end
+end
+`)}},
 		RubyFiles: []typecheck.File{{Path: "app/main.rb", Content: []byte("class SuperA; end\nclass SuperB; end\nclass TargetA; end\nclass TargetB; end\nclass Clash < SuperA\nend\n")}},
 	})
 	if err != nil {

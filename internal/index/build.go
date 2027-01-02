@@ -46,9 +46,7 @@ func Build(ctx context.Context, fsys workspace.FileSystem, ws workspace.Snapshot
 		if lgOpts.Engine == nil {
 			lgOpts.Engine = opts.Engine
 		}
-		if lgOpts.Context == nil {
-			lgOpts.Context = ctx
-		}
+		lgOpts.Context = ctx
 		if len(lgOpts.Parser.Profile.DivergentSyntax) == 0 && opts.Parser.Profile.ID != "" {
 			lgOpts.Parser.Profile = opts.Parser.Profile
 		}
@@ -603,6 +601,7 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 		if res.LimitExceeded() || diagnosticsHaveCode(res.Diagnostics, "rbs/limit-exceeded") {
 			fs.Status = FilePartial
 			fs.ParseStatus = "limit-exceeded"
+			addParseLimitPhase(fs, "rbs")
 			b.limits.add("parse-limit", 1, 1, "rbs")
 			syntaxPartial = true
 			return nil
@@ -684,10 +683,11 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 		}
 		if isRBS && hasExplicit {
 			processedExplicit[relNode] = true
+			processedSourceFiles++
+			fs.ConsumedFileBudget = true
 			if err := processRBS(fs, extra.Content, node.ID, node.ID.Path); err != nil {
 				return nil, err
 			}
-			processedSourceFiles++
 			continue
 		}
 		rec := recordByID[key]
@@ -710,6 +710,7 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 			continue
 		}
 		processedSourceFiles++
+		fs.ConsumedFileBudget = true
 		if over {
 			observed := opts.MaxTotalBytes + 1
 			if rec.Size > 0 && int(rec.Size) > remaining && totalBytes+int(rec.Size) > observed {
@@ -746,6 +747,7 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 		if res.LimitExceeded() || diagnosticsHaveCode(res.Diagnostics, "syntax/limit-exceeded") {
 			fs.Status = FilePartial
 			fs.ParseStatus = "limit-exceeded"
+			addParseLimitPhase(fs, "ruby")
 			b.limits.add("parse-limit", 1, 1, "ruby")
 			syntaxPartial = true
 			continue
@@ -783,6 +785,7 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 		if inlineRes.LimitExceeded {
 			fs.Status = FilePartial
 			fs.ParseStatus = "limit-exceeded"
+			addParseLimitPhase(fs, "inline-rbs")
 			b.limits.add("parse-limit", 1, 1, "inline-rbs")
 			syntaxPartial = true
 		}
@@ -844,6 +847,7 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 			return nil, err
 		}
 		processedSourceFiles++
+		fs.ConsumedFileBudget = true
 	}
 	// Available-only bundled profile signatures (sharing the MaxFiles budget
 	// with processed project source files).
@@ -936,6 +940,18 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 		generation: generation,
 	}
 	return finalizeSnapshot(parts)
+}
+
+func addParseLimitPhase(fs *FileSummary, phase string) {
+	if fs == nil || phase == "" {
+		return
+	}
+	for _, p := range fs.ParseLimitPhases {
+		if p == phase {
+			return
+		}
+	}
+	fs.ParseLimitPhases = append(fs.ParseLimitPhases, phase)
 }
 
 func (b *builder) addFileDiagnostic(fs *FileSummary, d diag.Diagnostic) {
@@ -1363,13 +1379,22 @@ func resolveIndexReferencesAndRelations(b *builder, symbols map[string]Symbol) (
 			}
 			targetCandidates, localCandidates := methodReferenceCandidates(cp, symbols, aliasTargets)
 			foundLocal := ""
+			acceptCandidate := func(sym Symbol, requireKind SymbolKind) bool {
+				if !IsCallableKind(sym.Kind) {
+					return false
+				}
+				if requireKind != "" && sym.Kind != requireKind {
+					return false
+				}
+				return true
+			}
 			for _, cand := range localCandidates {
-				if sym, ok := symbols[cand]; ok && IsCallableKind(sym.Kind) {
-					foundLocal = cand
+				if sym, ok := symbols[cand.id]; ok && acceptCandidate(sym, cand.requireKind) {
+					foundLocal = cand.id
 					break
 				}
-				if aliased, ok := aliasTargets[cand]; ok {
-					if sym, exists := symbols[aliased]; exists && IsCallableKind(sym.Kind) {
+				if aliased, ok := aliasTargets[cand.id]; ok {
+					if sym, exists := symbols[aliased]; exists && acceptCandidate(sym, cand.requireKind) {
 						foundLocal = aliased
 						break
 					}
@@ -1571,12 +1596,39 @@ func resolveLocalMethodOrAny(symbols map[string]Symbol, aliases map[string]strin
 	return "", ""
 }
 
-func methodReferenceCandidates(ref Reference, symbols map[string]Symbol, aliases map[string]string) (targetCandidates, localCandidates []string) {
-	enclosingOwner := ownerForResolution(symbols, ref.EnclosingSymbol)
-	enclosingKind := SymbolInstanceMethod
-	if sym, ok := symbols[ref.EnclosingSymbol]; ok {
-		enclosingKind = sym.Kind
+type localMethodCandidate struct {
+	id          string
+	requireKind SymbolKind
+}
+
+func enclosingDispatchKind(sym Symbol, hasSym bool) string {
+	if !hasSym {
+		return "instance"
 	}
+	switch sym.Kind {
+	case SymbolSingletonMethod:
+		return "singleton"
+	case SymbolModuleFunction:
+		return "module-function"
+	case SymbolClass, SymbolModule, SymbolInterface:
+		return "singleton"
+	case SymbolAlias:
+		if _, _, singleton, ok := SplitMethodID(sym.ID); ok && singleton {
+			return "singleton"
+		}
+		return "instance"
+	default:
+		if _, _, singleton, ok := SplitMethodID(sym.ID); ok && singleton {
+			return "singleton"
+		}
+		return "instance"
+	}
+}
+
+func methodReferenceCandidates(ref Reference, symbols map[string]Symbol, aliases map[string]string) (targetCandidates []string, localCandidates []localMethodCandidate) {
+	enclosingOwner := ownerForResolution(symbols, ref.EnclosingSymbol)
+	enclosingSym, enclosingFound := symbols[ref.EnclosingSymbol]
+	dispatchKind := enclosingDispatchKind(enclosingSym, enclosingFound)
 	addFallbackKernel := func() {
 		targetCandidates = append(targetCandidates,
 			CanonicalMethodID("Kernel", SymbolInstanceMethod, ref.Name),
@@ -1584,21 +1636,41 @@ func methodReferenceCandidates(ref Reference, symbols map[string]Symbol, aliases
 			CanonicalMethodID("Kernel", SymbolSingletonMethod, ref.Name),
 		)
 	}
+	seenLocal := map[string]bool{}
+	addLocal := func(id string, requireKind SymbolKind) {
+		if id == "" {
+			return
+		}
+		key := id + "\x00" + string(requireKind)
+		if seenLocal[key] {
+			return
+		}
+		seenLocal[key] = true
+		localCandidates = append(localCandidates, localMethodCandidate{id: id, requireKind: requireKind})
+	}
 	switch ref.Receiver {
 	case "":
 		owner := enclosingOwner
 		if owner == "" {
 			owner = "Object"
 		}
-		if enclosingKind == SymbolSingletonMethod || enclosingKind == SymbolModuleFunction {
-			localCandidates = append(localCandidates, CanonicalMethodID(owner, SymbolSingletonMethod, ref.Name))
+		switch dispatchKind {
+		case "singleton":
+			addLocal(CanonicalMethodID(owner, SymbolSingletonMethod, ref.Name), "")
+			targetCandidates = append(targetCandidates, CanonicalMethodID(owner, SymbolSingletonMethod, ref.Name))
+		case "module-function":
+			moduleFn := CanonicalMethodID(owner, SymbolModuleFunction, ref.Name)
+			addLocal(moduleFn, SymbolModuleFunction)
+			addLocal(CanonicalMethodID(owner, SymbolSingletonMethod, ref.Name), "")
+			targetCandidates = append(targetCandidates, moduleFn, CanonicalMethodID(owner, SymbolSingletonMethod, ref.Name))
+		default:
+			addLocal(CanonicalMethodID(owner, SymbolInstanceMethod, ref.Name), "")
+			targetCandidates = append(targetCandidates,
+				CanonicalMethodID(owner, SymbolInstanceMethod, ref.Name),
+				CanonicalMethodID(owner, SymbolSingletonMethod, ref.Name),
+				CanonicalMethodID(owner, SymbolModuleFunction, ref.Name),
+			)
 		}
-		localCandidates = append(localCandidates, CanonicalMethodID(owner, SymbolInstanceMethod, ref.Name))
-		targetCandidates = append(targetCandidates,
-			CanonicalMethodID(owner, SymbolInstanceMethod, ref.Name),
-			CanonicalMethodID(owner, SymbolSingletonMethod, ref.Name),
-			CanonicalMethodID(owner, SymbolModuleFunction, ref.Name),
-		)
 		if owner == "Object" {
 			addFallbackKernel()
 		} else {
@@ -1614,17 +1686,21 @@ func methodReferenceCandidates(ref Reference, symbols map[string]Symbol, aliases
 		if owner == "" {
 			owner = "Object"
 		}
-		if enclosingKind == SymbolSingletonMethod || enclosingKind == SymbolModuleFunction {
-			localCandidates = append(localCandidates,
-				CanonicalMethodID(owner, SymbolSingletonMethod, ref.Name),
-				CanonicalMethodID(owner, SymbolInstanceMethod, ref.Name),
-			)
-		} else {
-			localCandidates = append(localCandidates, CanonicalMethodID(owner, SymbolInstanceMethod, ref.Name))
+		switch dispatchKind {
+		case "singleton":
+			addLocal(CanonicalMethodID(owner, SymbolSingletonMethod, ref.Name), "")
+			targetCandidates = append(targetCandidates, CanonicalMethodID(owner, SymbolSingletonMethod, ref.Name))
+		case "module-function":
+			moduleFn := CanonicalMethodID(owner, SymbolModuleFunction, ref.Name)
+			addLocal(moduleFn, SymbolModuleFunction)
+			addLocal(CanonicalMethodID(owner, SymbolSingletonMethod, ref.Name), "")
+			targetCandidates = append(targetCandidates, moduleFn, CanonicalMethodID(owner, SymbolSingletonMethod, ref.Name))
+		default:
+			addLocal(CanonicalMethodID(owner, SymbolInstanceMethod, ref.Name), "")
+			targetCandidates = append(targetCandidates, CanonicalMethodID(owner, SymbolInstanceMethod, ref.Name))
 		}
 		targetCandidates = append(targetCandidates,
 			CanonicalMethodID(owner, SymbolSingletonMethod, ref.Name),
-			CanonicalMethodID(owner, SymbolInstanceMethod, ref.Name),
 			CanonicalMethodID(owner, SymbolModuleFunction, ref.Name),
 		)
 		addFallbackKernel()
@@ -1641,7 +1717,7 @@ func methodReferenceCandidates(ref Reference, symbols map[string]Symbol, aliases
 		}
 		// Explicit receiver calls target singleton methods (and module-function
 		// alternates via aliasTargets) rather than plain instance methods.
-		localCandidates = append(localCandidates, CanonicalMethodID(owner, SymbolSingletonMethod, ref.Name))
+		addLocal(CanonicalMethodID(owner, SymbolSingletonMethod, ref.Name), "")
 		targetCandidates = append(targetCandidates,
 			CanonicalMethodID(owner, SymbolSingletonMethod, ref.Name),
 			CanonicalMethodID(owner, SymbolModuleFunction, ref.Name),
@@ -1652,7 +1728,6 @@ func methodReferenceCandidates(ref Reference, symbols map[string]Symbol, aliases
 		}
 		targetCandidates = append(targetCandidates, ref.Name)
 	}
-	localCandidates = dedupeStrings(localCandidates)
 	targetCandidates = dedupeStrings(targetCandidates)
 	return targetCandidates, localCandidates
 }
@@ -1938,6 +2013,7 @@ func buildFileSyntaxWithGraph(ctx context.Context, fileID workspace.FileID, sour
 			fs.ParseStatus = "invalid-utf8"
 		} else if res.LimitExceeded() || diagnosticsHaveCode(res.Diagnostics, "syntax/limit-exceeded") {
 			fs.ParseStatus = "limit-exceeded"
+			addParseLimitPhase(fs, "ruby")
 			b.limits.add("parse-limit", 1, 1, "ruby")
 		} else {
 			if !res.FullyParsed {
@@ -1963,6 +2039,7 @@ func buildFileSyntaxWithGraph(ctx context.Context, fileID workspace.FileID, sour
 				}
 				if inlineRes.LimitExceeded {
 					fs.ParseStatus = "limit-exceeded"
+					addParseLimitPhase(fs, "inline-rbs")
 					b.limits.add("parse-limit", 1, 1, "inline-rbs")
 				}
 				b.extractInlineRBSFile(fs, res, inlineRes, fileID, fileID.Path)
@@ -2014,6 +2091,7 @@ func buildFileSyntaxWithGraph(ctx context.Context, fileID workspace.FileID, sour
 			fs.ParseStatus = "invalid-utf8"
 		} else if res.LimitExceeded() || diagnosticsHaveCode(res.Diagnostics, "rbs/limit-exceeded") {
 			fs.ParseStatus = "limit-exceeded"
+			addParseLimitPhase(fs, "rbs")
 			b.limits.add("parse-limit", 1, 1, "rbs")
 		} else {
 			if !res.FullyParsed {

@@ -25,16 +25,19 @@ func TestTypeJoinGlobalLookup(t *testing.T) {
 	rbs := "$direct_global: Integer\n"
 	env, err := typecheck.Build(context.Background(), typecheck.Options{
 		ProfileID: "dragonruby-7.25",
-		RBSFiles:  []typecheck.File{{Path: "sig/global.rbs", Content: []byte(rbs)}},
+		RBSFiles:  []typecheck.File{{Path: "other/global.rbs", Content: []byte(rbs)}},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	fsys := workspace.NewMapFS()
-	for _, d := range []string{"/globws", "/globws/game", "/globws/game/app"} {
+	for _, d := range []string{"/globws", "/globws/game", "/globws/game/app", "/globws/game/other"} {
 		fsys.AddDir(d)
 	}
 	fsys.AddFile("/globws/game/app/main.rb", "class Root; end\n")
+	// Inventory includes the RBS path (unconfigured so not indexed as symbols),
+	// allowing the F15 direct-environment global lookup path within scope.
+	fsys.AddFile("/globws/game/other/global.rbs", rbs)
 	set2, err := BuildWorkspace(context.Background(), fsys, "/globws", Options{Engine: fixtureEngine(), TypeEnvironment: env, SkipBundledSignatures: true})
 	if err != nil {
 		t.Fatal(err)

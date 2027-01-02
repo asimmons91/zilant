@@ -187,12 +187,13 @@ func TestUpdateFileSyntaxEnforcesLimits(t *testing.T) {
 	})
 	t.Run("files", func(t *testing.T) {
 		mgr, _, _ := buildSimpleManager(t, initial, Options{SkipBundledSignatures: true, MaxFiles: 1})
-		set, err := mgr.UpdateFileSyntax(ctx, helperID, []byte("class B; end\n"))
+		laterID := workspace.FileID{Scope: workspace.ScopeID{Kind: workspace.ScopeGameRoot, Root: "/limws/game"}, Path: "app/zz_helper.rb"}
+		set, err := mgr.UpdateFileSyntax(ctx, laterID, []byte("class B; end\n"))
 		if err != nil {
 			t.Fatal(err)
 		}
 		snap, _ := set.SnapshotForRoot("/limws/game")
-		fs := snap.FileByPath("app/helper.rb")
+		fs := snap.FileByPath("app/zz_helper.rb")
 		if !fs.Found || fs.File.Status != FileNotIndexed || fs.File.ParseStatus != "limit-exceeded" || !hasLimit(snap, "files") {
 			t.Fatalf("file cap not enforced: summary=%+v limits=%+v", fs.File, snap.Limits())
 		}

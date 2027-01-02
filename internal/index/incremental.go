@@ -537,15 +537,18 @@ func isSourceFileSummary(f FileSummary) bool {
 	if f.Role != workspace.RoleRBS && f.Language != workspace.LangRBS && f.Language != workspace.LangRuby {
 		return false
 	}
-	switch f.Status {
-	case FileIndexed, FileSyntaxOnly, FilePartial:
-		return true
-	case FileError:
+	if f.Status == FileNotApplicable && f.ParseStatus == "not-configured-rbs" {
+		return false
+	}
+	if f.Status == FileError {
 		// Only invalid-UTF-8 files were actually processed/read; read-error and
 		// out-of-scope summaries never consumed the source-file budget.
 		return f.ParseStatus == "invalid-utf8"
 	}
-	return false
+	// Indexed/syntax-only/partial/not-indexed source summaries are candidates;
+	// bytes-limited summaries consumed the fresh-build file budget before being
+	// marked not-indexed/limit-exceeded.
+	return true
 }
 
 func lessReference(a, b Reference) bool {
@@ -580,6 +583,23 @@ func lessRelation(a, b Relation) bool {
 	return a.ID < b.ID
 }
 
+func sourceExtractionRank(s SourceKind) int {
+	switch s {
+	case SourceRuby:
+		return 0
+	case SourceInlineRBS:
+		return 1
+	case SourceProjectRBS:
+		return 2
+	case SourceProfileSignature:
+		return 3
+	case SourceFallback:
+		return 4
+	default:
+		return 5
+	}
+}
+
 func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, opts Options, generation uint64) (*IndexSnapshot, error) {
 	if prev == nil || fs == nil {
 		return nil, fmt.Errorf("index: invalid syntax update")
@@ -605,6 +625,7 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		limitsMap[l.Kind+"\x00"+l.Phase] = l
 	}
 	fsLimitKeys := map[string]bool{}
+	newLimitKeys := map[string]bool{}
 	for _, l := range fs.Limits {
 		key := l.Kind + "\x00" + l.Phase
 		fsLimitKeys[key] = true
@@ -617,45 +638,92 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 			return
 		}
 		key := kind + "\x00" + phase
+		newLimitKeys[key] = true
 		if old, ok := limitsMap[key]; !ok || observed > old.Observed {
 			limitsMap[key] = LimitStatus{Kind: kind, Limit: limit, Observed: observed, Phase: phase}
 		}
 	}
 
 	// Global file/byte caps apply to the merged project state just as in a
-	// fresh build. A file that would exceed a cap is retained as an explicit
-	// not-indexed/limit-exceeded summary without injecting its declarations.
-	baseBytes := prev.sourceBytes
-	if found {
-		baseBytes -= oldFS.SourceBytes
-	}
-	if baseBytes < 0 {
-		baseBytes = 0
-	}
-	processedCount := 0
+	// fresh build. Source candidates are considered in canonical FileID order:
+	// the first MaxFiles candidates consume the file budget (including files
+	// later bytes/parse-limited), and later candidates are demoted to explicit
+	// not-indexed/limit-exceeded summaries without injecting their data.
+	sourceSyntax := fs.File.Role == workspace.RoleRBS || fs.File.Language == workspace.LangRBS || fs.File.Language == workspace.LangRuby
+	newIsSource := sourceSyntax && !(fs.File.Status == FileNotApplicable && fs.File.ParseStatus == "not-configured-rbs")
+	candidateKeys := make([]string, 0, len(files)+1)
 	for _, f := range files {
 		if f.ID.String() == fileKey {
 			continue
 		}
 		if isSourceFileSummary(f) {
-			processedCount++
+			candidateKeys = append(candidateKeys, f.ID.String())
 		}
 	}
-	sourceSyntax := fs.File.Role == workspace.RoleRBS || fs.File.Language == workspace.LangRBS || fs.File.Language == workspace.LangRuby
-	newIsSource := sourceSyntax && !(fs.File.Status == FileNotApplicable && fs.File.ParseStatus == "not-configured-rbs")
-	fileLimited := false
-	maxFilesLimited := false
-	if newIsSource && processedCount >= opts.MaxFiles {
-		addLimit("files", opts.MaxFiles, processedCount+1, "source")
-		fileLimited = true
-		maxFilesLimited = true
+	if newIsSource {
+		candidateKeys = append(candidateKeys, fileKey)
 	}
+	sort.Strings(candidateKeys)
+	filePos := -1
+	for i, k := range candidateKeys {
+		if k == fileKey {
+			filePos = i
+			break
+		}
+	}
+	maxFilesLimited := newIsSource && filePos >= opts.MaxFiles
+	demoteKeys := map[string]bool{}
+	for i, k := range candidateKeys {
+		if i >= opts.MaxFiles && k != fileKey {
+			demoteKeys[k] = true
+		}
+	}
+	if len(candidateKeys) > opts.MaxFiles {
+		addLimit("files", opts.MaxFiles, opts.MaxFiles+1, "source")
+	}
+	baseBytes := prev.sourceBytes
+	if found {
+		baseBytes -= oldFS.SourceBytes
+	}
+	demotedPaths := map[string][]string{}
+	for i := range files {
+		key := files[i].ID.String()
+		if !demoteKeys[key] {
+			continue
+		}
+		baseBytes -= files[i].SourceBytes
+		demotedPaths[key] = []string{files[i].Path, files[i].RawPath}
+		dem := files[i].clone()
+		dem.Status = FileNotIndexed
+		dem.ParseStatus = "limit-exceeded"
+		dem.SourceBytes = 0
+		dem.SourceSHA256 = ""
+		dem.SymbolCount = 0
+		dem.DeclarationCount = 0
+		dem.ReferenceCount = 0
+		dem.RenderTargetCount = 0
+		dem.Diagnostics = nil
+		dem.DiagnosticsObserved = 0
+		dem.DeclarationsObserved = 0
+		dem.ReferencesObserved = 0
+		dem.RelationsObserved = 0
+		dem.RenderTargetsObserved = 0
+		dem.ParseLimitPhases = nil
+		dem.ConsumedFileBudget = false
+		files[i] = dem
+	}
+	if baseBytes < 0 {
+		baseBytes = 0
+	}
+	fileLimited := maxFilesLimited
 	newBytes := fs.File.SourceBytes
-	if fs.File.ParseStatus == "limit-exceeded" && newBytes == 0 {
+	if maxFilesLimited {
+		// A MaxFiles-demoted file is skipped before reading/parsing; no bytes
+		// limit is attributed to it.
+	} else if fs.File.ParseStatus == "limit-exceeded" && newBytes == 0 {
 		// BuildFileSyntax rejected the single file from MaxTotalBytes.
 		fileLimited = true
-	}
-	if newBytes > 0 && baseBytes+newBytes > opts.MaxTotalBytes {
+	} else if newBytes > 0 && baseBytes+newBytes > opts.MaxTotalBytes {
 		addLimit("bytes", opts.MaxTotalBytes, baseBytes+newBytes, "source")
 		fileLimited = true
 	}
@@ -663,10 +731,9 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 	if fileLimited {
 		totalBytes = baseBytes
 	}
-
-	newProjectCount := processedCount
-	if newIsSource && !maxFilesLimited {
-		newProjectCount++
+	newProjectCount := len(candidateKeys)
+	if newProjectCount > opts.MaxFiles {
+		newProjectCount = opts.MaxFiles
 	}
 	newBudget := opts.MaxFiles - newProjectCount
 	if newBudget < 0 {
@@ -720,6 +787,8 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		newFS.ReferencesObserved = 0
 		newFS.RelationsObserved = 0
 		newFS.RenderTargetsObserved = 0
+		newFS.ParseLimitPhases = nil
+		newFS.ConsumedFileBudget = newIsSource && !maxFilesLimited
 		if found {
 			newFS.Role = oldFS.Role
 			newFS.Language = oldFS.Language
@@ -747,6 +816,7 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 				newFS.Status = fs.File.Status
 				newFS.ParseStatus = fs.File.ParseStatus
 			}
+			newFS.ConsumedFileBudget = newIsSource
 			if oldFS.Reachability != "" {
 				newFS.Reachability = oldFS.Reachability
 			}
@@ -766,6 +836,7 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		} else if newFS.Reachability == "" {
 			newFS.Reachability = loadgraph.ReachabilityNotApplicable
 		}
+		newFS.ConsumedFileBudget = newIsSource
 	}
 	if fileLimited {
 		if found {
@@ -845,6 +916,9 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		overrides = map[string]map[string]string{}
 	}
 	delete(overrides, fileKey)
+	for key := range demoteKeys {
+		delete(overrides, key)
+	}
 	if !fileLimited && len(fs.VisibilityOverrides) > 0 {
 		inner := make(map[string]string, len(fs.VisibilityOverrides))
 		for id, vis := range fs.VisibilityOverrides {
@@ -853,11 +927,14 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		overrides[fileKey] = inner
 	}
 	effectiveVisibility := effectiveVisibilityOverrides(overrides)
+	skipDataKey := func(key string) bool {
+		return key == fileKey || demoteKeys[key]
+	}
 
 	rawDecls := map[string][]Declaration{}
 	for _, sym := range prev.symbols {
 		for _, d := range sym.Declarations {
-			if d.Location.FileID.String() == fileKey {
+			if skipDataKey(d.Location.FileID.String()) {
 				continue
 			}
 			if trimBundled && d.Source == SourceProfileSignature && !keepBundled[d.Location.Path] {
@@ -901,8 +978,9 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 			if entries[i].id != entries[j].id {
 				return entries[i].id < entries[j].id
 			}
-			if entries[i].d.Source != entries[j].d.Source {
-				return entries[i].d.Source < entries[j].d.Source
+			ri, rj := sourceExtractionRank(entries[i].d.Source), sourceExtractionRank(entries[j].d.Source)
+			if ri != rj {
+				return ri < rj
 			}
 			return entries[i].d.ID < entries[j].d.ID
 		})
@@ -927,7 +1005,7 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 
 	ambs := make([]AmbiguityRecord, 0, len(prev.ambiguities)+len(fs.Ambiguities))
 	for _, a := range prev.ambiguities {
-		if a.Location.FileID.String() != fileKey {
+		if !skipDataKey(a.Location.FileID.String()) {
 			ambs = append(ambs, a.clone())
 		}
 	}
@@ -969,7 +1047,7 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 
 	refs := make([]Reference, 0, len(prev.references)+len(fs.References))
 	for _, r := range prev.references {
-		if r.Location.FileID.String() == fileKey {
+		if skipDataKey(r.Location.FileID.String()) {
 			continue
 		}
 		if trimBundled && r.Source == SourceProfileSignature && !keepBundled[r.Location.Path] {
@@ -1003,7 +1081,7 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 	}
 	rels := make([]Relation, 0, len(prev.relations)+len(fs.Relations))
 	for _, r := range prev.relations {
-		if r.Location.FileID.String() == fileKey {
+		if skipDataKey(r.Location.FileID.String()) {
 			continue
 		}
 		if trimBundled && r.Source == SourceProfileSignature && !keepBundled[r.Location.Path] {
@@ -1070,17 +1148,17 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		cp := rt.clone()
 		var decls, occ, locs []RenderTargetOccurrence
 		for _, o := range cp.Declarations {
-			if o.Location.FileID.String() != fileKey {
+			if !skipDataKey(o.Location.FileID.String()) {
 				decls = append(decls, o.clone())
 			}
 		}
 		for _, o := range cp.Occurrences {
-			if o.Location.FileID.String() != fileKey {
+			if !skipDataKey(o.Location.FileID.String()) {
 				occ = append(occ, o.clone())
 			}
 		}
 		for _, o := range cp.Locations {
-			if o.Location.FileID.String() != fileKey {
+			if !skipDataKey(o.Location.FileID.String()) {
 				locs = append(locs, o.clone())
 			}
 		}
@@ -1173,7 +1251,7 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 	}
 	skips := make([]RenderTargetSkip, 0, len(prev.renderSkips)+len(fs.RenderTargetSkips))
 	for _, s := range prev.renderSkips {
-		if s.Location.FileID.String() != fileKey {
+		if !skipDataKey(s.Location.FileID.String()) {
 			skips = append(skips, s.clone())
 		}
 	}
@@ -1182,7 +1260,7 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 	}
 	locals := make([]LocalBinding, 0, len(prev.locals)+len(fs.LocalBindings))
 	for _, lb := range prev.locals {
-		if lb.Location.FileID.String() != fileKey {
+		if !skipDataKey(lb.Location.FileID.String()) {
 			locals = append(locals, lb)
 		}
 	}
@@ -1194,6 +1272,13 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 	for _, p := range []string{oldFS.Path, oldFS.RawPath} {
 		if p != "" {
 			dropPaths[p] = true
+		}
+	}
+	for _, paths := range demotedPaths {
+		for _, p := range paths {
+			if p != "" {
+				dropPaths[p] = true
+			}
 		}
 	}
 	if !fileLimited {
@@ -1243,22 +1328,19 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 	}
 	// Recompute file-scoped/global limit evidence so fixing a file clears
 	// stale limit statuses from the previous generation.
-	otherLimitFile := false
+	remainingPhases := map[string]bool{}
 	for _, f := range files {
-		if f.ID.String() == fileKey {
-			continue
-		}
-		if f.ParseStatus == "limit-exceeded" {
-			otherLimitFile = true
-			break
+		for _, phase := range f.ParseLimitPhases {
+			remainingPhases[phase] = true
 		}
 	}
-	if !otherLimitFile {
-		for _, phase := range []string{"ruby", "rbs", "inline-rbs"} {
-			key := "parse-limit\x00" + phase
-			if !fsLimitKeys[key] {
-				delete(limitsMap, key)
-			}
+	for _, phase := range []string{"ruby", "rbs", "inline-rbs"} {
+		key := "parse-limit\x00" + phase
+		if fsLimitKeys[key] {
+			continue
+		}
+		if !remainingPhases[phase] {
+			delete(limitsMap, key)
 		}
 	}
 	if diagObservedTotal <= opts.MaxDiagnostics && len(diags) <= opts.MaxDiagnostics && !fsLimitKeys["diagnostics\x00diagnostics"] {
@@ -1272,19 +1354,22 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		if f.ID.String() == fileKey {
 			continue
 		}
-		if f.ParseStatus == "limit-exceeded" && f.Status == FileNotIndexed {
+		if f.ConsumedFileBudget && f.ParseStatus == "limit-exceeded" && f.Status == FileNotIndexed {
 			otherBytesLimit = true
 			break
 		}
 	}
-	if totalBytes < opts.MaxTotalBytes && !fsLimitKeys["bytes\x00source"] && !fileLimited && !otherBytesLimit {
+	if totalBytes <= opts.MaxTotalBytes && !fsLimitKeys["bytes\x00source"] && !newLimitKeys["bytes\x00source"] && !fileLimited && !otherBytesLimit {
 		delete(limitsMap, "bytes\x00source")
+	}
+	if len(candidateKeys) <= opts.MaxFiles && !fsLimitKeys["files\x00source"] && !newLimitKeys["files\x00source"] {
+		delete(limitsMap, "files\x00source")
 	}
 	materializedDecls := 0
 	for _, sym := range symbols {
 		materializedDecls += len(sym.Declarations)
 	}
-	if len(symbols) < opts.MaxSymbols && !fsLimitKeys["symbols\x00symbols"] {
+	if len(symbols) <= opts.MaxSymbols && !fsLimitKeys["symbols\x00symbols"] && !newLimitKeys["symbols\x00symbols"] {
 		delete(limitsMap, "symbols\x00symbols")
 	}
 	if declObserved <= opts.MaxDeclarations {

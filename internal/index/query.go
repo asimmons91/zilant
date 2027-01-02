@@ -1856,7 +1856,7 @@ type TypeJoinResult struct {
 }
 
 func (s *IndexSnapshot) TypeEnvironment() (*typecheck.Environment, bool) {
-	if s == nil || s.typeEnvironment == nil {
+	if s == nil || s.typeEnvironment == nil || !s.typeEnvScoped {
 		return nil, false
 	}
 	return s.typeEnvironment, true
@@ -1875,7 +1875,37 @@ func (s *IndexSnapshot) TypeJoin(query string) TypeJoinResult {
 		res.Status = "unavailable"
 		return res
 	}
-	res.EnvironmentAvailable = true
+	trustedEnv := s.typeEnvScoped
+	allowEnv := func(name string) bool {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			return false
+		}
+		if trustedEnv {
+			return true
+		}
+		if s.rbsAvailability[name] == "available" {
+			return true
+		}
+		if s.metadataRegistry != nil {
+			if _, _, ok := s.metadataRegistry.ResolveAlias(name); ok {
+				return true
+			}
+			if _, ok := s.metadataRegistry.Entity(name); ok {
+				return true
+			}
+			if avail, ok := s.metadataRegistry.RBSCoreAvailability(name); ok && avail.Status == "available" {
+				return true
+			}
+		}
+		if s.signatures != nil {
+			if ent, ok := s.signatures.CoreEntity(name); ok && ent.Status == "available" {
+				return true
+			}
+		}
+		return false
+	}
+	res.EnvironmentAvailable = trustedEnv
 	res.EnvironmentLimitExceeded = env.LimitExceeded()
 	res.ProfileID = env.ProfileID()
 	res.PackHash = env.PackHash()
@@ -1893,6 +1923,12 @@ func (s *IndexSnapshot) TypeJoin(query string) TypeJoinResult {
 		hasSym = true
 	}
 	res.EntityID = canonical
+	if hasSym && !allowEnv(sym.ID) {
+		return res
+	}
+	if !hasSym && !allowEnv(q) {
+		return res
+	}
 	if hasSym {
 		switch sym.Kind {
 		case SymbolClass, SymbolModule, SymbolInterface:

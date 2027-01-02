@@ -221,16 +221,21 @@ typed statuses, not guessed mappings.
 ### Type environment joins (F15)
 
 - `TypeEnvironment()` returns the immutable F15 environment supplied by the
-  caller (or `false` when absent), including F15's own environment diagnostics
-  via `Environment.Diagnostics()`. `TypeJoin(query)` reads class/superclass/
-  includes/generics/method/constant/declared-type resolved-type data from that
-  environment; without an environment it returns `Status="unavailable"`, never
-  re-running inference or emitting type diagnostics. F19 snapshot `Diagnostics`
-  contains parser/RBS/inline/shared-encoding diagnostics, not type-checker
-  diagnostics. Conflicting declaration attributes are aggregated conservatively
-  (`Conflicting=true`, `StatusAmbiguous`, empty resolved superclass/alias target,
-  all source declarations and relations retained) rather than choosing a
-  winner.
+  caller only when its project/inline sources match this snapshot's files
+  (path and content hash where available), or `false` when absent or built for
+  another root/single-file scope; F15 environment diagnostics remain available
+  via `Environment.Diagnostics()` on a matching environment. `TypeJoin(query)`
+  reads class/superclass/includes/generics/method/constant/declared-type
+  resolved-type data from that environment; without an environment it returns
+  `Status="unavailable"`, never re-running inference or emitting type
+  diagnostics. With a scope-mismatched environment, project-derived lookups are
+  refused (no cross-root/single-file leakage) while profile/core/API entities
+  remain queryable from snapshot availability/metadata. F19 snapshot
+  `Diagnostics` contains parser/RBS/inline/shared-encoding diagnostics, not
+  type-checker diagnostics. Conflicting declaration attributes are aggregated
+  conservatively (`Conflicting=true`, `StatusAmbiguous`, empty resolved
+  superclass/alias target, all source declarations and relations retained)
+  rather than choosing a winner.
 
 ### Load graph / role / reachability joins (F18)
 
@@ -313,10 +318,13 @@ a torn mix (`go test -race`).
   `MaxTotalBytes`, symbols/declarations/references/relations/diagnostics/
   render-targets) are enforced with typed limit statuses; a file that would
   exceed a cap is retained as `not-indexed`/`limit-exceeded` (matching fresh
-  build summary semantics), fixing a file clears stale file-scoped limit
-  statuses, and F18 contextual roles plus static `require` references from the
-  load graph are preserved until the next F18 snapshot. A later
-  `Update`/`Refresh` restores full indexed status and content.
+  build summary semantics); source-file/file-cap selection follows canonical
+  `FileID` order, declaration/source ties follow extraction order (Ruby before
+  inline RBS), per-phase parse limits are tracked per file, and fixing a file
+  clears stale file-scoped/global limit statuses. F18 contextual roles plus
+  static `require` references from the load graph are preserved until the next
+  F18 snapshot. A later `Update`/`Refresh` restores full indexed status and
+  content.
 - `SetOptions(opts)` replaces options (e.g. profile/config changes); the next
   `Update`/`Refresh` conservatively rebuilds affected roots. The old set remains
   readable until the swap.

@@ -412,6 +412,14 @@
   truncation ordering/observed counters/limited summary fields; MaxQueryResults
   caps for file listings, diagnostics, and render-target result slices) — all
   fixed with regression tests.
+- Round 4: 9 findings (context-aware method reference resolution for
+  singleton/class-body/module-function calls; scope-gated F15 type environment
+  and TypeJoin isolation across roots/single-file; bytes-limited files
+  consuming MaxFiles budget; boundary-exact stale bytes/symbols limit clearing;
+  per-phase parse-limit cleanup; canonical-order MaxFiles selection on syntax
+  updates; fresh-equivalent declaration tie source ordering; Build method
+  context precedence over LoadGraphOptions.Context) — all fixed with regression
+  tests.
 - No M3-D1–M3-D22 decision changed; F27–F36 implementation not started.
 
 ### F19 sign-off checklist
