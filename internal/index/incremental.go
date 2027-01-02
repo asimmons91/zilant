@@ -223,6 +223,11 @@ func (m *Manager) build(ctx context.Context, fsys workspace.FileSystem, ws works
 		case workspace.EventRootChanged, workspace.EventWorkspaceChanged:
 			dirtyAll = true
 			continue
+		case workspace.EventFileCreated, workspace.EventFileModified, workspace.EventFileDeleted, workspace.EventFileRenamed, workspace.EventConfigChanged:
+		default:
+			// Unknown/empty event kinds are treated conservatively.
+			dirtyAll = true
+			continue
 		}
 		matched := markPath(ev.Path)
 		if ev.OldPath != "" && markPath(ev.OldPath) {
@@ -372,9 +377,40 @@ func (m *Manager) UpdateFileSyntax(ctx context.Context, fileID workspace.FileID,
 	if err != nil {
 		return nil, err
 	}
-	fs, err := BuildFileSyntax(ctx, resolvedID, source, opts)
-	if err != nil {
-		return nil, err
+	var existing *FileSummary
+	for i := range oldSnap.files {
+		if oldSnap.files[i].ID == resolvedID {
+			cp := oldSnap.files[i].clone()
+			existing = &cp
+			break
+		}
+	}
+	isRBS := strings.HasSuffix(resolvedID.Path, ".rbs") ||
+		(existing != nil && (existing.Language == workspace.LangRBS || existing.Role == workspace.RoleRBS))
+	var fs *FileSyntax
+	if isRBS {
+		patterns := normalizeRBSConfigPatterns(opts.ConfigRBSPaths, oldSnap.root)
+		if !syntaxRBSSelected(oldSnap.root, resolvedID.Path, patterns, opts.RBSFiles, len(prev.snapshots) > 1) {
+			rawPath := resolvedID.Path
+			if existing != nil && existing.RawPath != "" {
+				rawPath = existing.RawPath
+			}
+			fs = &FileSyntax{
+				File: FileSummary{
+					ID: resolvedID, Path: resolvedID.Path, RawPath: rawPath,
+					Role: workspace.RoleRBS, Language: workspace.LangRBS,
+					Status: FileNotApplicable, ParseStatus: "not-configured-rbs",
+					Reachability: loadgraph.ReachabilityNotApplicable,
+				},
+				ContextStatus: ContextSyntaxOnly,
+			}
+		}
+	}
+	if fs == nil {
+		fs, err = BuildFileSyntax(ctx, resolvedID, source, opts)
+		if err != nil {
+			return nil, err
+		}
 	}
 	generation := prev.generation + 1
 	newSnap, err := mergeFileSyntax(ctx, oldSnap, fs, opts, generation)
@@ -399,6 +435,25 @@ func (m *Manager) UpdateFileSyntax(ctx context.Context, fileID workspace.FileID,
 	m.pendingSyntaxRoots[oldSnap.root] = true
 	m.mu.Unlock()
 	return set, nil
+}
+
+func syntaxRBSSelected(root, rel string, patterns []string, inputs []RBSInput, multiRoot bool) bool {
+	if rbsPathSelected(rel, patterns) {
+		return true
+	}
+	for _, extra := range inputs {
+		if extra.Root != "" {
+			if workspace.CanonicalAbsolute(extra.Root) != root {
+				continue
+			}
+		} else if multiRoot {
+			continue
+		}
+		if p, ok := normalizeRBSInputPath(root, extra); ok && p == rel {
+			return true
+		}
+	}
+	return false
 }
 
 func syntaxAbsolutePath(p string) bool {
@@ -483,8 +538,12 @@ func isSourceFileSummary(f FileSummary) bool {
 		return false
 	}
 	switch f.Status {
-	case FileIndexed, FileSyntaxOnly, FilePartial, FileError:
+	case FileIndexed, FileSyntaxOnly, FilePartial:
 		return true
+	case FileError:
+		// Only invalid-UTF-8 files were actually processed/read; read-error and
+		// out-of-scope summaries never consumed the source-file budget.
+		return f.ParseStatus == "invalid-utf8"
 	}
 	return false
 }
@@ -580,8 +639,9 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 			processedCount++
 		}
 	}
+	sourceSyntax := fs.File.Role == workspace.RoleRBS || fs.File.Language == workspace.LangRBS || fs.File.Language == workspace.LangRuby
+	newIsSource := sourceSyntax && !(fs.File.Status == FileNotApplicable && fs.File.ParseStatus == "not-configured-rbs")
 	fileLimited := false
-	newIsSource := fs.File.Role == workspace.RoleRBS || fs.File.Language == workspace.LangRBS || fs.File.Language == workspace.LangRuby
 	if newIsSource && processedCount >= opts.MaxFiles {
 		addLimit("files", opts.MaxFiles, processedCount+1, "source")
 		fileLimited = true
@@ -612,18 +672,33 @@ func mergeFileSyntax(ctx context.Context, prev *IndexSnapshot, fs *FileSyntax, o
 		newFS.RenderTargetCount = 0
 		newFS.Diagnostics = nil
 	} else if found {
-		newFS = fs.File.clone()
-		newFS.Status = FileSyntaxOnly
-		if oldFS.Reachability != "" {
-			newFS.Reachability = oldFS.Reachability
+		if !sourceSyntax {
+			// Unsupported/compiled/non-source targets are never parsed or
+			// promoted to syntax-only; preserve existing summary semantics.
+			newFS = oldFS.clone()
+		} else {
+			newFS = fs.File.clone()
+			if fs.File.Status == FileSyntaxOnly {
+				newFS.Status = FileSyntaxOnly
+			} else {
+				newFS.Status = fs.File.Status
+				newFS.ParseStatus = fs.File.ParseStatus
+			}
+			if oldFS.Reachability != "" {
+				newFS.Reachability = oldFS.Reachability
+			}
+			newFS.BootReachable = oldFS.BootReachable
+			newFS.ExplicitTestRoots = append([]string(nil), oldFS.ExplicitTestRoots...)
+			newFS.ConditionalCandidate = oldFS.ConditionalCandidate
 		}
-		newFS.BootReachable = oldFS.BootReachable
-		newFS.ExplicitTestRoots = append([]string(nil), oldFS.ExplicitTestRoots...)
-		newFS.ConditionalCandidate = oldFS.ConditionalCandidate
 	} else {
 		newFS = fs.File.clone()
-		newFS.Status = FileSyntaxOnly
-		if newFS.Language == workspace.LangRuby {
+		if sourceSyntax && fs.File.Status == FileSyntaxOnly {
+			newFS.Status = FileSyntaxOnly
+		} else if newFS.Status == FileSyntaxOnly {
+			newFS.Status = FileNotApplicable
+		}
+		if newFS.Language == workspace.LangRuby && newFS.Status == FileSyntaxOnly {
 			newFS.Reachability = loadgraph.ReachabilityUnindexed
 		} else if newFS.Reachability == "" {
 			newFS.Reachability = loadgraph.ReachabilityNotApplicable

@@ -396,6 +396,14 @@
   SkipBundledSignatures availability map; workspace-revision docs; benchmark
   baseline doc mismatch) — all fixed with regression tests and pushed to PR
   #14.
+- Round 2: 12 findings (TypeJoin global key `global:$name`; lambda body
+  traversal; modifier-style visibility/declaration wrappers; UpdateFileSyntax
+  unmapped RBS gating and non-source status preservation; FileByPath
+  outside-root absolute paths; shared MaxFiles budget for source + bundled
+  signature files; nil-safe Meta; nested-root isolation for explicit RBS;
+  unknown event kinds dirtying all roots; defensive join clones; bounded
+  ReadPrefix source reads before MaxTotalBytes rejection; source budget ignoring
+  read-error/out-of-scope summaries) — all fixed with regression tests.
 - No M3-D1–M3-D22 decision changed; F27–F36 implementation not started.
 
 ### F19 sign-off checklist

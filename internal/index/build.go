@@ -416,6 +416,51 @@ func normalizeRBSInputPath(root string, extra RBSInput) (string, bool) {
 	return rel, true
 }
 
+func explicitRBSInputAllowed(ws workspace.Snapshot, root, rel string) bool {
+	current := workspace.CanonicalAbsolute(root)
+	abs := workspace.JoinCanonical(current, rel)
+	for _, gr := range ws.GameRoots {
+		r := workspace.CanonicalAbsolute(gr.Root)
+		if r == "" || r == current {
+			continue
+		}
+		// Reject paths owned by a strictly nested game-root snapshot.
+		if workspace.IsWithin(current, r) && workspace.IsWithin(r, abs) {
+			return false
+		}
+	}
+	return true
+}
+
+func readBoundedSource(fsys workspace.FileSystem, abs string, remaining int) ([]byte, bool, error) {
+	if remaining < 0 {
+		remaining = 0
+	}
+	if pr, ok := fsys.(interface {
+		ReadPrefix(name string, maxBytes int) ([]byte, error)
+	}); ok {
+		b, err := pr.ReadPrefix(abs, remaining+1)
+		if err != nil {
+			return nil, false, err
+		}
+		if len(b) > remaining {
+			return nil, true, nil
+		}
+		return b, false, nil
+	}
+	if fi, err := fsys.Stat(abs); err == nil && fi.Size() > int64(remaining) {
+		return nil, true, nil
+	}
+	b, err := fsys.ReadFile(abs)
+	if err != nil {
+		return nil, false, err
+	}
+	if len(b) > remaining {
+		return nil, true, nil
+	}
+	return b, false, nil
+}
+
 func rbsPathSelected(rel string, patterns []string) bool {
 	rel = workspace.CanonicalizeRelative(rel)
 	if rel == "" {
@@ -587,7 +632,7 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 			continue
 		}
 		rel, ok := normalizeRBSInputPath(root, extra)
-		if !ok {
+		if !ok || !explicitRBSInputAllowed(ws, root, rel) {
 			continue
 		}
 		explicitByRel[rel] = extra
@@ -649,22 +694,27 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 			fs.ParseStatus = "out-of-scope"
 			continue
 		}
-		data, err := fsys.ReadFile(abs)
+		remaining := opts.MaxTotalBytes - totalBytes
+		data, over, err := readBoundedSource(fsys, abs, remaining)
 		if err != nil {
 			fs.Status = FileError
 			fs.ParseStatus = "read-error"
 			continue
 		}
 		processedSourceFiles++
+		if over {
+			observed := opts.MaxTotalBytes + 1
+			if rec.Size > 0 && int(rec.Size) > remaining && totalBytes+int(rec.Size) > observed {
+				observed = totalBytes + int(rec.Size)
+			}
+			b.limits.add("bytes", opts.MaxTotalBytes, observed, "source")
+			fs.Status = FileNotIndexed
+			continue
+		}
 		if isRBS {
 			if err := processRBS(fs, data, node.ID, node.ID.Path); err != nil {
 				return nil, err
 			}
-			continue
-		}
-		if totalBytes+len(data) > opts.MaxTotalBytes {
-			b.limits.add("bytes", opts.MaxTotalBytes, totalBytes+len(data), "source")
-			fs.Status = FileNotIndexed
 			continue
 		}
 		totalBytes += len(data)
@@ -786,8 +836,9 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 		}
 		processedSourceFiles++
 	}
-	// Available-only bundled profile signatures.
-	if err := b.extractBundledSignatures(); err != nil {
+	// Available-only bundled profile signatures (sharing the MaxFiles budget
+	// with processed project source files).
+	if err := b.extractBundledSignatures(processedSourceFiles); err != nil {
 		return nil, err
 	}
 

@@ -46,7 +46,11 @@ func (s *IndexSnapshot) FileByPath(path string) FileSummaryResult {
 	if raw == "" {
 		return res
 	}
-	if rel, ok := workspace.RelUnder(s.root, workspace.CanonicalAbsolute(raw)); ok && rel != "" {
+	if strings.HasPrefix(raw, "/") || isSlashAbsolutePattern(raw) {
+		rel, ok := workspace.RelUnder(s.root, workspace.CanonicalAbsolute(raw))
+		if !ok || rel == "" {
+			return res
+		}
 		raw = rel
 	}
 	rel := workspace.CanonicalizeRelative(raw)
@@ -325,6 +329,22 @@ func (s *IndexSnapshot) FallbackEntity(query string) FallbackResult {
 		}
 	}
 	return FallbackResult{Status: "unknown"}
+}
+
+func cloneAbsenceJoinPtr(in *metadata.RBSAbsenceJoin) *metadata.RBSAbsenceJoin {
+	if in == nil {
+		return nil
+	}
+	cp := *in
+	cp.Provenance = append([]string(nil), in.Provenance...)
+	return &cp
+}
+
+func cloneCoreAvailability(in metadata.CoreAvailability) metadata.CoreAvailability {
+	cp := in
+	cp.Evidence = append([]metadata.CoreProvenance(nil), in.Evidence...)
+	cp.Absence = cloneAbsenceJoinPtr(in.Absence)
+	return cp
 }
 
 func coreEvidenceStrings(ev []metadata.CoreProvenance) []string {
@@ -1357,11 +1377,11 @@ func (s *IndexSnapshot) MetadataJoin(entityID string) MetadataJoinResult {
 	if !known {
 		if s.metadataRegistry != nil {
 			if avail, ok := s.metadataRegistry.RBSCoreAvailability(entityID); ok {
-				cp := avail
+				cp := cloneCoreAvailability(avail)
 				res.Known = true
 				res.EntityID = avail.ID
 				res.CoreAvailability = &cp
-				res.Absence = avail.Absence
+				res.Absence = cloneAbsenceJoinPtr(avail.Absence)
 				res.Provenance = coreEvidenceStrings(avail.Evidence)
 				switch avail.Status {
 				case "available":
@@ -1374,10 +1394,10 @@ func (s *IndexSnapshot) MetadataJoin(entityID string) MetadataJoinResult {
 				return res
 			}
 			if aj, ok := s.metadataRegistry.AbsenceJoin(entityID); ok {
-				cp := aj
+				cp := cloneAbsenceJoinPtr(&aj)
 				res.Known = true
 				res.EntityID = entityID
-				res.Absence = &cp
+				res.Absence = cp
 				res.Status = "unavailable"
 				return res
 			}
@@ -1403,15 +1423,13 @@ func (s *IndexSnapshot) MetadataJoin(entityID string) MetadataJoinResult {
 		}
 	}
 	if avail, ok := s.metadataRegistry.RBSCoreAvailability(canonical); ok {
-		cp := avail
+		cp := cloneCoreAvailability(avail)
 		res.CoreAvailability = &cp
 	}
 	if aj, ok := s.metadataRegistry.AbsenceJoin(canonical); ok {
-		cp := aj
-		res.Absence = &cp
+		res.Absence = cloneAbsenceJoinPtr(&aj)
 	} else if aj, ok := s.metadataRegistry.AbsenceJoin(entityID); ok {
-		cp := aj
-		res.Absence = &cp
+		res.Absence = cloneAbsenceJoinPtr(&aj)
 	}
 	for _, tier := range []string{"standard", "indie", "pro"} {
 		if q, ok := s.metadataRegistry.TierAvailability(canonical, tier); ok {
@@ -1559,11 +1577,15 @@ func (s *IndexSnapshot) HLSLJoin() HLSLJoinResult {
 	}
 	profile := s.metadataRegistry.HLSLProfile()
 	res.Profile = profile
-	res.RuleIDMappings = append([]metadata.HLSLRuleIDMapping(nil), profile.RuleIDMappings...)
+	for _, m := range profile.RuleIDMappings {
+		m.Provenance = append([]string(nil), m.Provenance...)
+		res.RuleIDMappings = append(res.RuleIDMappings, m)
+	}
 	res.Found = profile.EntryPoint != "" || len(profile.Features) > 0 || len(profile.Stages) > 0 || len(profile.RuleIDMappings) > 0 || len(profile.Provenance) > 0
 	if raw, resolution, ok := s.metadataRegistry.HLSLRenderTargetOverflowRuleID(); ok {
 		res.OverflowRuleID = raw
 		cp := resolution
+		cp.Provenance = append([]string(nil), resolution.Provenance...)
 		res.OverflowRule = &cp
 		res.Found = true
 	}
@@ -1674,7 +1696,7 @@ func (s *IndexSnapshot) RBSJoin(entityID string) RBSJoinResult {
 			res.HasCoreEntity = true
 			res.CoreEntity = metadata.CoreProfileEntity{
 				ID: avail.ID, Kind: avail.Kind, Status: avail.Status,
-				Provenance: avail.Evidence, Reviewer: avail.Reviewer,
+				Provenance: append([]metadata.CoreProvenance(nil), avail.Evidence...), Reviewer: avail.Reviewer,
 			}
 			res.Provenance = append(res.Provenance, coreEvidenceStrings(avail.Evidence)...)
 			setAvailability(avail.Status)
@@ -1684,6 +1706,7 @@ func (s *IndexSnapshot) RBSJoin(entityID string) RBSJoinResult {
 		joins := s.signatures.Joins()
 		for _, row := range joins.Rows {
 			if row.TargetID == canonical || row.SourceID == canonical {
+				row.Provenance = append([]string(nil), row.Provenance...)
 				res.Joins = append(res.Joins, row)
 				if res.SignatureStatus == "" {
 					res.SignatureStatus = row.SignatureStatus
@@ -1928,11 +1951,12 @@ func (s *IndexSnapshot) TypeJoin(query string) TypeJoinResult {
 		case SymbolConstant, SymbolGlobal:
 			owner := sym.Owner
 			name := sym.Name
+			key := name
 			if sym.Kind == SymbolGlobal {
-				name = strings.TrimPrefix(sym.ID, "$")
 				owner = ""
+				key = "global:" + sym.ID
 			}
-			if t, ok := env.LookupConstant(owner, name); ok {
+			if t, ok := env.LookupConstant(owner, key); ok {
 				tt := t
 				res.HasConstant = true
 				res.Constant = &tt
@@ -2024,6 +2048,16 @@ func (s *IndexSnapshot) TypeJoin(query string) TypeJoinResult {
 		res.Known = true
 		res.Status = "known"
 		return res
+	}
+	if strings.HasPrefix(q, "$") {
+		if t, ok := env.LookupConstant("", "global:"+q); ok {
+			tt := t
+			res.HasConstant = true
+			res.Constant = &tt
+			res.Known = true
+			res.Status = "known"
+			return res
+		}
 	}
 	if t, ok := env.LookupConstant("", q); ok {
 		tt := t

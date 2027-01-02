@@ -330,6 +330,9 @@ func (s *IndexSnapshot) Limits() []LimitStatus {
 }
 
 func (s *IndexSnapshot) meta() ResultMeta {
+	if s == nil {
+		return ResultMeta{}
+	}
 	return ResultMeta{Revision: s.revision, Generation: s.generation, Partial: s.partial, ContextStatus: s.contextStatus}
 }
 

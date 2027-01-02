@@ -265,7 +265,7 @@ filter/order/offset/limit semantics and reports `Total` and `Truncated`.
 | References | `References`, `ReferencesForFile`, `ReferencesAt` |
 | Enumeration/search | `Members(ownerID)`, `Namespaces`, `SearchSymbols(SymbolSearchQuery)` (name/query/kind/owner/file/status/source/include-fallbacks) |
 | Document symbols / scopes / locals | `DocumentSymbols(fileID)`, `EnclosingScope(fileID, offset)`, declarations/references/locals in results |
-| Files / roles / status | `Files`, `FilesByRole`, `FilesByStatus`, `FileSummary`, `FileByPath`, `FileDiagnostics`, `Diagnostics` |
+| Files / roles / status | `Files`, `FilesByRole`, `FilesByStatus`, `FileSummary`, `FileByPath` (canonical relative/display paths plus absolute paths inside root; outside-root absolute paths are not found), `FileDiagnostics`, `Diagnostics` |
 | Graph / reachability | pass-through APIs listed above |
 | Render targets | APIs listed above |
 | Joins / fallback | `MetadataJoin`, `ContractJoin`, `SchemaJoin`, `ConfigJoin`, `HLSLJoin`, `ResolveHLSLRuleID`, `CoreAvailabilityJoin`, `RBSJoin`, `TypeJoin`, `TypeEnvironment`, `FallbackEntity` |
@@ -302,7 +302,10 @@ a torn mix (`go test -race`).
   and snapshot `Partial=true`. The `FileID` must target the existing root and
   canonical relative/in-root path; wrong roots, escaping paths, backslash
   paths, nested-root files, and mismatched `Scope.Kind` are rejected without
-  swapping. Other files and reopenings remain; cross-file visibility
+  swapping. Unconfigured/unmapped `.rbs` updates remain
+  `not-applicable`/`not-configured-rbs`; non-source targets keep their
+  `compiled-target`/`not-applicable` summaries rather than becoming
+  syntax-only. Other files and reopenings remain; cross-file visibility
   directives are preserved/re-applied (and removed when the updated directive
   file drops them), new Ruby files use `unindexed` reachability until F18
   catches up, and references/relations from all files are re-resolved against
@@ -334,7 +337,7 @@ Default limits (`types.go`, overridable per build via `Options`):
 
 | Limit | Default | Limit kind |
 |---|---|---|
-| MaxFiles | 10000 | `files` |
+| MaxFiles | 10000 | `files` (shared by processed project source files and bundled profile-signature files) |
 | MaxTotalBytes | 64 MiB | `bytes` |
 | MaxSymbols | 200000 | `symbols` |
 | MaxDeclarations | 200000 | `declarations` |

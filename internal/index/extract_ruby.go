@@ -172,6 +172,33 @@ func (b *builder) walkRubyBody(n *syntax.Node, sc rubyScope, res *parser.Result,
 	}
 }
 
+func unwrapSingleStatement(n *syntax.Node) *syntax.Node {
+	for n != nil && n.Kind == syntax.NodeStatement && len(n.Children) == 1 {
+		n = n.Children[0]
+	}
+	return n
+}
+
+func visibilityWrappedDeclaration(src []byte, n *syntax.Node) bool {
+	n = unwrapSingleStatement(n)
+	if n == nil {
+		return false
+	}
+	switch n.Kind {
+	case syntax.NodeMethodDefinition, syntax.NodeSingletonMethodDefinition,
+		syntax.NodeClassDefinition, syntax.NodeModuleDefinition, syntax.NodeAliasStatement:
+		return true
+	case syntax.NodeCallExpression, syntax.NodeCommandCall, syntax.NodeMethodCall:
+		switch callName(src, n) {
+		case "attr_reader", "attr_writer", "attr_accessor", "attr", "alias_method",
+			"private", "public", "protected", "module_function",
+			"private_class_method", "public_class_method":
+			return true
+		}
+	}
+	return false
+}
+
 func bareVisibilityDirective(src []byte, n *syntax.Node) (string, bool) {
 	for n != nil && n.Kind == syntax.NodeStatement && len(n.Children) == 1 {
 		n = n.Children[0]
@@ -294,8 +321,10 @@ func (b *builder) walkRuby(n *syntax.Node, sc rubyScope, res *parser.Result, src
 		for _, ch := range n.Children {
 			b.walkRuby(ch, sc, res, src, fileID, path, n)
 		}
-	case syntax.NodeBlock, syntax.NodeDoBlock, syntax.NodeLambda:
+	case syntax.NodeBlock, syntax.NodeDoBlock:
 		b.walkRubyBlock(n, sc, res, src, fileID, path)
+	case syntax.NodeLambda:
+		b.walkRubyLambda(n, sc, res, src, fileID, path)
 	default:
 		for _, ch := range n.Children {
 			b.walkRuby(ch, sc, res, src, fileID, path, n)
@@ -803,6 +832,22 @@ func (b *builder) walkRubyCall(n *syntax.Node, sc rubyScope, res *parser.Result,
 			})
 		}
 		for _, arg := range args {
+			wrapped := unwrapSingleStatement(arg)
+			if wrapped != nil && visibilityWrappedDeclaration(src, wrapped) {
+				wcs := sc
+				switch name {
+				case "private", "public", "protected":
+					wcs.visibility = name
+				case "private_class_method":
+					wcs.visibility = "private"
+				case "public_class_method":
+					wcs.visibility = "public"
+				case "module_function":
+					wcs.moduleFunction = true
+				}
+				b.walkRuby(wrapped, wcs, res, src, fileID, path, n)
+				continue
+			}
 			if argName, ok := staticNameArg(src, arg); ok && argName != "" {
 				switch name {
 				case "private", "public", "protected":
@@ -1053,48 +1098,75 @@ func (b *builder) walkRubyAttr(n *syntax.Node, sc rubyScope, res *parser.Result,
 	}
 }
 
+func (b *builder) walkBlockParamBindings(params *syntax.Node, scopeID string, scopeSpan syntax.Span, res *parser.Result, src []byte, fileID workspace.FileID, path string) {
+	if params == nil {
+		return
+	}
+	var visit func(*syntax.Node)
+	visit = func(p *syntax.Node) {
+		if p == nil {
+			return
+		}
+		if p.Kind == syntax.NodeParameterList {
+			for _, c := range p.Children {
+				visit(c)
+			}
+			return
+		}
+		if p.Kind == syntax.NodeParameter {
+			if nameNode := p.Child("name"); nameNode != nil {
+				name := strings.TrimSpace(nodeText(src, nameNode))
+				if isLocalIdentifier(name) || (name != "" && !strings.ContainsAny(name, " \t\r\n")) {
+					b.addLocalBinding(LocalBinding{
+						Name: name, Kind: "block-param", ScopeID: scopeID, ScopeSpan: scopeSpan,
+						Source: SourceRuby, Location: b.locFromParser(res, fileID, path, nameNode.Span),
+					})
+				}
+			} else if nested := p.Child("params"); nested != nil {
+				visit(nested)
+			}
+		}
+	}
+	visit(params)
+}
+
+func (b *builder) blockScopeID(sc rubyScope, fileID workspace.FileID) string {
+	if sc.methodID != "" {
+		return sc.methodID
+	}
+	if sc.owner != "" {
+		return sc.owner
+	}
+	return fileID.String()
+}
+
 func (b *builder) walkRubyBlock(n *syntax.Node, sc rubyScope, res *parser.Result, src []byte, fileID workspace.FileID, path string) {
-	scopeID := sc.methodID
-	if scopeID == "" {
-		if sc.owner != "" {
-			scopeID = sc.owner
-		} else {
-			scopeID = fileID.String()
-		}
-	}
-	if params := n.Child("params"); params != nil {
-		var visit func(*syntax.Node)
-		visit = func(p *syntax.Node) {
-			if p == nil {
-				return
-			}
-			if p.Kind == syntax.NodeParameterList {
-				for _, c := range p.Children {
-					visit(c)
-				}
-				return
-			}
-			if p.Kind == syntax.NodeParameter {
-				if nameNode := p.Child("name"); nameNode != nil {
-					name := strings.TrimSpace(nodeText(src, nameNode))
-					if isLocalIdentifier(name) || (name != "" && !strings.ContainsAny(name, " \t\r\n")) {
-						b.addLocalBinding(LocalBinding{
-							Name: name, Kind: "block-param", ScopeID: scopeID, ScopeSpan: n.Span,
-							Source: SourceRuby, Location: b.locFromParser(res, fileID, path, nameNode.Span),
-						})
-					}
-				} else if nested := p.Child("params"); nested != nil {
-					visit(nested)
-				}
-			}
-		}
-		visit(params)
-	}
+	scopeID := b.blockScopeID(sc, fileID)
+	b.walkBlockParamBindings(n.Child("params"), scopeID, n.Span, res, src, fileID, path)
 	cs := sc
 	cs.inBlock = true
 	cs.scopeSpan = n.Span
 	if body := n.Child("body"); body != nil {
 		b.walkRuby(body, cs, res, src, fileID, path, n)
+	}
+}
+
+func (b *builder) walkRubyLambda(n *syntax.Node, sc rubyScope, res *parser.Result, src []byte, fileID workspace.FileID, path string) {
+	scopeID := b.blockScopeID(sc, fileID)
+	b.walkBlockParamBindings(n.Child("params"), scopeID, n.Span, res, src, fileID, path)
+	block := n.Child("block")
+	if block == nil {
+		return
+	}
+	cs := sc
+	cs.inBlock = true
+	cs.scopeSpan = n.Span
+	if body := block.Child("body"); body != nil {
+		b.walkRuby(body, cs, res, src, fileID, path, n)
+		return
+	}
+	for _, ch := range block.Children {
+		b.walkRuby(ch, cs, res, src, fileID, path, block)
 	}
 }
 

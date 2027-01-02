@@ -846,9 +846,13 @@ func (b *builder) joinAvailabilityMap(joins metadata.RBSJoins) map[string]string
 	return out
 }
 
-func (b *builder) extractBundledSignatures() error {
+func (b *builder) extractBundledSignatures(projectFiles int) error {
 	if b == nil || b.opts.SkipBundledSignatures {
 		return nil
+	}
+	budget := b.opts.MaxFiles - projectFiles
+	if budget < 0 {
+		budget = 0
 	}
 	view := b.signatures
 	if view == nil {
@@ -959,8 +963,8 @@ func (b *builder) extractBundledSignatures() error {
 			if b.ctx.Err() != nil {
 				return b.ctx.Err()
 			}
-			if len(b.bundledDeclarations) >= b.opts.MaxFiles {
-				b.limits.add("files", b.opts.MaxFiles, len(b.bundledDeclarations)+1, "profile-signature")
+			if len(b.bundledDeclarations) >= budget {
+				b.limits.add("files", b.opts.MaxFiles, projectFiles+len(b.bundledDeclarations)+1, "profile-signature")
 				return nil
 			}
 			data, ok := layer.File(sf.Path)
