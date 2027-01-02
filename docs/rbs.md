@@ -621,3 +621,14 @@ invariants; benchmarks cover 1000-line environment build, type check, and full
 CLI lint with type diagnostics (provisional local-dev entries in
 `benchmarks/baselines.json`; measured ~21 ms build / ~1.9 ms check / ~27 ms
 combined CLI lint, well under the DESIGN §1.8 150 ms target).
+
+## F19 semantic index consumer note
+
+`internal/index` consumes F13 RBS/inline extraction/declaration spans and F14
+embedded profile/signature joins to materialize project `.rbs`, inline RBS, and
+available-only bundled profile declarations with canonical IDs, exact
+locations/ranges, and provenance. Inline extraction maps declarations to Ruby
+spans; absent/uncertain/unavailable profile declarations are excluded from
+definitive declarations while remaining queryable through availability joins
+(`RBSJoin`, `CoreAvailabilityJoin`). See [index.md](index.md) for canonical ID,
+status, join, and query contracts.

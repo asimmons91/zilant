@@ -390,3 +390,8 @@ absence joins, no hand-coded provider tables, and fuzz seeds.
   annotations/source-resolvers/config/HLSL/rule/gap query APIs and gating
   helpers for F18/F19/F27–F36; consumers must not parse pack JSON directly or
   embed API tables. F17 itself emits no diagnostics/rules/providers/formatters.
+- F19: `internal/index` snapshots expose read-only metadata join projections
+  (`MetadataJoin`, `ContractJoin`, `SchemaJoin`, `ConfigJoin`, `HLSLJoin`,
+  `ResolveHLSLRuleID`, `CoreAvailabilityJoin`, `FallbackEntity`) over these F17
+  query APIs, preserving status/confidence/provenance; see
+  [index.md](index.md).

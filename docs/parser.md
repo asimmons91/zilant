@@ -316,6 +316,17 @@ the committed derived facts/corpus/expectations.
   serialized output hashes and ranges in `internal/parser/parity_test.go` and runs
   natively on PR Linux amd64/arm64 and main macOS/Windows CI.
 
+## F19 semantic index consumer note
+
+`internal/index` consumes M1 parser AST/CST/span/range/diagnostic/limit models
+through the documented parser consumer APIs to materialize Ruby
+classes/modules/methods/constants/aliases/attributes, local bindings, static
+`outputs[:name]`/`args.outputs[:name]` render-target occurrences, and inline RBS
+span mappings without re-parsing Ruby syntax. It preserves malformed/partial
+and invalid-UTF-8 recoveries as explicit partial/error statuses and never
+fabricates declarations from error subtrees. See [index.md](index.md) for the
+snapshot/query/join and incremental contracts.
+
 ## Evolution and compatibility
 
 Syntax schema/token/node/diagnostic additions are additive within schema version

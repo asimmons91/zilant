@@ -186,3 +186,17 @@ and exposes immutable per-root snapshots/update hooks/limits/coverage. See
 [loadgraph.md](loadgraph.md) for the role table, resolution rules, consumer
 guide, and F16 gap fold-in. F06 remains the sole owner of discovery, path
 safety, exclusions, symlinks, and workspace events.
+
+## Semantic index (F19) consumer note
+
+`internal/index` builds immutable per-game-root semantic snapshots directly on
+F06 inventory/`FileID`/event snapshots and F18 roles/load-graph/reachability,
+without re-running discovery or duplicating `require` resolution. Snapshots
+expose file summaries by role/status, reachability pass-through queries,
+canonical entity IDs/declarations/references, static render-target symbols, and
+metadata/RBS/type joins; `Manager` consumes F06 events for in-memory atomic
+updates with immediate single-file syntax visibility. See
+[index.md](index.md) for the API, query/status contracts, incremental/
+cancellation/stale-result guide, and consumer contracts. F06 remains the sole
+owner of discovery, path safety, exclusions, symlinks, role classification, and
+workspace events.
