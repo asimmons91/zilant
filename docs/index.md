@@ -330,10 +330,14 @@ a torn mix (`go test -race`).
   Truncated data that cannot be recovered from materialized snapshot entries
   (dropped declarations/references/relations/render targets/diagnostics) is
   rebuilt in memory from the last supplied filesystem/workspace snapshot plus
-  accumulated per-file source overlays, with all pending files marked
-  `syntax-only`/partial and new Ruby files kept `unindexed` until F18 catches
-  up, so repeated syntax updates remain fresh-equivalent without writing files.
-  F18 contextual roles plus static `require` references from the load graph are
+  accumulated per-file source overlays (including explicit project RBS inputs),
+  with all pending non-cap-limited files marked `syntax-only`/partial and new
+  Ruby files kept `unindexed` until F18 catches up, so repeated syntax updates
+  remain fresh-equivalent without writing files. Truncation detection covers
+  per-file and global/profile-signature observed counters, while cap-discarded
+  files keep `not-indexed`/`limit-exceeded`; type-environment compatibility is
+  checked against current overlay source hashes before extraction. F18
+  contextual roles plus static `require` references from the load graph are
   preserved until the next F18 snapshot. A later `Update`/`Refresh` restores
   full indexed status and content from fresh F06/F18 snapshots.
 - `SetOptions(opts)` replaces options (e.g. profile/config changes); the next

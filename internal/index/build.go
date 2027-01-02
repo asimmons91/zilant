@@ -432,6 +432,33 @@ func explicitRBSInputAllowed(ws workspace.Snapshot, root, rel string) bool {
 	return true
 }
 
+func collectExplicitRBSInputs(opts Options, root string, multiRoot bool, ws workspace.Snapshot) map[string]RBSInput {
+	extras := append([]RBSInput(nil), opts.RBSFiles...)
+	sort.SliceStable(extras, func(i, j int) bool {
+		if extras[i].Root != extras[j].Root {
+			return extras[i].Root < extras[j].Root
+		}
+		return extras[i].Path < extras[j].Path
+	})
+	explicitByRel := map[string]RBSInput{}
+	root = workspace.CanonicalAbsolute(root)
+	for _, extra := range extras {
+		if extra.Root != "" {
+			if workspace.CanonicalAbsolute(extra.Root) != root {
+				continue
+			}
+		} else if multiRoot {
+			continue
+		}
+		rel, ok := normalizeRBSInputPath(root, extra)
+		if !ok || !explicitRBSInputAllowed(ws, root, rel) {
+			continue
+		}
+		explicitByRel[rel] = extra
+	}
+	return explicitByRel
+}
+
 func readBoundedSource(fsys workspace.FileSystem, abs string, remaining int) ([]byte, bool, error) {
 	if remaining < 0 {
 		remaining = 0
@@ -621,33 +648,15 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 	// Explicit RBS content supplied by the caller overrides inventory content
 	// for the same canonical path and can also target configured or previously
 	// unmapped .rbs inventory entries. Validate/scoping happens before reads.
-	extras := append([]RBSInput(nil), opts.RBSFiles...)
-	sort.SliceStable(extras, func(i, j int) bool {
-		if extras[i].Root != extras[j].Root {
-			return extras[i].Root < extras[j].Root
-		}
-		return extras[i].Path < extras[j].Path
-	})
-	explicitByRel := map[string]RBSInput{}
-	for _, extra := range extras {
-		if extra.Root != "" {
-			if workspace.CanonicalAbsolute(extra.Root) != root {
-				continue
-			}
-		} else if multiRoot {
-			continue
-		}
-		rel, ok := normalizeRBSInputPath(root, extra)
-		if !ok || !explicitRBSInputAllowed(ws, root, rel) {
-			continue
-		}
-		explicitByRel[rel] = extra
-	}
+	explicitByRel := collectExplicitRBSInputs(opts, root, multiRoot, ws)
 	processedExplicit := map[string]bool{}
 	if opts.TypeEnvironment != nil {
 		var pseudo []FileSummary
 		seenPseudo := map[string]bool{}
 		for _, node := range nodes {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
 			isRBSNode := node.Role == workspace.RoleRBS || node.Language == workspace.LangRBS || strings.HasSuffix(node.ID.Path, ".rbs")
 			if !node.RubySource && !isRBSNode {
 				continue
@@ -657,15 +666,30 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 			}
 			seenPseudo[node.ID.String()] = true
 			relNode := workspace.CanonicalizeRelative(node.ID.Path)
-			_, hasExplicit := explicitByRel[relNode]
+			extra, hasExplicit := explicitByRel[relNode]
 			fs := FileSummary{
 				ID: node.ID, Path: node.ID.Path, RawPath: node.RawPath,
 				Role: node.EffectiveRole(), Language: node.Language,
 				Status: FileIndexed, SourceSHA256: node.SourceSHA256,
 			}
-			if isRBSNode && !node.RubySource && !hasExplicit && !rbsPathSelected(relNode, configPatterns) {
+			unconfiguredRBS := isRBSNode && !node.RubySource && !hasExplicit && !rbsPathSelected(relNode, configPatterns)
+			if unconfiguredRBS {
 				fs.Status = FileNotApplicable
 				fs.ParseStatus = "not-configured-rbs"
+			}
+			if hasExplicit {
+				fs.SourceSHA256 = sha256Hex(extra.Content)
+			} else if !unconfiguredRBS && (node.RubySource || isRBSNode) {
+				rec := recordByID[node.ID.String()]
+				abs := rec.AbsPath
+				if abs == "" {
+					abs = workspace.JoinCanonical(node.ID.Scope.Root, node.ID.Path)
+				}
+				if node.ID.Scope.Root != "" && workspace.IsWithin(node.ID.Scope.Root, abs) {
+					if data, over, err := readBoundedSource(fsys, abs, opts.MaxTotalBytes); err == nil && !over {
+						fs.SourceSHA256 = sha256Hex(data)
+					}
+				}
 			}
 			pseudo = append(pseudo, fs)
 		}
@@ -676,9 +700,7 @@ func buildSnapshotForGraph(ctx context.Context, fsys workspace.FileSystem, ws wo
 			}
 			seenPseudo[fid.String()] = true
 			fs := FileSummary{ID: fid, Path: rel, RawPath: rel, Role: workspace.RoleRBS, Language: workspace.LangRBS, Status: FileIndexed}
-			if len(extra.Content) > 0 {
-				fs.SourceSHA256 = sha256Hex(extra.Content)
-			}
+			fs.SourceSHA256 = sha256Hex(extra.Content)
 			pseudo = append(pseudo, fs)
 		}
 		if !typeEnvMatchesSnapshot(opts.TypeEnvironment, pseudo) {

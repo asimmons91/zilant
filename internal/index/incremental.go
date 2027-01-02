@@ -684,6 +684,46 @@ func snapshotHasUnrecoveredTruncation(s *IndexSnapshot) bool {
 			return true
 		}
 	}
+	declMat := 0
+	for _, sym := range s.symbols {
+		declMat += len(sym.Declarations)
+	}
+	rtMat := 0
+	for _, rt := range s.renderTargets {
+		rtMat += len(rt.Locations)
+	}
+	if s.declObserved > declMat || s.refObserved > len(s.references) ||
+		s.relObserved > len(s.relations) || s.rtObserved > rtMat {
+		return true
+	}
+	for _, l := range s.limits {
+		switch l.Kind {
+		case "declarations":
+			if l.Observed > declMat {
+				return true
+			}
+		case "symbols":
+			if l.Observed > len(s.symbols) {
+				return true
+			}
+		case "references":
+			if l.Observed > len(s.references) {
+				return true
+			}
+		case "relations":
+			if l.Observed > len(s.relations) {
+				return true
+			}
+		case "render-targets":
+			if l.Observed > rtMat {
+				return true
+			}
+		case "diagnostics":
+			if l.Observed > len(s.diagnostics) {
+				return true
+			}
+		}
+	}
 	return false
 }
 
@@ -849,7 +889,8 @@ func markSnapshotFilesSyntaxOnly(ctx context.Context, snap *IndexSnapshot, overl
 				}
 			}
 		}
-		if files[i].Status != FileNotApplicable && files[i].Status != FileCompiled {
+		isCapLimited := files[i].Status == FileNotIndexed && files[i].ParseStatus == "limit-exceeded"
+		if files[i].Status != FileNotApplicable && files[i].Status != FileCompiled && !isCapLimited {
 			files[i].Status = FileSyntaxOnly
 		}
 	}
@@ -927,15 +968,45 @@ func (m *Manager) rebuildTruncatedRoot(ctx context.Context, oldSnap *IndexSnapsh
 		}
 		overlayFiles[workspace.CanonicalAbsolute(abs)] = append([]byte(nil), ov.Content...)
 	}
+	root := workspace.CanonicalAbsolute(oldSnap.root)
+	if len(opts.RBSFiles) > 0 {
+		effective := append([]RBSInput(nil), opts.RBSFiles...)
+		for i := range effective {
+			extra := &effective[i]
+			if extra.Root != "" {
+				if workspace.CanonicalAbsolute(extra.Root) != root {
+					continue
+				}
+			} else if multiRoot {
+				continue
+			}
+			rel, ok := normalizeRBSInputPath(root, *extra)
+			if !ok {
+				continue
+			}
+			abs := workspace.JoinCanonical(root, rel)
+			if content, ok := overlayFiles[workspace.CanonicalAbsolute(abs)]; ok {
+				extra.Content = append([]byte(nil), content...)
+			}
+		}
+		opts.RBSFiles = effective
+	}
 	updatedWS := workspaceSnapshotWithOverlays(ws, overlays, layout)
+	explicitByRel := collectExplicitRBSInputs(opts, root, multiRoot, updatedWS)
 	known := map[string]bool{}
 	for _, rec := range updatedWS.Files {
 		known[rec.ID.String()] = true
 	}
 	for _, f := range oldSnap.files {
-		if !known[f.ID.String()] {
-			return nil, false, nil
+		if known[f.ID.String()] {
+			continue
 		}
+		if workspace.CanonicalAbsolute(f.ID.Scope.Root) == root {
+			if _, ok := explicitByRel[workspace.CanonicalizeRelative(f.ID.Path)]; ok {
+				continue
+			}
+		}
+		return nil, false, nil
 	}
 	oldFiles := make(map[string]FileSummary, len(oldSnap.files))
 	for _, f := range oldSnap.files {
@@ -943,7 +1014,6 @@ func (m *Manager) rebuildTruncatedRoot(ctx context.Context, oldSnap *IndexSnapsh
 	}
 	overlayIDs := map[string]bool{}
 	newIDs := map[string]bool{}
-	root := workspace.CanonicalAbsolute(oldSnap.root)
 	for _, ov := range overlays {
 		if workspace.CanonicalAbsolute(ov.FileID.Scope.Root) != root {
 			continue

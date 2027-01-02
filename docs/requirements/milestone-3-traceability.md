@@ -430,8 +430,14 @@
   compiled-target marker summary; fallback kind filtering) — all fixed with
   regression tests.
 - Automated review/fix loop reached the 5-round cap at round 5 (findings fixed
-  and pushed to PR #14); the PR remains awaiting manual review and explicit
-  user implementation sign-off (not merged).
+  and pushed to PR #14).
+- Post-round-5 manual review follow-up: 4 findings fixed with regression tests
+  in `internal/index/review_round6_test.go` (preserve `not-indexed`/
+  `limit-exceeded` summaries during truncated rebuild; include explicit
+  `Options.RBSFiles` inputs and overlay content precedence in rebuild; hash
+  current overlay source for type-environment compatibility before extraction;
+  detect global/profile-signature truncation via snapshot-level observed
+  counters). User directed merge when CI is green on 2027-01-02.
 - No M3-D1–M3-D22 decision changed; F27–F36 implementation not started.
 
 ### F19 sign-off checklist
@@ -440,9 +446,9 @@
   target, benchmark baselines, docs/consumer guide, and F16 gap fold-in
   captured.
 - [x] F19 offline gates/race/fuzz/benchmark/policy green locally.
-- [ ] F19 implementation PR code-review loop clean (max 5 rounds) — cap
-  reached at round 5 with findings fixed; manual review required.
-- [ ] User F19 implementation sign-off recorded.
+- [x] F19 implementation review findings resolved — automated loop cap reached
+  at round 5; post-cap manual review findings fixed under user direction.
+- [x] User F19 implementation merge authorization recorded 2027-01-02.
 
 ## F16 sign-off
 
